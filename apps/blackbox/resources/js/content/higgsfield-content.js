@@ -1,11 +1,13 @@
 import {watchSiteSettings} from './site-settings.js';
-import {higgsfieldFinishedMessage, isHiggsfieldUrl, watchHiggsfieldImageJobs} from '../services/higgsfield-service.js';
+import { getHiggsfieldGenerationTab, higgsfieldFinishedMessage, watchHiggsfieldJobs } from "@services/higgsfield-service.js";
 import {watchHiggsfieldSelectionToolbar} from './higgsfield-selection.js';
 
 const installed = Symbol.for('blackbox.higgsfield-watcher');
 
 async function notifyFinished() {
-    if (!isHiggsfieldUrl(location.href) || !chrome.runtime?.id) return;
+    if (!getHiggsfieldGenerationTab(location.href) || !chrome.runtime?.id) {
+        return;
+    }
 
     try {
         const result = await chrome.runtime.sendMessage({type: higgsfieldFinishedMessage});
@@ -15,7 +17,7 @@ async function notifyFinished() {
     }
 }
 
-if (isHiggsfieldUrl(location.href) && !globalThis[installed]) {
+if (getHiggsfieldGenerationTab(location.href) && !globalThis[installed]) {
     globalThis[installed] = true;
     const composerStyles = new CSSStyleSheet();
     // Override the inline cap while keeping the viewport and sidebar limits.
@@ -25,24 +27,30 @@ if (isHiggsfieldUrl(location.href) && !globalThis[installed]) {
         }
     `);
     let settings;
+    let alertTab = null;
     let stopJobs;
     let stopToolbar;
 
-    function syncImagePage() {
+    function syncGenerationPage() {
         if (!settings) return;
-        const active = isHiggsfieldUrl(location.href);
-        const showWideComposer = active && settings.showWideComposer;
+
+        const tab = getHiggsfieldGenerationTab(location.href);
+        const imagePage = tab === "image";
+        const showWideComposer = imagePage && settings.showWideComposer;
+        const nextAlertTab = settings.showCompletionAlert ? tab : null;
+
         if (showWideComposer !== document.adoptedStyleSheets.includes(composerStyles)) {
             if (showWideComposer) document.adoptedStyleSheets.push(composerStyles);
             else document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== composerStyles);
         }
-        if (active && settings.showCompletionAlert) {
-            stopJobs ??= watchHiggsfieldImageJobs(notifyFinished);
-        } else {
+
+        if (alertTab !== nextAlertTab) {
             stopJobs?.();
-            stopJobs = undefined;
+            alertTab = nextAlertTab;
+            stopJobs = alertTab ? watchHiggsfieldJobs(alertTab, notifyFinished) : undefined;
         }
-        if (active && settings.showSelectAll) {
+
+        if (imagePage && settings.showSelectAll) {
             stopToolbar ??= watchHiggsfieldSelectionToolbar();
         } else {
             stopToolbar?.();
@@ -50,9 +58,13 @@ if (isHiggsfieldUrl(location.href) && !globalThis[installed]) {
         }
     }
 
-    navigation.addEventListener('currententrychange', syncImagePage);
-    watchSiteSettings('higgsfield', values => {
-        settings = values;
-        syncImagePage();
-    });
+    navigation.addEventListener("currententrychange", syncGenerationPage);
+    watchSiteSettings(
+        "higgsfield",
+        function (values) {
+            settings = values;
+
+            syncGenerationPage();
+        },
+    );
 }

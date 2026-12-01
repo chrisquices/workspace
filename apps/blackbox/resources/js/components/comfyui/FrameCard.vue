@@ -16,7 +16,7 @@ function show() {
   open.value = true
 }
 
-function hide() {
+function scheduleClose() {
   clearTimeout(timer)
   hovering = false
   timer = setTimeout(() => { open.value = false }, 180)
@@ -34,9 +34,9 @@ onUnmounted(() => clearTimeout(timer))
   <GridItem class="aspect-square self-start">
     <Popover v-model:open="open">
       <PopoverTrigger as-child>
-        <GridItemContent as="button" aspect="square" :thumbnail-url="preview" :alt="name" :aria-label="'Move ' + name" @pointerenter="event => event.pointerType === 'mouse' && show()" @pointerleave="hide"/>
+        <GridItemContent as="button" aspect="square" :thumbnail-url="preview" :alt="name" :aria-label="'Move ' + name" @pointerenter="event => event.pointerType === 'mouse' && show()" @pointerleave="scheduleClose"/>
       </PopoverTrigger>
-      <PopoverContent class="grid w-44 gap-1" side="bottom" @pointerenter="show" @pointerleave="hide" @open-auto-focus="event => { if (hovering) event.preventDefault() }">
+      <PopoverContent class="grid w-44 gap-1" side="bottom" @pointerenter="show" @pointerleave="scheduleClose" @open-auto-focus="event => { if (hovering) event.preventDefault() }">
         <template v-if="role === 'Intermediate frame' && count > 3">
           <Button variant="ghost" size="sm" class="justify-start" :disabled="index === 1" @click="move(index - 1)">Move earlier</Button>
           <Button variant="ghost" size="sm" class="justify-start" :disabled="index === count - 2" @click="move(index + 1)">Move later</Button>

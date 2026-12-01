@@ -1,3 +1,5 @@
+import {downloadErrorMessage} from './media-download-service.js'
+
 export async function downloadGeneratedImage(url, signal, downloads = globalThis.chrome?.downloads, onStatus = () => {}) {
   signal.throwIfAborted()
 
@@ -43,8 +45,11 @@ export async function downloadGeneratedImage(url, signal, downloads = globalThis
 
         if (settled || signal.aborted) return
 
-        if (!item || item.state === 'interrupted') {
-          finish(new Error('The image download was interrupted. Check Downloads, then start again.'))
+        if (!item) {
+          finish(new Error('Chrome could not find the image download in its history.'))
+        } else if (item.state === 'interrupted') {
+          const reason = item.error
+          finish(new Error(reason ? `Chrome interrupted the image download (${reason}).` : 'Chrome interrupted the image download without reporting a reason.'))
         } else if (item.state === 'complete') {
           finish(item.mime?.startsWith('text/')
             ? new Error('The download returned a page instead of an image. Check your ChatGPT session.')
@@ -52,8 +57,8 @@ export async function downloadGeneratedImage(url, signal, downloads = globalThis
         } else {
           onStatus('image download is in progress. Waiting for completion…')
         }
-      } catch {
-        finish(new Error('Could not confirm that the image download completed.'))
+      } catch (error) {
+        finish(new Error(`Could not check the image download in Chrome: ${downloadErrorMessage(error)}`))
       }
     }
     const onChanged = (delta) => {
@@ -69,3 +74,4 @@ export async function downloadGeneratedImage(url, signal, downloads = globalThis
     void inspect()
   })
 }
+

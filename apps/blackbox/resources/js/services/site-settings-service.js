@@ -1,5 +1,6 @@
 import {siteSettings, siteSettingKey} from '../../../config/site-settings.js';
 import {KEY_PORNHUB_VIEWED_RESET} from '../../../config/storage-keys.js';
+import {readStoredSettings} from '../repositories/settings-repository.js';
 import {resolveSiteFromUrl} from './site-from-url.js';
 
 export function registerSiteSettings() {
@@ -10,7 +11,7 @@ export function registerSiteSettings() {
         const entries = Object.entries(siteSettings[site]);
         const keys = entries.map(([name]) => siteSettingKey(site, name));
         if (site === 'pornhub') keys.push(KEY_PORNHUB_VIEWED_RESET);
-        chrome.storage.local.get(keys).then(stored => {
+        readStoredSettings(keys).then(stored => {
             const values = Object.fromEntries(entries.map(([name, {defaultValue}]) => {
                 const value = stored[siteSettingKey(site, name)];
                 return [name, typeof value === 'boolean' ? value : defaultValue];

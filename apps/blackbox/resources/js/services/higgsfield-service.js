@@ -1,22 +1,30 @@
 import {withMediaDocument} from './offscreen-media-service.js';
 
 const activeStatuses = new Set(['queued', 'in_progress']);
-const finishedStatuses = new Set(['completed', 'failed', 'canceled', 'cancelled']);
-const gridCardSelector = '[data-masonry-index] [data-asset-id]';
+const finishedStatuses = new Set(["completed", "failed", "canceled", "cancelled"]);
+const gridCardSelectors = {
+    image: "[data-masonry-index] [data-asset-id]",
+    video: "[data-asset-grid-scroll='true'] [data-asset-id]:not([data-masonry-index] [data-asset-id])",
+};
 export const higgsfieldFinishedMessage = 'higgsfield:jobs-finished';
 
-export function isHiggsfieldUrl(value) {
+export function getHiggsfieldGenerationTab(value) {
     try {
         const { origin, pathname } = new URL(value);
 
-        return origin === 'https://higgsfield.ai' && pathname === '/ai/image';
+        if (origin !== "https://higgsfield.ai") return null;
+        if (pathname === "/ai/image") return "image";
+        if (pathname === "/ai/video") return "video";
+
+        return null;
     } catch {
-        return false;
+        return null;
     }
 }
 
-export function watchHiggsfieldImageJobs(onFinished) {
+export function watchHiggsfieldJobs(tab, onFinished) {
     const pending = new Set();
+    const selector = gridCardSelectors[tab];
     let scanTimer;
 
     function scan() {
@@ -25,13 +33,19 @@ export function watchHiggsfieldImageJobs(onFinished) {
         const active = new Set();
         const finished = new Set();
 
-        for (const card of document.querySelectorAll(gridCardSelector)) {
+        for (const card of document.querySelectorAll(selector)) {
             const { assetId, assetStatus, jobStatus } = card.dataset;
             if (!assetId) continue;
 
             const status = jobStatus || assetStatus;
+            const finishedVideo = tab === "video"
+                && (status === "nsfw" || (!status && card.matches("figure[data-cell-id]")));
+
             if (activeStatuses.has(status)) active.add(assetId);
-            if (finishedStatuses.has(status)) finished.add(assetId);
+
+            if (finishedStatuses.has(status) || finishedVideo) {
+                finished.add(assetId);
+            }
         }
 
         for (const id of active) pending.add(id);
@@ -49,7 +63,14 @@ export function watchHiggsfieldImageJobs(onFinished) {
     observer.observe(document, {
         subtree: true,
         childList: true,
-        attributeFilter: ['data-asset-id', 'data-asset-status', 'data-job-status', 'data-masonry-index'],
+        attributeFilter: [
+            "data-asset-id",
+            "data-asset-status",
+            "data-job-status",
+            "data-masonry-index",
+            "data-asset-grid-scroll",
+            "data-cell-id",
+        ],
     });
     scan();
 
@@ -61,7 +82,7 @@ export function watchHiggsfieldImageJobs(onFinished) {
 
 export function registerHiggsfieldChime() {
     async function injectWatcher(tab) {
-        if (!isHiggsfieldUrl(tab.url)) return;
+        if (!getHiggsfieldGenerationTab(tab.url)) return;
 
         try {
             await chrome.scripting.executeScript({target: {tabId: tab.id}, files: ['higgsfield-content.js']});
@@ -71,7 +92,7 @@ export function registerHiggsfieldChime() {
     }
 
     async function watchOpenTabs() {
-        const tabs = await chrome.tabs.query({url: 'https://higgsfield.ai/ai/image*'});
+        const tabs = await chrome.tabs.query({url: 'https://higgsfield.ai/ai/*'});
         await Promise.all(tabs.map(injectWatcher));
     }
 
@@ -83,11 +104,27 @@ export function registerHiggsfieldChime() {
 
     chrome.runtime.onMessage.addListener(function (message, sender, respond) {
         if (message?.type !== higgsfieldFinishedMessage || sender.id !== chrome.runtime.id
-            || !sender.tab || sender.frameId !== 0 || !isHiggsfieldUrl(sender.url)) return;
+            || !sender.tab || sender.frameId !== 0) {
+            return;
+        }
 
-        withMediaDocument(send => send({type: 'media:play-chime'})).then(respond).catch(error => {
-            respond({ok: false, error: error.message});
-        });
+        const tab = getHiggsfieldGenerationTab(sender.url);
+
+        if (!tab) return;
+
+        withMediaDocument(function (send) {
+            return send({
+                type: "media:play-chime",
+                triple: tab === "video",
+            });
+        })
+            .then(respond)
+            .catch(function (error) {
+                respond({
+                    ok: false,
+                    error: error.message,
+                });
+            });
 
         return true;
     });

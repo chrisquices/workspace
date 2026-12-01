@@ -1,4 +1,5 @@
 import chimeUrl from '../audio/chime.mp3?url';
+import {downloadErrorMessage} from './services/media-download-service.js';
 import {fetchMetaMediaTrack} from './services/meta-media-service.js';
 import {muxMp4Tracks} from './services/mp4-service.js';
 
@@ -36,19 +37,47 @@ async function prepare(candidate) {
     throw failure;
 }
 
-function playChime() {
+function playChime(startTime = 0) {
     return new Promise((resolve, reject) => {
         const chime = new Audio(chimeUrl);
+        chime.currentTime = startTime;
         chime.onended = () => resolve({ok: true});
         chime.onerror = () => reject(new Error('Could not load the bundled chime.'));
         chime.play().catch(reject);
     });
 }
 
+async function playCompletionChime(triple) {
+    if (!triple) return playChime();
+
+    const plays = [0, 300, 600].map(async function (delay) {
+        if (delay) {
+            await new Promise(function (resolve) {
+                setTimeout(resolve, delay);
+            });
+        }
+
+        // Skip the bundled recording's silent lead-in.
+        return playChime(1.085);
+    });
+    const results = await Promise.allSettled(plays);
+    const failure = results.find(function (result) {
+        return result.status === "rejected";
+    });
+
+    if (failure) {
+        throw failure.reason;
+    }
+
+    return {
+        ok: true,
+    };
+}
+
 chrome.runtime.onMessage.addListener(function (message, sender, respond) {
     if (message?.target !== 'offscreen' || sender.id !== chrome.runtime.id || sender.tab) return;
     if (message.type === 'media:play-chime') {
-        playChime().then(respond).catch(error => respond({ok: false, error: error.message}));
+        playCompletionChime(message.triple === true).then(respond).catch(error => respond({ok: false, error: error.message}));
 
         return true;
     }
@@ -60,22 +89,26 @@ chrome.runtime.onMessage.addListener(function (message, sender, respond) {
 
         return true;
     }
-    if (message.type === 'media:prepare-youtube') {
+    if (message.type === 'media:prepare-youtube' || message.type === 'media:prepare-x-stream') {
         // Chrome resets the worker's idle timer on messages from an offscreen document.
         const heartbeat = setInterval(() => chrome.runtime.sendMessage({type: 'media:keepalive'}).catch(() => {}), 20000);
-        import('./services/youtube-media-service.js').then(({prepareYouTubeDownload}) => prepareYouTubeDownload(message.candidate))
+        const preparation = message.type === 'media:prepare-youtube'
+            ? import('./services/youtube-media-service.js').then(({prepareYouTubeDownload}) => prepareYouTubeDownload(message.candidate))
+            : import('./services/x-stream-service.js').then(({prepareXStreamDownload}) => prepareXStreamDownload(message.url));
+
+        preparation
             .then(({blob, release}) => {
                 const url = URL.createObjectURL(blob);
                 files.set(url, release);
                 respond({ok: true, url});
-            }).catch(error => respond({ok: false, error: error.message, retryable: error.retryable}))
+            }).catch(error => respond({ok: false, error: downloadErrorMessage(error), retryable: error?.retryable}))
             .finally(() => clearInterval(heartbeat));
 
         return true;
     }
     if (message.type !== 'media:prepare') return;
 
-    prepare(message.candidate).then(respond).catch(error => respond({ok: false, error: error.message, retryable: error.retryable}));
+    prepare(message.candidate).then(respond).catch(error => respond({ok: false, error: downloadErrorMessage(error), retryable: error?.retryable}));
 
     return true;
 });

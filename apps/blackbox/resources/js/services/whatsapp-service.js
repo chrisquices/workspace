@@ -1,4 +1,4 @@
-import {mediaDownloadProgress, requestMediaDownload, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
+import {downloadErrorMessage, mediaDownloadProgress, requestMediaDownload, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
 
 const messages = {request: 'BLACKBOX_WHATSAPP_QUERY', response: 'BLACKBOX_WHATSAPP_MEDIA', release: 'BLACKBOX_WHATSAPP_RELEASE', download: 'whatsapp:download'};
 const blobPattern = /^blob:https:\/\/web\.whatsapp\.com\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$/i;
@@ -311,18 +311,16 @@ export function createWhatsAppDownloadButtons(renderControl) {
 
             const result = await requestMediaDownload({type: messages.download, media}, state, host);
 
-            if (!result?.ok) throw new Error(result?.error || 'Download failed.');
-
             state.outcome = 'success';
             state.status = `Saved ${result.filename} · ${result.quality}`;
         } catch (error) {
             state.outcome = 'error';
-            state.status = error.message || 'Download failed.';
+            state.status = downloadErrorMessage(error);
         } finally {
             window.postMessage({type: messages.release, requestId}, location.origin);
             processing = state.processing = false;
             host.dataset.status = state.outcome;
-            host.title = state.status;
+            host.title = state.outcome === 'error' ? '' : state.status;
         }
     }
 
@@ -368,7 +366,7 @@ export function registerWhatsAppDownloads() {
         if (message?.type !== messages.download) return;
 
         downloadWhatsAppMedia(message.media, sender, mediaDownloadProgress(sender, message.requestId)).then(respond).catch(function (error) {
-            respond({ok: false, error: error.message || 'Media download failed.'});
+            respond({ok: false, error: downloadErrorMessage(error)});
         });
 
         return true;

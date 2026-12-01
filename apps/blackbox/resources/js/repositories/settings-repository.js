@@ -1,3 +1,28 @@
+import {siteSettingKey} from '../../../config/site-settings.js'
+
+const messagesVisibilityKey = siteSettingKey('instagram', 'showMessagesFloatingButton')
+// This storage address is still present in profiles that saved the old switch.
+const previousMessagesVisibilityKey = 'instagram.hideMessagesFloatingButton'
+
+export async function readStoredSettings(keys) {
+  const readMessagesVisibility = keys.includes(messagesVisibilityKey)
+  const resources = readMessagesVisibility ? [...keys, previousMessagesVisibilityKey] : keys
+  const stored = globalThis.chrome?.storage?.local
+    ? await chrome.storage.local.get(resources)
+    : Object.fromEntries(resources.map(key => {
+        const value = localStorage.getItem(`blackbox.${key}`)
+        return [key, value === null ? undefined : JSON.parse(value)]
+      }))
+
+  if (readMessagesVisibility && typeof stored[messagesVisibilityKey] !== 'boolean') {
+    const previousValue = stored[previousMessagesVisibilityKey]
+
+    if (typeof previousValue === 'boolean') stored[messagesVisibilityKey] = !previousValue
+  }
+
+  return stored
+}
+
 export function createRepository(source) {
   return {
     get(...parameters) {
@@ -26,16 +51,9 @@ export function createRepository(source) {
 
 const chromeStorageSource = {
   async get(resource) {
-    if (globalThis.chrome?.storage?.local) {
-      const storedResources = await chrome.storage.local.get(resource)
+    const storedResources = await readStoredSettings([resource])
 
-      return storedResources[resource]
-    }
-
-    // The standalone development preview has no extension APIs.
-    const storedValue = localStorage.getItem(`blackbox.${resource}`)
-
-    return storedValue === null ? undefined : JSON.parse(storedValue)
+    return storedResources[resource]
   },
   async store(resource, data) {
     if (globalThis.chrome?.storage?.local) {

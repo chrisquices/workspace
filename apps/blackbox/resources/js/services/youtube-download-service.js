@@ -1,5 +1,5 @@
 import { buildSabrFormat } from "googlevideo/utils";
-import { mediaDownloadProgress, orderMediaCandidates, savePreparedMediaFile, tryMediaCandidates } from "./media-download-service.js";
+import { downloadErrorMessage, mediaDownloadProgress, orderMediaCandidates, savePreparedMediaFile, tryMediaCandidates } from "./media-download-service.js";
 import { withMediaDocument } from "./offscreen-media-service.js";
 import { getYouTubePlayback, registerYouTubePlayback } from "./youtube-playback-service.js";
 import { getYouTubeMediaUrl, getYouTubeVideoId, readYouTubePlayer, youTubeDownloadMessage } from "./youtube-source.js";
@@ -137,7 +137,7 @@ export function registerYouTubeDownloads() {
         if (message?.type !== youTubeDownloadMessage) return;
 
         downloadVideo(message, sender).then(respond).catch(error => {
-            respond({ ok: false, error: error.message || "YouTube download failed." });
+            respond({ ok: false, error: downloadErrorMessage(error) });
         });
 
         return true;

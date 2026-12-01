@@ -1,6 +1,6 @@
 import {getMetaDashCandidates, getMetaMediaKey, getMetaMediaUrl, parseMetaResponse} from './meta-media-service.js';
 import {rememberFeedData} from './feed-page-service.js';
-import {mediaDownloadProgress, orderMediaCandidates, requestMediaDownload, saveDashMediaFile, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
+import {downloadErrorMessage, mediaDownloadProgress, orderMediaCandidates, requestMediaDownload, saveDashMediaFile, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
 import {withMediaDocument} from './offscreen-media-service.js';
 
 // region --- Site and Metadata ---------------------------------------------------------------------------------------
@@ -414,18 +414,16 @@ export function createFacebookDownloadButtons(renderControl) {
             host.dataset.postId = media.id;
             const result = await requestMediaDownload({type: messages.download, media}, state, host);
 
-            if (!result?.ok) throw new Error(result?.error || 'Download failed.');
-
             state.outcome = 'success';
             host.dataset.quality = result.quality;
             state.status = `Saved ${result.filename || media.filename} · ${result.quality}`;
         } catch (error) {
             state.outcome = 'error';
-            state.status = error.message || 'Download failed.';
+            state.status = downloadErrorMessage(error);
         } finally {
             processing = state.processing = false;
             host.dataset.status = state.outcome;
-            host.title = state.status;
+            host.title = state.outcome === 'error' ? '' : state.status;
         }
     }
 
@@ -476,7 +474,7 @@ export function registerFacebookDownloads() {
         if (message?.type !== messages.download) return;
 
         downloadFacebookMedia(message.media, sender, mediaDownloadProgress(sender, message.requestId)).then(respond).catch(function (error) {
-            respond({ok: false, error: error.message || 'Media download failed.'});
+            respond({ok: false, error: downloadErrorMessage(error)});
         });
 
         return true;

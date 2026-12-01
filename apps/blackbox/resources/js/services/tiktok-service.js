@@ -1,4 +1,4 @@
-import {mediaDownloadProgress, requestMediaDownload, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
+import {downloadErrorMessage, mediaDownloadProgress, requestMediaDownload, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
 import {rememberFeedData} from './feed-page-service.js';
 
 // region --- Config --------------------------------------------------------------------------------------------------
@@ -383,13 +383,11 @@ export function createTikTokDownloadButtons(renderControl) {
 
             const result = await requestMediaDownload({type: messages.download, video}, state);
 
-            if (!result?.ok) throw new Error(result?.error || 'The video could not be downloaded.');
-
             state.outcome = 'success';
             state.status = `Saved ${video.filename} · ${result.quality}`;
         } catch (error) {
             state.outcome = 'error';
-            state.status = error.message || 'Download failed. Try again.';
+            state.status = downloadErrorMessage(error);
         } finally {
             state.processing = false;
         }
@@ -438,7 +436,7 @@ export function registerTikTokDownloads() {
         downloadTikTokVideo(message.video, sender, mediaDownloadProgress(sender, message.requestId))
             .then(respond)
             .catch(function (error) {
-                respond({ok: false, error: error.message || 'Video download failed.'});
+                respond({ok: false, error: downloadErrorMessage(error)});
             });
 
         return true;

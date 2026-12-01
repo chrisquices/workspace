@@ -103,7 +103,7 @@ export function createFeedScheduler({api = chrome, store = repository, now = Dat
         let windowId;
 
         if (account.site === 'tiktok') {
-            // TikTok defers its grid in hidden tabs. A selected tab in an unfocused
+            // TikTok defers its grid when the tab isn't visible. A selected tab in an unfocused
             // window can render without switching the user's tab or keyboard focus.
             await change(runId, {status: `Opening ${account.username} in an unfocused TikTok window…`});
             const window = await api.windows.create({url: account.url, type: 'normal', focused: false, width: 1100, height: 800});

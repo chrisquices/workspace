@@ -19,6 +19,19 @@ test('single images use the largest supplied candidate and retain the signed URL
   assert.match(media.url, /signature=keep-me$/)
 })
 
+test('a HEIC photo matches its own slide in a mixed carousel', () => {
+  const url = 'https://instagram.example.fbcdn.net/v/t51.82787-15/first.heic?signature=keep-me'
+  const first = {media_type: 1, image_versions2: {candidates: [{url, width: 1080, height: 1440}]}}
+  const post = describeInstagramPost(fixture([first, clip('second')]))!
+  const posts = new Map([[post.id, post]])
+  const media = selectInstagramMedia(posts, {id: post.id, key: getInstagramMediaKey(url), type: 'image'})
+
+  assert.equal(media?.index, 1)
+  assert.equal(media?.filename, '2026-09-14-example.user-DdRoui9iL7V.heic')
+  assert.equal(media?.url, url)
+  assert.equal(getInstagramMediaUrl(url, 'video'), null)
+})
+
 test('single video chooses the largest progressive MP4 with its own preview identity', () => {
   const media = describeInstagramPost({...fixture(), ...clip('single')})!.media[0]
   assert.equal(media.type, 'video')

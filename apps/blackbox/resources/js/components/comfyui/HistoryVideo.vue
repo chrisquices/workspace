@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import {onMounted, onUnmounted, ref} from 'vue'
-import {Play, Trash2} from '@lucide/vue'
+import {CircleAlert, Play, Trash2} from '@lucide/vue'
 import {Button} from 'workspace-packages/ui/button'
 import {Grid, GridItem, GridItemContent, GridItemLabel} from 'workspace-packages/ui/grid'
 import {getReferenceOriginal, getVideo} from '@repositories/comfyui-repository'
+import {saveMediaFile} from '@services/media-download-service'
+import {useDownloadAction} from '@composables/useDownloadAction'
+import DownloadErrorTooltip from '@components/media/DownloadErrorTooltip.vue'
 
 type Reference = {name: string; tick: number; thumbnail: string}
 type HistoryRun = {id: string; prompt: string; created: number; duration: number; quality: number; thumbnail?: string; references?: Reference[]}
@@ -11,7 +14,7 @@ type HistoryRun = {id: string; prompt: string; created: number; duration: number
 const props = defineProps<{run: HistoryRun; selected: boolean; showReferences: boolean}>()
 const emit = defineEmits<{play: [id: string]; delete: [id: string]}>()
 const fallback = ref('')
-const referenceError = ref('')
+const referenceDownload = useDownloadAction<number>()
 let mounted = true
 
 onMounted(async () => {
@@ -24,18 +27,12 @@ onUnmounted(() => {
   if (fallback.value) URL.revokeObjectURL(fallback.value)
 })
 
-async function downloadReference(reference: Reference, index: number) {
-  referenceError.value = ''
-  try {
+function downloadReference(reference: Reference, index: number) {
+  return referenceDownload.run(index, async () => {
     const url = await getReferenceOriginal(props.run.id, index)
     if (!url) throw new Error('This reference file is no longer available.')
-    const link = document.createElement('a')
-    link.href = url
-    link.download = reference.name
-    link.click()
-  } catch (error) {
-    referenceError.value = error instanceof Error ? error.message : 'Could not open this reference file.'
-  }
+    await saveMediaFile(url, reference.name)
+  })
 }
 </script>
 
@@ -57,12 +54,15 @@ async function downloadReference(reference: Reference, index: number) {
     </div>
 
     <Grid v-if="showReferences && run.references?.length" role="group" aria-label="Reference files in timeline order" item-size="3rem" gap="sm" class="flex overflow-x-auto pb-1">
-      <GridItem v-for="(reference, index) in run.references" :key="index" interactive class="size-12 shrink-0 rounded-md" :title="reference.name" :aria-label="'Download reference ' + (index + 1) + ': ' + reference.name" @click="downloadReference(reference, index)">
-        <GridItemContent aspect="square" class="bg-black">
-          <img :src="reference.thumbnail" :alt="reference.name" loading="lazy" class="size-full object-contain">
-        </GridItemContent>
-      </GridItem>
+      <DownloadErrorTooltip v-for="(reference, index) in run.references" :key="index" :message="referenceDownload.errors.get(index)">
+        <GridItem interactive class="size-12 shrink-0 rounded-md" :loading="referenceDownload.pending.has(index)" :title="referenceDownload.errors.has(index) ? '' : reference.name" :aria-label="'Download reference ' + (index + 1) + ': ' + reference.name" @click="downloadReference(reference, index)">
+          <GridItemContent aspect="square" class="bg-black">
+            <img :src="reference.thumbnail" :alt="reference.name" loading="lazy" class="size-full object-contain">
+            <CircleAlert v-if="referenceDownload.errors.has(index)" class="absolute right-1 top-1 size-4 rounded-full bg-destructive text-white" aria-hidden="true"/>
+          </GridItemContent>
+        </GridItem>
+      </DownloadErrorTooltip>
     </Grid>
-    <p v-if="referenceError" role="alert" class="text-xs text-destructive">{{ referenceError }}</p>
+    <span role="status" class="sr-only">{{ [...referenceDownload.errors.values()].join(' ') }}</span>
   </article>
 </template>

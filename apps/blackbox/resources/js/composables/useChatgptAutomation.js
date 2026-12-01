@@ -7,8 +7,8 @@ export function useChatgptAutomation(getTab, getSettings) {
     getSettings,
     onChange: (nextState) => Object.assign(state, nextState),
   })
-  const stopWhenHidden = () => {
-    if (document.visibilityState === 'hidden') automation.stop()
+  const syncPanelVisibility = () => {
+    if (document.visibilityState !== 'visible') automation.stop()
   }
   const stopWhenClosed = (info) => {
     if (info.windowId === getTab()?.windowId) automation.stop()
@@ -18,13 +18,13 @@ export function useChatgptAutomation(getTab, getSettings) {
   watch([() => getTab()?.id, () => getTab()?.url?.split(/[?#]/)[0]], () => automation.stop())
   onDeactivated(automation.stop)
   onMounted(() => {
-    document.addEventListener('visibilitychange', stopWhenHidden)
+    document.addEventListener('visibilitychange', syncPanelVisibility)
     window.addEventListener('pagehide', automation.stop)
     globalThis.chrome?.sidePanel?.onClosed?.addListener(stopWhenClosed)
   })
   onBeforeUnmount(() => {
     automation.stop()
-    document.removeEventListener('visibilitychange', stopWhenHidden)
+    document.removeEventListener('visibilitychange', syncPanelVisibility)
     window.removeEventListener('pagehide', automation.stop)
     globalThis.chrome?.sidePanel?.onClosed?.removeListener(stopWhenClosed)
   })
@@ -32,7 +32,7 @@ export function useChatgptAutomation(getTab, getSettings) {
   return {
     state,
     start: () => {
-      if (document.visibilityState !== 'hidden') void automation.start(getTab())
+      if (document.visibilityState === 'visible') void automation.start(getTab())
     },
     stop: automation.stop,
   }

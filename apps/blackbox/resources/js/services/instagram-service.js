@@ -1,13 +1,14 @@
 import {getMetaMediaUrl as getInstagramMediaUrl, getMetaMediaKey as getInstagramMediaKey, getMetaDashCandidates as getInstagramDashCandidates, parseMetaResponse as parseInstagramResponse} from './meta-media-service.js';
 import {rememberFeedData} from './feed-page-service.js';
 export {getInstagramMediaUrl, getInstagramMediaKey, getInstagramDashCandidates, parseInstagramResponse};
-import {mediaDownloadProgress, orderMediaCandidates, requestMediaDownload, saveDashMediaFile, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
+import {downloadErrorMessage, mediaDownloadProgress, orderMediaCandidates, requestMediaDownload, saveDashMediaFile, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
 import {withMediaDocument} from './offscreen-media-service.js';
 
 // region --- Site and Media ------------------------------------------------------------------------------------------
 const messages = {request: 'BLACKBOX_INSTAGRAM_QUERY_V2', response: 'BLACKBOX_INSTAGRAM_MEDIA_V2', download: 'instagram:download'};
 const codePattern = /^[A-Za-z0-9_-]{5,30}$/;
 const usernamePattern = /^[A-Za-z0-9_.]{1,30}$/;
+const storyIdPattern = /^(\d{5,30})(?:_\d+)?$/;
 
 export function isInstagramUrl(value) {
     try {
@@ -43,6 +44,14 @@ export function getInstagramPostCode(value) {
     }
 }
 
+function getStoryRoute() {
+    const match = location.pathname.match(/^\/stories\/([A-Za-z0-9_.]{1,30})(?:\/(\d{5,30}))?\/?$/);
+    if (!match) return null;
+
+    const [, account, id] = match;
+    return account === 'highlights' ? {username: '', id: ''} : {username: account, id: id || ''};
+}
+
 function getFilename({date, username, id, index, extension}) {
     return `${date}-${username}-${id}${index > 1 ? `-${index}` : ''}.${extension}`;
 }
@@ -65,34 +74,66 @@ function getCandidates(item, type) {
     return orderMediaCandidates(candidates);
 }
 
+function describeAttachment(item, {id, username, date, index}) {
+    if (!item || typeof item !== 'object') return null;
+
+    const video = Number(item.media_type) === 2 || item.is_video || item.__typename === 'GraphVideo'
+        || item.video_versions?.length || item.video_url || item.video_resources?.length || item.video_dash_manifest || item.dash_info?.video_dash_manifest;
+    const type = video ? 'video' : 'image';
+    const candidates = getCandidates(item, type);
+
+    if (!candidates.length) return null;
+
+    const previews = type === 'video' ? getCandidates(item, 'image') : [];
+    const keys = [...new Set([...candidates, ...previews].map(candidate => getInstagramMediaKey(candidate.url)))];
+    const file = {id, username, date, index, type, keys, ...candidates[0], candidates};
+    return {...file, filename: getFilename(file)};
+}
+
+function mediaDate(seconds) {
+    return Number.isFinite(seconds) && seconds > 0 && seconds <= 8640000000000
+        ? new Date(seconds * 1000).toISOString().slice(0, 10)
+        : '';
+}
+
 export function describeInstagramPost(item) {
     const id = item?.code || item?.shortcode;
     const username = item?.user?.username || item?.owner?.username;
-    const seconds = Number(item?.taken_at || item?.taken_at_timestamp);
+    const date = mediaDate(Number(item?.taken_at || item?.taken_at_timestamp));
 
-    if (!codePattern.test(id || '') || !usernamePattern.test(username || '') || !Number.isFinite(seconds) || seconds <= 0 || seconds > 8640000000000) return null;
+    if (!codePattern.test(id || '') || !usernamePattern.test(username || '') || !date) return null;
 
-    const date = new Date(seconds * 1000).toISOString().slice(0, 10);
     const children = item.carousel_media || item.edge_sidecar_to_children?.edges?.map(edge => edge.node) || [item];
-
     if (!Array.isArray(children)) return null;
 
-    const media = children.map(function (child, offset) {
-        if (!child || typeof child !== 'object') return null;
-
-        const type = Number(child.media_type) === 2 || child.is_video || child.__typename === 'GraphVideo' || child.video_versions?.length || child.video_url || child.video_resources?.length ? 'video' : 'image';
-        const candidates = getCandidates(child, type);
-        const previews = getCandidates(child, 'image');
-
-        if (!candidates.length) return null;
-
-        const keys = [...new Set([...candidates, ...previews].map(candidate => getInstagramMediaKey(candidate.url)))];
-        const file = {id, username, date, index: offset + 1, type, keys, ...candidates[0], candidates};
-
-        return {...file, filename: getFilename(file)};
-    }).filter(Boolean);
-
+    const media = children.map((child, offset) => describeAttachment(child, {id, username, date, index: offset + 1})).filter(Boolean);
     return media.length ? {id, count: children.length, media} : null;
+}
+
+export function describeInstagramStory(item, reelUsername) {
+    const id = [item.pk, item.id].find(value => typeof value === 'string' && storyIdPattern.test(value))?.match(storyIdPattern)?.[1];
+    const username = item.user?.username || item.owner?.username || reelUsername;
+    const takenAt = Number(item.taken_at || item.taken_at_timestamp);
+    const date = mediaDate(takenAt);
+
+    if (!id || !usernamePattern.test(username || '') || !date || item.carousel_media || item.edge_sidecar_to_children) return null;
+
+    const media = describeAttachment(item, {id, username, date, index: 1});
+    return media ? {media, takenAt} : null;
+}
+
+export function selectInstagramStory(stories, {id, username, takenAt, key, type}) {
+    const matches = entry => entry?.media.username.toLowerCase() === username.toLowerCase()
+        && entry.media.type === type && (!takenAt || entry.takenAt === takenAt) && (!key || entry.media.keys.includes(key));
+    if (id) {
+        const entry = stories.get(id);
+        return matches(entry) ? entry.media : null;
+    }
+    if (!takenAt) return null;
+
+    // Highlight URLs identify the collection. Use the active frame's owner and exact time.
+    const candidates = [...stories.values()].filter(matches);
+    return candidates.length === 1 ? candidates[0].media : null;
 }
 
 export function selectInstagramMedia(posts, {id, key, index, type}) {
@@ -133,6 +174,7 @@ export function createInstagramPageObserver() {
 
     window[marker] = true;
     const posts = new Map();
+    const stories = new Map();
     const scripts = new WeakSet();
     const originalFetch = window.fetch;
     const originalOpen = XMLHttpRequest.prototype.open;
@@ -140,6 +182,7 @@ export function createInstagramPageObserver() {
     function remember(data) {
         rememberFeedData(data, 'instagram');
         const queue = [data];
+        const reelUsernames = new WeakMap();
         let count = 0;
 
         while (queue.length && count++ < 50000) {
@@ -151,6 +194,19 @@ export function createInstagramPageObserver() {
 
             if (post) posts.set(post.id, mergeInstagramPosts(posts.get(post.id), post));
 
+            if (Array.isArray(item.items) && Object.hasOwn(item, 'reel_type') && usernamePattern.test(item.user?.username || '')) {
+                for (const storyItem of item.items) {
+                    if (storyItem && typeof storyItem === 'object') reelUsernames.set(storyItem, item.user.username);
+                }
+            }
+
+            if (item.image_versions2 || item.video_versions || item.display_url || item.video_url || item.display_resources || item.video_resources || item.video_dash_manifest || item.dash_info) {
+                const story = describeInstagramStory(item, reelUsernames.get(item));
+                if (story && (story.media.type === 'video' || stories.get(story.media.id)?.media.type !== 'video')) {
+                    stories.set(story.media.id, story);
+                }
+            }
+
             for (const value of Object.values(item)) {
                 if (value && typeof value === 'object') queue.push(value);
                 else if (typeof value === 'string' && value.startsWith('{') && /"(?:video_versions|image_versions2|shortcode)"/.test(value)) {
@@ -160,6 +216,7 @@ export function createInstagramPageObserver() {
         }
 
         while (posts.size > 150) posts.delete(posts.keys().next().value);
+        while (stories.size > 250) stories.delete(stories.keys().next().value);
     }
 
     function readEmbeddedData(postId) {
@@ -178,7 +235,7 @@ export function createInstagramPageObserver() {
         try {
             const url = new URL(value, location.href);
 
-            return isInstagramUrl(url.href) && /\/(graphql|api\/v1\/(feed|media|clips|users))\//.test(url.pathname);
+            return isInstagramUrl(url.href) && /\/(graphql|api\/v1\/(feed|media|clips|users|story|stories|reels))\//.test(url.pathname);
         } catch {
             return false;
         }
@@ -212,10 +269,22 @@ export function createInstagramPageObserver() {
     window.addEventListener('message', function (event) {
         if (event.source !== window || event.origin !== location.origin || event.data?.type !== messages.request) return;
 
-        const {requestId, id, key, index, mediaType: type} = event.data;
+        const {requestId, id, key, index, mediaType: type, story} = event.data;
 
-        if (typeof requestId !== 'string' || !codePattern.test(id || '') || typeof key !== 'string' || !['image', 'video'].includes(type)) return;
+        if (typeof requestId !== 'string' || typeof key !== 'string' || !['image', 'video'].includes(type)) return;
+        if (story) {
+            const route = getStoryRoute();
+            if (!route || route.id !== id || typeof story.username !== 'string' || !usernamePattern.test(story.username)
+                || route.username && route.username.toLowerCase() !== story.username.toLowerCase()) return;
 
+            readEmbeddedData(id || undefined);
+            const media = selectInstagramStory(stories, {id, key, type, username: story.username, takenAt: story.takenAt});
+            const error = media ? '' : 'Instagram has not loaded a complete download address for this story.';
+            window.postMessage({type: messages.response, requestId, media, error}, location.origin);
+            return;
+        }
+
+        if (!codePattern.test(id || '')) return;
         readEmbeddedData(id);
         const media = selectInstagramMedia(posts, {id, key, index, type});
         const post = posts.get(id);
@@ -231,6 +300,58 @@ export function createInstagramPageObserver() {
 // endregion
 
 // region --- Media Controls ------------------------------------------------------------------------------------------
+function getMediaContainer(element, scope) {
+    const rect = element.getBoundingClientRect();
+    let container = element.parentElement;
+
+    for (let parent = container.parentElement; parent && parent !== scope && parent.tagName !== 'LI'; parent = parent.parentElement) {
+        const bounds = parent.getBoundingClientRect();
+        if (Math.abs(bounds.width - rect.width) > 4 || Math.abs(bounds.height - rect.height) > 4) break;
+        container = parent;
+    }
+
+    return container;
+}
+
+function findStoryMedia() {
+    const centered = [...document.querySelectorAll('section video, section img')].filter(element => {
+        if (element.closest('main, article, a[href]') || !element.checkVisibility({opacityProperty: true, visibilityProperty: true})) return false;
+
+        const bounds = element.getBoundingClientRect();
+        return bounds.width >= 140 && bounds.height >= 240
+            && bounds.left < innerWidth / 2 && bounds.right > innerWidth / 2
+            && bounds.top < innerHeight / 2 && bounds.bottom > innerHeight / 2;
+    });
+
+    return centered.find(element => element.tagName === 'VIDEO') || centered[0];
+}
+
+function getStoryContext(element, route) {
+    const container = getMediaContainer(element, element.closest('section'));
+    const profileLink = !route.username && [...container.querySelectorAll('a[href]')].find(link =>
+        isInstagramUrl(link.href) && /^\/[A-Za-z0-9_.]{1,30}\/$/.test(link.pathname));
+    const username = route.username || profileLink?.pathname.slice(1, -1);
+    const takenAt = Math.floor(Date.parse(container.querySelector('time[datetime]')?.dateTime) / 1000) || 0;
+
+    if (!username || (!route.id && !takenAt)) return null;
+
+    const type = element.tagName === 'VIDEO' ? 'video' : 'image';
+    const source = element.currentSrc || element.src;
+    const address = getInstagramMediaUrl(source, type);
+    const key = address ? getInstagramMediaKey(address.url) : '';
+    const date = mediaDate(takenAt);
+    let fallback;
+
+    if (address && date && !/[?&](?:bytestart|byteend)=/.test(address.url)) {
+        const width = element.videoWidth || element.naturalWidth || 0;
+        const height = element.videoHeight || element.naturalHeight || 0;
+        const file = {...address, id: route.id || `story-${takenAt}`, username, date, index: 1, type, width, height};
+        fallback = {...file, filename: getFilename(file)};
+    }
+
+    return {id: route.id, key, type, container, source, story: {username, takenAt}, fallback};
+}
+
 export function createInstagramDownloadButtons(renderControl) {
     const marker = Symbol.for('blackbox.instagram.controls');
 
@@ -243,7 +364,9 @@ export function createInstagramDownloadButtons(renderControl) {
     let scheduled = false;
     let processing = false;
 
-    function getContext(element) {
+    function getContext(element, route = getStoryRoute(), activeStory = route ? findStoryMedia() : undefined) {
+        if (route) return element === activeStory ? getStoryContext(element, route) : null;
+
         const video = element.tagName === 'VIDEO';
         const rect = element.getBoundingClientRect();
 
@@ -282,16 +405,8 @@ export function createInstagramDownloadButtons(renderControl) {
 
         if (!id) return null;
 
-        let container = element.parentElement;
-
         // Find the outer media-sized wrapper, above native click/mute overlays but below the slide.
-        for (let parent = container.parentElement; parent && parent !== scope && parent.tagName !== 'LI'; parent = parent.parentElement) {
-            const bounds = parent.getBoundingClientRect();
-
-            if (Math.abs(bounds.width - rect.width) > 4 || Math.abs(bounds.height - rect.height) > 4) break;
-
-            container = parent;
-        }
+        const container = getMediaContainer(element, scope);
 
         if (!video && container.querySelector('video')) return null;
 
@@ -319,17 +434,21 @@ export function createInstagramDownloadButtons(renderControl) {
     }
 
     function mount() {
+        const route = getStoryRoute();
+        const activeStory = route ? findStoryMedia() : undefined;
+
         for (const [element, control] of controls) {
-            if (element.isConnected) continue;
+            if (element.isConnected && (!route || element === activeStory)) continue;
 
             control.destroy();
             controls.delete(element);
         }
 
-        for (const element of document.querySelectorAll('video, img')) {
-            const context = getContext(element);
+        const elements = route ? (activeStory ? [activeStory] : []) : document.querySelectorAll('video, img');
+        for (const element of elements) {
+            const context = getContext(element, route, activeStory);
             const previous = controls.get(element);
-            const signature = context ? `${context.id}:${context.type}:${context.key}:${context.index || ''}` : '';
+            const signature = context ? `${context.id}:${context.type}:${context.key}:${context.index || ''}:${context.story?.takenAt || ''}:${context.source || ''}` : '';
 
             if (previous?.signature === signature && previous.host.isConnected && previous.container === context?.container) continue;
 
@@ -347,13 +466,15 @@ export function createInstagramDownloadButtons(renderControl) {
         const needsPosition = getComputedStyle(container).position === 'static';
 
         if (needsPosition) container.style.position = 'relative';
+        if (context.story) Object.assign(host.style, {top: '68px', bottom: 'auto'});
+        else if (context.type === 'video') host.style.right = '52px';
 
         Object.assign(host.dataset, {site: 'instagram', postId: context.id, mediaType: context.type, mediaIndex: String(context.index || 1)});
         container.append(host);
         resizeObserver.observe(element);
         const control = renderControl(host.attachShadow({mode: 'closed'}), function (event) {
             if (event.isTrusted) void submit(element, control.state, host);
-        }, `Download ${context.type} · Highest quality`);
+        }, context.story ? 'Download story' : `Download ${context.type} · Highest quality`);
 
         return {signature, container, host, destroy() {
             control.destroy();
@@ -369,7 +490,8 @@ export function createInstagramDownloadButtons(renderControl) {
             const requestId = crypto.randomUUID();
             const timer = setTimeout(function () {
                 window.removeEventListener('message', receive);
-                reject(new Error('Blackbox is not connected to this page yet. Open a post normally and try again.'));
+                if (context.fallback) resolve(context.fallback);
+                else reject(new Error('Blackbox is not connected to this page yet. Refresh Instagram and try again.'));
             }, 4000);
 
             function receive(event) {
@@ -378,12 +500,12 @@ export function createInstagramDownloadButtons(renderControl) {
                 clearTimeout(timer);
                 window.removeEventListener('message', receive);
 
-                if (event.data.error) reject(new Error(event.data.error));
-                else resolve(event.data.media);
+                if (event.data.error && !context.fallback) reject(new Error(event.data.error));
+                else resolve(event.data.media || context.fallback);
             }
 
             window.addEventListener('message', receive);
-            window.postMessage({type: messages.request, requestId, id: context.id, key: context.key, index: context.index, mediaType: context.type}, location.origin);
+            window.postMessage({type: messages.request, requestId, id: context.id, key: context.key, index: context.index, mediaType: context.type, story: context.story}, location.origin);
         });
     }
 
@@ -404,35 +526,37 @@ export function createInstagramDownloadButtons(renderControl) {
         try {
             const media = await requestMedia(context);
 
-            if (!media) throw new Error('Instagram has not loaded this media’s download details. Open the post normally and try again.');
+            if (!media) throw new Error('Instagram has not loaded this media’s download details. Wait for the slide to load and try again.');
 
             const current = getContext(element);
 
-            if (!element.isConnected || !current || current.id !== context.id || current.key !== context.key || current.index !== context.index) throw new Error('The slide changed. Click its button again.');
+            if (!element.isConnected || !current || current.id !== context.id || current.key !== context.key || current.index !== context.index
+                || current.source !== context.source || current.story?.takenAt !== context.story?.takenAt || current.story?.username !== context.story?.username) {
+                throw new Error('The slide changed. Click its button again.');
+            }
 
             state.status = `Downloading ${media.width} × ${media.height} ${media.type}…`;
             host.dataset.quality = `${media.width}x${media.height}`;
             const result = await requestMediaDownload({type: messages.download, media}, state, host);
-
-            if (!result?.ok) throw new Error(result?.error || 'Download failed.');
 
             state.outcome = 'success';
             host.dataset.quality = `${result.width || media.width}x${result.height || media.height}`;
             state.status = `Saved ${result.filename || media.filename} · ${result.quality}`;
         } catch (error) {
             state.outcome = 'error';
-            state.status = error.message || 'Download failed. No retry was made.';
+            state.status = downloadErrorMessage(error);
         } finally {
             processing = state.processing = false;
             host.dataset.status = state.outcome;
-            host.title = state.status;
+            host.title = state.outcome === 'error' ? '' : state.status;
         }
     }
 
-    new MutationObserver(scheduleMount).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset', 'poster', 'href', 'style']});
+    new MutationObserver(scheduleMount).observe(document.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'srcset', 'poster', 'href', 'style', 'datetime']});
     document.addEventListener('loadedmetadata', scheduleMount, true);
     document.addEventListener('load', scheduleMount, true);
     window.addEventListener('popstate', scheduleMount);
+    window.navigation?.addEventListener('currententrychange', scheduleMount);
     document.addEventListener('scroll', scheduleMount, true);
     document.addEventListener('fullscreenchange', scheduleMount);
     mount();
@@ -477,7 +601,7 @@ export function registerInstagramDownloads() {
         if (message?.type !== messages.download) return;
 
         downloadInstagramMedia(message.media, sender, mediaDownloadProgress(sender, message.requestId)).then(respond).catch(function (error) {
-            respond({ok: false, error: error.message || 'Media download failed.'});
+            respond({ok: false, error: downloadErrorMessage(error)});
         });
 
         return true;

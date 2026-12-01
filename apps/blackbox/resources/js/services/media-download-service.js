@@ -1,4 +1,13 @@
+export function downloadErrorMessage(error) {
+    if (typeof error === 'string' && error.trim()) return error;
+    if (typeof error?.message === 'string' && error.message.trim()) return error.message;
+    if (typeof error?.name === 'string' && error.name.trim()) return error.name;
+    return 'The download stopped without reporting a reason.';
+}
+
 export async function saveMediaFile(url, filename) {
+    if (!globalThis.chrome?.downloads) throw new Error('Chrome’s download API is unavailable. Open the page through Blackbox.');
+
     const id = await chrome.downloads.download({url, filename, saveAs: false, conflictAction: 'uniquify'});
 
     return new Promise(function (resolve, reject) {
@@ -19,25 +28,28 @@ export async function saveMediaFile(url, filename) {
             else resolve(id);
         }
 
-        async function checkDownload() {
+        async function checkDownload(reportedError) {
             try {
                 const [item] = await chrome.downloads.search({id});
 
-                if (!item || item.state === 'interrupted') {
-                    const error = new Error(`Media download interrupted${item?.error ? ` (${item.error})` : ''}.`);
-                    error.retryable = !/USER_CANCELED|FILE_/.test(item?.error || '');
+                if (!item || item.state === 'interrupted' || reportedError) {
+                    const reason = item?.error || reportedError;
+                    const error = new Error(reason ? `Chrome interrupted the download (${reason}).`
+                        : item ? 'Chrome interrupted the download without reporting a reason.'
+                            : 'Chrome could not find the download in its history.');
+                    error.retryable = !/USER_CANCELED|FILE_/.test(reason || '');
                     finish(error);
                 } else if (item.state === 'complete') {
                     const invalidFile = item.fileSize <= 0 || item.mime?.startsWith('text/');
                     finish(invalidFile ? new Error('The server returned an empty file or page instead of media.') : undefined);
                 }
-            } catch {
-                finish(new Error('Could not verify the media download.'));
+            } catch (error) {
+                finish(new Error(`Could not check the download in Chrome: ${downloadErrorMessage(error)}`));
             }
         }
 
         function handleChange(delta) {
-            if (delta.id === id && (delta.state || delta.error)) void checkDownload();
+            if (delta.id === id && (delta.state || delta.error)) void checkDownload(delta.error?.current);
         }
 
         chrome.downloads.onChanged.addListener(handleChange);
@@ -80,14 +92,18 @@ export async function tryMediaCandidates(candidates, save, onProgress = function
 
             return {ok: true, ...result, quality, failures, width: candidate.width, height: candidate.height, resolution: candidate.resolution};
         } catch (error) {
-            if (error.retryable === false) throw error;
+            if (error?.retryable === false) throw error;
 
             failure = error;
-            failures.push({quality, error: error.message});
-            onProgress({status: `${quality} failed: ${error.message}`, failures});
+            const reason = downloadErrorMessage(error);
+            failures.push({quality, error: reason});
+            onProgress({status: `${quality} failed: ${reason}`, failures});
         }
     }
 
+    if (failures.length > 1) {
+        throw new Error(failures.map(({quality, error}) => `${quality}: ${error}`).join('\n'), {cause: failure});
+    }
     throw failure;
 }
 
@@ -122,6 +138,7 @@ export async function requestMediaDownload(message, state, host) {
 
     try {
         const result = await runtime.sendMessage({...message, requestId});
+        if (!result?.ok) throw new Error(result?.error || 'Blackbox did not return a download result.');
 
         if (host && result?.failures) host.dataset.failures = JSON.stringify(result.failures);
 
@@ -138,7 +155,7 @@ export async function saveDashMediaFile(candidate, filename, send) {
 export async function savePreparedMediaFile(message, filename, send) {
     const result = await send(message);
 
-    if (!result?.ok) throw Object.assign(new Error(result?.error || 'Could not combine the video tracks.'), {retryable: result?.retryable});
+    if (!result?.ok) throw Object.assign(new Error(result?.error || 'The media worker did not return the prepared video.'), {retryable: result?.retryable});
     if (!result.url.startsWith(`blob:chrome-extension://${chrome.runtime.id}/`)) throw new Error('Invalid assembled media address.');
 
     try {

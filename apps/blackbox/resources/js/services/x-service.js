@@ -1,4 +1,5 @@
-import {mediaDownloadProgress, orderMediaCandidates, requestMediaDownload, saveMediaFile, tryMediaCandidates} from './media-download-service.js';
+import {downloadErrorMessage, mediaDownloadProgress, orderMediaCandidates, requestMediaDownload, saveMediaFile, savePreparedMediaFile, tryMediaCandidates} from './media-download-service.js';
+import {withMediaDocument} from './offscreen-media-service.js';
 
 // region --- Site and Media ------------------------------------------------------------------------------------------
 const messages = {request: 'BLACKBOX_X_QUERY', response: 'BLACKBOX_X_MEDIA', download: 'x:download'};
@@ -39,6 +40,31 @@ export function isXVideoUrl(value) {
     }
 }
 
+export function getXVideoStreamRoot(value) {
+    try {
+        const url = new URL(value);
+
+        if (url.origin !== "https://video.twimg.com" || url.username || url.password || !/\.(m3u8|mp4|m4s)$/.test(url.pathname)) {
+            return "";
+        }
+
+        return url.pathname.match(/^\/(amplify_video|ext_tw_video)\/\d+\//)?.[0] || "";
+    } catch {
+        return "";
+    }
+}
+
+function getXPosterStreamRoot(key) {
+    const match = /^pbs\.twimg\.com\/(amplify_video|ext_tw_video)_thumb\/(\d+)\//.exec(key);
+
+    return match ? `/${match[1]}/${match[2]}/` : "";
+}
+
+export function isXVideoMasterPlaylist(value, root) {
+    return Boolean(root) && getXVideoStreamRoot(value) === root
+        && /^(?:pu\/)?pl\/[^/]+\.m3u8$/.test(new URL(value).pathname.slice(root.length));
+}
+
 function mediaKey(value) {
     try {
         const url = new URL(value);
@@ -62,6 +88,46 @@ function getPostRoute(value) {
 
 function getFilename({date, username, id, index, extension}) {
     return `${date}-${username}-${id}${index > 1 ? `-${index}` : ''}.${extension}`;
+}
+
+function findLoadedXPlaylist(key) {
+    const root = getXPosterStreamRoot(key);
+
+    if (!root) return undefined;
+
+    return performance
+        .getEntriesByType("resource")
+        .findLast(function (entry) {
+            return isXVideoMasterPlaylist(entry.name, root);
+        })?.name;
+}
+
+function describeLoadedXVideo({ id, username, index, key }, playbackUrl) {
+    const gifId = /^pbs\.twimg\.com\/tweet_video_thumb\/([\w-]+)$/.exec(key)?.[1];
+    const direct = gifId && isXVideoUrl(playbackUrl)
+        && playbackUrl.split(/[?#]/, 1)[0] === `https://video.twimg.com/tweet_video/${gifId}.mp4`;
+    const url = direct ? playbackUrl : findLoadedXPlaylist(key);
+
+    if (!url) return null;
+
+    // The original post's Snowflake ID encodes its creation time.
+    const createdAt = new Date(Number(BigInt(id) >> 22n) + 1288834974657);
+
+    if (!Number.isFinite(createdAt.getTime())) return null;
+
+    const file = {
+        id: id,
+        username: username,
+        index: index,
+        key: key,
+        url: url,
+        date: createdAt.toISOString().slice(0, 10),
+        type: "video",
+        extension: "mp4",
+        kind: direct ? undefined : "hls",
+    };
+
+    return { ...file, filename: getFilename(file) };
 }
 
 export function describeXPost(item) {
@@ -199,6 +265,32 @@ export function createXPageObserver() {
 // endregion
 
 // region --- Media Controls ------------------------------------------------------------------------------------------
+const videoPlayerSelector = '[data-testid="videoPlayer"]';
+const postLinkSelector = 'a[href*="/status/"]';
+
+function isXVideoPoster(value) {
+    try {
+        const url = new URL(value);
+
+        return url.protocol === "https:" && url.hostname === "pbs.twimg.com"
+            && /^\/(?:amplify_video_thumb|ext_tw_video_thumb|tweet_video_thumb)\//.test(url.pathname);
+    } catch {
+        return false;
+    }
+}
+
+function findLinkedPost(container) {
+    if (!container) return null;
+
+    for (const link of container.querySelectorAll(postLinkSelector)) {
+        const post = getPostRoute(link.href);
+
+        if (post) return post;
+    }
+
+    return null;
+}
+
 export function createXDownloadButtons(renderControl) {
     const controls = new Map();
     let scheduled = false;
@@ -207,14 +299,16 @@ export function createXDownloadButtons(renderControl) {
 
     function getContext(element) {
         const video = element.tagName === 'VIDEO';
-        const container = video
-            ? element.closest('[data-testid="videoPlayer"]')
-            : element.closest('[data-testid="tweetPhoto"]') || (element.closest('[data-testid="swipe-to-dismiss"]') ? element.parentElement : null);
-        const article = element.closest('article[data-testid="tweet"]');
-        const mediaLink = element.closest('a[href*="/status/"]');
-        const time = article?.querySelector('a[href*="/status/"] time');
-        const post = getPostRoute(mediaLink?.href || time?.closest('a')?.href || location.href);
         const source = video ? element.poster : element.currentSrc || element.src;
+        const container = video
+            ? element.closest(videoPlayerSelector) || (isXVideoPoster(source) ? element.parentElement : null)
+            : element.closest('[data-testid="tweetPhoto"]') || (element.closest('[data-testid="swipe-to-dismiss"]') ? element.parentElement : null);
+        const article = element.closest('article');
+        const mediaLink = element.closest(postLinkSelector);
+        const time = article?.querySelector(postLinkSelector + ' time');
+        const playerPost = video ? findLinkedPost(container) : null;
+        const post = playerPost || getPostRoute(mediaLink?.href || time?.closest('a')?.href)
+            || (video && findLinkedPost(article)) || getPostRoute(location.href);
         const key = mediaKey(source);
 
         if (!container || !post || !key || (!video && !getOriginalXImage(source))) return null;
@@ -242,7 +336,7 @@ export function createXDownloadButtons(renderControl) {
             controls.delete(element);
         }
 
-        const media = document.querySelectorAll('[data-testid="videoPlayer"] video, [data-testid="tweetPhoto"] img, [data-testid="swipe-to-dismiss"] img');
+        const media = document.querySelectorAll(`${videoPlayerSelector} video, video[poster], [data-testid="tweetPhoto"] img, [data-testid="swipe-to-dismiss"] img`);
 
         for (const element of media) {
             const context = getContext(element);
@@ -320,13 +414,21 @@ export function createXDownloadButtons(renderControl) {
         try {
             let media = await requestMedia(context);
 
+            if (!media && context.type === "video") {
+                media = describeLoadedXVideo(context, element.currentSrc || element.src);
+            }
+
             // Photos expose their original URL directly; still require the matching post date.
             if (!media && context.type === 'image' && context.timestamp) {
                 const image = getOriginalXImage(context.source);
                 const file = {...context, ...image, date: new Date(context.timestamp).toISOString().slice(0, 10)};
                 media = {id: file.id, username: file.username, date: file.date, index: file.index, key: file.key, type: 'image', ...image, filename: getFilename(file)};
             }
-            if (!media || media.key !== context.key || media.type !== context.type) throw new Error('Media metadata is not loaded yet. Reload X and try again.');
+            if (!media || media.key !== context.key || media.type !== context.type) {
+                throw new Error(context.type === "video"
+                    ? "X has not loaded a downloadable video stream. Play the video and try again."
+                    : "Media metadata is not loaded yet. Reload X and try again.");
+            }
             if (!element.isConnected || getContext(element)?.key !== context.key) throw new Error('This post changed. Try again.');
 
             state.status = media.type === 'image' ? 'Downloading original image…' : `Downloading${media.resolution ? ` ${media.resolution}p` : ''} video…`;
@@ -334,18 +436,16 @@ export function createXDownloadButtons(renderControl) {
 
             const result = await requestMediaDownload({type: messages.download, media}, state, host);
 
-            if (!result?.ok) throw new Error(result?.error || 'Download failed.');
-
             state.outcome = 'success';
             host.dataset.quality = result.quality;
             state.status = `Saved ${media.filename} · ${result.quality}`;
         } catch (error) {
             state.outcome = 'error';
-            state.status = error.message || 'Download failed. Try again.';
+            state.status = downloadErrorMessage(error);
         } finally {
             state.processing = false;
             host.dataset.status = state.outcome;
-            host.title = state.status;
+            host.title = state.outcome === 'error' ? '' : state.status;
         }
     }
 
@@ -360,6 +460,23 @@ export function createXDownloadButtons(renderControl) {
 export async function downloadXMedia(media, sender, onProgress) {
     if (sender.frameId !== 0 || !isXUrl(sender.url || sender.tab?.url)) throw new Error('Downloads must start from X or Twitter.');
     if (!idPattern.test(media?.id ?? '') || !usernamePattern.test(media.username) || !/^\d{4}-\d{2}-\d{2}$/.test(media.date) || !Number.isInteger(media.index) || media.index < 1 || media.index > 4 || media.filename !== getFilename(media)) throw new Error('Invalid media filename.');
+
+    if (media.kind === "hls") {
+        if (media.type !== "video" || media.extension !== "mp4" || !isXVideoMasterPlaylist(media.url, getXPosterStreamRoot(media.key))) {
+            throw new Error("Invalid X video stream address.");
+        }
+
+        onProgress?.({ status: "Combining X video and audio…" });
+
+        const id = await withMediaDocument(function (send) {
+            return savePreparedMediaFile({
+                type: "media:prepare-x-stream",
+                url: media.url,
+            }, media.filename, send);
+        });
+
+        return { ok: true, id: id, quality: "original stream" };
+    }
 
     const image = media.type === 'image' ? getOriginalXImage(media.url) : null;
     const validImage = image && image.url === media.url && image.extension === media.extension;
@@ -386,7 +503,7 @@ export function registerXDownloads() {
         if (message?.type !== messages.download) return;
 
         downloadXMedia(message.media, sender, mediaDownloadProgress(sender, message.requestId)).then(respond).catch(function (error) {
-            respond({ok: false, error: error.message || 'Media download failed.'});
+            respond({ok: false, error: downloadErrorMessage(error)});
         });
 
         return true;

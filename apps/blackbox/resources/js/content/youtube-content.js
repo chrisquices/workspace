@@ -1,6 +1,6 @@
 import {watchDownloadVisibility} from './site-settings.js';
 import { renderMediaDownloadButton } from "./media-control.js";
-import { requestMediaDownload } from "../services/media-download-service.js";
+import { downloadErrorMessage, requestMediaDownload } from "../services/media-download-service.js";
 import { getYouTubeVideoId, youTubeDownloadMessage } from "../services/youtube-source.js";
 
 let control;
@@ -67,13 +67,13 @@ function mount() {
         state.status = "Finding YouTube playback streams…";
         try {
             const result = await requestMediaDownload({ type: youTubeDownloadMessage, videoId }, state, host);
-            if (!result?.ok) throw new Error(result?.error || "YouTube download failed.");
 
             state.outcome = "success";
             state.status = `Saved ${result.filename} · ${result.quality}`;
         } catch (error) {
             state.outcome = "error";
-            state.status = error.message || "YouTube download failed.";
+            state.status = downloadErrorMessage(error);
+            host.title = "";
         } finally {
             state.processing = false;
         }

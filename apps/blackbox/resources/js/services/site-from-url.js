@@ -5,6 +5,7 @@ import {isInstagramUrl} from './instagram-service.js'
 import {isFacebookUrl} from './facebook-service.js'
 import {isWhatsAppUrl} from './whatsapp-service.js'
 import {isYouTubeOrigin} from './youtube-source.js'
+import { isPornhubUrl } from "@services/pornhub-service.js";
 
 export function resolveSiteFromUrl(url) {
   if (isChatGPTUrl(url)) return 'chatgpt'
@@ -21,7 +22,7 @@ export function resolveSiteFromUrl(url) {
   }
   if (address.origin === 'https://higgsfield.ai') return 'higgsfield'
   if (isYouTubeOrigin(address.origin)) return 'youtube'
-  if (address.protocol === 'https:' && /(^|\.)pornhub\.com$/.test(address.hostname)) return 'pornhub'
+  if (isPornhubUrl(url)) return 'pornhub'
 
   return null
 }

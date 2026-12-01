@@ -8,10 +8,12 @@ import {startDevelopmentReload} from './resources/js/services/development-servic
 import {registerFeedScheduler} from './resources/js/services/feed-scheduler-service.js'
 import {registerHiggsfieldChime} from './resources/js/services/higgsfield-service.js'
 import {registerYouTubeDownloads} from './resources/js/services/youtube-download-service.js'
+import { registerPornhubTabAudio } from "@services/pornhub-service.js";
 
 import {registerSiteSettings} from './resources/js/services/site-settings-service.js'
 
 registerSiteSettings()
+registerPornhubTabAudio();
 
 if (__BLACKBOX_DEVELOPMENT__) startDevelopmentReload(__BLACKBOX_DEVELOPMENT__)
 

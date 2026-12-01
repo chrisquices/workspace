@@ -2,7 +2,7 @@ export function getMetaMediaUrl(value, type) {
     try {
         const url = new URL(value);
         const trusted = ['cdninstagram.com', 'fbcdn.net'].some(domain => url.hostname.endsWith(`.${domain}`));
-        const extension = url.pathname.match(/\.(jpg|jpeg|png|webp|avif|mp4)$/i)?.[1]?.toLowerCase();
+        const extension = url.pathname.match(/\.(jpg|jpeg|png|webp|avif|heic|mp4)$/i)?.[1]?.toLowerCase();
 
         if (url.protocol !== 'https:' || url.username || url.password || !trusted || !extension) return null;
         if (type === 'video' ? extension !== 'mp4' : extension === 'mp4') return null;

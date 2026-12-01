@@ -17,8 +17,7 @@
 <body>
   <div id="tools">
     <button id="selectors">Run selector checks</button>
-    <button id="close-panel">Hide panel</button>
-    <button id="open-panel">Show panel</button>
+    <label><input id="show-panel" type="checkbox" checked> Show panel</label>
     <span id="downloads">Completed mock downloads: 0</span>
     <pre id="checks"></pre>
   </div>
@@ -81,12 +80,10 @@
         document.querySelector('#checks').textContent = `FAIL: ${error.message}`
       }
     }
-    document.querySelector('#close-panel').onclick = () => {
-      closedListeners.forEach((listener) => listener({windowId: 7}))
-      document.querySelector('#panel').style.visibility = 'hidden'
-    }
-    document.querySelector('#open-panel').onclick = () => {
-      document.querySelector('#panel').style.visibility = 'visible'
+    document.querySelector('#show-panel').onchange = (event) => {
+      const showPanel = event.currentTarget.checked
+      if (!showPanel) closedListeners.forEach((listener) => listener({windowId: 7}))
+      document.querySelector('#panel').style.visibility = showPanel ? 'visible' : 'hidden'
     }
   </script>
 </body>

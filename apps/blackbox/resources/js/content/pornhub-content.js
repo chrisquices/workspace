@@ -1,14 +1,39 @@
 import {markViewedVideos} from './pornhub-viewed.js';
 import {watchSiteSettings} from './site-settings.js';
+import { setPornhubPlayerOptions } from "@js/content/pornhub-player.js";
+import { isPornhubWatchPage } from "@services/pornhub-service.js";
 
 const styles = new CSSStyleSheet();
 document.adoptedStyleSheets.push(styles);
 let resetViewedVideos;
 
-watchSiteSettings('pornhub', ({showViewedOverlay, showComments, showCategories, showTags, showVideoDetails, viewedHistoryReset}) => {
+watchSiteSettings("pornhub", function ({
+    autoplayVideos,
+    focusPlayerOnLoad,
+    enlargeSeekPreview,
+    showViewedOverlay,
+    showComments,
+    showCategories,
+    showTags,
+    showVideoDetails,
+    viewedHistoryReset,
+}) {
     const rules = [];
+    const videoPage = isPornhubWatchPage(location.href);
+
+    setPornhubPlayerOptions(autoplayVideos && videoPage, focusPlayerOnLoad && videoPage);
+
     if (!showViewedOverlay) rules.push('a[data-blackbox-viewed] > span[data-blackbox-viewed-overlay] { display: none !important; }');
-    if (location.pathname === '/view_video.php' && new URLSearchParams(location.search).get('viewkey')) {
+    if (videoPage) {
+        if (enlargeSeekPreview) {
+            rules.push(`
+                #vpContentContainer #player .mgp_thumbnails > .mgp_rect {
+                    scale: 3;
+                    transform-origin: center bottom;
+                }
+            `);
+        }
+
         const about = '#vpContentContainer .about-tab';
         const row = about + ' .video-detailed-info > .video-info-row';
         if (!showComments) rules.push('#vpContentContainer #under-player-comments { display: none !important; }');

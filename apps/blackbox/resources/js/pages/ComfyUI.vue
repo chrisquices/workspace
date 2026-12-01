@@ -2,7 +2,7 @@
 import SiteSettingsPopover from '@components/SiteSettingsPopover.vue'
 import {useSiteSettings} from '@composables/useSiteSettings'
 import {computed, onActivated, onDeactivated, onMounted, onUnmounted, ref} from 'vue'
-import {Clapperboard, Download, KeyRound, Trash2, Video} from '@lucide/vue'
+import {CircleAlert, Clapperboard, Download, KeyRound, Trash2, Video} from '@lucide/vue'
 import {Button} from 'workspace-packages/ui/button'
 import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle} from 'workspace-packages/ui/dialog'
 import {Field, FieldLabel} from 'workspace-packages/ui/field'
@@ -14,9 +14,12 @@ import {Textarea} from 'workspace-packages/ui/textarea'
 import {VideoPlayer} from 'workspace-packages/ui/video-player'
 import HistoryVideo from '@components/comfyui/HistoryVideo.vue'
 import FrameEditor from '@components/comfyui/FrameEditor.vue'
+import DownloadErrorTooltip from '@components/media/DownloadErrorTooltip.vue'
+import {useDownloadAction} from '@composables/useDownloadAction'
 import {KEY_COMFY_API, KEY_COMFY_RUN_PREFIX} from '@/config/storage-keys'
 import {getVideo, listRuns, migrateComfyHistory, requestRunDeletion} from '@repositories/comfyui-repository'
 import {prepareRun, processRun} from '@services/comfy-cloud-service'
+import {saveMediaFile} from '@services/media-download-service'
 import {frameAtStep, maxClipFrames, minimumFrames, resolutions} from '@services/minimax-workflow'
 
 // region --- Display settings -----------------------------------------------------------------------------------------
@@ -81,6 +84,7 @@ const selected = ref('')
 const preview = ref('')
 const error = ref('')
 const visible = ref(true)
+const videoDownload = useDownloadAction<string>()
 const videoSources = computed(() => [{src: preview.value, type: 'video/mp4'}])
 onActivated(() => { visible.value = true })
 onDeactivated(() => { visible.value = false })
@@ -114,6 +118,23 @@ async function view(id: string, fromHistory = false) {
   } catch (failure) {
     if (version === previewVersion) error.value = failure instanceof Error ? failure.message : 'Could not open the video.'
   }
+}
+
+function saveSelectedVideo() {
+  const id = selected.value
+  if (!id) return
+
+  return videoDownload.run(id, async () => {
+    const blob = await getVideo(id)
+    if (!blob?.size) throw new Error('The saved video file is unavailable.')
+
+    const url = URL.createObjectURL(blob)
+    try {
+      await saveMediaFile(url, `MiniMax-H3-${id}.mp4`)
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  })
 }
 
 async function deleteGeneration(id: string) {
@@ -238,8 +259,15 @@ async function generate(id?: string) {
       <section ref="player" class="grid min-w-0 gap-3">
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold">Video</h2>
-          <Button v-if="preview" as="a" :href="preview" :download="'MiniMax-H3-' + selected + '.mp4'" variant="ghost" size="sm"><Download/> Save MP4</Button>
+          <DownloadErrorTooltip v-if="preview" :message="videoDownload.errors.get(selected)">
+            <Button type="button" variant="ghost" size="sm" :loading="videoDownload.pending.has(selected)" @click="saveSelectedVideo">
+              <CircleAlert v-if="videoDownload.errors.has(selected)" aria-hidden="true"/>
+              <Download v-else aria-hidden="true"/>
+              Save MP4
+            </Button>
+          </DownloadErrorTooltip>
         </div>
+        <span role="status" class="sr-only">{{ videoDownload.errors.get(selected) }}</span>
         <VideoPlayer v-if="visible && preview" :key="selected" :player-id="'comfy-' + selected" title="MiniMax H3" :sources="videoSources"/>
         <div v-else class="grid aspect-video place-content-center justify-items-center gap-2 rounded-xl border border-border bg-surface text-sm text-foreground-muted"><Video class="size-6"/> Your generated video appears here.</div>
       </section>
