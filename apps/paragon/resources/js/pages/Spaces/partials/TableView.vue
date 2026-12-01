@@ -5,8 +5,8 @@ import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-m
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import type { tableSizes } from "workspace-packages/ui/table";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
+import { FilePreview } from "@/components/File";
 import ItemSectionHeading from "@/components/ItemSectionHeading.vue";
-import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import type { SpaceItem, SpaceItemSection } from "@/types/space";
 
 const props = defineProps<{
@@ -147,7 +147,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                                 <!-- Name -->
                                 <TableCell :size="props.size" class="max-w-80">
                                     <div class="flex min-w-0 items-center gap-2">
-                                        <ItemThumbnail class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]" icon-class="size-4" :item="item" />
+                                        <FilePreview class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]" icon-class="size-4" :item="item" :animated="false" cover />
                                         <!-- File name -->
                                         <TruncateMiddle class="min-w-0 flex-1" optimize>{{ item.name }}</TruncateMiddle>
                                     </div>
