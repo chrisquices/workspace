@@ -27,7 +27,7 @@ import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog
 import Toolbar from "@/pages/Spaces/partials/Toolbar.vue";
 import StatusBar from "@/pages/Spaces/partials/StatusBar.vue";
 import Search from "@/pages/Spaces/partials/Search.vue";
-import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
+// import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
 import FloatingClipboardBar from "@/pages/Spaces/partials/FloatingClipboardBar.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
@@ -335,7 +335,8 @@ watch(function () {
           <PageSection>
             <!-- Space Header -->
             <PageSectionHeading>
-              <PageSectionHeadingTitle as="div" class="flex-1 gap-2">
+              <PageSectionHeadingTitle as="h1" class="flex-1">
+                <!--
                 <Breadcrumbs
                     :selected-space="props.selectedSpace"
                     :selected-collection="props.selectedCollection"
@@ -344,6 +345,8 @@ watch(function () {
                     :is-trash="props.isTrash"
                     :sort-by="props.filters.sortBy"
                     :sort-direction="props.filters.sortDirection"/>
+                -->
+                <span class="truncate">{{ pageTitle }}</span>
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>
                 <Search ref="search" :url="currentUrl" :search="props.filters.search"/>
