@@ -10,11 +10,11 @@ import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
-import { Spacer } from "workspace-packages/ui/spacer";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
+import { getFolderPath } from "@/lib/paragon";
 import EditSpaceDialog from "@/pages/Spaces/partials/EditSpaceDialog.vue";
 import NewCollectionDialog from "@/pages/Spaces/partials/NewCollectionDialog.vue";
 import RenameCollectionDialog from "@/pages/Spaces/partials/RenameCollectionDialog.vue";
@@ -86,7 +86,11 @@ const moveCollection = useInertiaHelperForm({
     },
 });
 const folderNavigation = reactive({
-    expandedNodeUids: [] as string[],
+    expandedNodeUids: getFolderPath(props.folders, props.selectedFolder?.uid ?? null)
+        .slice(0, -1)
+        .map(function (folder) {
+            return folder.uid;
+        }),
     contextItem: null as SpaceFolderMenuItem | null,
 
     nodes(collectionUid: string): SpaceFolderNode[] {
@@ -181,17 +185,6 @@ const folderNavigation = reactive({
         router.get(url, {}, {
             preserveState: true,
             viewTransition: false,
-
-            onError: function (errors) {
-                toastFirstValidationError(errors);
-            },
-        });
-    },
-
-    openTrash(): void {
-        router.get(spaceTrash.url(`sp-${props.space.uid}`), {}, {
-            preserveState: true,
-            viewTransition: true,
 
             onError: function (errors) {
                 toastFirstValidationError(errors);
@@ -304,20 +297,6 @@ defineExpose({
                     <TooltipContent>Search in Space</TooltipContent>
                 </Tooltip>
 
-                <!-- Spacer -->
-                <Spacer side="left" />
-
-                <!-- Trash -->
-                <Tooltip>
-                    <TooltipTrigger as-child>
-                        <Button type="button" :variant="props.isTrash ? 'secondary' : 'ghost'" size="icon-sm" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground" @click.exact="folderNavigation.openTrash()">
-                            <Trash2 />
-                            <span class="sr-only">Trash</span>
-                        </Button>
-                    </TooltipTrigger>
-
-                    <TooltipContent>Trash</TooltipContent>
-                </Tooltip>
             </UtilityBar>
 
             <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
@@ -391,6 +370,19 @@ defineExpose({
                 </ContextMenu>
             </section>
         </SidebarContent>
+
+        <SidebarFooter class="px-0">
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton as-child :is-active="props.isTrash">
+                        <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
+                            <Trash2 aria-hidden="true" />
+                            <span>Trash</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        </SidebarFooter>
 
         <EditSpaceDialog ref="editSpaceDialog" />
 

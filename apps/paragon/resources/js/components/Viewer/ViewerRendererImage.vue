@@ -149,7 +149,7 @@ onBeforeUnmount(resetBackgroundPointer);
             <span class="sr-only">Loading image</span>
         </div>
 
-        <div v-if="state?.error" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/80 p-4 text-center" @pointerdown.stop>
+        <div v-if="state?.error" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface-muted p-4 text-center" @pointerdown.stop>
             <p>{{ state.error }}</p>
 
             <!-- Retry -->

@@ -2,15 +2,17 @@
 import { nextTick, reactive, useTemplateRef, watch } from "vue";
 import { DotLoader } from "workspace-packages/ui/dot-loader";
 import { mediaIcons } from "@/lib/media";
+import ThumbnailImage from "@/pages/Spaces/partials/ThumbnailImage.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     item: SpaceItem
     iconClass: string
+    fit?: "cover" | "contain"
 }>();
 
 const thumbnail = reactive({
-    image: useTemplateRef<HTMLImageElement>("image"),
+    image: useTemplateRef<InstanceType<typeof ThumbnailImage>>("image"),
     ready: false,
     settled: false,
     failed: false,
@@ -71,22 +73,18 @@ watch(
 </script>
 
 <template>
-    <div class="relative shrink-0 overflow-hidden bg-surface-muted solid-surface noise-texture text-foreground-muted" :aria-busy="!thumbnail.settled">
+    <div class="relative shrink-0 overflow-hidden text-foreground-muted" :aria-busy="!thumbnail.settled">
         <DotLoader v-if="props.item.thumbnailPending" label="Generating thumbnail" />
 
         <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                     @after-enter="thumbnail.finish">
-            <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center bg-surface-muted solid-surface noise-texture">
-                <img
+            <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center">
+                <ThumbnailImage
                     v-if="props.item.thumbnailUrl && !thumbnail.failed"
                     ref="image"
                     :key="props.item.thumbnailUrl"
                     :src="props.item.thumbnailUrl"
-                    alt=""
-                    decoding="async"
-                    class="size-full object-cover rounded-sm"
-                    draggable="false"
-                    aria-hidden="true">
+                    :fit="props.fit" />
 
                 <component v-else :is="mediaIcons[props.item.type]" :class="props.iconClass" aria-hidden="true" />
             </div>
