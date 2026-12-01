@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type {Component, HTMLAttributes} from "vue"
 import { AlertTriangle, Captions, ExternalLink, Keyboard, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Video, Volume1, Volume2, VolumeX } from "@lucide/vue"
+import { useEventListener, useTimeoutFn } from "@vueuse/core"
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch} from "vue"
 import { createVideo, type VideoCaption, type VideoConfig, type VideoEngine, type VideoError, type VideoMediaSession, type VideoSource } from "workspace-packages/ui-engines/video"
 import {cn} from "workspace-packages/ui/utils"
@@ -616,6 +617,42 @@ function updateSeekPreview(event: PointerEvent | MouseEvent) {
 function clearSeekPreview() {
   seekPreview.value = null
 }
+
+// region --- Controls visibility --------------------------------------------------------------------------------------
+const pointerActive = ref(false)
+const controlsPointer = ref<number | null>(null)
+const controlsVisible = computed(() => !isPlaying.value || isSheetOpen.value || pointerActive.value || controlsPointer.value !== null)
+const { start: scheduleControlsHide, stop: cancelControlsHide } = useTimeoutFn(hideControls, 2500, { immediate: false })
+
+function showControls() {
+  pointerActive.value = true
+  scheduleControlsHide()
+}
+
+function hideControls() {
+  pointerActive.value = false
+  clearSeekPreview()
+}
+
+function leavePlayer() {
+  cancelControlsHide()
+  hideControls()
+}
+
+function holdControls(event: PointerEvent) {
+  if (event.isPrimary && event.button === 0) controlsPointer.value = event.pointerId
+}
+
+function releaseControls(event: PointerEvent) {
+  if (controlsPointer.value !== event.pointerId) return
+
+  controlsPointer.value = null
+  if (event.pointerType === "touch" || playerContainer.value?.matches(":hover")) showControls()
+}
+
+useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: true })
+
+// endregion
 </script>
 
 <template>
@@ -628,6 +665,10 @@ function clearSeekPreview() {
     tabindex="0"
     :class="cn('group/video-player relative aspect-video w-full touch-none overflow-hidden select-none outline-hidden focus:outline-hidden focus-visible:outline-hidden', props.class)"
     v-bind="$attrs"
+    @pointerenter="showControls"
+    @pointermove="showControls"
+    @pointerdown="showControls"
+    @pointerleave="leavePlayer"
   >
     <video ref="videoElement" class="size-full" preload="metadata" playsinline/>
 
@@ -686,7 +727,7 @@ function clearSeekPreview() {
     <!-- Title -->
     <div
       class="pointer-events-none absolute top-3 left-4 z-20 text-sm font-medium text-foreground transition-opacity duration-200 text-shadow-raised"
-      :class="isPlaying && !isSheetOpen ? 'opacity-0 group-hover/video-player:opacity-100' : 'opacity-100'"
+      :class="controlsVisible ? 'opacity-100' : 'opacity-0 group-has-[:focus-visible]/video-player:opacity-100'"
     >
       {{ title }}
     </div>
@@ -715,13 +756,14 @@ function clearSeekPreview() {
     <!-- Bottom Scrim -->
     <div
       class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-linear-to-t from-overlay/50 to-transparent transition-opacity duration-200"
-      :class="isPlaying && !isSheetOpen ? 'opacity-0 group-hover/video-player:opacity-100' : 'opacity-100'"
+      :class="controlsVisible ? 'opacity-100' : 'opacity-0 group-has-[:focus-visible]/video-player:opacity-100'"
     />
 
     <!-- Controls -->
     <div
       class="absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-3 pb-3 transition-opacity duration-200"
-      :class="isPlaying && !isSheetOpen ? 'opacity-0 group-hover/video-player:opacity-100 focus-within:opacity-100' : 'opacity-100'"
+      :class="controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100'"
+      @pointerdown.capture="holdControls"
     >
 
       <!-- Time -->
@@ -766,6 +808,7 @@ function clearSeekPreview() {
 
         <Slider
           v-model="progress"
+          variant="accent"
           :max="duration"
           :step="0.1"
           class="relative z-10 cursor-pointer [&_[data-slot=slider-track]]:bg-transparent"

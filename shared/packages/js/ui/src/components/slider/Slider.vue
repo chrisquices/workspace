@@ -8,13 +8,15 @@ import { cn } from "workspace-packages/ui/utils"
 const props = withDefaults(defineProps<SliderRootProps & {
   class?: HTMLAttributes["class"]
   size?: "default" | "sm"
+  variant?: "default" | "accent"
   thumbAttrs?: Pick<HTMLAttributes, "id" | "aria-label" | "aria-labelledby" | "aria-describedby" | "aria-valuetext">
 }>(), {
   size: "default",
+  variant: "default",
 })
 const emits = defineEmits<SliderRootEmits>()
 
-const delegatedProps = reactiveOmit(props, "class", "size", "thumbAttrs")
+const delegatedProps = reactiveOmit(props, "class", "size", "variant", "thumbAttrs")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -40,7 +42,8 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     >
       <SliderRange
         data-slot="slider-range"
-        class="bg-foreground absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
+        class="absolute data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
+        :class="props.variant === 'accent' ? 'bg-accent' : 'bg-foreground'"
       />
     </SliderTrack>
 
@@ -50,7 +53,8 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       v-bind="props.thumbAttrs"
       data-slot="slider-thumb"
       :class="cn(
-        'bg-white border-primary ring-ring/50 block shrink-0 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50',
+        'ring-ring/50 block shrink-0 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50',
+        props.variant === 'accent' ? 'border-accent bg-accent' : 'border-primary bg-white',
         props.size === 'sm' ? 'size-3' : 'size-4',
       )"
     />
