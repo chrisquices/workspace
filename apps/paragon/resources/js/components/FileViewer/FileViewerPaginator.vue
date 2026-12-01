@@ -16,7 +16,7 @@ function navigate(direction: -1 | 1): void {
 </script>
 
 <template>
-    <nav v-if="props.count > 1" data-slot="viewer-paginator" class="flex items-center gap-1 sm:gap-2" aria-label="Browse files">
+    <nav v-if="props.count > 1" data-slot="file-viewer-paginator" class="flex items-center gap-1 sm:gap-2" aria-label="Browse files">
         <!-- Previous -->
         <Tooltip>
             <TooltipTrigger as-child>

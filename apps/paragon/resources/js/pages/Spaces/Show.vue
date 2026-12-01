@@ -17,7 +17,7 @@ import DeleteFileAlertDialog from "@/pages/Spaces/partials/DeleteFileAlertDialog
 import DeleteFilesAlertDialog from "@/pages/Spaces/partials/DeleteFilesAlertDialog.vue";
 import {downloadFile, downloadFiles, getFolderPath, useParagonClipboard} from "@/lib/paragon";
 import RestoreFiles from "@/pages/Spaces/partials/RestoreFiles.vue";
-import {usePreview} from "@/components/Preview";
+import {useFileViewer} from "@/components/FileViewer";
 import SidebarFolderNavigation from "@/pages/Spaces/partials/SidebarFolderNavigation.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
 import NewFolderDialog from "@/pages/Spaces/partials/NewFolderDialog.vue";
@@ -183,16 +183,16 @@ const search = useTemplateRef<InstanceType<typeof Search>>("search");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
-// region --- Preview --------------------------------------------------------------------------------------------------
-const preview = usePreview();
-const previewFiles = computed(function () {
+// region --- File Viewer ----------------------------------------------------------------------------------------------
+const fileViewer = useFileViewer();
+const fileViewerItems = computed(function () {
   return props.items.map(function (item) {
     return item.tags ? item : {...item, tags: demoTags};
   });
 });
 
 watch(function () { return props.selectedSpace.uid; }, function () {
-  preview.close();
+  fileViewer.close();
 });
 // endregion
 const detailsSidebar = useTemplateRef<InstanceType<typeof SidebarFileDetails>>("detailsSidebar");
@@ -204,15 +204,15 @@ const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAle
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDialog>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
 
-function openPreview(uid: string): void {
-  preview.open(previewFiles, uid, focusPreviewedItem, {
+function openFileViewer(uid: string): void {
+  fileViewer.open(fileViewerItems, uid, focusFileViewerItem, {
     isTrash: props.isTrash,
     rename(fileUid) {
       const file = props.items.find(function (item) {
         return item.uid === fileUid;
       });
       if (!file) return;
-      preview.close();
+      fileViewer.close();
       void nextTick(function () {
         renameFileDialog.value?.show(file);
       });
@@ -225,7 +225,7 @@ function openPreview(uid: string): void {
         return item.uid === fileUid;
       });
       if (!file) return;
-      preview.close();
+      fileViewer.close();
       void nextTick(function () {
         if (props.isTrash) purgeFileAlertDialog.value?.show(file);
         else deleteFileAlertDialog.value?.show(file);
@@ -268,13 +268,13 @@ const spaceHotkeys = useHotkeys({
       const item = items.loadedItems.find(function (candidate) { return candidate.uid === detailsSidebar.value?.uid; });
       if (!item) {
         const first = items.loadedItems[0];
-        if (first && focusPreviewedItem(first.uid)) event.preventDefault();
+        if (first && focusFileViewerItem(first.uid)) event.preventDefault();
         return;
       }
       if (item.type === "folder" && props.isTrash) return;
       event.preventDefault();
       if (item.type === "folder") folderSidebar.value?.open(item.uid);
-      else openPreview(item.uid);
+      else openFileViewer(item.uid);
     },
   }, {
     id: "move-items-to-trash",
@@ -323,13 +323,13 @@ function spaceShortcutAllowed(event: KeyboardEvent, allowControls: boolean = fal
   const root = spacePage.value?.$el as HTMLElement | undefined;
   const target = event.target;
   if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) return false;
-  if (preview.isOpen || root.ownerDocument.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')) return false;
+  if (fileViewer.isOpen || root.ownerDocument.querySelector('dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]')) return false;
   if (target.isContentEditable || target.closest('input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"], [contenteditable]:not([contenteditable="false"])')) return false;
   const control = target.closest('button, a[href], [role="checkbox"], [role="slider"], [role="menuitem"]');
   return allowControls || !control;
 }
 
-function focusPreviewedItem(uid: string): boolean {
+function focusFileViewerItem(uid: string): boolean {
   if (!selection.value?.focusItem(uid)) return false;
   detailsSidebar.value?.focus(uid);
   return true;
@@ -342,9 +342,9 @@ function clearFocusedItem(): void {
 }
 
 watch(function () {
-  return [preview.isOpen, preview.currentUid] as const;
+  return [fileViewer.isOpen, fileViewer.currentUid] as const;
 }, function ([isOpen, uid]) {
-  if (isOpen && uid && preview.onCloseFocus === focusPreviewedItem) detailsSidebar.value?.focus(uid);
+  if (isOpen && uid && fileViewer.onCloseFocus === focusFileViewerItem) detailsSidebar.value?.focus(uid);
 });
 </script>
 
@@ -465,8 +465,8 @@ watch(function () {
                         :focused-uid="detailsSidebar?.uid"
                         :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
                         :sections="items.sections"
-                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openPreview($event.uid)"
-                        @preview="openPreview($event)"
+                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openFileViewer($event.uid)"
+                        @open-file-viewer="openFileViewer($event)"
                         @toggle="selection?.engine?.toggle($event)"
                         @select-range="selection?.selectRange($event)"
                         @focus="detailsSidebar?.focus($event)"
@@ -482,7 +482,7 @@ watch(function () {
                             :processing-restore="restoreFiles?.processing ?? false"
                             :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                             :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                            @preview="openPreview($event)"
+                            @open-file-viewer="openFileViewer($event)"
                             @close-auto-focus.prevent
                             :item="item"
                             :selected-uids="selection?.selected ?? []"
@@ -512,8 +512,8 @@ watch(function () {
                         :focused-uid="detailsSidebar?.uid"
                         :sort-by="props.filters.sortBy"
                         :sort-direction="props.filters.sortDirection"
-                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openPreview($event.uid)"
-                        @preview="openPreview($event)"
+                        @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openFileViewer($event.uid)"
+                        @open-file-viewer="openFileViewer($event)"
                         @toggle="selection?.engine?.toggle($event)"
                         @select-range="selection?.selectRange($event)"
                         @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
@@ -528,7 +528,7 @@ watch(function () {
                             :processing-restore="restoreFiles?.processing ?? false"
                             :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                             :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
-                            @preview="openPreview($event)"
+                            @open-file-viewer="openFileViewer($event)"
                             @close-auto-focus.prevent
                             :item="item"
                             :selected-uids="selection?.selected ?? []"
@@ -626,7 +626,7 @@ watch(function () {
           :selected-uids="selection?.selected ?? []"
           :is-trash="props.isTrash"
           :tags="demoTags"
-          @preview="openPreview($event)"
+          @open-file-viewer="openFileViewer($event)"
           @rename="renameFileDialog?.show($event)"
           @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
           @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : deleteFileAlertDialog?.show($event)"/>

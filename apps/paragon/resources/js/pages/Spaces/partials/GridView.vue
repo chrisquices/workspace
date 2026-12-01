@@ -28,7 +28,7 @@ const emit = defineEmits<{
   "hover": [item: SpaceItem, event: PointerEvent]
   "hover-end": []
   "open": [item: SpaceItem]
-  "preview": [uid: string]
+  "open-file-viewer": [uid: string]
 }>();
 
 const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
@@ -203,7 +203,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   @dblclick="emit('open', item)"
                   @focusin="emit('focus', item.uid)"
                   @keydown.enter.self="emit('open', item)"
-                  @keydown.space.self.prevent.stop="emit('preview', item.uid)"
+                  @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)"
                   @pointerenter="emit('hover', item, $event)"
                   @pointerleave="emit('hover-end')">
                 <GridItemContent>

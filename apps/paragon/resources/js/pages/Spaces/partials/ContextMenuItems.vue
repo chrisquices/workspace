@@ -19,7 +19,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    "preview": [uid: string]
+    "open-file-viewer": [uid: string]
     "copy": [uids: string[]]
     "close-auto-focus": [event: Event]
     "rename": [item: SpaceItem | SpaceFolderMenuItem]
@@ -94,10 +94,10 @@ const emit = defineEmits<{
             <span>Delete permanently</span>
         </ContextMenuItem>
 
-        <!-- Preview -->
-        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && props.item.type !== 'folder'" @select="emit('preview', props.item.uid)">
+        <!-- Open in File Viewer -->
+        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && props.item.type !== 'folder'" @select="emit('open-file-viewer', props.item.uid)">
             <Scan />
-            <span>Preview</span>
+            <span>Open in File Viewer</span>
         </ContextMenuItem>
 
         <!-- Rename -->

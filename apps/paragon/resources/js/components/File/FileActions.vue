@@ -12,7 +12,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    preview: [uid: string]
+    "open-file-viewer": [uid: string]
     rename: [item: typeof props.file]
     download: [item: typeof props.file]
     "delete-file": [item: typeof props.file]
@@ -22,7 +22,7 @@ const actions = computed(function () {
     const file = props.file;
 
     return [
-        { label: "Preview", icon: Scan, run: file.type === "folder" ? undefined : () => emit("preview", file.uid) },
+        { label: "Open in File Viewer", icon: Scan, run: file.type === "folder" ? undefined : () => emit("open-file-viewer", file.uid) },
         { label: "Rename", icon: Pencil, run: () => emit("rename", file) },
         { label: "Share", icon: Share2, run: undefined },
         { label: "Download", icon: Download, run: props.isTrash ? undefined : () => emit("download", file) },

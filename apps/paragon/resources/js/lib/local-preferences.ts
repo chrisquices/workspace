@@ -5,7 +5,7 @@ interface LocalPreferences {
     'space.grid-size': number[]
     'space.table-size': number[]
     'spaces.sidebar-details.is-open': boolean
-    'preview.sidebar-details.is-open': boolean
+    'file-viewer.sidebar-details.is-open': boolean
     'space.expanded-folder-uids': string[]
 }
 
@@ -45,7 +45,7 @@ const preferences: {[Key in keyof LocalPreferences]: PreferenceDefinition<LocalP
         },
     },
     'spaces.sidebar-details.is-open': sidebarDetailsPreference,
-    'preview.sidebar-details.is-open': sidebarDetailsPreference,
+    'file-viewer.sidebar-details.is-open': sidebarDetailsPreference,
     'space.expanded-folder-uids': {
         defaultValue: [],
 

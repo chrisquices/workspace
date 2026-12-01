@@ -25,7 +25,7 @@ const config = computed<Partial<VideoConfig>>(function () {
 </script>
 
 <template>
-    <div data-slot="viewer-renderer-video" data-viewer-keyboard class="relative isolate size-full min-h-0 min-w-0 overflow-hidden">
+    <div data-slot="file-viewer-renderer-video" data-file-viewer-keyboard class="relative isolate size-full min-h-0 min-w-0 overflow-hidden">
         <img
             v-if="props.thumbnailUrl"
             :src="props.thumbnailUrl"

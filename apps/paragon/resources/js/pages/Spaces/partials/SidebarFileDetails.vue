@@ -20,7 +20,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    preview: [uid: string]
+    "open-file-viewer": [uid: string]
     rename: [item: SpaceItem]
     download: [item: SpaceItem]
     "delete-file": [item: SpaceItem]
@@ -146,7 +146,7 @@ defineExpose({
                             :file="detailsSidebar.file"
                             :tags="detailsSidebar.file.tags ?? props.tags"
                             :is-trash="props.isTrash"
-                            @preview="emit('preview', $event)"
+                            @open-file-viewer="emit('open-file-viewer', $event)"
                             @rename="emit('rename', detailsSidebar.file)"
                             @download="emit('download', detailsSidebar.file)"
                             @delete-file="emit('delete-file', detailsSidebar.file)" />

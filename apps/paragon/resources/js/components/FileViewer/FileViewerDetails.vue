@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { FileDetails } from "@/components/File";
-import type { ViewerFile } from "@/components/Viewer/types";
+import type { FileViewerItem } from "@/components/FileViewer/types";
 
 const props = defineProps<{
-    file: ViewerFile
+    file: FileViewerItem
     isTrash: boolean
 }>();
 
 const emit = defineEmits<{
-    preview: [uid: string]
+    "open-file-viewer": [uid: string]
     rename: [uid: string]
     download: [uid: string]
     "delete-file": [uid: string]
@@ -24,11 +24,11 @@ const emit = defineEmits<{
                 <CardTitle>File Details</CardTitle>
             </CardHeader>
 
-            <CardContent class="min-h-0 overflow-y-auto overscroll-contain pt-2 outline-hidden" data-viewer-keyboard role="region" aria-label="File Details" tabindex="0">
+            <CardContent class="min-h-0 overflow-y-auto overscroll-contain pt-2 outline-hidden" data-file-viewer-keyboard role="region" aria-label="File Details" tabindex="0">
                 <FileDetails
                     :file="props.file"
                     :tags="props.file.tags ?? []"
-                    @preview="emit('preview', $event)"
+                    @open-file-viewer="emit('open-file-viewer', $event)"
                     :is-trash="props.isTrash"
                     @rename="emit('rename', $event)"
                     @download="emit('download', $event)"

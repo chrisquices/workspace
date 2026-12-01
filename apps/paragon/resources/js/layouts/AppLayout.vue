@@ -8,8 +8,7 @@ import NewSpaceDialog from '@/pages/Spaces/partials/NewSpaceDialog.vue';
 import {LayoutDashboard, LibraryBig, Plus, Trash2} from '@lucide/vue';
 import {Toast} from 'workspace-packages/ui/toast';
 import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
-import {PreviewProvider} from '@/components/Preview';
-import {providePreview} from '@/components/Preview/utils';
+import {FileViewerProvider, provideFileViewer} from '@/components/FileViewer';
 import {index as dashboard} from '@/routes/dashboard';
 import {show as space} from '@/routes/spaces';
 import paragonLogo from '@/../img/paragon.png';
@@ -20,8 +19,8 @@ const newSpaceDialog = useTemplateRef<InstanceType<typeof NewSpaceDialog>>("newS
 const deleteSpaceDialog = useTemplateRef<InstanceType<typeof DeleteSpaceDialog>>("deleteSpaceDialog");
 // endregion
 
-// region --- Preview ----------------------------------------------------------------------------------------------------------------------
-providePreview();
+// region --- File Viewer ----------------------------------------------------------------------------------------------
+provideFileViewer();
 
 // endregion
 </script>
@@ -29,7 +28,7 @@ providePreview();
 <template>
   <Toast position="top-center"/>
 
-  <PreviewProvider/>
+  <FileViewerProvider/>
   <NewSpaceDialog ref="newSpaceDialog"/>
   <DeleteSpaceDialog ref="deleteSpaceDialog"/>
 

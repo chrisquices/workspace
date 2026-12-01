@@ -1,5 +1,5 @@
 <template>
-    <div data-slot="viewer-content" class="relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden">
+    <div data-slot="file-viewer-content" class="relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <div class="relative flex min-h-0 min-w-0 flex-1">
             <slot />
         </div>

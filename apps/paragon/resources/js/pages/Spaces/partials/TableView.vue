@@ -27,7 +27,7 @@ const emit = defineEmits<{
     "select-range": [index: number]
     "toggle-all": []
     "open": [item: SpaceItem]
-    "preview": [uid: string]
+    "open-file-viewer": [uid: string]
 }>();
 
 function focusItem(event: MouseEvent, uid: string): void {
@@ -139,7 +139,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                                       @click.meta.exact.stop="toggleWithMeta($event, section.offset + index)"
                                       @pointerdown.shift.exact="preserveRangeAnchor($event)" @click.shift.exact.stop="selectWithShift($event, section.offset + index)"
                                       @focusin="emit('focus', item.uid)"
-                                      @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('preview', item.uid)">
+                                      @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)">
                                 <TableCell :size="props.size">
                                     <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', section.offset + index)" />
                                 </TableCell>

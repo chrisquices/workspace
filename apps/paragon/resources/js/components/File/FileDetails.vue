@@ -12,7 +12,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    preview: [uid: string]
+    "open-file-viewer": [uid: string]
     rename: [uid: string]
     download: [uid: string]
     "delete-file": [uid: string]
@@ -24,7 +24,7 @@ const emit = defineEmits<{
     <div class="flex flex-col gap-4">
         <FileActions
             :file="props.file"
-            @preview="emit('preview', $event)"
+            @open-file-viewer="emit('open-file-viewer', $event)"
             :is-trash="props.isTrash"
             @rename="emit('rename', $event.uid)"
             @download="emit('download', $event.uid)"
