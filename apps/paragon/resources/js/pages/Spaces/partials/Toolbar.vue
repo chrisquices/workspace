@@ -2,7 +2,7 @@
 import {router} from "@inertiajs/vue3";
 import {toastFirstValidationError} from "workspace-packages/inertia-helper";
 import {queryParams} from "@/wayfinder";
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown} from "@lucide/vue";
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Files} from "@lucide/vue";
 import {reactive} from "vue";
 import {Badge} from "workspace-packages/ui/badge";
 import {Button} from "workspace-packages/ui/button";
@@ -97,6 +97,12 @@ defineExpose({
       <span class="sr-only">Sort direction</span>
       <span>{{ props.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}</span>
     </Button>
+
+    <!-- Show All Files -->
+    <Badge as="span" variant="secondary" size="default" class="rounded-full">
+      <Files aria-hidden="true"/>
+      <span>Show All Files</span>
+    </Badge>
 
   </UtilityBar>
 </template>
