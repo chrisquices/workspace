@@ -370,7 +370,7 @@ defineExpose({
         <SidebarFooter class="px-0">
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton as-child :is-active="props.isTrash">
+                    <SidebarMenuButton as-child variant="secondary" :is-active="props.isTrash">
                         <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
                             <Trash2 aria-hidden="true" />
                             <span>Trash</span>
