@@ -568,6 +568,7 @@
 @utility etched-surface {
     position: relative;
     isolation: isolate;
+    container-type: inline-size;
 
     &::before {
         position: absolute;
@@ -576,7 +577,7 @@
         pointer-events: none;
         border-radius: inherit;
         background-image: repeating-radial-gradient(
-            ellipse 115% 100% at 112% 108%,
+            ellipse 115cqw 100cqw at 112% calc(100% + 8cqw),
             transparent 0 calc(23% - 1.25px),
             color-mix(in oklab, currentColor 5%, transparent) calc(23% - 0.625px),
             transparent 23%

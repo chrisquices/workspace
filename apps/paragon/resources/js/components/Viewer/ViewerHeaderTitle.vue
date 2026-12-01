@@ -15,7 +15,7 @@ const renameFileForm = useRenameFileForm();
 </script>
 
 <template>
-    <h2 data-slot="viewer-header-title" class="min-w-0 flex-1 truncate" :title="props.file?.name" :aria-label="props.file?.name">
+    <h2 data-slot="viewer-header-title" class="min-w-0 flex-1" :title="props.file?.name" :aria-label="props.file?.name">
         <!-- Rename File -->
         <Editable
             v-if="props.file && nameParts"
@@ -29,14 +29,16 @@ const renameFileForm = useRenameFileForm();
             @submit="renameFileForm.handleSubmit(props.file, $event ?? '')">
             <EditableArea as="span">
                 <EditablePreview size="sm">
-                    <span class="truncate text-sm">{{ props.file.name }}</span>
+                    <span class="truncate">{{ props.file.name }}</span>
                 </EditablePreview>
 
                 <EditableInput size="sm" aria-label="File Name" @keydown.esc.stop />
             </EditableArea>
         </Editable>
 
-        <slot v-else>{{ props.file?.name ?? 'File Viewer' }}</slot>
+        <span v-else class="block truncate">
+            <slot>{{ props.file?.name ?? 'File Viewer' }}</slot>
+        </span>
     </h2>
 </template>
 

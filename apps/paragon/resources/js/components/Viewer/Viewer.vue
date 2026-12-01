@@ -122,7 +122,7 @@ function handleKeydown(event: KeyboardEvent): void {
                         <component :is="mediaIcons[file?.type ?? 'file']" />
                     </ViewerHeaderTitleIcon>
 
-                    <DialogTitle as-child class="text-sm">
+                    <DialogTitle as-child class="text-xs">
                         <ViewerHeaderTitle :file="file" />
                     </DialogTitle>
 
@@ -137,7 +137,7 @@ function handleKeydown(event: KeyboardEvent): void {
                                 </Button>
                             </TooltipTrigger>
 
-                            <TooltipContent side="top">{{ informationToggleLabel }}</TooltipContent>
+                            <TooltipContent side="left">{{ informationToggleLabel }}</TooltipContent>
                         </Tooltip>
 
                         <ViewerCloseButton @close="closeViewer" />
