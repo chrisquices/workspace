@@ -1158,6 +1158,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 : null;
             setChanged();
             container!.setPointerCapture(event.pointerId);
+            event.preventDefault();
             notify();
         } catch (error) {
             handleSelectionError("marquee", error, snapshot);
@@ -1205,6 +1206,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if (!marqueeMoved && marqueeBase === null && configValues.clearOnEmptyClick) {
             selected.clear();
             anchor = null;
+            container?.ownerDocument?.getSelection?.()?.removeAllRanges();
         }
 
         resetMarquee(false);
