@@ -142,7 +142,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             :src="item.thumbnailAnimatedUrl"
                             alt=""
                             decoding="async"
-                            class="pointer-events-none absolute inset-0 size-full object-cover"
+                            class="pointer-events-none absolute inset-0 size-full object-cover rounded-sm"
                             :class="{'opacity-0': props.animatedLoadedUrl !== item.thumbnailAnimatedUrl}"
                             draggable="false"
                             @load="emit('animation-load', item)"
