@@ -44,7 +44,7 @@ const selectedSize = computed(function (): string {
 </script>
 
 <template>
-    <div class="flex max-w-full flex-wrap justify-center items-center gap-2 rounded-xl border border-border bg-sidebar p-2 shadow-lg" role="group">
+    <div class="flex max-w-full flex-wrap justify-center items-center gap-2 rounded-xl border border-border bg-popover p-2 shadow-lg" role="group">
         <span class="px-2 text-xs font-medium whitespace-nowrap" role="status">
             {{ props.selectedCount }} of {{ props.itemCount }} selected
             <span class="mx-1">·</span>

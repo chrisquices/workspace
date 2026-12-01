@@ -16,8 +16,8 @@
 
     --surface: oklch(20% var(--theme-chroma) var(--theme-hue));
     --surface-muted: oklch(22% var(--theme-chroma) var(--theme-hue));
-    --popover: oklch(25% calc(var(--theme-chroma) * 1) var(--theme-hue));
-    --overlay: oklch(14% var(--theme-chroma) var(--theme-hue) / 70%);
+    --popover: oklch(26% calc(var(--theme-chroma) * 1) var(--theme-hue));
+    --overlay: oklch(20% var(--theme-chroma) var(--theme-hue));
 
     --bg-ambient-section-center: oklch(clamp(0%, calc(8.0% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
     --bg-ambient-section-top-right: oklch(clamp(0%, calc(8.5% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));

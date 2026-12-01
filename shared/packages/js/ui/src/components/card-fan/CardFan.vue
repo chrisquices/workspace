@@ -21,16 +21,31 @@ defineSlots<{
 const cards = computed(function () {
   const requested = Number(props.visiblePreviews);
   const limit = Number.isFinite(requested) ? Math.min(9, Math.max(3, Math.floor(requested))) : 5;
+  const visibleItems = props.items.slice(0, limit);
+  const count = visibleItems.length;
+  const outerSlot = (count - 1) / 2;
+  const spread = Math.min(1, (count - 1) / 4);
+  const extraSpread = Math.max(0, (count - 5) / 4);
+  const aspect = Math.max(props.aspectRatio, 1 / props.aspectRatio);
 
-  return props.items.slice(0, limit).map(function (item, index, items) {
-    const offset = index - (items.length - 1) / 2;
+  return visibleItems.map(function (item, index) {
+    // Fill matching positions from the center out while retaining source order.
+    const slot = count % 2 === 0 ? Math.floor(index / 2) + 0.5 : Math.ceil(index / 2);
+    const position = slot / Math.max(0.5, outerSlot) * (index % 2 === 0 ? -1 : 1);
+    const distance = Math.abs(position);
+    const horizontalOffset = position * (10 * spread + 0.4 * extraSpread);
+    const verticalOffset = -4 * spread * distance ** 2;
+    const angle = position * (7 * spread + 0.6 * extraSpread) / aspect;
+    const scale = 1 - 0.01 * (count - index - 1);
 
     return {
       item: item,
       key: props.itemKey(item),
       index: index,
-      depth: items.length - index,
-      transform: `translate(-50%, -50%) translateX(${offset}%) rotate(${offset * 3}deg)`,
+      depth: count - index,
+      transform: count === 1
+        ? "translate(-50%, -50%)"
+        : `translate(-50%, -50%) translate(${horizontalOffset}%, ${verticalOffset}%) rotate(${angle}deg) scale(${scale})`,
     };
   });
 });
@@ -56,7 +71,7 @@ const cards = computed(function () {
         </GridItem>
       </div>
     </TransitionGroup>
-    <Badge v-if="props.showItemCount" variant="ghost" size="default" class="absolute left-0 top-0 z-10 bg-white font-mono font-semibold text-black">
+    <Badge v-if="props.showItemCount" variant="accent" size="xs" class="absolute left-0 top-0 z-10 tabular-nums">
       {{ props.items.length }}
     </Badge>
   </div>
