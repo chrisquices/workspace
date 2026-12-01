@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import { Download, Files, Info, Pencil, Scan, Share2, Trash2, X } from "@lucide/vue";
+import { Files, Info, X } from "@lucide/vue";
 import { computed, reactive, toRef } from "vue";
-import { Badge } from "workspace-packages/ui/badge";
 import { Button } from "workspace-packages/ui/button";
 import { Editable, EditableArea, EditableInput, EditablePreview } from "workspace-packages/ui/editable";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { FileMetadata } from "workspace-packages/ui/file-metadata";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
+import FileDetails from "@/components/FileDetails.vue";
 import { splitRenameFileName, useRenameFileForm } from "@/lib/files-rename";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
-import ItemSectionHeading from "@/pages/Spaces/partials/ItemSectionHeading.vue";
 import SelectionPreview from "@/pages/Spaces/partials/SelectionPreview.vue";
 import type { SpaceItem } from "@/types/space";
 
@@ -119,19 +117,6 @@ defineExpose({
 });
 
 const renameFileForm = useRenameFileForm();
-
-const actions = computed(function () {
-    const file = detailsSidebar.file;
-    if (!file) return [];
-
-    return [
-        { label: "Preview", icon: Scan, run: file.type === "folder" ? undefined : () => emit("preview", file.uid) },
-        { label: "Rename", icon: Pencil, run: () => emit("rename", file) },
-        { label: "Share", icon: Share2, run: undefined },
-        { label: "Download", icon: Download, run: props.isTrash ? undefined : () => emit("download", file) },
-        { label: props.isTrash ? "Delete Permanently" : "Delete", icon: Trash2, run: () => emit("delete-file", file) },
-    ];
-});
 </script>
 
 <template>
@@ -183,40 +168,15 @@ const actions = computed(function () {
                         <FileMetadata :metadata="detailsSidebar.selectedMetadata" />
                     </template>
 
-                    <template v-else-if="detailsSidebar.file">
-                        <ItemSectionHeading label="Actions" />
-                        <div class="grid gap-2">
-                            <div class="grid grid-cols-5 gap-2">
-                                <!-- File action -->
-                                <Tooltip v-for="action in actions" :key="action.label">
-                                    <TooltipTrigger as-child>
-                                        <Button type="button" variant="secondary" size="sm" class="aria-disabled:cursor-default aria-disabled:opacity-50" :aria-label="action.label" :aria-disabled="!action.run" @click.exact="action.run?.()">
-                                            <component :is="action.icon" aria-hidden="true" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>{{ action.label }}</TooltipContent>
-                                </Tooltip>
-                            </div>
-
-                            <!-- Open in Paragon Agent -->
-                            <Button type="button" variant="secondary" size="sm" disabled>
-                                <span>Open in Paragon Agent</span>
-                            </Button>
-                        </div>
-
-                        <ItemSectionHeading label="Properties" />
-                        <FileMetadata :metadata="detailsSidebar.file.metadata" />
-
-                        <ItemSectionHeading label="Tags" />
-                        <div class="flex flex-wrap gap-1.5">
-                            <!-- Tag -->
-                            <Badge v-for="tag in demoTags" :key="tag" as="span" variant="secondary" class="hover:tone-accent">
-                                {{ tag }}
-                            </Badge>
-                        </div>
-
-                        <ItemSectionHeading label="Tools" />
-                    </template>
+                    <FileDetails
+                        v-else-if="detailsSidebar.file"
+                        :file="detailsSidebar.file"
+                        :is-trash="props.isTrash"
+                        :tags="demoTags"
+                        @preview="emit('preview', $event)"
+                        @rename="emit('rename', $event)"
+                        @download="emit('download', $event)"
+                        @delete-file="emit('delete-file', $event)" />
 
                     <!-- No file selected -->
                     <Empty v-else class="p-4 md:p-4">

@@ -5,7 +5,7 @@ import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-m
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import type { tableSizes } from "workspace-packages/ui/table";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
-import ItemSectionHeading from "@/pages/Spaces/partials/ItemSectionHeading.vue";
+import ItemSectionHeading from "@/components/ItemSectionHeading.vue";
 import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
 import type { SpaceItem, SpaceItemSection } from "@/types/space";
 

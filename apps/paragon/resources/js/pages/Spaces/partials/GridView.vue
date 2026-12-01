@@ -7,7 +7,7 @@ import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-men
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from "workspace-packages/ui/grid";
 import {TruncateMiddle} from "workspace-packages/ui/truncate-middle";
 import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
-import ItemSectionHeading from "@/pages/Spaces/partials/ItemSectionHeading.vue";
+import ItemSectionHeading from "@/components/ItemSectionHeading.vue";
 import ThumbnailImage from "@/pages/Spaces/partials/ThumbnailImage.vue";
 import Virtualizer from "@/pages/Spaces/partials/Virtualizer.vue";
 import type {SpaceItem, SpaceItemSection} from "@/types/space";
