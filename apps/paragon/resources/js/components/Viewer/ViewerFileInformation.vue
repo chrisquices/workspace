@@ -33,7 +33,7 @@ function toggleMetadata(): void {
             <!-- File information -->
             <Tooltip>
                 <TooltipTrigger as-child>
-                    <Button type="button" variant="secondary" size="icon" class="pointer-events-auto shrink-0" :aria-label="toggleLabel" :aria-controls="metadataId" :aria-expanded="open" @click.exact="toggleMetadata()">
+                    <Button type="button" variant="secondary" size="icon" class="pointer-events-auto" :aria-label="toggleLabel" :aria-controls="metadataId" :aria-expanded="open" @click.exact="toggleMetadata()">
                         <span class="relative size-4" aria-hidden="true">
                             <Info class="absolute inset-0 size-4 transition-[opacity,rotate,scale] duration-150 motion-reduce:transition-none" :class="open ? 'scale-75 rotate-45 opacity-0' : 'scale-100 rotate-0 opacity-100'" />
                             <X class="absolute inset-0 size-4 transition-[opacity,rotate,scale] duration-150 motion-reduce:transition-none" :class="open ? 'scale-100 rotate-0 opacity-100' : 'scale-75 -rotate-45 opacity-0'" />
@@ -46,19 +46,21 @@ function toggleMetadata(): void {
             </Tooltip>
         </div>
 
-        <!-- File Information -->
-        <Card v-show="open || toolsOpen" class="pointer-events-auto w-full min-h-0 max-w-72 shrink gap-0 overflow-hidden border-0 bg-popover/90 text-foreground shadow-popover ring-1 ring-border ring-inset backdrop-blur-md solid-surface-none noise-texture-none">
-            <CardHeader>
-                <CardTitle>{{ open ? 'File Information' : 'File Tools' }}</CardTitle>
-            </CardHeader>
+        <div v-show="open || toolsOpen" class="pointer-events-auto w-full max-w-72 overflow-y-auto overscroll-contain" data-viewer-keyboard role="region" :aria-label="open ? 'File Information' : 'File Tools'" tabindex="0">
+            <!-- File Information -->
+            <Card>
+                <CardHeader>
+                    <CardTitle>{{ open ? 'File Information' : 'File Tools' }}</CardTitle>
+                </CardHeader>
 
-            <CardContent class="min-h-0 gap-3 overflow-y-auto overscroll-contain px-3 pt-1 pb-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" data-viewer-keyboard role="region" :aria-label="open ? 'File Information' : 'File Tools'" tabindex="0">
-                <!-- File metadata -->
-                <FileMetadata v-show="open" :id="metadataId" class="[&_dd]:wrap-anywhere [&_dd]:whitespace-normal [&_dt]:wrap-anywhere [&_dt]:whitespace-normal" :metadata="props.file.metadata ?? {Name: props.file.name}" />
+                <CardContent>
+                    <!-- File metadata -->
+                    <FileMetadata v-show="open" :id="metadataId" class="[&_dd]:wrap-anywhere [&_dd]:whitespace-normal [&_dt]:wrap-anywhere [&_dt]:whitespace-normal" :metadata="props.file.metadata ?? {Name: props.file.name}" />
 
-                <div v-show="toolsOpen" ref="toolsTarget"></div>
-            </CardContent>
-        </Card>
+                    <div v-show="toolsOpen" ref="toolsTarget"></div>
+                </CardContent>
+            </Card>
+        </div>
     </div>
 </template>
 
