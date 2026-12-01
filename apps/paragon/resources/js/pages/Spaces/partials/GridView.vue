@@ -3,7 +3,6 @@ import {Folder, Image, Music, Video} from "@lucide/vue";
 import {computed, reactive, useTemplateRef} from "vue";
 import type {VirtualizerRect} from "workspace-packages/ui-engines/virtualize";
 import {Badge} from "workspace-packages/ui/badge";
-import {CardFan} from "workspace-packages/ui/card-fan";
 import {Checkbox} from "workspace-packages/ui/checkbox";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from "workspace-packages/ui/grid";
@@ -36,12 +35,6 @@ const emit = defineEmits<{
   "open": [item: SpaceItem]
   "preview": [uid: string]
 }>();
-
-const emptyFolderCards: (string | number)[] = [0, 1, 2];
-
-function folderCardKey(card: string | number): string | number {
-  return card;
-}
 
 const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
 const sectionViews = useTemplateRef<InstanceType<typeof Virtualizer>[]>("sectionViews");
@@ -195,8 +188,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   as="li"
                   class="pt-2 px-2 pb-0"
                   :class="{
-                              'bg-transparent solid-surface-none noise-texture-none': item.type === 'folder',
-                              'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid) && item.type !== 'folder',
+                              'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid),
                               'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.recentlyCopiedOrMovedItemUids.has(item.uid),
                           }"
                   :style="style"
@@ -219,38 +211,28 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   @keydown.space.self.prevent.stop="emit('preview', item.uid)"
                   @pointerenter="emit('hover', item, $event)"
                   @pointerleave="emit('hover-end')">
-                <GridItemContent :class="item.type === 'folder' ? 'bg-transparent solid-surface-none noise-texture-none' : undefined">
-                  <!-- Folder card fan -->
-                  <CardFan v-if="item.type === 'folder'" class="[&_[data-slot=grid-item]]:w-[79%]" :items="item.previewFiles?.length ? item.previewFiles : emptyFolderCards" :item-key="folderCardKey" :show-item-count="false" aria-hidden="true">
-                    <template #default="{item: card, index}">
-                      <ThumbnailImage v-if="typeof card === 'string'" :src="card" />
-                      <div v-else-if="index === 0" class="flex size-full items-center justify-center">
-                        <Folder class="size-10 text-foreground-muted" />
-                      </div>
-                    </template>
-                  </CardFan>
-
-                  <template v-else>
-                    <ItemThumbnail class="size-full" icon-class="size-10" fit="contain" :item="item"/>
-                    <div
-                        v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
-                        :key="item.thumbnailAnimatedUrl"
-                        class="pointer-events-none absolute inset-0"
-                        :class="{'opacity-0': props.animatedLoadedUrl !== item.thumbnailAnimatedUrl}">
-                      <ThumbnailImage
-                          :src="item.thumbnailAnimatedUrl"
-                          fit="contain"
-                          @load="emit('animation-load', item)"
-                          @error="emit('animation-error')"/>
-                    </div>
-                  </template>
+                <GridItemContent>
+                  <ItemThumbnail class="size-full" icon-class="size-10" fit="contain" :item="item"/>
+                  <div
+                      v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
+                      :key="item.thumbnailAnimatedUrl"
+                      class="pointer-events-none absolute inset-0"
+                      :class="{'opacity-0': props.animatedLoadedUrl !== item.thumbnailAnimatedUrl}">
+                    <ThumbnailImage
+                        :src="item.thumbnailAnimatedUrl"
+                        fit="contain"
+                        @load="emit('animation-load', item)"
+                        @error="emit('animation-error')"/>
+                  </div>
                 </GridItemContent>
 
                 <GridItemOverlay
-                    class="pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset"
-                    :class="item.type === 'folder' ? 'group-hover/grid-item:bg-transparent' : 'etched-surface'">
+                    class="etched-surface pointer-events-none rounded-lg group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
                   <div v-if="item.durationFormatted" class="absolute left-4 top-2">
-                    <span class="text-2xs">{{ item.durationFormatted }}</span>
+                    <!-- Duration -->
+                    <Badge size="xs" variant="secondary" class="rounded-[5px]">
+                      {{ item.durationFormatted }}
+                    </Badge>
                   </div>
 
                   <Checkbox :class="[

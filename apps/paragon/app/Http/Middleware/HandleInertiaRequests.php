@@ -65,6 +65,7 @@ class HandleInertiaRequests extends Middleware
             'upload' => $upload,
             'supportedFileFormats' => $supportedFileFormats,
             'fileTypeGroups' => SpaceHelper::fileTypeGroups($supportedFileFormats),
+            'filePlaceholderColors' => config('paragon.files.placeholder_colors', []),
         ];
 
         $preferences = function () use ($userRaw, $request): ?array {

@@ -668,6 +668,8 @@
 /* region - Background */
 @layer base {
   html {
+    @apply tracking-wide;
+
     background: var(--background);
     isolation: isolate;
     color: var(--foreground)

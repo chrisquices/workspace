@@ -293,7 +293,18 @@ watch(function () {
 
     <!-- Folder Navigation -->
     <PageAside>
-      <SidebarFolderNavigation :key="props.selectedSpace.uid" ref="folderSidebar" :space="props.selectedSpace" :collections="props.collections" :collection="props.selectedCollection" :folders="props.folders" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" @new-folder="newFolderDialog?.show({collectionUid: $event, parentUid: null})">
+      <SidebarFolderNavigation
+          :key="props.selectedSpace.uid"
+          ref="folderSidebar"
+          :space="props.selectedSpace"
+          :collections="props.collections"
+          :collection="props.selectedCollection"
+          :folders="props.folders"
+          :selected-folder="props.selectedFolder"
+          :is-trash="props.isTrash"
+          :upload-disabled="!uploadPanel?.canPick"
+          @new-folder="newFolderDialog?.show($event ? {collectionUid: $event, parentUid: null} : undefined)"
+          @upload-files="uploadPanel?.showPicker()">
         <template #context-menu="{ item }">
           <ContextMenuItems
               :item="item"
@@ -332,13 +343,7 @@ watch(function () {
                     :folders="props.folders"
                     :is-trash="props.isTrash"
                     :sort-by="props.filters.sortBy"
-                    :sort-direction="props.filters.sortDirection"
-                    :upload-folder-disabled="!uploadPanel?.canPickFolder"
-                    :upload-blocked="!props.isTrash && uploadPanel?.canAdd === false"
-                    :upload-disabled="!uploadPanel?.canPickFiles"
-                    @new-folder="newFolderDialog?.show()"
-                    @upload-files="uploadPanel?.pickFiles()"
-                    @upload-folder="uploadPanel?.pickFolder()"/>
+                    :sort-direction="props.filters.sortDirection"/>
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>
                 <Search ref="search" :url="currentUrl" :search="props.filters.search"/>
@@ -371,8 +376,8 @@ watch(function () {
                   <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @new-collection="folderSidebar?.newCollection()" @open-collection="folderSidebar?.openCollection($event)"/>
                   <EmptySearch v-else-if="props.filters.search" @clear="search?.submit('')"/>
                   <EmptyTrash v-else-if="props.isTrash"/>
-                  <EmptyFolder v-else-if="props.selectedFolder" :upload-disabled="!uploadPanel?.canPickFiles" @new-folder="newFolderDialog?.show()" @upload="uploadPanel?.pickFiles()"/>
-                  <EmptyCollection v-else :upload-disabled="!uploadPanel?.canPickFolder" @new-folder="newFolderDialog?.show()" @upload-folder="uploadPanel?.pickFolder()"/>
+                  <EmptyFolder v-else-if="props.selectedFolder"/>
+                  <EmptyCollection v-else/>
                 </template>
 
                 <!-- Space view transition -->
@@ -499,16 +504,14 @@ watch(function () {
         <ContextMenuBackground
               :folder-name="pageTitle"
               :has-collection="Boolean(props.selectedCollection)"
-              :upload-folder-disabled="!uploadPanel?.canPickFolder"
               :is-trash="props.isTrash"
-              :upload-disabled="!uploadPanel?.canPickFiles"
+              :upload-disabled="!uploadPanel?.canPick"
               :clipboard-count="clipboard.count"
               :clipboard-processing="clipboard.processing"
               @paste="clipboard.paste(props.selectedFolder?.uid ?? null)"
               @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
               @new-folder="newFolderDialog?.show()"
-              @upload-files="uploadPanel?.pickFiles()"
-              @upload-folder="uploadPanel?.pickFolder()"/>
+              @upload-files="uploadPanel?.showPicker()"/>
       </ContextMenu>
 
       <TransitionGroup

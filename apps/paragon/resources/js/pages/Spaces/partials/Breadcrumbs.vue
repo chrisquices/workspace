@@ -1,12 +1,11 @@
 <script setup lang="ts">import { Link } from "@inertiajs/vue3";
 import { computed } from "vue";
-import { Folder, FolderPlus, FolderUp, Upload } from "@lucide/vue";
+import { Folder } from "@lucide/vue";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { getFolderPath } from "@/lib/paragon";
 import type { Space, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/space";
 import type { BreadcrumbItem as BreadcrumbItemData } from "@/types/navigation";
-import { Breadcrumb, BreadcrumbLink, BreadcrumbResponsive } from "workspace-packages/ui/breadcrumb";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuItem } from "workspace-packages/ui/dropdown-menu";
+import { Breadcrumb, BreadcrumbResponsive } from "workspace-packages/ui/breadcrumb";
 
 const props = defineProps<{
     selectedSpace: Space
@@ -14,14 +13,9 @@ const props = defineProps<{
     selectedFolder: SpaceItem | null
     folders: SpaceFolder[]
     isTrash: boolean
-    uploadBlocked: boolean
-    uploadDisabled: boolean
-    uploadFolderDisabled: boolean
     sortBy: "name" | "type" | "size" | "created_at"
     sortDirection: "asc" | "desc"
 }>();
-
-const emit = defineEmits<{ "new-folder": [ ], "upload-files": [ ], "upload-folder": [ ] }>();
 
 const breadcrumbs = computed(function (): BreadcrumbItemData[] {
     const entries: BreadcrumbItemData[] = [];
@@ -60,42 +54,6 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
                 <Link :href="item.href" preserve-state view-transition prefetch cache-tags="space" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ item.title }}</Link>
             </template>
 
-            <template #trailing>
-
-                <!-- New -->
-                <DropdownMenu>
-                    <BreadcrumbLink as-child class="font-normal cursor-pointer">
-                        <DropdownMenuTrigger :disabled="props.isTrash || !props.selectedCollection">New</DropdownMenuTrigger>
-                    </BreadcrumbLink>
-
-                    <DropdownMenuContent side="bottom" align="start">
-
-                        <!-- New Folder -->
-                        <DropdownMenuItem @select="emit('new-folder')">
-                            <FolderPlus />
-                            <span>
-                                New Folder
-                            </span>
-                        </DropdownMenuItem>
-
-                        <!-- Upload files -->
-                        <DropdownMenuItem :disabled="props.uploadDisabled" @select="emit('upload-files')">
-                            <Upload />
-                            <span>
-                                Upload files
-                            </span>
-                        </DropdownMenuItem>
-
-                        <!-- Upload folder -->
-                        <DropdownMenuItem :disabled="props.uploadFolderDisabled" @select="emit('upload-folder')">
-                            <FolderUp />
-                            <span>
-                                Upload folder
-                            </span>
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </template>
         </BreadcrumbResponsive>
     </Breadcrumb>
 </template>

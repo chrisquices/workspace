@@ -22,7 +22,7 @@ function itemKey(item: SpaceItem): string {
         <template #default="{ item }">
             <ItemThumbnail
                 class="size-full"
-                :class="props.items.length === 1 && !props.cover ? '[&_img]:object-contain' : undefined"
+                :class="props.items.length === 1 && item.type !== 'folder' && !props.cover ? '[&_img]:object-contain' : undefined"
                 icon-class="size-10"
                 :item="props.items.length === 1 && item.thumbnailAnimatedUrl ? {...item, thumbnailUrl: item.thumbnailAnimatedUrl} : item" />
         </template>

@@ -70,6 +70,6 @@ class File extends Model
             ->whereNotNull('thumbnail_path')
             ->orderByRaw('LOWER(name)')
             ->orderBy('id')
-            ->limit(5);
+            ->limit(4);
     }
 }

@@ -11,8 +11,8 @@
 
     --background: oklch(25% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(calc(95% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
-    --foreground-muted: oklch(calc(75% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
-    --foreground-subtle: oklch(calc(60% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
+    --foreground-muted: oklch(calc(80% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
+    --foreground-subtle: oklch(calc(65% - (var(--theme-lightness) * var(--theme-opacity) * 0.5)) var(--theme-chroma) var(--theme-hue));
 
     --surface: oklch(20% var(--theme-chroma) var(--theme-hue));
     --surface-muted: oklch(22% var(--theme-chroma) var(--theme-hue));
@@ -28,7 +28,7 @@
     --primary: oklch(90% calc(var(--theme-chroma) * 1.25) var(--theme-hue));
     --primary-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
     --secondary: oklch(24% calc(var(--theme-chroma) * 1.25) var(--theme-hue));
-    --secondary-foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
+    --secondary-foreground: oklch(88% var(--theme-chroma) var(--theme-hue));
     --accent: oklch(72% 0.12 255);
     --accent-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
 

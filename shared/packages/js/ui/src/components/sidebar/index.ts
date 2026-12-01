@@ -85,7 +85,7 @@ export function sidebarMenuButtonVariants({
     buttonVariants({ variant: variant === "default" ? (isActive ? "secondary" : "ghost") : variant, size: size }),
     sidebarMenuButtonBase,
     !size?.startsWith("icon") && "w-[calc(100%-1rem)]",
-    variant === "default" && !isActive && "text-foreground-muted",
+    variant === "default" && !isActive && "text-foreground-muted font-normal",
     size?.startsWith("icon") && [
       "mx-auto w-auto aspect-square justify-center px-0",
       "group-has-data-[sidebar=menu-action]/menu-item:pr-0",

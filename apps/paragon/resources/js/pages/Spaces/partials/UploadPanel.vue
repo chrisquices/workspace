@@ -3,7 +3,7 @@ import { router, usePage } from "@inertiajs/vue3";
 import { http, HttpResponseError, objectToFormData } from "@inertiajs/core";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { Check, ChevronDown, CircleAlert, Clock9, CloudUpload, RotateCcw, X } from "@lucide/vue";
-import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, toRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, watch } from "vue";
 import { toast } from "workspace-packages/ui/toast";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import type { DropzoneError, DropzoneState } from "workspace-packages/ui-engines/dropzone";
@@ -12,6 +12,7 @@ import type { UploadContext, UploadEntry, UploadError } from "workspace-packages
 import { Button } from "workspace-packages/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { ScrollArea } from "workspace-packages/ui/scroll-area";
 import { Spinner } from "workspace-packages/ui/spinner";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
@@ -36,6 +37,7 @@ const destinationUid = computed(function () {
 });
 const uploads = reactive({
     collecting: false,
+    pickerOpen: false,
     intake: null as SpaceUploadIntake | null,
     constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? props.space.allowedExtensions; }),
     targets: new Map<string, SpaceUploadTarget>(),
@@ -225,6 +227,7 @@ const uploads = reactive({
             }
 
             uploads.expanded = true;
+            uploads.pickerOpen = false;
         } finally {
             intake.clearFiles();
             engine.start();
@@ -361,6 +364,10 @@ const dropzone = useDropzone({
     }),
 });
 
+const canPick = computed(function () {
+    return uploads.canAdd && dropzone.engine.value !== null;
+});
+
 onMounted(function () {
     dropTarget.value = document.body;
 });
@@ -382,24 +389,43 @@ onBeforeUnmount(function () {
 });
 
 defineExpose({
-    pickFiles: function (): void {
-        if (uploads.canAdd && destinationUid.value !== null) {
-            dropzone.openFilePicker();
-        }
+    canPick,
+    showPicker: function (): void {
+        if (canPick.value) uploads.pickerOpen = true;
     },
-
-    pickFolder: dropzone.openFolderPicker,
-    canAdd: toRef(uploads, "canAdd"),
-    canPickFolder: computed(function () { return uploads.canAdd && Boolean(dropzone.engine.value); }),
-    canPickFiles: computed(function () {
-        return uploads.canAdd && destinationUid.value !== null && Boolean(dropzone.engine.value);
-    }),
 });
 </script>
 
 <template>
     <Teleport v-if="dropTarget" to="body">
         <ExtendedUploadErrorsDialog v-model:open="uploads.validationDialogOpen" :description="uploads.validationDescription" :errors="uploads.validationDialogErrors" />
+
+        <!-- Upload Files -->
+        <Dialog v-model:open="uploads.pickerOpen">
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Upload Files</DialogTitle>
+                    <DialogDescription>
+                        {{ destinationUid === null
+                            ? "Choose a folder or drag folders here. Open a folder to upload individual files."
+                            : "Choose files or a folder, or drag files and folders here." }}
+                    </DialogDescription>
+                </DialogHeader>
+
+                <DialogFooter>
+                    <!-- Choose Folder -->
+                    <Button type="button" variant="secondary" size="default" :disabled="!canPick" @click.exact="dropzone.openFolderPicker()">
+                        <span>Choose Folder</span>
+                    </Button>
+
+                    <!-- Choose Files -->
+                    <Button v-if="destinationUid !== null" type="button" variant="primary" size="default" :disabled="!canPick" @click.exact="dropzone.openFilePicker()">
+                        <span>Choose Files</span>
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
         <div v-if="dropzone.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />

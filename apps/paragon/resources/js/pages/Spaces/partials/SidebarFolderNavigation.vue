@@ -3,7 +3,7 @@ import { Link, router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
-import { ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Plus, Search, Settings, Trash2 } from "@lucide/vue";
+import { ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2, Upload } from "@lucide/vue";
 import { reactive, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
@@ -29,9 +29,13 @@ const props = defineProps<{
     folders: SpaceFolder[]
     selectedFolder: SpaceItem | null
     isTrash: boolean
+    uploadDisabled: boolean
 }>();
 
-const emit = defineEmits<{ "new-folder": [collectionUid: string] }>();
+const emit = defineEmits<{
+    "new-folder": [collectionUid?: string]
+    "upload-files": []
+}>();
 
 const editSpaceDialog = useTemplateRef<InstanceType<typeof EditSpaceDialog>>("editSpaceDialog");
 const newCollectionDialog = useTemplateRef<InstanceType<typeof NewCollectionDialog>>("newCollectionDialog");
@@ -267,7 +271,7 @@ defineExpose({
             <Tooltip>
                 <TooltipTrigger as-child>
                     <Button type="button" variant="ghost" size="icon-sm" @click.exact="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
-                        <Settings />
+                        <MoreHorizontal class="text-foreground-muted"/>
                         <span class="sr-only">Edit Space</span>
                     </Button>
                 </TooltipTrigger>
@@ -277,36 +281,18 @@ defineExpose({
         </SidebarHeader>
 
         <SidebarContent class="gap-3 pt-0" data-space-folder-tree>
-            <UtilityBar>
+            <UtilityBar class="gap-2! px-2! *:flex-1">
+                <!-- New Folder -->
+                <Button type="button" variant="secondary" size="sm" :disabled="props.isTrash || !props.collection" @click.exact="emit('new-folder')">
+                    <FolderPlus aria-hidden="true" />
+                    <span>New Folder</span>
+                </Button>
 
-                <!-- New Collection -->
-                <Tooltip>
-                    <TooltipTrigger as-child>
-
-                        <!-- New Collection -->
-                        <Button type="button" variant="ghost" size="icon-sm" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground" @click.exact="showNewCollection()">
-                            <Plus />
-                            <span class="sr-only">New Collection</span>
-                        </Button>
-                    </TooltipTrigger>
-
-                    <TooltipContent>New Collection</TooltipContent>
-                </Tooltip>
-
-                <!-- Search in Space -->
-                <Tooltip>
-                    <TooltipTrigger as-child>
-
-                        <!-- Search in Space -->
-                        <Button type="button" variant="ghost" size="icon-sm" class="text-foreground-muted transition-opacity hover:text-foreground focus-visible:text-foreground">
-                            <Search />
-                            <span class="sr-only">Search in Space</span>
-                        </Button>
-                    </TooltipTrigger>
-
-                    <TooltipContent>Search in Space</TooltipContent>
-                </Tooltip>
-
+                <!-- Upload Files -->
+                <Button type="button" variant="secondary" size="sm" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
+                    <Upload aria-hidden="true" />
+                    <span>Upload Files</span>
+                </Button>
             </UtilityBar>
 
             <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">

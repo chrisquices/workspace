@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { ClipboardPaste, FolderInput, Folder, FolderPlus, FolderUp, Upload } from "@lucide/vue";
+import { ClipboardPaste, FolderInput, Folder, FolderPlus, Upload } from "@lucide/vue";
 import { ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer } from "workspace-packages/ui/context-menu";
 
 const props = defineProps<{
     folderName: string
     isTrash: boolean
     uploadDisabled: boolean
-    uploadFolderDisabled: boolean
     hasCollection: boolean
     clipboardCount: number
     clipboardProcessing: boolean
@@ -17,7 +16,6 @@ const emit = defineEmits<{
     "paste": []
     "move": []
     "upload-files": []
-    "upload-folder": []
 }>();
 </script>
 
@@ -60,11 +58,6 @@ const emit = defineEmits<{
             <span>Upload Files</span>
         </ContextMenuItem>
 
-        <!-- Upload Folder -->
-        <ContextMenuItem :disabled="props.isTrash || props.uploadFolderDisabled" @select="emit('upload-folder')">
-            <FolderUp />
-            <span>Upload Folder</span>
-        </ContextMenuItem>
     </ContextMenuContent>
 </template>
 

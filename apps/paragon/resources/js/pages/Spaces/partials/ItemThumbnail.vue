@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, reactive, useTemplateRef, watch } from "vue";
+import { usePage } from "@inertiajs/vue3";
+import { computed, nextTick, reactive, useTemplateRef, watch } from "vue";
 import { DotLoader } from "workspace-packages/ui/dot-loader";
 import { mediaIcons } from "@/lib/media";
 import ThumbnailImage from "@/pages/Spaces/partials/ThumbnailImage.vue";
@@ -11,6 +12,10 @@ const props = defineProps<{
     fit?: "cover" | "contain"
 }>();
 
+const page = usePage<{
+    config?: { filePlaceholderColors?: { bg: string; accent: string }[] }
+}>();
+
 const thumbnail = reactive({
     image: useTemplateRef<InstanceType<typeof ThumbnailImage>>("image"),
     ready: false,
@@ -20,6 +25,31 @@ const thumbnail = reactive({
     finish(): void {
         thumbnail.settled = true;
     },
+});
+
+const thumbnailSrc = computed(function () {
+    return thumbnail.failed ? null : props.item.thumbnailUrl;
+});
+
+const previewFiles = computed(function () {
+    return props.item.previewFiles?.slice(0, 4) ?? [];
+});
+
+const placeholderStyle = computed(function () {
+    if (thumbnailSrc.value || previewFiles.value.length) return;
+
+    const palette = page.props.config?.filePlaceholderColors;
+    if (!palette?.length) return;
+
+    const uid = props.item.uid;
+    let hash = 2166136261;
+    for (let index = 0; index < uid.length; index++) {
+        hash ^= uid.charCodeAt(index);
+        hash = Math.imul(hash, 16777619);
+    }
+
+    const swatch = palette[(hash >>> 0) % palette.length];
+    return swatch ? { backgroundColor: swatch.bg, color: swatch.accent } : undefined;
 });
 
 watch(
@@ -78,13 +108,24 @@ watch(
 
         <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                     @after-enter="thumbnail.finish">
-            <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center">
+            <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center overflow-hidden rounded-sm" :style="placeholderStyle">
                 <ThumbnailImage
-                    v-if="props.item.thumbnailUrl && !thumbnail.failed"
+                    v-if="thumbnailSrc"
                     ref="image"
-                    :key="props.item.thumbnailUrl"
-                    :src="props.item.thumbnailUrl"
+                    :key="thumbnailSrc"
+                    :src="thumbnailSrc"
                     :fit="props.fit" />
+
+                <div v-else-if="previewFiles.length" class="grid size-full grid-cols-2 grid-rows-2 gap-px">
+                    <ThumbnailImage
+                        v-for="(url, index) in previewFiles"
+                        :key="url"
+                        :src="url"
+                        :class="{
+                            'col-span-2': previewFiles.length === 1,
+                            'row-span-2': previewFiles.length <= 2 || (previewFiles.length === 3 && index === 0),
+                        }" />
+                </div>
 
                 <component v-else :is="mediaIcons[props.item.type]" :class="props.iconClass" aria-hidden="true" />
             </div>
