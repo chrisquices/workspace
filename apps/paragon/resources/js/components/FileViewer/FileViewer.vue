@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Info, X } from "@lucide/vue";
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
@@ -76,7 +76,35 @@ const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
 
 // endregion
 
-// region --- Dialog dismissal and keyboard navigation -----------------------------------------------------------------
+// region --- Dialog lifecycle and keyboard navigation -----------------------------------------------------------------
+const viewerContainer = useTemplateRef<InstanceType<typeof FileViewerContainer>>("viewerContainer");
+const mediaReady = ref(false);
+
+watch([open, viewerContainer], async function ([isOpen, container], _previous, onCleanup) {
+    if (!isOpen) return;
+
+    mediaReady.value = false;
+    const element: unknown = container?.$el;
+    if (!(element instanceof HTMLElement)) return;
+
+    let cancelled = false;
+    onCleanup(function () {
+        cancelled = true;
+    });
+
+    await nextTick();
+    if (cancelled) return;
+
+    const dialog = element.closest('[data-slot="dialog-content"]');
+    const animations = dialog?.getAnimations() ?? [];
+
+    await Promise.allSettled(animations.map(function (animation) {
+        return animation.finished;
+    }));
+
+    if (!cancelled) mediaReady.value = true;
+}, { flush: "sync" });
+
 function closeFileViewer(): void {
     open.value = false;
 }
@@ -120,7 +148,7 @@ function handleKeydown(event: KeyboardEvent): void {
             @open-auto-focus="focusFileViewer"
             @close-auto-focus="emit('closeAutoFocus', $event)"
             @keydown="handleKeydown">
-            <FileViewerContainer>
+            <FileViewerContainer ref="viewerContainer">
                 <FileViewerHeader>
                     <FileViewerHeaderTitleIcon>
                         <component :is="mediaIcons[file?.type ?? 'file']" />
@@ -149,7 +177,7 @@ function handleKeydown(event: KeyboardEvent): void {
                 </FileViewerHeader>
 
                 <FileViewerContent v-if="file">
-                    <slot :file="file" :index="index">
+                    <slot v-if="mediaReady" :file="file" :index="index">
                         <FileViewerRenderer
                             :file="file"
                             :source="source"

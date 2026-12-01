@@ -108,7 +108,7 @@ defineExpose({
                 <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
                     <div v-if="detailsSidebar.selectedItems.length > 1" class="flex min-w-0 flex-1 items-center gap-2 w-full whitespace-nowrap">
                         <Info class="size-4 shrink-0" />
-                        <h1 class="font-semibold tracking-wide ">{{ detailsSidebar.selectedItems.length }} items selected</h1>
+                        <h1 ">{{ detailsSidebar.selectedItems.length }} items selected</h1>
                     </div>
 
                     <div v-else-if="detailsSidebar.file" class="flex min-w-0 flex-1 items-center gap-2">
@@ -120,7 +120,7 @@ defineExpose({
 
                     <div v-else class="flex min-w-0 items-center gap-2">
                         <Info class="size-4 shrink-0" />
-                        <h1 class="font-semibold tracking-wide">File Details</h1>
+                        <h1>Details</h1>
                     </div>
 
                     <!-- Close File Details -->
