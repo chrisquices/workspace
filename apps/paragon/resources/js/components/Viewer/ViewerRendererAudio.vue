@@ -27,7 +27,7 @@ const config = computed<Partial<AudioConfig>>(function () {
 </script>
 
 <template>
-    <div data-slot="viewer-renderer-audio" data-viewer-keyboard class="max-w-full max-h-full overflow-auto rounded-xl border border-border bg-surface-muted p-2 sm:p-5">
+    <div data-slot="viewer-renderer-audio" data-viewer-keyboard class="max-h-full max-w-full overflow-auto">
         <MusicPlayer
             :size="props.interactive ? 'square' : 'compact'"
             :title="props.name"

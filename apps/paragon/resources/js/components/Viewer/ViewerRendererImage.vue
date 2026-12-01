@@ -126,7 +126,7 @@ onBeforeUnmount(resetBackgroundPointer);
 </script>
 
 <template>
-    <div data-slot="viewer-renderer-image" class="relative isolate size-full overflow-hidden py-3 sm:py-4" @click.self="emit('backgroundClick')">
+    <div data-slot="viewer-renderer-image" class="relative isolate size-full overflow-hidden" @click.self="emit('backgroundClick')">
         <img
             v-if="state?.loaded"
             :src="props.source"
@@ -150,7 +150,7 @@ onBeforeUnmount(resetBackgroundPointer);
                 :src="props.thumbnailUrl"
                 alt=""
                 aria-hidden="true"
-                class="pointer-events-none absolute top-1/2 left-1/2 max-h-full max-w-full -translate-x-1/2 -translate-y-1/2 rounded-lg"
+                class="pointer-events-none absolute top-1/2 left-1/2 max-h-full max-w-full -translate-x-1/2 -translate-y-1/2"
                 :style="thumbnailAspectRatio ? {width: `min(100cqw, ${thumbnailAspectRatio * 100}cqh)`} : {visibility: 'hidden'}"
                 @load="handleThumbnailLoad">
 
@@ -158,12 +158,12 @@ onBeforeUnmount(resetBackgroundPointer);
                 ref="image"
                 :alt="props.name"
                 draggable="false"
-                class="absolute top-1/2 left-1/2 max-w-none rounded-lg select-none"
+                class="absolute top-1/2 left-1/2 max-w-none select-none"
                 :class="{'opacity-0': !state?.loaded}"
                 :style="{transform: `translate(-50%, -50%) ${state?.transform ?? ''}`, transformOrigin: 'center center'}">
 
             <div v-if="state?.loading" role="status" :class="props.thumbnailUrl ? 'sr-only' : 'pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60'">
-                <Spinner v-if="!props.thumbnailUrl" class="size-8" />
+                <Spinner v-if="!props.thumbnailUrl" />
                 <span class="sr-only">Loading image</span>
             </div>
 
@@ -179,94 +179,94 @@ onBeforeUnmount(resetBackgroundPointer);
                         </Button>
                     </TooltipTrigger>
 
-                    <TooltipContent side="top" class="z-60">Retry Image</TooltipContent>
+                    <TooltipContent side="top">Retry Image</TooltipContent>
                 </Tooltip>
             </div>
         </div>
 
         <Teleport v-if="engine && props.interactive && props.beforeControlsTarget" :to="props.beforeControlsTarget">
-            <div data-slot="viewer-image-view-controls" class="flex max-w-full flex-wrap items-center justify-end gap-1">
+            <div data-slot="viewer-image-view-controls" class="flex max-w-full flex-wrap items-center justify-end-safe gap-1">
 
-                <ButtonGroup class="max-w-full" aria-label="Image fit">
+                <ButtonGroup aria-label="Image fit">
                     <!-- Fit image -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" aria-label="Fit image" :aria-pressed="state?.fitMode === 'contain'" :disabled="!state?.loaded" @click.exact="setFit('contain')">
+                            <Button type="button" :variant="state?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="icon-sm" aria-label="Fit image" :aria-pressed="state?.fitMode === 'contain'" :disabled="!state?.loaded" @click.exact="setFit('contain')">
                                 <Minimize aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Fit Image</TooltipContent>
+                        <TooltipContent side="top">Fit Image</TooltipContent>
                     </Tooltip>
 
                     <!-- Fill viewport -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" aria-label="Fill viewport" :aria-pressed="state?.fitMode === 'cover'" :disabled="!state?.loaded" @click.exact="setFit('cover')">
+                            <Button type="button" :variant="state?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="icon-sm" aria-label="Fill viewport" :aria-pressed="state?.fitMode === 'cover'" :disabled="!state?.loaded" @click.exact="setFit('cover')">
                                 <Expand aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Fill Viewport</TooltipContent>
+                        <TooltipContent side="top">Fill Viewport</TooltipContent>
                     </Tooltip>
 
                     <!-- Actual size -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" aria-label="Actual size (1:1)" :aria-pressed="state?.fitMode === 'actual'" :disabled="!state?.loaded" @click.exact="setFit('actual')">
+                            <Button type="button" :variant="state?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="icon-sm" aria-label="Actual size (1:1)" :aria-pressed="state?.fitMode === 'actual'" :disabled="!state?.loaded" @click.exact="setFit('actual')">
                                 <Scaling aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Actual Size (1:1)</TooltipContent>
+                        <TooltipContent side="top">Actual Size (1:1)</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
 
-                <ButtonGroup class="max-w-full" aria-label="Image rotation">
+                <ButtonGroup aria-label="Image rotation">
                     <!-- Rotate left -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" aria-label="Rotate left" :disabled="!state?.loaded" @click.exact="engine?.rotateCounterClockwise()">
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label="Rotate left" :disabled="!state?.loaded" @click.exact="engine?.rotateCounterClockwise()">
                                 <RotateCcw aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Rotate Left</TooltipContent>
+                        <TooltipContent side="top">Rotate Left</TooltipContent>
                     </Tooltip>
 
                     <!-- Rotate right -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" aria-label="Rotate right" :disabled="!state?.loaded" @click.exact="engine?.rotateClockwise()">
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label="Rotate right" :disabled="!state?.loaded" @click.exact="engine?.rotateClockwise()">
                                 <RotateCw aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Rotate Right</TooltipContent>
+                        <TooltipContent side="top">Rotate Right</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
 
-                <ButtonGroup class="max-w-full" aria-label="Image flip">
+                <ButtonGroup aria-label="Image flip">
                     <!-- Flip horizontally -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.flipX ? 'secondary' : 'ghost'" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" aria-label="Flip horizontally" :aria-pressed="state?.flipX ?? false" :disabled="!state?.loaded" @click.exact="engine?.toggleFlipHorizontal()">
+                            <Button type="button" :variant="state?.flipX ? 'secondary' : 'ghost'" size="icon-sm" aria-label="Flip horizontally" :aria-pressed="state?.flipX ?? false" :disabled="!state?.loaded" @click.exact="engine?.toggleFlipHorizontal()">
                                 <FlipHorizontal aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Flip Horizontally</TooltipContent>
+                        <TooltipContent side="top">Flip Horizontally</TooltipContent>
                     </Tooltip>
 
                     <!-- Flip vertically -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.flipY ? 'secondary' : 'ghost'" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" aria-label="Flip vertically" :aria-pressed="state?.flipY ?? false" :disabled="!state?.loaded" @click.exact="engine?.toggleFlipVertical()">
+                            <Button type="button" :variant="state?.flipY ? 'secondary' : 'ghost'" size="icon-sm" aria-label="Flip vertically" :aria-pressed="state?.flipY ?? false" :disabled="!state?.loaded" @click.exact="engine?.toggleFlipVertical()">
                                 <FlipVertical aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Flip Vertically</TooltipContent>
+                        <TooltipContent side="top">Flip Vertically</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
             </div>
@@ -275,55 +275,55 @@ onBeforeUnmount(resetBackgroundPointer);
         <Teleport v-if="engine && props.interactive && props.afterControlsTarget" :to="props.afterControlsTarget">
             <div class="flex max-w-full flex-wrap items-center gap-1">
 
-                <ButtonGroup class="max-w-full" aria-label="Image zoom">
+                <ButtonGroup aria-label="Image zoom">
                     <!-- Zoom out -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-xs" class="w-5 min-w-0 shrink sm:w-control-height-sm" aria-label="Zoom out" :disabled="!state?.loaded || !state.canZoomOut" @click.exact="engine?.zoomOut()">
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label="Zoom out" :disabled="!state?.loaded || !state.canZoomOut" @click.exact="engine?.zoomOut()">
                                 <Minus aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Zoom Out</TooltipContent>
+                        <TooltipContent side="top">Zoom Out</TooltipContent>
                     </Tooltip>
 
                     <!-- Zoom percentage -->
-                    <ButtonGroupText class="w-8 shrink-0 justify-center px-0 text-[0.625rem] tabular-nums sm:w-11 sm:text-xs">{{ state?.loaded ? `${state.zoomPercent}%` : '—' }}</ButtonGroupText>
+                    <ButtonGroupText>{{ state?.loaded ? `${state.zoomPercent}%` : '—' }}</ButtonGroupText>
 
                     <!-- Zoom in -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-xs" class="w-5 min-w-0 shrink sm:w-control-height-sm" aria-label="Zoom in" :disabled="!state?.loaded || !state.canZoomIn" @click.exact="engine?.zoomIn()">
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label="Zoom in" :disabled="!state?.loaded || !state.canZoomIn" @click.exact="engine?.zoomIn()">
                                 <Plus aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Zoom In</TooltipContent>
+                        <TooltipContent side="top">Zoom In</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
 
-                <ButtonGroup data-slot="viewer-image-display-actions" class="max-w-full" aria-label="Image display">
+                <ButtonGroup data-slot="viewer-image-display-actions" aria-label="Image display">
                     <!-- Reset image view -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" aria-label="Reset image view" :disabled="!state?.loaded" @click.exact="engine?.reset()">
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label="Reset image view" :disabled="!state?.loaded" @click.exact="engine?.reset()">
                                 <Undo2 aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">Reset Image View</TooltipContent>
+                        <TooltipContent side="top">Reset Image View</TooltipContent>
                     </Tooltip>
 
                     <!-- Image fullscreen -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-xs" class="w-6 min-w-0 shrink sm:w-control-height-sm" :aria-label="state?.isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'" :disabled="!state?.fullscreenSupported" @click.exact="engine?.toggleFullscreen()">
+                            <Button type="button" variant="ghost" size="icon-sm" :aria-label="state?.isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'" :disabled="!state?.fullscreenSupported" @click.exact="engine?.toggleFullscreen()">
                                 <Minimize v-if="state?.isFullscreen" aria-hidden="true" />
                                 <Maximize v-else aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
 
-                        <TooltipContent side="top" class="z-60">{{ state?.isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen' }}</TooltipContent>
+                        <TooltipContent side="top">{{ state?.isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen' }}</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
             </div>

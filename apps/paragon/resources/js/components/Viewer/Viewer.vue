@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from "vue";
+import { Info, X } from "@lucide/vue";
+import { computed, ref, useId, useTemplateRef, watch } from "vue";
+import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { show } from "@/actions/App/Http/Controllers/FileController";
 import type { ViewerFile, ViewerFileSlot } from "@/components/Viewer/types";
 import ViewerCloseButton from "@/components/Viewer/ViewerCloseButton.vue";
@@ -46,7 +49,24 @@ function navigate(direction: -1 | 1): void {
 
 // endregion
 
-// region --- Renderer controls ----------------------------------------------------------------------------------------
+// region --- File information ------------------------------------------------------------------------------------------
+const informationOpen = ref(false);
+const informationId = useId();
+const informationToggleLabel = computed(function () {
+    return informationOpen.value ? "Hide Information" : "Show Information";
+});
+
+function toggleInformation(): void {
+    informationOpen.value = !informationOpen.value;
+}
+
+watch(open, function (isOpen) {
+    if (!isOpen) informationOpen.value = false;
+});
+
+// endregion
+
+// region --- Footer controls -------------------------------------------------------------------------------------------
 const beforeControlsTarget = useTemplateRef<HTMLElement>("beforeControlsTarget");
 const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
 
@@ -102,13 +122,24 @@ function handleKeydown(event: KeyboardEvent): void {
                         <component :is="mediaIcons[file?.type ?? 'file']" />
                     </ViewerHeaderTitleIcon>
 
-                    <DialogTitle as-child class="text-sm font-medium">
+                    <DialogTitle as-child class="text-base">
                         <ViewerHeaderTitle :title="file?.name">{{ file?.name ?? 'File viewer' }}</ViewerHeaderTitle>
                     </DialogTitle>
 
                     <DialogDescription class="sr-only">Use the arrow keys to browse files. Press Escape to close the viewer.</DialogDescription>
 
                     <ViewerHeaderActions>
+                        <!-- File information -->
+                        <Tooltip v-if="file">
+                            <TooltipTrigger as-child>
+                                <Button type="button" variant="secondary" size="icon-sm" :aria-label="informationToggleLabel" :aria-controls="informationId" :aria-expanded="informationOpen" @click.exact="toggleInformation()">
+                                  <Info />
+                                </Button>
+                            </TooltipTrigger>
+
+                            <TooltipContent side="top">{{ informationToggleLabel }}</TooltipContent>
+                        </Tooltip>
+
                         <ViewerCloseButton @close="closeViewer" />
                     </ViewerHeaderActions>
                 </ViewerHeader>
@@ -124,19 +155,25 @@ function handleKeydown(event: KeyboardEvent): void {
                     </slot>
 
                     <template #metadata>
-                        <ViewerFileInformation :file="file" :source="source" />
+                        <Transition
+                            enter-active-class="transition-opacity duration-150 ease-out motion-reduce:transition-none"
+                            enter-from-class="opacity-0"
+                            leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
+                            leave-to-class="opacity-0">
+                            <ViewerFileInformation v-show="informationOpen" :id="informationId" :file="file" :source="source" />
+                        </Transition>
                     </template>
                 </ViewerContent>
 
                 <ViewerFooter v-if="file">
                     <template #before>
-                        <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden"></div>
+                        <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto"></div>
                     </template>
 
                     <ViewerPaginator v-model="index" :count="props.files.length" />
 
                     <template #after>
-                        <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden"></div>
+                        <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto"></div>
                     </template>
                 </ViewerFooter>
             </ViewerContainer>
