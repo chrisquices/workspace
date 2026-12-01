@@ -66,6 +66,9 @@
   --control-height-2xl: 3rem;
 
   /* Colors */
+  --accent-secondary: #a3e2c0;
+  --accent-tertiary: #dee2e8;
+
   --success: oklch(43.2% 0.095 166.913); /* emerald-800 */
   --success-foreground: oklch(from var(--foreground) l c h / 90%);
 
@@ -281,6 +284,8 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-secondary: var(--accent-secondary);
+  --color-accent-tertiary: var(--accent-tertiary);
 
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
