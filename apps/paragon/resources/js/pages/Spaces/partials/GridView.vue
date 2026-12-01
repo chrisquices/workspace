@@ -6,9 +6,8 @@ import {Checkbox} from "workspace-packages/ui/checkbox";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay} from "workspace-packages/ui/grid";
 import {TruncateMiddle} from "workspace-packages/ui/truncate-middle";
-import ItemThumbnail from "@/pages/Spaces/partials/ItemThumbnail.vue";
+import { FilePreview } from "@/components/File";
 import ItemSectionHeading from "@/components/ItemSectionHeading.vue";
-import ThumbnailImage from "@/pages/Spaces/partials/ThumbnailImage.vue";
 import Virtualizer from "@/pages/Spaces/partials/Virtualizer.vue";
 import type {SpaceItem, SpaceItemSection} from "@/types/space";
 
@@ -19,7 +18,6 @@ const props = defineProps<{
   recentlyCopiedOrMovedItemUids: ReadonlySet<string>
   focusedUid?: string | null
   animatedUid?: string | null
-  animatedLoadedUrl?: string | null
 }>();
 
 const emit = defineEmits<{
@@ -29,8 +27,6 @@ const emit = defineEmits<{
   "select-range": [index: number]
   "hover": [item: SpaceItem, event: PointerEvent]
   "hover-end": []
-  "animation-error": []
-  "animation-load": [item: SpaceItem]
   "open": [item: SpaceItem]
   "preview": [uid: string]
 }>();
@@ -211,19 +207,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   @pointerenter="emit('hover', item, $event)"
                   @pointerleave="emit('hover-end')">
                 <GridItemContent>
-                  <ItemThumbnail class="size-full" icon-class="size-10" fit="contain" :item="item"/>
-                  <div
-                      v-if="!item.thumbnailPending && props.animatedUid === item.uid && item.thumbnailAnimatedUrl"
-                      :key="item.thumbnailAnimatedUrl"
-                      class="pointer-events-none absolute inset-0"
-                      :class="{'opacity-0': props.animatedLoadedUrl !== item.thumbnailAnimatedUrl}">
-                    <ThumbnailImage
-                        :src="item.thumbnailAnimatedUrl"
-                        :backdrop-src="null"
-                        fit="contain"
-                        @load="emit('animation-load', item)"
-                        @error="emit('animation-error')"/>
-                  </div>
+                  <FilePreview :item="item" :animated="props.animatedUid === item.uid" />
                 </GridItemContent>
 
                 <GridItemOverlay

@@ -10,7 +10,6 @@ const props = defineProps<{
 
 const animatedThumbnail = reactive({
     uid: null as string | null,
-    loadedUrl: null as string | null,
     enabled: useMediaQuery("(hover: hover) and (prefers-reduced-motion: no-preference)"),
 
     play(item: SpaceItem, event: PointerEvent): void {
@@ -19,18 +18,10 @@ const animatedThumbnail = reactive({
         }
 
         animatedThumbnail.uid = item.uid;
-        animatedThumbnail.loadedUrl = null;
-    },
-
-    loaded(item: SpaceItem): void {
-        if (animatedThumbnail.uid === item.uid) {
-            animatedThumbnail.loadedUrl = item.thumbnailAnimatedUrl;
-        }
     },
 
     stop(): void {
         animatedThumbnail.uid = null;
-        animatedThumbnail.loadedUrl = null;
     },
 });
 
@@ -46,9 +37,7 @@ watch(
 defineExpose({
     play: animatedThumbnail.play,
     stop: animatedThumbnail.stop,
-    loaded: animatedThumbnail.loaded,
     uid: toRef(animatedThumbnail, "uid"),
-    loadedUrl: toRef(animatedThumbnail, "loadedUrl"),
     enabled: toRef(animatedThumbnail, "enabled"),
 });
 
