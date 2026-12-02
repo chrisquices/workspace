@@ -12,6 +12,8 @@ export interface SelectionState<TKey = string | number> {
 
     /** Selected keys sorted by key; their order does not indicate selection recency. */
     selected: TKey[]
+    /** Selected keys ordered from most recently added to least recently added. */
+    selectedByRecency: TKey[]
     selectedCount: number
     anchor: number | null
 

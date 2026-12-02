@@ -411,6 +411,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 listener({
                     ...state,
                     selected: [...state.selected],
+                    selectedByRecency: [...state.selectedByRecency],
                     marquee: state.marquee ? {...state.marquee} : null
                 });
             }
@@ -439,6 +440,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         return {
             config: configuration.getSnapshot(),
             selected: getSortedSelection(),
+            selectedByRecency: [...selected].reverse(),
             selectedCount: selected.size,
             anchor: anchor,
             focused: focused,
@@ -565,8 +567,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         configValues.getItemKey = nextGetItemKey;
 
         if (changed) {
-            selected.clear();
-            nextSelected.forEach(function (key) {selected.add(key);});
+            applySelectionMembership(nextSelected);
             anchor = nextAnchor;
             focused = nextFocused;
             setChanged();
@@ -719,6 +720,26 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         return true;
     }
 
+    function hasSameSelectionOrder(nextSelected: Set<TKey>): boolean {
+        if (selected.size !== nextSelected.size) return false;
+
+        const keys = nextSelected.values();
+        for (const id of selected) {
+            if (!Object.is(id, keys.next().value)) return false;
+        }
+        return true;
+    }
+
+    function applySelectionMembership(nextSelected: Set<TKey>): void {
+        // Retained keys keep their position when a range or marquee rebuilds the selection.
+        for (const id of selected) {
+            if (!nextSelected.has(id)) selected.delete(id);
+        }
+        for (const id of nextSelected) {
+            selected.add(id);
+        }
+    }
+
     // Resolve providers against a draft so a failure cannot leave a partial update.
     function applySelectionUpdate(operation: string, update: (draft: SelectionDraft<TKey>) => boolean | void) {
         if (destroyed) return false;
@@ -752,8 +773,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
         if (membershipChanged || anchor !== next.anchor || focused !== next.focused || rectChanged) {
             if (membershipChanged) {
-                selected.clear();
-                next.selected.forEach(function (id) {selected.add(id);});
+                applySelectionMembership(next.selected);
             }
 
             anchor = next.anchor;
@@ -776,9 +796,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     function addRange(nextSelected: Set<TKey>, fromIndex: number, toIndex: number) {
-        const start = Math.min(fromIndex, toIndex);
-        const end = Math.max(fromIndex, toIndex);
-        for (let index = start; index <= end; index++) {
+        const step = fromIndex <= toIndex ? 1 : -1;
+        const end = toIndex + step;
+        for (let index = fromIndex; index !== end; index += step) {
             if (destroyed) return;
             nextSelected.add(configValues.getItemKey(index));
         }
@@ -1232,7 +1252,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         const pointerId = marqueePointerId!;
         const snapshot = marqueeSnapshot!;
         const unpublished = changePending && mutationVersion === snapshot.version + 1 &&
-            (restoreSelection || (anchor === snapshot.anchor && hasSameSelection(snapshot.selected)));
+            (restoreSelection || (anchor === snapshot.anchor && hasSameSelectionOrder(snapshot.selected)));
 
         // Preserve focus changes made through navigation or native DOM focus during the gesture.
         if (restoreSelection) {
@@ -1262,7 +1282,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 container!.releasePointerCapture(pointerId);
             }
         } catch (error) {
-            if (!restoreSelection && mutationVersion === version && (anchor !== snapshot.anchor || !hasSameSelection(snapshot.selected))) {
+            if (!restoreSelection && mutationVersion === version && (anchor !== snapshot.anchor || !hasSameSelectionOrder(snapshot.selected))) {
                 selected.clear();
                 snapshot.selected.forEach(function (id: TKey) {selected.add(id);});
                 anchor = snapshot.anchor;

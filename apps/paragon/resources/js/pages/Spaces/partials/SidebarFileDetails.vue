@@ -26,6 +26,12 @@ const emit = defineEmits<{
     "delete-file": [item: SpaceItem]
 }>();
 
+const itemsByUid = computed(function () {
+    return new Map((props.items ?? []).map(function (item) {
+        return [item.uid, item] as const;
+    }));
+});
+
 const detailsSidebar = reactive({
     isOpen: useLocalPreference("spaces.sidebar-details.is-open"),
     collapsedSections: useLocalPreference("spaces.sidebar-details.collapsed-sections"),
@@ -33,9 +39,8 @@ const detailsSidebar = reactive({
     uid: null as string | null,
 
     file: computed(function (): SpaceItem | null {
-        return props.items?.find(function (item) {
-            return item.uid === detailsSidebar.uid;
-        }) ?? null;
+        const uid = detailsSidebar.uid;
+        return uid === null ? null : itemsByUid.value.get(uid) ?? null;
     }),
 
     fileTitle: computed(function (): string {
@@ -47,9 +52,10 @@ const detailsSidebar = reactive({
     }),
 
     selectedItems: computed(function (): SpaceItem[] {
-        return props.items?.filter(function (item) {
-            return props.selectedUids.includes(item.uid);
-        }) ?? [];
+        return props.selectedUids.flatMap(function (uid) {
+            const item = itemsByUid.value.get(uid);
+            return item ? [item] : [];
+        });
     }),
 
     selectedMetadata: computed(function (): Record<string, string | number> {

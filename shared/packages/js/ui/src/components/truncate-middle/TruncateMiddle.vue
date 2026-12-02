@@ -1,3 +1,34 @@
+<script lang="ts">
+const segmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : undefined
+const resizeCallbacks = new WeakMap<Element, () => void>()
+let sharedResizeObserver: ResizeObserver | undefined
+let context: CanvasRenderingContext2D | null = null
+
+function observeWidth(target: HTMLElement, callback: () => void, optimize: boolean): () => void {
+  if (!optimize) {
+    const observer = new ResizeObserver(callback)
+    observer.observe(target)
+    return function () {
+      observer.disconnect()
+    }
+  }
+
+  const observer = sharedResizeObserver ??= new ResizeObserver(function (entries) {
+    for (const entry of entries) {
+      resizeCallbacks.get(entry.target)?.()
+    }
+  })
+
+  resizeCallbacks.set(target, callback)
+  observer.observe(target)
+
+  return function () {
+    observer.unobserve(target)
+    resizeCallbacks.delete(target)
+  }
+}
+</script>
+
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
@@ -21,39 +52,23 @@ const element = ref<HTMLElement | { $el?: Element } | null>(null)
 const source = ref<HTMLElement | null>(null)
 const fullText = ref("")
 const measuredText = ref("")
+const characters = computed(function () {
+  if (!segmenter) {
+    return Array.from(fullText.value)
+  }
+
+  return Array.from(segmenter.segment(fullText.value), function (part) {
+    return part.segment
+  })
+})
 
 const safeEndLength = computed(function () {
   const length = Number.isFinite(props.endLength) ? Math.floor(props.endLength) : 0
 
-  return Math.min(Math.max(length, 0), fullText.value.length)
+  return Math.max(length, 0)
 })
 
-const parts = computed(function () {
-  if (safeEndLength.value >= fullText.value.length) {
-    return { head: fullText.value, tail: "" }
-  }
-
-  return {
-    head: fullText.value.slice(0, fullText.value.length - safeEndLength.value),
-    tail: fullText.value.slice(fullText.value.length - safeEndLength.value),
-  }
-})
-
-let context: CanvasRenderingContext2D | null = null
-let resizeObserver: ResizeObserver | null = null
-
-function widthOf(string: string, font: string) {
-  if (!context) {
-    context = document.createElement("canvas").getContext("2d")
-  }
-
-  if (!context) {
-    return string.length
-  }
-
-  context.font = font
-  return context.measureText(string).width
-}
+let stopObserving: (() => void) | undefined
 
 function getElement() {
   const current = element.value
@@ -76,43 +91,84 @@ function recompute() {
     return
   }
 
-  const available = target.clientWidth
-  const style = getComputedStyle(target)
-  const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const view = target.ownerDocument.defaultView
+  if (!view) {
+    return
+  }
 
-  if (safeEndLength.value >= fullText.value.length) {
+  const style = view.getComputedStyle(target)
+  const horizontalPadding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+  const available = target.clientWidth - horizontalPadding
+  context ??= target.ownerDocument.createElement("canvas").getContext("2d")
+
+  if (!context) {
     measuredText.value = fullText.value
     return
   }
 
-  if (widthOf(fullText.value, font) <= available) {
+  const canvas = context
+  canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  const letterSpacing = parseFloat(style.letterSpacing) || 0
+  const supportsLetterSpacing = "letterSpacing" in canvas
+  if (supportsLetterSpacing) {
+    canvas.letterSpacing = `${letterSpacing}px`
+  }
+
+  function fits(text: string, length: number): boolean {
+    const spacing = supportsLetterSpacing ? 0 : letterSpacing * length
+    return canvas.measureText(text).width + spacing <= available
+  }
+
+  const text = characters.value
+
+  if (text.length === 0 || fits(fullText.value, text.length)) {
     measuredText.value = fullText.value
     return
   }
 
-  const tail = fullText.value.slice(fullText.value.length - safeEndLength.value)
-  let low = 0
-  let high = fullText.value.length - safeEndLength.value
-  let best = 0
+  function label(headLength: number, tailLength: number): string {
+    const head = text.slice(0, headLength).join("")
+    const tail = text.slice(text.length - tailLength).join("")
+    return `${head}…${tail}`
+  }
 
-  while (low <= high) {
-    const middle = Math.floor((low + high) / 2)
-    const candidate = `${fullText.value.slice(0, middle)}...${tail}`
+  function largestHeadLength(minimum: number, maximum: number, tailLength: number): number {
+    let low = minimum
+    let high = maximum
+    let best = minimum
 
-    if (widthOf(candidate, font) <= available) {
-      best = middle
-      low = middle + 1
-    } else {
-      high = middle - 1
+    while (low <= high) {
+      const middle = Math.floor((low + high) / 2)
+      if (fits(label(middle, tailLength), middle + tailLength + 1)) {
+        best = middle
+        low = middle + 1
+      } else {
+        high = middle - 1
+      }
     }
+
+    return best
   }
 
-  measuredText.value = `${fullText.value.slice(0, best)}...${tail}`
+  const minimumHeadLength = Math.min(8, text.length - 1)
+  if (!fits(label(minimumHeadLength, 0), minimumHeadLength + 1)) {
+    const length = largestHeadLength(0, minimumHeadLength - 1, 0)
+    measuredText.value = label(length, 0)
+    return
+  }
+
+  let tailLength = Math.min(safeEndLength.value, text.length - minimumHeadLength - 1)
+  while (tailLength > 0 && !fits(label(minimumHeadLength, tailLength), minimumHeadLength + tailLength + 1)) {
+    tailLength--
+  }
+
+  const headLength = largestHeadLength(minimumHeadLength, text.length - tailLength - 1, tailLength)
+  measuredText.value = label(headLength, tailLength)
 }
 
 function teardown() {
-  resizeObserver?.disconnect()
-  resizeObserver = null
+  stopObserving?.()
+  stopObserving = undefined
 }
 
 function syncText() {
@@ -131,17 +187,14 @@ function connect() {
 
   const target = getElement()
 
-  if (props.optimize || !target) {
+  if (!target) {
     return
   }
 
   recompute()
-  resizeObserver = new ResizeObserver(recompute)
-  resizeObserver.observe(target)
+  stopObserving = observeWidth(target, recompute, props.optimize)
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(recompute)
-  }
+  void target.ownerDocument.fonts?.ready.then(recompute)
 }
 
 function refresh() {
@@ -177,10 +230,10 @@ watch(function () {
     <span ref="source" class="sr-only">
       <slot />
     </span>
-    <span v-if="props.optimize" aria-hidden="true" class="flex min-w-0">
-      <span class="min-w-0 overflow-hidden text-ellipsis whitespace-pre">{{ parts.head }}</span>
-      <span class="flex-none whitespace-pre">{{ parts.tail }}</span>
+    <span aria-hidden="true" class="relative block">
+      <!-- Keep the full text's intrinsic width when the component sizes to its contents. -->
+      <span class="invisible block overflow-hidden whitespace-pre">{{ fullText }}</span>
+      <span class="absolute inset-0 overflow-hidden text-ellipsis whitespace-pre">{{ measuredText || fullText }}</span>
     </span>
-    <span v-else aria-hidden="true">{{ measuredText || fullText }}</span>
   </Primitive>
 </template>

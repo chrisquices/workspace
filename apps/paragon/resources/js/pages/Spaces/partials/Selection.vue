@@ -159,7 +159,9 @@ watch(
 
 defineExpose({
     engine: selectionEngine.engine,
-    selected: selectionEngine.selected,
+    selected: computed(function () {
+        return selectionEngine.state.value?.selectedByRecency ?? [];
+    }),
     focusItem: focusItem,
     selectRange: selectRange,
 });
