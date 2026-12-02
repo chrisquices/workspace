@@ -10,7 +10,7 @@ import {Button} from "workspace-packages/ui/button";
 import {Caption} from "workspace-packages/ui/caption";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "workspace-packages/ui/dropdown-menu";
-import {Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem} from "workspace-packages/ui/sidebar";
+import {Sidebar, SidebarActions, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator} from "workspace-packages/ui/sidebar";
 import {Tree} from "workspace-packages/ui/tree";
 import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
@@ -20,7 +20,6 @@ import NewCollectionDialog from "@/pages/Spaces/partials/NewCollectionDialog.vue
 import RenameCollectionDialog from "@/pages/Spaces/partials/RenameCollectionDialog.vue";
 import DeleteCollectionAlertDialog from "@/pages/Spaces/partials/DeleteCollectionAlertDialog.vue";
 import type {Space, SpaceCollection, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem} from "@/types/space";
-import UtilityBar from "@/components/UtilityBar.vue";
 
 const props = defineProps<{
   space: Space
@@ -280,21 +279,25 @@ defineExpose({
       </Tooltip>
     </SidebarHeader>
 
-    <SidebarContent class="gap-3 pt-0" data-space-folder-tree>
-      <UtilityBar class="gap-2! px-2! *:flex-1">
-        <!-- Upload Files -->
-        <Button type="button" variant="primary" size="sm" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
-          <Upload aria-hidden="true"/>
-          <span>Upload Files</span>
-        </Button>
+    <SidebarSeparator/>
 
-        <!-- New Folder -->
-        <Button type="button" variant="secondary" size="sm" :disabled="props.isTrash || !props.collection" @click.exact="emit('new-folder')">
-          <FolderPlus aria-hidden="true"/>
-          <span>New Folder</span>
-        </Button>
-      </UtilityBar>
+    <SidebarActions class="*:flex-1">
+      <!-- Upload Files -->
+      <Button type="button" variant="primary" size="sm" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
+        <Upload aria-hidden="true"/>
+        <span>Upload Files</span>
+      </Button>
 
+      <!-- New Folder -->
+      <Button type="button" variant="secondary" size="sm" :disabled="props.isTrash || !props.collection" @click.exact="emit('new-folder')">
+        <FolderPlus aria-hidden="true"/>
+        <span>New Folder</span>
+      </Button>
+    </SidebarActions>
+
+    <SidebarSeparator/>
+
+    <SidebarContent class="gap-2" data-space-folder-tree>
       <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
         <div class="flex items-center gap-1 px-2">
 

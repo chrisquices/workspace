@@ -14,6 +14,8 @@ export interface SidebarProps {
 
 export { default as Sidebar } from "#ui/components/sidebar/Sidebar.vue"
 
+export { default as SidebarActions } from "#ui/components/sidebar/SidebarActions.vue"
+
 export { default as SidebarContent } from "#ui/components/sidebar/SidebarContent.vue"
 
 export { default as SidebarFooter } from "#ui/components/sidebar/SidebarFooter.vue"

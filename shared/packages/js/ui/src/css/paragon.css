@@ -35,7 +35,7 @@
     --accent-foreground: oklch(15% var(--theme-chroma) var(--theme-hue));
 
     --sidebar: oklch(15.2% calc(var(--theme-chroma) * 0.8) var(--theme-hue));
-    --sidebar-width: 16rem;
+    --sidebar-width: 18rem;
     --sidebar-width-sm: 12rem;
     --sidebar-width-compact: 3.5rem;
 
