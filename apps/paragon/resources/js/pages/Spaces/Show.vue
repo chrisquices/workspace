@@ -472,7 +472,7 @@ watch(function () {
                         :sections="items.sections"
                         @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openFileViewer($event.uid)"
                         @open-file-viewer="openFileViewer($event)"
-                        @toggle="selection?.engine?.toggle($event)"
+                        @toggle="selection?.toggle"
                         @select-range="selection?.selectRange($event)"
                         @focus="detailsSidebar?.focus($event)"
                         @clear-focus="clearFocusedItem()"

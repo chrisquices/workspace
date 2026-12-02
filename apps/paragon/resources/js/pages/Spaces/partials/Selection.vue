@@ -116,6 +116,23 @@ function focusItem(uid: string): boolean {
     return true;
 }
 
+function toggle(index: number, previouslyFocusedUid?: string | null): void {
+    const engine = selectionEngine.engine.value;
+    if (!engine || !props.items[index]) return;
+
+    if (previouslyFocusedUid && selectionEngine.selected.value.length === 0) {
+        const focusedIndex = props.items.findIndex(function (item) {
+            return item.uid === previouslyFocusedUid;
+        });
+
+        if (focusedIndex >= 0 && focusedIndex !== index) {
+            engine.select(focusedIndex);
+        }
+    }
+
+    engine.toggle(index);
+}
+
 function selectRange(index: number): void {
     const engine = selectionEngine.engine.value;
     const item = props.items[index];
@@ -163,6 +180,7 @@ defineExpose({
         return selectionEngine.state.value?.selectedByRecency ?? [];
     }),
     focusItem: focusItem,
+    toggle: toggle,
     selectRange: selectRange,
 });
 </script>

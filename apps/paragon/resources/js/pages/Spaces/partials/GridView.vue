@@ -23,7 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   "focus": [uid: string]
   "clear-focus": []
-  "toggle": [index: number]
+  "toggle": [index: number, previouslyFocusedUid?: string | null]
   "select-range": [index: number]
   "hover": [item: SpaceItem, event: PointerEvent]
   "hover-end": []
@@ -133,10 +133,11 @@ function focusItemFromCheckbox(event: MouseEvent): void {
       });
 }
 
-function toggleWithMeta(event: MouseEvent, index: number): void {
+function toggleWithMeta(event: MouseEvent, index: number, uid: string): void {
   if (event.detail > 1) return;
 
-  emit("toggle", index);
+  emit("toggle", index, props.focusedUid);
+  focusItem(event, uid);
 }
 
 function selectWithShift(event: MouseEvent, index: number): void {
@@ -145,7 +146,7 @@ function selectWithShift(event: MouseEvent, index: number): void {
   emit("select-range", index);
 }
 
-function preserveRangeAnchor(event: PointerEvent): void {
+function preserveItemFocus(event: PointerEvent): void {
   if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
     return;
   }
@@ -197,8 +198,9 @@ function preserveRangeAnchor(event: PointerEvent): void {
                   role="button"
                   tabindex="0"
                   @click.exact="focusItem($event, item.uid)"
-                  @click.meta.exact.stop="toggleWithMeta($event, section.offset + index)"
-                  @pointerdown.shift.exact="preserveRangeAnchor($event)"
+                  @pointerdown.meta.exact="preserveItemFocus($event)"
+                  @click.meta.exact.stop="toggleWithMeta($event, section.offset + index, item.uid)"
+                  @pointerdown.shift.exact="preserveItemFocus($event)"
                   @click.shift.exact.stop="selectWithShift($event, section.offset + index)"
                   @dblclick="emit('open', item)"
                   @focusin="emit('focus', item.uid)"
