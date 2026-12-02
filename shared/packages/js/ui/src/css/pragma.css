@@ -2,8 +2,8 @@
     /* Harmonia Noir base */
     --theme-lightness: 0%;
     --theme-opacity: 1;
-    --theme-chroma: 0.02;
-    --theme-hue: 250;
+    --theme-chroma: 0.0;
+    --theme-hue: 0;
 
     color-scheme: dark;
 

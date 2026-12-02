@@ -2,12 +2,10 @@
 import {Link, usePage} from '@inertiajs/vue3';
 import {useTemplateRef} from 'vue';
 import {Button} from 'workspace-packages/ui/button';
-import {ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
-import DeleteSpaceDialog from '@/pages/Spaces/partials/DeleteSpaceDialog.vue';
 import NewSpaceDialog from '@/pages/Spaces/partials/NewSpaceDialog.vue';
-import {LayoutDashboard, LibraryBig, Plus, Trash2} from '@lucide/vue';
+import {LayoutDashboard, LibraryBig, Plus} from '@lucide/vue';
 import {Toast} from 'workspace-packages/ui/toast';
-import {Sidebar, SidebarContent, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from 'workspace-packages/ui/sidebar';
+import {SidebarProvider} from 'workspace-packages/ui/sidebar';
 import {FileViewerProvider, provideFileViewer} from '@/components/FileViewer';
 import {index as dashboard} from '@/routes/dashboard';
 import {show as space} from '@/routes/spaces';
@@ -16,7 +14,6 @@ import paragonLogo from '@/../img/paragon.png';
 // region --- Space Navigation ---------------------------------------------------------------------------------------
 const page = usePage();
 const newSpaceDialog = useTemplateRef<InstanceType<typeof NewSpaceDialog>>("newSpaceDialog");
-const deleteSpaceDialog = useTemplateRef<InstanceType<typeof DeleteSpaceDialog>>("deleteSpaceDialog");
 // endregion
 
 // region --- File Viewer ----------------------------------------------------------------------------------------------
@@ -30,74 +27,33 @@ provideFileViewer();
 
   <FileViewerProvider/>
   <NewSpaceDialog ref="newSpaceDialog"/>
-  <DeleteSpaceDialog ref="deleteSpaceDialog"/>
 
-  <SidebarProvider class="h-svh overflow-hidden ambient-background">
+  <SidebarProvider class="h-svh flex-col overflow-hidden bg-topbar solid-surface noise-texture">
+    <nav aria-label="Main navigation" class="flex h-topbar-height shrink-0 items-center gap-2 overflow-x-auto px-6">
+      <img :src="paragonLogo" alt="Paragon" class="mr-1 size-4 shrink-0 object-contain"/>
 
+      <Button as-child :variant="page.component === 'Dashboard/Index' ? 'secondary' : 'ghost'">
+        <Link :href="dashboard()" :aria-current="page.component === 'Dashboard/Index' ? 'page' : undefined" class="[&:not([aria-current])]:opacity-50 [&:not([aria-current])]:hover:opacity-80">
+          <LayoutDashboard/>
+          <span>Dashboard</span>
+        </Link>
+      </Button>
 
-    <!-- Navigation -->
-    <Sidebar collapsible="none" size="icon" class=" bg-topbar solid-surface noise-texture border-r border-border">
-      <SidebarHeader>
-        <img :src="paragonLogo" alt="Paragon" class="size-4 w-full object-contain"/>
-      </SidebarHeader>
+      <Button v-for="entry in page.props.spaces" :key="entry.uid" as-child :variant="page.props.space?.uid === entry.uid ? 'secondary' : 'ghost'">
+        <Link :href="space(`sp-${entry.uid}`)" :aria-current="page.props.space?.uid === entry.uid ? 'true' : undefined" class="[&:not([aria-current])]:opacity-50 [&:not([aria-current])]:hover:opacity-80" preserve-state view-transition prefetch cache-tags="space">
+          <LibraryBig/>
+          <span>{{ entry.name }}</span>
+        </Link>
+      </Button>
 
-      <!-- Main navigation -->
-      <SidebarContent>
-        <SidebarMenu class="gap-4">
-          <SidebarMenuItem>
-            <SidebarMenuButton as-child size="icon" :is-active="$page.component === 'Dashboard/Index'">
-              <Link :href="dashboard()">
-                <LayoutDashboard/>
-                <span class="sr-only">Dashboard</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+      <Button type="button" variant="ghost" @click="newSpaceDialog?.show()">
+        <Plus/>
+        <span>New Space</span>
+      </Button>
+    </nav>
 
-          <SidebarMenuItem v-for="entry in page.props.spaces" :key="entry.uid">
-            <!-- Space Context Menu -->
-            <ContextMenu>
-              <ContextMenuTrigger as-child>
-                <SidebarMenuButton as-child size="icon" :is-active="page.props.space?.uid === entry.uid">
-                  <Link :href="space(`sp-${entry.uid}`)" :title="entry.name" preserve-state view-transition prefetch cache-tags="space">
-                    <LibraryBig/>
-                    <span class="sr-only">{{ entry.name }}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </ContextMenuTrigger>
-
-              <ContextMenuContent>
-                <!-- Labels -->
-                <ContextMenuLabelContainer>
-                  <!-- Label -->
-                  <ContextMenuLabel>
-                    <LibraryBig/>
-                    <span>{{ entry.name }}</span>
-                  </ContextMenuLabel>
-                </ContextMenuLabelContainer>
-
-                <!-- Delete Space -->
-                <ContextMenuItem variant="destructive" @select="deleteSpaceDialog?.show({uid: entry.uid, name: entry.name})">
-                  <Trash2/>
-                  <span>Delete Space</span>
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
-          </SidebarMenuItem>
-
-          <SidebarMenuItem>
-            <SidebarMenuButton as-child size="icon">
-              <Button type="button" variant="ghost" size="icon" title="New Space" @click="newSpaceDialog?.show()">
-                <Plus/>
-                <span class="sr-only">New Space</span>
-              </Button>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarContent>
-    </Sidebar>
-
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col relative">
-      <main class="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+    <div class="flex min-h-0 min-w-0 flex-1 px-2 pb-2">
+      <main class="app-content ambient-background relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg bg-background">
         <slot/>
       </main>
     </div>

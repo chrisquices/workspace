@@ -99,10 +99,10 @@ defineExpose({
     </Button>
 
     <!-- Show All Files -->
-    <Badge as="span" variant="secondary" size="default" class="rounded-full">
+    <Button type="button" variant="secondary" size="xs" class="rounded-full" @click.exact="sorting.apply(props.sortBy)">
       <Files aria-hidden="true"/>
       <span>Show All Files</span>
-    </Badge>
+    </Button>
 
   </UtilityBar>
 </template>
