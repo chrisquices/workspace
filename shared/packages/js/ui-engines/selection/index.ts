@@ -411,7 +411,6 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 listener({
                     ...state,
                     selected: [...state.selected],
-                    selectedByRecency: [...state.selectedByRecency],
                     marquee: state.marquee ? {...state.marquee} : null
                 });
             }
@@ -439,8 +438,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     function getState(): SelectionState<TKey> {
         return {
             config: configuration.getSnapshot(),
-            selected: getSortedSelection(),
-            selectedByRecency: [...selected].reverse(),
+            selected: [...selected].reverse(),
             selectedCount: selected.size,
             anchor: anchor,
             focused: focused,
@@ -699,16 +697,6 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     // Checks a key from state.selected; resolve indices with the configured getItemKey.
     function isSelected(key: TKey): boolean {
         return selected.has(key);
-    }
-
-    function getSortedSelection() {
-        return [...selected].sort(function (a, b) {
-            if (typeof a === "number" && typeof b === "number") {
-                return a - b;
-            }
-
-            return String(a).localeCompare(String(b));
-        });
     }
 
     function hasSameSelection(nextSelected: Set<TKey>) {

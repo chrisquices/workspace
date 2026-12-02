@@ -10,10 +10,8 @@ export interface SelectionRect {
 export interface SelectionState<TKey = string | number> {
     config: SelectionConfigSnapshot<TKey>;
 
-    /** Selected keys sorted by key; their order does not indicate selection recency. */
-    selected: TKey[]
     /** Selected keys ordered from most recently added to least recently added. */
-    selectedByRecency: TKey[]
+    selected: TKey[]
     selectedCount: number
     anchor: number | null
 

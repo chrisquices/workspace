@@ -53,13 +53,13 @@ const cards = computed(function () {
 <template>
   <div data-slot="card-fan" class="relative isolate w-full shrink-0 select-none" :style="{aspectRatio: props.aspectRatio}">
     <TransitionGroup
-      enter-active-class="transition-[opacity,scale,translate] duration-300 ease-out motion-reduce:transition-none"
+      enter-active-class="transition-[opacity,scale,translate] duration-200 ease-out motion-reduce:transition-none"
       enter-from-class="translate-y-2 scale-95 opacity-0"
-      leave-active-class="transition-[opacity,scale,translate] duration-200 ease-in motion-reduce:transition-none"
+      leave-active-class="transition-[opacity,scale,translate] duration-100 ease-in motion-reduce:transition-none"
       leave-to-class="translate-y-1 scale-95 opacity-0">
       <div v-for="card in cards" :key="card.key" class="pointer-events-none absolute inset-0" :style="{zIndex: card.depth}">
         <GridItem
-          class="absolute top-1/2 left-1/2 origin-center transition-[transform,width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+          class="absolute top-1/2 left-1/2 origin-center transition-[transform,width] duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           :class="{'w-[68%]': props.items.length > 1}"
           :style="{aspectRatio: props.aspectRatio, transform: card.transform}">
           <div class="absolute inset-0">
