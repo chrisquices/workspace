@@ -398,7 +398,7 @@ watch(function () {
         <ContextMenuTrigger as-child>
           <Tabs :as="PageSection" class="gap-0" :model-value="preferences.viewMode" @update:model-value="preferences.setViewMode">
             <!-- Space Header -->
-            <PageSectionHeading>
+            <PageSectionHeading class="border-b border-border">
               <PageSectionHeadingTitle as="h1" class="flex-1">
                 <!--
                 <Breadcrumbs
@@ -425,11 +425,14 @@ watch(function () {
 
 
             <!-- Toolbar -->
-            <div class="flex w-full">
+            <div class="flex w-full border-b border-border">
               <Toolbar
                   ref="toolbar"
                   :url="currentUrl"
                   class="min-w-0 flex-1"
+                  :view-mode="preferences.viewMode"
+                  v-model:grid-size="preferences.gridSize"
+                  v-model:table-size="preferences.tableSize"
                   :sort-by="props.filters.sortBy"
                   :sort-direction="props.filters.sortDirection"/>
             </div>
@@ -559,11 +562,7 @@ watch(function () {
               </LoadingContent>
             </PageSectionContent>
 
-            <StatusBar
-                :view-mode="preferences.viewMode"
-                v-model:grid-size="preferences.gridSize"
-                v-model:table-size="preferences.tableSize"
-                :item-count="items.loadedItems.length" />
+            <StatusBar :item-count="items.loadedItems.length" />
           </Tabs>
         </ContextMenuTrigger>
         <ContextMenuBackground

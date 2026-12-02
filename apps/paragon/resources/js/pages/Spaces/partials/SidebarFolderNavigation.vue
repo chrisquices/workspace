@@ -10,7 +10,7 @@ import {Button} from "workspace-packages/ui/button";
 import {Caption} from "workspace-packages/ui/caption";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "workspace-packages/ui/dropdown-menu";
-import {Sidebar, SidebarActions, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator} from "workspace-packages/ui/sidebar";
+import {Sidebar, SidebarActions, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem} from "workspace-packages/ui/sidebar";
 import {Tree} from "workspace-packages/ui/tree";
 import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
@@ -258,7 +258,7 @@ defineExpose({
 
 <template>
   <Sidebar size="default" class="shrink-0 bg-transparent solid-surface-none noise-texture-none border-r border-border" collapsible="none">
-    <SidebarHeader class="pr-2">
+    <SidebarHeader class="pr-2 border-b border-border">
       <div class="flex items-center gap-2">
         <LibraryBig/>
         <h1 :title="props.space.name">
@@ -279,9 +279,7 @@ defineExpose({
       </Tooltip>
     </SidebarHeader>
 
-    <SidebarSeparator/>
-
-    <SidebarActions class="*:flex-1">
+    <SidebarActions class="*:flex-1 border-b border-border">
       <!-- Upload Files -->
       <Button type="button" variant="primary" size="sm" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
         <Upload aria-hidden="true"/>
@@ -294,8 +292,6 @@ defineExpose({
         <span>New Folder</span>
       </Button>
     </SidebarActions>
-
-    <SidebarSeparator/>
 
     <SidebarContent class="gap-2" data-space-folder-tree>
       <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
