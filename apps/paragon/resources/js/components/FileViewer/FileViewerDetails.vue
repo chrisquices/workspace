@@ -2,6 +2,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { FileDetails } from "@/components/File";
 import type { FileViewerItem } from "@/components/FileViewer/types";
+import { useLocalPreference } from "@/lib/local-preferences";
 
 const props = defineProps<{
     file: FileViewerItem
@@ -14,6 +15,8 @@ const emit = defineEmits<{
     download: [uid: string]
     "delete-file": [uid: string]
 }>();
+
+const collapsedSections = useLocalPreference("file-viewer.sidebar-details.collapsed-sections");
 </script>
 
 <template>
@@ -26,6 +29,7 @@ const emit = defineEmits<{
 
             <CardContent class="min-h-0 overflow-y-auto overscroll-contain pt-2 outline-hidden" data-file-viewer-keyboard role="region" aria-label="File Details" tabindex="0">
                 <FileDetails
+                    v-model:collapsed-sections="collapsedSections"
                     :file="props.file"
                     :tags="props.file.tags ?? []"
                     @open-file-viewer="emit('open-file-viewer', $event)"

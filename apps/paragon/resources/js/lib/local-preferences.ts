@@ -6,6 +6,8 @@ interface LocalPreferences {
     'space.table-size': number[]
     'spaces.sidebar-details.is-open': boolean
     'file-viewer.sidebar-details.is-open': boolean
+    'spaces.sidebar-details.collapsed-sections': string[]
+    'file-viewer.sidebar-details.collapsed-sections': string[]
     'space.expanded-folder-uids': string[]
 }
 
@@ -19,6 +21,16 @@ const sidebarDetailsPreference: PreferenceDefinition<boolean> = {
 
     validate(value: unknown): value is boolean {
         return typeof value === 'boolean';
+    },
+};
+
+const collapsedSectionsPreference: PreferenceDefinition<string[]> = {
+    defaultValue: [],
+
+    validate(value: unknown): value is string[] {
+        return Array.isArray(value) && value.every(function (section) {
+            return typeof section === 'string';
+        });
     },
 };
 
@@ -46,6 +58,8 @@ const preferences: {[Key in keyof LocalPreferences]: PreferenceDefinition<LocalP
     },
     'spaces.sidebar-details.is-open': sidebarDetailsPreference,
     'file-viewer.sidebar-details.is-open': sidebarDetailsPreference,
+    'spaces.sidebar-details.collapsed-sections': collapsedSectionsPreference,
+    'file-viewer.sidebar-details.collapsed-sections': collapsedSectionsPreference,
     'space.expanded-folder-uids': {
         defaultValue: [],
 

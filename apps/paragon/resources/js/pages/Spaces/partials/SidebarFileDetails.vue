@@ -28,6 +28,7 @@ const emit = defineEmits<{
 
 const detailsSidebar = reactive({
     isOpen: useLocalPreference("spaces.sidebar-details.is-open"),
+    collapsedSections: useLocalPreference("spaces.sidebar-details.collapsed-sections"),
     isClosing: false,
     uid: null as string | null,
 
@@ -143,6 +144,7 @@ defineExpose({
                         </GridItem>
 
                         <FileDetails
+                            v-model:collapsed-sections="detailsSidebar.collapsedSections"
                             :file="detailsSidebar.file"
                             :tags="detailsSidebar.file.tags ?? props.tags"
                             :is-trash="props.isTrash"

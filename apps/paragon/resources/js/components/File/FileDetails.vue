@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { ChevronDown } from "@lucide/vue";
+import { Caption } from "workspace-packages/ui/caption";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
 import FileActions from "@/components/File/FileActions.vue";
 import FileProperties from "@/components/File/FileProperties.vue";
 import FileTags from "@/components/File/FileTags.vue";
@@ -11,6 +14,8 @@ const props = defineProps<{
     tags: readonly string[]
 }>();
 
+const collapsedSections = defineModel<string[]>("collapsedSections", { required: true });
+
 const emit = defineEmits<{
     "open-file-viewer": [uid: string]
     rename: [uid: string]
@@ -18,21 +23,52 @@ const emit = defineEmits<{
     "delete-file": [uid: string]
 }>();
 
+const sections = [
+    { id: "actions", label: "Actions" },
+    { id: "properties", label: "Properties" },
+    { id: "tags", label: "Tags" },
+    { id: "tools", label: "Tools" },
+];
+
+function setSectionOpen(sectionId: string, open: boolean): void {
+    if (open) {
+        collapsedSections.value = collapsedSections.value.filter(function (id) {
+            return id !== sectionId;
+        });
+    } else if (!collapsedSections.value.includes(sectionId)) {
+        collapsedSections.value = [...collapsedSections.value, sectionId];
+    }
+}
 </script>
 
 <template>
     <div class="flex flex-col gap-4">
-        <FileActions
-            :file="props.file"
-            @open-file-viewer="emit('open-file-viewer', $event)"
-            :is-trash="props.isTrash"
-            @rename="emit('rename', $event.uid)"
-            @download="emit('download', $event.uid)"
-            @delete-file="emit('delete-file', $event.uid)" />
 
-        <FileProperties :entries="props.file.metadata ?? { Name: props.file.name }" />
-        <FileTags :tags="props.tags" />
-        <FileTools />
+        <!-- File details section -->
+        <Collapsible v-for="section in sections" :key="section.id" :open="!collapsedSections.includes(section.id)" @update:open="setSectionOpen(section.id, $event)">
+            <h2>
+                <CollapsibleTrigger class="group flex w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
+                    <Caption>{{ section.label }}</Caption>
+                    <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+                    <ChevronDown class="text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </CollapsibleTrigger>
+            </h2>
+
+            <CollapsibleContent class="*:pt-4 motion-reduce:animate-none">
+                <FileActions
+                    v-if="section.id === 'actions'"
+                    :file="props.file"
+                    :is-trash="props.isTrash"
+                    @open-file-viewer="emit('open-file-viewer', $event)"
+                    @rename="emit('rename', $event.uid)"
+                    @download="emit('download', $event.uid)"
+                    @delete-file="emit('delete-file', $event.uid)" />
+
+                <FileProperties v-else-if="section.id === 'properties'" :entries="props.file.metadata ?? { Name: props.file.name }" />
+                <FileTags v-else-if="section.id === 'tags'" :tags="props.tags" />
+                <FileTools v-else />
+            </CollapsibleContent>
+        </Collapsible>
     </div>
 </template>
 

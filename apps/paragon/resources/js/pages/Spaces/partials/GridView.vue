@@ -181,7 +181,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
             <ContextMenuTrigger as-child @contextmenu.stop>
               <GridItem
                   as="li"
-                  class="pt-2 px-2 pb-0"
+                  class="pt-1.5 px-1.5 pb-0"
                   :class="{
                               'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid),
                               'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.recentlyCopiedOrMovedItemUids.has(item.uid),

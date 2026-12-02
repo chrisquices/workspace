@@ -1,7 +1,3 @@
-<script setup lang="ts">
-import ItemSectionHeading from "@/components/ItemSectionHeading.vue";
-</script>
-
 <template>
-    <ItemSectionHeading label="Tools" />
+    <p class="text-sm text-foreground-muted">No tools available.</p>
 </template>

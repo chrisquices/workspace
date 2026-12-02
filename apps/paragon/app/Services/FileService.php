@@ -91,8 +91,8 @@ class FileService
 
         $items = $files
             ->orderByRaw('CASE WHEN mime_type = ? THEN 0 ELSE 1 END', ['inode/directory'])
-            ->orderByRaw('CASE WHEN mime_type = ? THEN LOWER(name) END ASC', ['inode/directory'])
             ->orderBy($sortColumn, $sortDirection)
+            ->orderByRaw('CASE WHEN mime_type = ? THEN LOWER(name) END ASC', ['inode/directory'])
             ->latest()
             ->orderByDesc('id')
             ->get();
@@ -1140,8 +1140,8 @@ class FileService
 
         return $files
             ->orderByRaw('CASE WHEN mime_type = ? THEN 0 ELSE 1 END', ['inode/directory'])
-            ->orderByRaw('CASE WHEN mime_type = ? THEN LOWER(name) END ASC', ['inode/directory'])
             ->orderBy($sortColumn, $sortDirection)
+            ->orderByRaw('CASE WHEN mime_type = ? THEN LOWER(name) END ASC', ['inode/directory'])
             ->latest()
             ->orderByDesc('id')
             ->get();
