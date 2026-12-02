@@ -9,10 +9,11 @@ import {SidebarProvider} from 'workspace-packages/ui/sidebar';
 import {FileViewerProvider, provideFileViewer} from '@/components/FileViewer';
 import {index as dashboard} from '@/routes/dashboard';
 import {show as space} from '@/routes/spaces';
+import type {Space} from '@/types/space';
 import paragonLogo from '@/../img/paragon.png';
 
 // region --- Space Navigation ---------------------------------------------------------------------------------------
-const page = usePage();
+const page = usePage<{selectedSpace?: Space}>();
 const newSpaceDialog = useTemplateRef<InstanceType<typeof NewSpaceDialog>>("newSpaceDialog");
 // endregion
 
@@ -29,24 +30,24 @@ provideFileViewer();
   <NewSpaceDialog ref="newSpaceDialog"/>
 
   <SidebarProvider class="h-svh flex-col overflow-hidden bg-topbar solid-surface noise-texture">
-    <nav aria-label="Main navigation" class="flex h-topbar-height shrink-0 items-center gap-2 overflow-x-auto px-6">
-      <img :src="paragonLogo" alt="Paragon" class="mr-1 size-4 shrink-0 object-contain"/>
+    <nav aria-label="Main navigation" class="flex h-topbar-height shrink-0 items-center overflow-x-auto px-6">
+      <img :src="paragonLogo" alt="Paragon" class="size-6 shrink-0 object-contain"/>
 
-      <Button as-child :variant="page.component === 'Dashboard/Index' ? 'secondary' : 'ghost'">
-        <Link :href="dashboard()" :aria-current="page.component === 'Dashboard/Index' ? 'page' : undefined" class="[&:not([aria-current])]:opacity-50 [&:not([aria-current])]:hover:opacity-80">
+      <Button as-child :variant="page.component === 'Dashboard/Index' ? 'link' : 'link'">
+        <Link :href="dashboard()" :aria-current="page.component === 'Dashboard/Index' ? 'page' : undefined" class="[&:not([aria-current])]:opacity-50 [&:not([aria-current])]:hover:opacity-80 bg-transparent!">
           <LayoutDashboard/>
           <span>Dashboard</span>
         </Link>
       </Button>
 
-      <Button v-for="entry in page.props.spaces" :key="entry.uid" as-child :variant="page.props.space?.uid === entry.uid ? 'secondary' : 'ghost'">
-        <Link :href="space(`sp-${entry.uid}`)" :aria-current="page.props.space?.uid === entry.uid ? 'true' : undefined" class="[&:not([aria-current])]:opacity-50 [&:not([aria-current])]:hover:opacity-80" preserve-state view-transition prefetch cache-tags="space">
+      <Button v-for="entry in page.props.spaces" :key="entry.uid" as-child :variant="page.props.selectedSpace?.uid === entry.uid ? 'link' : 'link'">
+        <Link :href="space(`sp-${entry.uid}`)" :aria-current="page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined" class="[&:not([aria-current])]:opacity-50 [&:not([aria-current])]:hover:opacity-80" preserve-state view-transition prefetch cache-tags="space">
           <LibraryBig/>
           <span>{{ entry.name }}</span>
         </Link>
       </Button>
 
-      <Button type="button" variant="ghost" @click="newSpaceDialog?.show()">
+      <Button type="button" variant="link" @click="newSpaceDialog?.show()">
         <Plus/>
         <span>New Space</span>
       </Button>
