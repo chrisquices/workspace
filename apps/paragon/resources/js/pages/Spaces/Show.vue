@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {Head, usePage} from "@inertiajs/vue3";
+import {Folder} from "@lucide/vue";
 import {useEventListener, useTimeoutFn} from "@vueuse/core";
 import {computed, nextTick, reactive, toRef, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
@@ -409,6 +410,7 @@ watch(function () {
                     :sort-by="props.filters.sortBy"
                     :sort-direction="props.filters.sortDirection"/>
                 -->
+                <Folder aria-hidden="true"/>
                 <span class="truncate">{{ pageTitle }}</span>
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>

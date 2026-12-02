@@ -4,7 +4,7 @@ import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import { local } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
@@ -19,8 +19,14 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.ts'],
             refresh: true,
             fonts: [
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600],
+                local('Geist', {
+                    variants: [
+                        { src: '../../shared/packages/js/ui/src/fonts/geist/Geist-Variable.woff2', weight: '100 900' },
+                    ],
+                }),
+                local('Space Grotesk', {
+                    src: '../../shared/packages/js/ui/src/fonts/space-grotesk/SpaceGrotesk-500.woff2',
+                    preload: false,
                 }),
             ],
         }),

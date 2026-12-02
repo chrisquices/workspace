@@ -1,4 +1,6 @@
 :root[data-theme='paragon'] {
+    --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+
     /* Harmonia Noir base */
     --theme-lightness: 20%;
     --theme-opacity: 0.5;
