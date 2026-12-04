@@ -7,10 +7,3 @@
         flex-shrink: 0;
     }
 }
-
-@layer components {
-    .app-content.ambient-background::before,
-    .app-content.ambient-background::after {
-        position: absolute;
-    }
-}

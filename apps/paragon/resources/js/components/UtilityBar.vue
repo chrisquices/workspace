@@ -2,7 +2,7 @@
 </script>
 
 <template>
-  <div class="flex items-center gap-4 px-4 h-header-height">
+  <div class="flex items-center gap-4 px-4 py-4">
     <slot/>
   </div>
 </template>

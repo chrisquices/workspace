@@ -25,7 +25,7 @@ provideFileViewer();
 
   <FileViewerProvider/>
 
-  <SidebarProvider class="h-svh overflow-hidden ambient-background solid-surface noise-texture">
+  <SidebarProvider class="h-svh overflow-hidden bg-sidebar solid-surface noise-texture">
     <Sidebar collapsible="none" size="icon" role="navigation" aria-label="Main navigation" class="bg-transparent solid-surface-none noise-texture-none border-r border-border">
       <SidebarContent>
         <SidebarMenu class="gap-4">
@@ -57,7 +57,7 @@ provideFileViewer();
     </Sidebar>
 
     <div class="flex min-h-0 min-w-0 flex-1">
-      <main class="app-content relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg">
+      <main class="app-content relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-lg bg-background">
         <slot/>
       </main>
     </div>
