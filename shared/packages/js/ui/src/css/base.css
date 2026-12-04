@@ -35,7 +35,7 @@
   --topbar-ring: var(--ring);
   --topbar-height-xs: 2.5rem;
   --topbar-height-sm: 3rem;
-  --topbar-height: 3.5rem;
+  --topbar-height: 3rem;
   --topbar-height-lg: 4rem;
 
   --sidebar: var(--surface);
@@ -380,14 +380,14 @@
   background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--primary) 97%, var(--primary-foreground) 3%), var(--primary));
   background-size: 180px 180px, auto;
   color: var(--primary-foreground);
-  border-color: color-mix(in oklab, var(--primary) 95%, var(--primary-foreground) 5%);
+  border-color: color-mix(in oklab, var(--primary) 95%, var(--primary-foreground) 40%);
 }
 
 @utility tone-secondary {
   background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--secondary) 97%, var(--secondary-foreground) 3%), var(--secondary));
   background-size: 180px 180px, auto;
   color: var(--secondary-foreground);
-  border-color: color-mix(in oklab, var(--secondary) 1%, var(--secondary-foreground) 0%);
+  border-color: color-mix(in oklab, var(--secondary) 1%, var(--secondary-foreground) 6%);
 }
 
 @utility tone-ghost {
@@ -430,7 +430,7 @@
   background: var(--noise-texture), linear-gradient(0deg, color-mix(in oklab, var(--accent) 97%, var(--accent-foreground) 3%), var(--accent));
   background-size: 180px 180px, auto;
   color: var(--accent-foreground);
-  border-color: color-mix(in oklab, var(--accent) 95%, var(--accent-foreground) 5%);
+  border-color: color-mix(in oklab, var(--accent) 95%, var(--accent-foreground) 50%);
 }
 
 @utility tone-success {

@@ -109,7 +109,7 @@ const emptyArea = reactive({
 
     emit("clear-focus");
 
-    gridRoot.value?.focus();
+    gridRoot.value?.focus({ preventScroll: true });
   },
 });
 
@@ -117,7 +117,7 @@ function focusItem(event: MouseEvent, uid: string): void {
   emit("focus", uid);
 
   if (event.currentTarget instanceof HTMLElement) {
-    event.currentTarget.focus();
+    event.currentTarget.focus({ preventScroll: true });
   }
 }
 
@@ -185,7 +185,7 @@ function preserveItemFocus(event: PointerEvent): void {
                   class="pt-1.5 px-1.5 pb-0"
                   :class="{
                               'brightness-50': props.selectedUids.length > 0 && !props.selectedUids.includes(item.uid),
-                              'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.recentlyCopiedOrMovedItemUids.has(item.uid),
+                              'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-150 ease-out': props.recentlyCopiedOrMovedItemUids.has(item.uid),
                           }"
                   :style="style"
                   interactive

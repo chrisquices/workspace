@@ -112,7 +112,7 @@ defineExpose({
     <!-- View options -->
     <Popover>
       <PopoverTrigger as-child>
-        <Button type="button" variant="secondary" size="sm">
+        <Button type="button" variant="accent" size="sm">
           <Grid2X2 v-if="props.viewMode === 'grid'" aria-hidden="true"/>
           <List v-else aria-hidden="true"/>
           <span>{{ props.viewMode === 'grid' ? 'Grid View' : 'Table View' }}</span>

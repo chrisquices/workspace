@@ -38,11 +38,11 @@ export const gridVariants = cva(
 export type GridVariants = VariantProps<typeof gridVariants>
 
 export const gridItemVariants = cva(
-  "group/grid-item block w-full min-w-0 overflow-hidden rounded-lg bg-surface noise-texture solid-surface p-0 text-left text-foreground",
+  "group/grid-item block w-full min-w-0 overflow-hidden rounded-lg bg-surface noise-texture solid-surface p-0 text-left text-foreground duration-0",
   {
     variants: {
       interactive: {
-        true: "cursor-pointer transition-[border-color,box-shadow,filter] duration-0 focus-visible:outline-none",
+        true: "cursor-pointer transition-[border-color,box-shadow,filter]  focus-visible:outline-none",
         false: "",
       },
       selected: {

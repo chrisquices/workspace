@@ -652,7 +652,7 @@ watch(function () {
 .floating-bars-move,
 .floating-bars-enter-active,
 .floating-bars-leave-active {
-  transition: transform 200ms ease, opacity 200ms ease;
+  transition: transform 50ms ease, opacity 50ms ease;
 }
 
 .floating-bars-enter-from,
