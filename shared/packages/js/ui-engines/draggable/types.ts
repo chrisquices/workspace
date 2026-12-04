@@ -9,6 +9,15 @@ export type DraggableBounds =
 
 export type DraggableResizeSide = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w"
 
+export type DraggableSnapZone = "left" | "right" | "top-left" | "top-right" | "bottom-left" | "bottom-right"
+
+/** Preview coordinates are relative to the viewport, including for parent bounds. */
+export interface DraggableSnapTarget extends DraggableSize {
+    readonly zone: DraggableSnapZone
+    readonly left: number
+    readonly top: number
+}
+
 export interface DraggableState {
     config: DraggableConfigSnapshot;
     x: number
@@ -24,6 +33,8 @@ export interface DraggableState {
     width: number
     height: number
     canResize: boolean
+    snapPreview: Readonly<DraggableSnapTarget> | null
+    snappedZone: DraggableSnapZone | null
     cursor: string
     transform: string
 }
@@ -43,6 +54,7 @@ export interface DraggableConfigInputFields {
     threshold?: number
     disabled?: boolean
     resizeEnabled?: boolean
+    snapEnabled?: boolean
     resizeHandles?: DraggableResizeSide[]
     minWidth?: number
     minHeight?: number
@@ -83,6 +95,7 @@ export interface DraggableEngine {
 }
 
 export type DraggableConfig = {
+    snap?: {enabled?: boolean};
     position?: Partial<DraggablePosition>;
     size?: Partial<DraggableSize>;
     drag?: {
@@ -155,6 +168,8 @@ export interface DraggableReactiveConfigEvents {
 }
 
 export interface DraggableReactiveConfig {
+    get snap(): {enabled: boolean};
+    set snap(value: {enabled?: boolean});
     get position(): DraggableConfigFields['position'];
     set position(value: Partial<DraggablePosition>);
     get size(): DraggableConfigFields['size'];
