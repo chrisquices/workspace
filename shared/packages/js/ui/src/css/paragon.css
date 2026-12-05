@@ -3,7 +3,7 @@
 
     color-scheme: dark;
 
-    --topbar: oklch(23% 0.002 248);
+    --topbar: oklch(0% 0 0 / 30%);
 
     --background: oklch(20% 0.004 264);
     --foreground: oklch(94.3% 0.001 286);
@@ -22,7 +22,7 @@
     --accent: oklch(84% 0.004 271);
     --accent-foreground: oklch(26.5% 0.006 271);
 
-    --sidebar: oklch(22.2% 0.004 264);
+    --sidebar: oklch(0% 0 0 / 10%);
     --sidebar-width: 18rem;
     --sidebar-width-sm: 12rem;
     --sidebar-width-compact: 3.5rem;

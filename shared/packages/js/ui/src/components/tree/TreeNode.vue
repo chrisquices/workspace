@@ -28,7 +28,7 @@ const node = computed(function () {
   return props.item.value;
 });
 const paddingLeft = computed(function () {
-  return `calc(var(--spacing) * 3 + ${(props.item.level - 1) * 1.25}rem)`;
+  return `calc(var(--spacing) * 6 + ${(props.item.level - 1) * 1.25}rem)`;
 });
 
 function activateNode(event: TreeItemSelectEvent<TreeItemData>): void {
@@ -66,7 +66,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
         :data-tree-id="node.id"
         :aria-disabled="node.selectionDisabled || undefined"
         :style="{ paddingLeft }"
-        :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2 border-0 pr-1!', node.selectionDisabled && 'cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto')"
+        :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2 border-0 pr-2!', node.selectionDisabled && 'cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto')"
         @dblclick.stop="item.hasChildren && !isDisabled && handleToggle()"
     >
       <span
@@ -74,7 +74,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
           :key="depthLineIndex"
           aria-hidden="true"
           class="absolute inset-y-0 w-px bg-foreground-muted/20"
-          :style="{ left: `${1.1875 + (depthLineIndex - 1) * 1.25}rem` }"
+          :style="{ left: `calc(var(--spacing) * 6 + ${0.4375 + (depthLineIndex - 1) * 1.25}rem)` }"
       ></span>
 
       <component :is="node.icon" v-if="node.icon" class="size-4 shrink-0"/>

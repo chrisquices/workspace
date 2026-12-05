@@ -10,7 +10,7 @@ import {Button} from "workspace-packages/ui/button";
 import {Caption} from "workspace-packages/ui/caption";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "workspace-packages/ui/dropdown-menu";
-import {Sidebar, SidebarActions, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem} from "workspace-packages/ui/sidebar";
+import {Sidebar, SidebarActions, SidebarContent, SidebarHeader} from "workspace-packages/ui/sidebar";
 import {Tree} from "workspace-packages/ui/tree";
 import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
@@ -257,7 +257,7 @@ defineExpose({
 </script>
 
 <template>
-  <Sidebar size="default" class="shrink-0 bg-sidebar solid-surface-none noise-texture-none border-r border-border" collapsible="none">
+  <Sidebar size="default" class="shrink-0 bg-sidebar/30 solid-surface-none noise-texture-none border-r border-border" collapsible="none">
     <SidebarHeader class="pr-2 border-b border-border">
       <div class="flex items-center gap-2">
         <LibraryBig/>
@@ -279,18 +279,38 @@ defineExpose({
       </Tooltip>
     </SidebarHeader>
 
-    <SidebarActions class="*:flex-1 border-b border-border">
+    <SidebarActions class="justify-start border-b border-border">
       <!-- Upload Files -->
-      <Button type="button" variant="primary" size="sm" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
-        <Upload aria-hidden="true"/>
-        <span>Upload Files</span>
-      </Button>
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <Button type="button" variant="primary" size="icon-sm" aria-label="Upload Files" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
+            <Upload aria-hidden="true"/>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Upload Files</TooltipContent>
+      </Tooltip>
 
       <!-- New Folder -->
-      <Button type="button" variant="secondary" size="sm" :disabled="props.isTrash || !props.collection" @click.exact="emit('new-folder')">
-        <FolderPlus aria-hidden="true"/>
-        <span>New Folder</span>
-      </Button>
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <Button type="button" variant="secondary" size="icon-sm" aria-label="New Folder" :disabled="props.isTrash || !props.collection" @click.exact="emit('new-folder')">
+            <FolderPlus aria-hidden="true"/>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>New Folder</TooltipContent>
+      </Tooltip>
+
+      <!-- Trash -->
+      <Tooltip>
+        <TooltipTrigger as-child>
+          <Button as-child variant="secondary" size="icon-sm">
+            <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" aria-label="Trash" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
+              <Trash2 aria-hidden="true"/>
+            </Link>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Trash</TooltipContent>
+      </Tooltip>
     </SidebarActions>
 
     <SidebarContent class="gap-2" data-space-folder-tree>
@@ -365,19 +385,6 @@ defineExpose({
         </ContextMenu>
       </section>
     </SidebarContent>
-
-    <SidebarFooter class="px-0">
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton as-child variant="secondary" :is-active="props.isTrash">
-            <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
-              <Trash2 aria-hidden="true"/>
-              <span>Trash</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      </SidebarMenu>
-    </SidebarFooter>
 
     <EditSpaceDialog ref="editSpaceDialog"/>
 

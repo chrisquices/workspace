@@ -8,12 +8,31 @@
     }
 }
 
-@layer components {
-    .app-content {
-        background-image: radial-gradient(
-            ellipse 70% 80% at 68% 8%,
-            oklch(23.5% 0.004 264),
-            oklch(20% 0.004 264 / 0) 85%
-        );
-    }
-}
+/*@layer components {*/
+/*    .app-shell {*/
+/*        background-image: url('../img/dune.png');*/
+/*        background-position: center;*/
+/*        background-size: cover;*/
+/*        background-repeat: no-repeat;*/
+/*        background-attachment: fixed;*/
+/*    }*/
+
+/*    .app-shell::before,*/
+/*    .app-shell::after {*/
+/*        content: '';*/
+/*        position: absolute;*/
+/*        inset: 0;*/
+/*        z-index: -1;*/
+/*        pointer-events: none;*/
+/*    }*/
+
+/*    .app-shell::before {*/
+/*        background-color: oklch(20% 0.004 264 / 84%);*/
+/*        backdrop-filter: blur(24px);*/
+/*    }*/
+
+/*    .app-shell::after {*/
+/*        background-image: var(--noise-texture);*/
+/*        opacity: 0.2; !* The texture itself is 5% opaque. *!*/
+/*    }*/
+/*}*/

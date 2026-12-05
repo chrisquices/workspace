@@ -63,7 +63,7 @@ export { default as SidebarTrigger } from "#ui/components/sidebar/SidebarTrigger
 export { useSidebar } from "#ui/components/sidebar/utils"
 
 const sidebarMenuButtonBase = [
-  "peer/menu-button relative px-2 select-none justify-start overflow-hidden text-left rounded-none",
+  "peer/menu-button relative select-none justify-start overflow-hidden text-left rounded-none",
   "motion-reduce:transition-none focus-visible:ring-inset",
   "aria-disabled:pointer-events-none aria-disabled:opacity-50",
   "group-has-data-[sidebar=menu-action]/menu-item:pr-8",
@@ -86,7 +86,7 @@ export function sidebarMenuButtonVariants({
   return cn(
     buttonVariants({ variant: variant === "default" ? (isActive ? "secondary" : "ghost") : variant, size: size }),
     sidebarMenuButtonBase,
-    !size?.startsWith("icon") && "w-[calc(100%-1rem)]",
+    !size?.startsWith("icon") && "w-full",
     variant === "default" && !isActive && "text-foreground-muted font-normal",
     size?.startsWith("icon") && [
       "mx-auto w-auto aspect-square justify-center px-0",
