@@ -111,7 +111,7 @@ defineExpose({
         leave-to-class="w-0! opacity-0"
         @after-leave="detailsSidebar.finishClosing()">
         <div v-if="detailsSidebar.isOpen" id="space-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
-            <Sidebar size="default" side="right" class="relative bg-surface-muted/30 solid-surface-none noise-texture-none h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border" collapsible="none">
+            <Sidebar size="default" side="right" class="relative bg-sidebar solid-surface-none noise-texture-none h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border" collapsible="none">
                 <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4 border-b border-border">
                     <div v-if="detailsSidebar.selectedItems.length > 1" class="flex min-w-0 flex-1 items-center gap-2 w-full whitespace-nowrap">
                         <Info />

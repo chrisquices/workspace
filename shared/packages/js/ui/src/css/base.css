@@ -67,7 +67,9 @@
 
   /* Colors */
   --accent-secondary: oklch(86.08534% 0.079640 160.5447);
+  --accent-secondary-foreground: var(--accent-foreground);
   --accent-tertiary: oklch(91.14617% 0.009234 258.3370);
+  --accent-tertiary-foreground: var(--accent-foreground);
 
   --success: oklch(43.2% 0.095 166.913); /* emerald-800 */
   --success-foreground: oklch(from var(--foreground) l c h / 90%);
@@ -285,7 +287,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-secondary: var(--accent-secondary);
+  --color-accent-secondary-foreground: var(--accent-secondary-foreground);
   --color-accent-tertiary: var(--accent-tertiary);
+  --color-accent-tertiary-foreground: var(--accent-tertiary-foreground);
 
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
@@ -384,10 +388,10 @@
 }
 
 @utility tone-secondary {
-  background: var(--noise-texture), linear-gradient(to bottom right, color-mix(in oklab, var(--secondary), white 2%), var(--secondary) 45%);
+  background: var(--noise-texture), linear-gradient(to bottom right, color-mix(in oklab, var(--secondary), white 0%), var(--secondary) 100%);
   background-size: 180px 180px, auto;
   color: var(--secondary-foreground);
-  border-color: color-mix(in oklab, var(--secondary) 1%, var(--secondary-foreground) 6%);
+  border-color: color-mix(in oklab, var(--secondary) 2%, var(--secondary-foreground) 2%);
 }
 
 @utility tone-ghost {

@@ -257,7 +257,7 @@ defineExpose({
 </script>
 
 <template>
-  <Sidebar size="default" class="shrink-0 bg-sidebar/30 solid-surface-none noise-texture-none border-r border-border" collapsible="none">
+  <Sidebar size="default" class="shrink-0 bg-transparent noise-texture-none solid-surface-none" collapsible="none">
     <SidebarHeader class="pr-2 border-b border-border">
       <div class="flex items-center gap-2">
         <LibraryBig/>
@@ -283,7 +283,7 @@ defineExpose({
       <!-- Upload Files -->
       <Tooltip>
         <TooltipTrigger as-child>
-          <Button type="button" variant="primary" size="icon-sm" aria-label="Upload Files" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
+          <Button type="button" variant="secondary" size="icon-sm" aria-label="Upload Files" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
             <Upload aria-hidden="true"/>
           </Button>
         </TooltipTrigger>

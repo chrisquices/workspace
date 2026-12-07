@@ -135,12 +135,17 @@ export function describeXPost(item) {
     const id = String(item?.rest_id ?? post?.id_str ?? '');
     const user = item?.core?.user_results?.result;
     const username = user?.core?.screen_name ?? user?.legacy?.screen_name ?? item?.user?.screen_name;
-    const timestamp = Date.parse(post?.created_at);
-    const attachments = post?.extended_entities?.media ?? post?.entities?.media;
+    const createdAt = new Date(item?.details?.created_at_ms ?? Date.parse(post?.created_at));
+    const attachments = post?.extended_entities?.media ?? item?.media_entities2 ?? post?.entities?.media;
 
-    if (!idPattern.test(id) || !usernamePattern.test(username ?? '') || !Number.isFinite(timestamp) || !Array.isArray(attachments)) return null;
+    if (!idPattern.test(id) || !usernamePattern.test(username ?? "")
+        || !Number.isFinite(createdAt.getTime()) || !Array.isArray(attachments)) {
+        return null;
+    }
 
-    const date = new Date(timestamp).toISOString().slice(0, 10);
+    const date = createdAt
+        .toISOString()
+        .slice(0, 10);
     const media = attachments.map(function (attachment, offset) {
         const base = {id, username, date, index: offset + 1, key: mediaKey(attachment.media_url_https)};
 
@@ -218,15 +223,52 @@ export function createXPageObserver() {
         while (posts.size > 200) posts.delete(posts.keys().next().value);
     }
 
-    function readEmbeddedData() {
-        for (const script of document.querySelectorAll('script[type="application/json"]')) {
+    function readEmbeddedScript(script) {
+        if (script.nodeName !== "SCRIPT" || script.src) {
+            return;
+        }
+
+        if (script.type === "application/json") {
             try {
                 remember(JSON.parse(script.textContent));
             } catch {
+
                 // Most scripts are unrelated to post media.
+            }
+
+            return;
+        }
+
+        for (const [, payload] of script.textContent.matchAll(/kind:"Result\.Ok",value:("(?:[^"\\]|\\.)*")/g)) {
+            try {
+                remember(JSON.parse(JSON.parse(payload)));
+            } catch {
+
+                // Ignore values that are not serialized Relay responses.
             }
         }
     }
+
+    // X removes its inline Relay response scripts as they execute.
+    const embeddedObserver = new MutationObserver(function (mutations) {
+        for (const mutation of mutations) {
+            for (const node of mutation.removedNodes) readEmbeddedScript(node);
+        }
+    });
+
+    embeddedObserver.observe(document, {
+        childList: true,
+        subtree: true,
+    });
+    document.addEventListener(
+        "DOMContentLoaded",
+        function () {
+            embeddedObserver.disconnect();
+        },
+        {
+            once: true,
+        },
+    );
 
     // Only observe responses requested by X itself; no private API calls or credentials.
     window.fetch = function (...args) {
@@ -258,7 +300,8 @@ export function createXPageObserver() {
 
         if (typeof requestId !== 'string' || !idPattern.test(id) || typeof key !== 'string') return;
 
-        readEmbeddedData();
+        for (const script of document.scripts) readEmbeddedScript(script);
+
         window.postMessage({type: messages.response, requestId, media: selectXMedia(posts, {id, key})}, location.origin);
     });
 }
@@ -269,6 +312,9 @@ const videoPlayerSelector = '[data-testid="videoPlayer"]';
 const postLinkSelector = 'a[href*="/status/"]';
 
 function isXVideoPoster(value) {
+    // Some X videos use a regular media image as their poster.
+    if (getOriginalXImage(value)) return true;
+
     try {
         const url = new URL(value);
 

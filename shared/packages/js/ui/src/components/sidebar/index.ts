@@ -63,7 +63,7 @@ export { default as SidebarTrigger } from "#ui/components/sidebar/SidebarTrigger
 export { useSidebar } from "#ui/components/sidebar/utils"
 
 const sidebarMenuButtonBase = [
-  "peer/menu-button relative select-none justify-start overflow-hidden text-left rounded-none",
+  "peer/menu-button relative select-none justify-start overflow-hidden text-left",
   "motion-reduce:transition-none focus-visible:ring-inset",
   "aria-disabled:pointer-events-none aria-disabled:opacity-50",
   "group-has-data-[sidebar=menu-action]/menu-item:pr-8",

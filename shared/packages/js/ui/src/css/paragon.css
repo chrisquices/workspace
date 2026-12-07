@@ -1,74 +1,90 @@
 :root[data-theme='paragon'] {
+    /* Theme knobs */
+    --theme-lightness: 0%;
+    --theme-opacity: 0;
+    --theme-chroma: 0.008;
+    --theme-hue: 245;
+
+    /* Colors */
+    --bg-ambient-section-center: oklch(clamp(0%, calc(15.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-top-right: oklch(clamp(0%, calc(15.5% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(15.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(15.5% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-top-left: oklch(clamp(0%, calc(15.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+
+    --background: oklch(0% var(--theme-chroma) var(--theme-hue));
+    --foreground: oklch(90% var(--theme-chroma) var(--theme-hue));
+    --foreground-muted: oklch(80% var(--theme-chroma) var(--theme-hue));
+    --foreground-subtle: oklch(70% var(--theme-chroma) var(--theme-hue));
+
+    --topbar: oklch(0% var(--theme-chroma) var(--theme-hue));
+    --topbar-foreground: var(--foreground);
+    --topbar-primary: var(--primary);
+    --topbar-primary-foreground: var(--primary-foreground);
+    --topbar-accent: var(--accent);
+    --topbar-accent-foreground: var(--accent-foreground);
+    --topbar-border: var(--border);
+    --topbar-ring: var(--ring);
+
+    --sidebar: oklch(10% var(--theme-chroma) var(--theme-hue) / 100%);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--foreground);
+    --sidebar-accent: var(--accent);
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+
+    --surface: oklch(22% var(--theme-chroma) var(--theme-hue));
+    --surface-foreground: var(--foreground);
+    --surface-muted: oklch(18% var(--theme-chroma) var(--theme-hue));
+    --popover: oklch(22% var(--theme-chroma) var(--theme-hue));
+    --popover-foreground: var(--foreground);
+    --overlay: oklch(22% var(--theme-chroma) var(--theme-hue) / 60%);
+
+    --primary: oklch(95% var(--theme-chroma) var(--theme-hue));
+    --primary-foreground: oklch(30% var(--theme-chroma) var(--theme-hue));
+    --secondary: oklch(20% calc(var(--theme-chroma) * 2) var(--theme-hue));
+    --secondary-foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
+    --accent: oklch(95% calc(var(--theme-chroma) * 3) var(--theme-hue));
+    --accent-foreground: oklch(20% var(--theme-chroma) var(--theme-hue));
+    --accent-secondary: oklch(86.08534% 0.079640 160.5447);
+    --accent-secondary-foreground: var(--accent-foreground);
+    --accent-tertiary: oklch(91.14617% 0.009234 258.3370);
+    --accent-tertiary-foreground: var(--accent-foreground);
+    --success: oklch(43.2% 0.095 166.913); /* emerald-800 */
+    --success-foreground: oklch(from var(--foreground) l c h / 90%);
+    --info: oklch(44.3% 0.11 240.79); /* sky-800 */
+    --info-foreground: oklch(from var(--foreground) l c h / 90%);
+    --warning: oklch(47.6% 0.114 61.907); /* yellow-800 */
+    --warning-foreground: oklch(from var(--foreground) l c h / 90%);
+    --destructive: oklch(50.5% 0.213 27.518); /* red-700 */
+    --destructive-foreground: oklch(100% 0.05 27.518);
+
+    --border: oklch(90% var(--theme-chroma) var(--theme-hue) / 6%);
+    --border-faint: oklch(90% var(--theme-chroma) var(--theme-hue) / 5%);
+    --ring: oklch(from var(--accent) l c h / 30%);
+    --input: oklch(from var(--background) l c h / 50%);
+    --input-border: oklch(from var(--border) l c h / 80%);
+
+    /* Typography */
     --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 
-    color-scheme: dark;
+    /* Sizing and spacing */
+    --topbar-height-xs: 2.5rem;
+    --topbar-height-sm: 3rem;
+    --topbar-height: 3rem;
+    --topbar-height-lg: 4rem;
 
-    --topbar: oklch(0% 0 0 / 30%);
-
-    --background: oklch(20% 0.004 264);
-    --foreground: oklch(94.3% 0.001 286);
-    --foreground-muted: oklch(71.4% 0.010 280);
-    --foreground-subtle: oklch(63.8% 0.014 276);
-
-    --surface: oklch(25.6% 0.006 271);
-    --surface-muted: oklch(23.5% 0.004 264);
-    --popover: oklch(26.5% 0.006 271);
-    --overlay: oklch(16% 0.003 264);
-
-    --primary: oklch(84% 0.004 271);
-    --primary-foreground: oklch(26.5% 0.006 271);
-    --secondary: oklch(26.5% 0.006 271);
-    --secondary-foreground: oklch(91.9% 0.004 271);
-    --accent: oklch(84% 0.004 271);
-    --accent-foreground: oklch(26.5% 0.006 271);
-
-    --sidebar: oklch(0% 0 0 / 10%);
     --sidebar-width: 18rem;
     --sidebar-width-sm: 12rem;
     --sidebar-width-compact: 3.5rem;
 
-    /* Colors */
-    --success: oklch(43.2% 0.095 166.913); /* emerald-800 */
-    --success-foreground: oklch(from var(--foreground) l c h / 90%);
+    --header-height-xs: 2rem;
+    --header-height-sm: 2.5rem;
+    --header-height: 3.5rem;
 
-    --info: oklch(44.3% 0.11 240.79); /* sky-800 */
-    --info-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --warning: oklch(47.6% 0.114 61.907); /* yellow-800 */
-    --warning-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --destructive: oklch(50.5% 0.213 27.518); /* red-700 */
-    --destructive-foreground: oklch(100% 0.05 27.518);
-
-    --red: oklch(39.6% 0.141 25.723); /* red-800 */
-    --red-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --orange: oklch(41.4% 0.112 45.904); /* orange-800 */
-    --orange-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --yellow: oklch(55.4% 0.135 66.442); /* yellow-700 */
-    --yellow-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --green: oklch(43.2% 0.095 166.913); /* emerald-800 */
-    --green-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --blue: oklch(44.3% 0.11 240.79); /* sky-800 */
-    --blue-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --purple: oklch(43.8% 0.218 303.724); /* purple-800 */
-    --purple-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --neutral: oklch(26.9% 0 none); /* neutral-800 */
-    --neutral-foreground: oklch(from var(--foreground) l c h / 90%);
-
-    --shadow-surface: 0 2px 4px 2px oklch(10% 0 0 / 20%);
-
-    /* Misc */
-    --ring: oklch(72.5% 0.008 269);
-    --input: oklch(22.7% 0.006 271);
-    --input-border: oklch(32.6% 0.007 275);
-    --border: oklch(27% 0.007 275);
-    --border-faint: oklch(24% 0.005 271);
-
-    --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='1'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.05'/%3E%3C/svg%3E");
+    /* Texture */
+    --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='1'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.1'/%3E%3C/svg%3E");
 }
