@@ -19,7 +19,7 @@ export { default as AttachmentTitle } from "#ui/components/attachment/Attachment
 export { default as AttachmentTrigger } from "#ui/components/attachment/AttachmentTrigger.vue"
 
 export const attachmentVariants = cva(
-  "rounded-xl w-fit focus-within:ring-1 focus-within:ring-ring/50 group/attachment relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-surface text-surface-foreground transition-colors has-[>a,>button]:hover:bg-surface-muted data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed",
+  "rounded-xl w-fit focus-within:ring-1 focus-within:ring-ring/50 group/attachment relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-surface solid-surface noise-texture text-surface-foreground transition-colors has-[>a,>button]:hover:bg-surface-muted data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed",
   {
     variants: {
       size: {
@@ -38,7 +38,7 @@ export const attachmentVariants = cva(
 export type AttachmentVariants = VariantProps<typeof attachmentVariants>
 
 export const attachmentMediaVariants = cva(
-  "bg-surface-muted text-foreground w-10 rounded-sm group-data-[size=sm]/attachment:w-8 group-data-[size=xs]/attachment:w-7 group-data-[size=xs]/attachment:rounded-sm [&_svg:not([class*='size-'])]:size-4 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3.5 group-data-[orientation=vertical]/attachment:w-full group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! relative flex aspect-square shrink-0 items-center justify-center overflow-hidden group-data-[state=error]/attachment:bg-destructive/30 group-data-[state=error]/attachment:text-destructive [&_svg]:pointer-events-none",
+  "bg-surface-muted solid-surface noise-texture text-foreground w-10 rounded-sm group-data-[size=sm]/attachment:w-8 group-data-[size=xs]/attachment:w-7 group-data-[size=xs]/attachment:rounded-sm [&_svg:not([class*='size-'])]:size-4 group-data-[size=xs]/attachment:[&_svg:not([class*='size-'])]:size-3.5 group-data-[orientation=vertical]/attachment:w-full group-data-[orientation=vertical]/attachment:[&_svg:not([class*='size-'])]:size-6 group-data-[orientation=vertical]/attachment:*:data-[slot=spinner]:size-6! relative flex aspect-square shrink-0 items-center justify-center overflow-hidden group-data-[state=error]/attachment:bg-destructive/30 group-data-[state=error]/attachment:text-destructive [&_svg]:pointer-events-none",
   {
     variants: {
       variant: {

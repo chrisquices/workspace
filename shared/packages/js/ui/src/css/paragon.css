@@ -32,7 +32,7 @@
     --primary-foreground: oklch(30% var(--theme-chroma) var(--theme-hue));
     --secondary: oklch(24% var(--theme-chroma) var(--theme-hue));
     --secondary-foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
-    --accent: oklch(95% calc(var(--theme-chroma) * 3) var(--theme-hue));
+    --accent: oklch(90% calc(var(--theme-chroma) * 1.5) var(--theme-hue));
     --accent-foreground: oklch(20% var(--theme-chroma) var(--theme-hue));
     --accent-secondary: oklch(86.08534% 0.079640 160.5447);
     --accent-secondary-foreground: var(--accent-foreground);
@@ -49,9 +49,9 @@
 
     --border: oklch(25% var(--theme-chroma) var(--theme-hue) / 100%);
     --border-faint: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
-    --ring: oklch(from var(--accent) l c h / 30%);
-    --input: oklch(from var(--background) l c h / 50%);
-    --input-border: oklch(from var(--border) l c h / 80%);
+    --ring: oklch(from var(--accent) l c h / 20%);
+    --input: oklch(12% var(--theme-chroma) var(--theme-hue));
+    --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
 
     /* Typography */
     --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;

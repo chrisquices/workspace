@@ -373,6 +373,7 @@ defineExpose({
         <ContextMenu>
           <ContextMenuTrigger as-child>
             <Tree
+                class="px-4"
                 v-model:expanded-ids="folderNavigation.expandedNodeUids"
                 :nodes="folderNavigation.nodes(collection.uid)"
                 :selected-node-id="props.selectedFolder?.uid"

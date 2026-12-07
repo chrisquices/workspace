@@ -29,11 +29,11 @@ async function copyCode() {
 </script>
 
 <template>
-  <div class="overflow-hidden rounded-xl border border-border bg-surface text-surface-foreground shadow-sm">
+  <div class="overflow-hidden rounded-xl border border-border bg-surface solid-surface noise-texture text-surface-foreground shadow-sm">
     <div class="flex items-center justify-between border-b border-border px-4 py-3">
       <div class="flex min-w-0 items-center gap-2">
         <span class="truncate text-sm font-medium">{{ fileName }}</span>
-        <Caption variant="muted" class="rounded-md border border-border bg-surface-muted px-2 py-0.5">
+        <Caption variant="muted" class="rounded-md border border-border bg-surface-muted solid-surface noise-texture px-2 py-0.5">
           {{ language }}
         </Caption>
       </div>

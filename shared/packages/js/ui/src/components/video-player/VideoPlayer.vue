@@ -678,8 +678,8 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
       data-video-controls-bar
       class="absolute inset-0 z-[60] flex items-center justify-center bg-overlay px-4 backdrop-blur-[2px]"
     >
-      <div class="flex w-full max-w-sm flex-col items-center gap-3 rounded-md border border-border bg-surface p-4 text-center shadow-raised">
-        <div class="flex size-12 items-center justify-center rounded-full border border-border bg-surface-muted text-destructive">
+      <div class="flex w-full max-w-sm flex-col items-center gap-3 rounded-md border border-border bg-surface solid-surface noise-texture p-4 text-center shadow-raised">
+        <div class="flex size-12 items-center justify-center rounded-full border border-border bg-surface-muted solid-surface noise-texture text-destructive">
           <AlertTriangle class="size-5"/>
         </div>
 
@@ -701,7 +701,7 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
       data-video-controls-bar
       class="absolute inset-0 z-50 flex items-center justify-center bg-overlay/70 px-4 backdrop-blur-[2px]"
     >
-      <div class="flex w-full max-w-sm items-center justify-between gap-3 rounded-md border border-border bg-surface/90 p-3 shadow-raised">
+      <div class="flex w-full max-w-sm items-center justify-between gap-3 rounded-md border border-border bg-surface/90 solid-surface noise-texture p-3 shadow-raised">
         <div class="min-w-0">
           <div class="text-sm font-medium text-foreground">Resume playback?</div>
           <p class="text-sm text-foreground-muted">Continue from {{ watchProgressState.savedTimeFormatted }}.</p>
@@ -737,7 +737,7 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
       class="pointer-events-none absolute inset-0 z-40 flex items-center justify-center transition-all duration-200"
       :class="showCenterOverlay ? 'scale-100 opacity-100' : 'scale-105 opacity-0'"
     >
-      <div class="relative flex size-18 items-center justify-center rounded-full bg-surface shadow-raised">
+      <div class="relative flex size-18 items-center justify-center rounded-full bg-surface solid-surface noise-texture shadow-raised">
         <component
           :is="centerOverlayIcon"
           :class="cn('size-6 text-foreground', isCenterOverlayLoading ? 'animate-spin' : '')"
@@ -745,7 +745,7 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
 
         <div
           v-if="centerOverlayLabel || centerOverlayDetail"
-          class="absolute top-full left-1/2 mt-3 flex min-w-24 -translate-x-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-3 py-1 text-sm font-medium text-foreground shadow-raised backdrop-blur-sm"
+          class="absolute top-full left-1/2 mt-3 flex min-w-24 -translate-x-1/2 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface solid-surface noise-texture px-3 py-1 text-sm font-medium text-foreground shadow-raised backdrop-blur-sm"
         >
           <span v-if="centerOverlayLabel">{{ centerOverlayLabel }}</span>
           <span v-if="centerOverlayDetail" class="text-foreground-muted tabular-nums">{{ centerOverlayDetail }}</span>
@@ -786,15 +786,15 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
         >
           <div
             v-if="seekPreview.thumbnail"
-            class="overflow-hidden rounded-md border border-border bg-surface shadow-lg"
+            class="overflow-hidden rounded-md border border-border bg-surface solid-surface noise-texture shadow-lg"
             :style="seekPreview.thumbnail.style"
           />
-          <div class="rounded-md bg-surface/90 px-2 py-1 text-sm font-medium tabular-nums text-foreground shadow-lg backdrop-blur-sm">
+          <div class="rounded-md bg-surface/90 solid-surface noise-texture px-2 py-1 text-sm font-medium tabular-nums text-foreground shadow-lg backdrop-blur-sm">
             {{ seekPreview.timeFormatted }} • {{ seekPreview.remainingTimeFormatted }}
           </div>
         </div>
 
-        <div class="pointer-events-none absolute inset-x-0.5 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-surface-muted">
+        <div class="pointer-events-none absolute inset-x-0.5 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-surface-muted solid-surface noise-texture">
           <div
             v-for="(range, index) in bufferedRanges"
             :key="index"
@@ -819,7 +819,7 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
       <!-- Controls -->
       <div class="flex items-center gap-2">
 
-        <div class="flex items-center rounded-md bg-surface/60 p-1" data-video-controls-bar>
+        <div class="flex items-center rounded-md bg-surface/60 solid-surface noise-texture p-1" data-video-controls-bar>
 
           <!-- Toggle Play -->
           <Button
@@ -865,7 +865,7 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
         <!-- Spacer -->
         <div class="flex-1"/>
 
-        <div class="bg-surface/60 rounded-md p-1 items-center flex" data-video-controls-bar>
+        <div class="bg-surface/60 solid-surface noise-texture rounded-md p-1 items-center flex" data-video-controls-bar>
 
           <!-- A·B Loop -->
           <Button

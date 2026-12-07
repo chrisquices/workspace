@@ -70,7 +70,7 @@ provideSidebarContext({
   <TooltipProvider :delay-duration="0">
     <div
       data-slot="sidebar-wrapper"
-      :class="cn('group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full', props.class)"
+      :class="cn('group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar has-data-[variant=inset]:solid-surface has-data-[variant=inset]:noise-texture flex min-h-svh w-full', props.class)"
       v-bind="$attrs"
     >
       <slot />

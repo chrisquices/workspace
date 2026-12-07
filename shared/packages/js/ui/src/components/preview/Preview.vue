@@ -60,7 +60,7 @@ function handleKeydown(event: KeyboardEvent): void {
     >
 
       <!-- Header -->
-      <DialogHeader class="pointer-events-auto h-topbar-height shrink-0 flex-row items-center justify-center border-b border-topbar-border bg-topbar px-4 text-topbar-foreground sm:text-center">
+      <DialogHeader class="pointer-events-auto h-topbar-height shrink-0 flex-row items-center justify-center border-b border-topbar-border bg-topbar solid-surface noise-texture px-4 text-topbar-foreground sm:text-center">
         <DialogTitle class="min-w-0 truncate text-center text-sm font-medium" :title="currentFile?.name">
           {{ currentFile?.name ?? 'Preview' }}
         </DialogTitle>
@@ -103,7 +103,7 @@ function handleKeydown(event: KeyboardEvent): void {
 
       <!-- Preview Footer -->
       <DialogFooter v-if="currentFile?.type === 'image' && $slots.actions" class="shrink-0 flex-row items-center justify-center px-4 pb-4 sm:justify-center sm:pb-topbar-height" @click.self="open = false">
-        <div role="group" aria-label="Image actions" class="pointer-events-auto flex max-w-full shrink-0 flex-wrap items-center justify-center gap-2 rounded-lg border border-border bg-surface p-3 text-foreground">
+        <div role="group" aria-label="Image actions" class="pointer-events-auto flex max-w-full shrink-0 flex-wrap items-center justify-center gap-2 rounded-lg border border-border bg-surface solid-surface noise-texture p-3 text-foreground">
           <slot name="actions" :file="currentFile" :index="index" />
         </div>
       </DialogFooter>

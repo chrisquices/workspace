@@ -256,7 +256,7 @@ const volumeIcon = computed(() => {
         <div class="flex min-w-0 flex-col items-center gap-3 text-center sm:gap-4 sm:flex-row md:text-left lg:text-left">
 
           <!-- Artwork -->
-          <div class="flex size-12 flex-none items-center justify-center overflow-hidden rounded-md bg-surface-muted sm:size-44">
+          <div class="flex size-12 flex-none items-center justify-center overflow-hidden rounded-md bg-surface-muted solid-surface noise-texture sm:size-44">
 
             <!-- Artwork -->
             <img v-if="artwork" :src="artwork.src" :alt="title || 'Artwork'" class="size-full object-cover">
