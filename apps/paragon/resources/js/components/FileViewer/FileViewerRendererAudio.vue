@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Music, Pause, Play, Repeat, Volume2, VolumeX } from "@lucide/vue";
 import { usePreferredReducedMotion, useRafFn } from "@vueuse/core";
-import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, reactive, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Slider } from "workspace-packages/ui/slider";
@@ -170,7 +170,8 @@ watch(
 
 // region --- Circular waveform ----------------------------------------------------------------------------------------
 const waveform = reactive({
-    path: useTemplateRef<SVGPathElement>("waveformPath"),
+    bars: useTemplateRef<SVGGElement>("waveformBars"),
+    gradientId: useId(),
     reducedMotion: usePreferredReducedMotion(),
     samples: new Float32Array(AUDIO_WAVEFORM_SIZE),
     levels: new Float32Array(64),
@@ -178,26 +179,21 @@ const waveform = reactive({
     previousBass: 0,
     pulse: 0,
 
-    directions: Array.from(
+    angles: Array.from(
         {
             length: 64,
         },
         function (_bar, index) {
-            const angle = 2 * Math.PI * index / 64;
-
-            return {
-                x: Math.sin(angle),
-                y: -Math.cos(angle),
-            };
+            return 360 * index / 64;
         },
     ),
 
     frame: useRafFn(
         function ({ delta }) {
-            const { path, samples, levels, directions, barStartRadius } = waveform;
+            const { bars, samples, levels } = waveform;
             const engine = playback.engine;
 
-            if (!path) return;
+            if (!bars) return;
 
             if (!engine?.readWaveform(samples)) {
                 waveform.reset();
@@ -205,9 +201,10 @@ const waveform = reactive({
                 return;
             }
 
-            const bassExtension = waveform.updateBassExtension(engine.readBassLevel(), delta);
+            // An unreplaced peak retains 30% of its height after 300 ms.
+            const release = 0.3 ** (delta / 300);
+            const bassExtension = waveform.updateBassExtension(engine.readBassLevel(), release);
             const samplesPerBar = samples.length / levels.length;
-            let bars = "";
 
             for (let index = 0; index < levels.length; index++) {
                 const start = index * samplesPerBar;
@@ -219,16 +216,13 @@ const waveform = reactive({
 
                 const length = Math.min(peak * 72, 38);
 
-                levels[index] = Math.max(length, levels[index] * 0.72);
-                if (levels[index] < 0.4) continue;
+                levels[index] = Math.max(length, levels[index] * release);
+                const barLength = levels[index] < 0.4 ? 0 : levels[index] + bassExtension;
 
-                const { x, y } = directions[index];
-                const barLength = levels[index] + bassExtension;
-
-                bars += `M${(130 + x * barStartRadius).toFixed(1)} ${(130 + y * barStartRadius).toFixed(1)}l${(x * barLength).toFixed(1)} ${(y * barLength).toFixed(1)}`;
+                bars.children.item(index)?.setAttribute("height", barLength.toFixed(1));
             }
 
-            path.setAttribute("d", bars);
+            bars.removeAttribute("visibility");
         },
         {
             immediate: false,
@@ -236,12 +230,12 @@ const waveform = reactive({
         },
     ),
 
-    updateBassExtension(bass: number, delta: number): number {
+    updateBassExtension(bass: number, release: number): number {
         // Respond to the rise of a hit. A held bass note lets the bars settle.
         const hit = Math.min(1, Math.max(0, (bass - this.previousBass - 0.015) * 8));
 
         this.previousBass = bass;
-        this.pulse = Math.max(hit, this.pulse * Math.exp(-delta / 50));
+        this.pulse = Math.max(hit, this.pulse * release);
 
         return 15 * this.pulse;
     },
@@ -250,7 +244,7 @@ const waveform = reactive({
         this.previousBass = 0;
         this.pulse = 0;
         this.levels.fill(0);
-        waveform.path?.removeAttribute("d");
+        waveform.bars?.setAttribute("visibility", "hidden");
     },
 });
 
@@ -405,8 +399,25 @@ const settings = reactive({
 
                 <!-- Circular cover and the live audio signal -->
                 <div class="relative grid aspect-square w-[min(64vw,35dvh,17rem)] place-items-center">
-                    <svg class="pointer-events-none absolute inset-0 size-full overflow-visible text-primary" viewBox="0 0 260 260" fill="none" stroke="currentColor" aria-hidden="true">
-                        <path ref="waveformPath" stroke-width="1.8" stroke-linecap="round" />
+                    <svg class="pointer-events-none absolute inset-0 size-full overflow-visible text-primary" viewBox="0 0 260 260" aria-hidden="true">
+                        <defs>
+                            <linearGradient :id="waveform.gradientId" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="currentColor" />
+                                <stop offset="68%" stop-color="currentColor" />
+                                <stop offset="100%" stop-color="currentColor" stop-opacity=".55" />
+                            </linearGradient>
+                        </defs>
+
+                        <g ref="waveformBars" :fill="`url(#${waveform.gradientId})`" transform="translate(130 130)" visibility="hidden">
+                            <rect
+                                v-for="angle in waveform.angles"
+                                :key="angle"
+                                x="-.9"
+                                width="1.8"
+                                height="0"
+                                rx=".9"
+                                :transform="`rotate(${angle}) translate(0 ${-waveform.barStartRadius}) scale(1 -1)`" />
+                        </g>
                     </svg>
 
                     <div class="relative grid aspect-square w-[71%] place-items-center overflow-hidden rounded-full bg-surface-muted" :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg, color: cover.placeholder?.accent }">
