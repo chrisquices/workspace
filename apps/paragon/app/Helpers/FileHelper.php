@@ -144,7 +144,37 @@ class FileHelper
     public static function readMediaDuration(string $path, string $stream = 'v:0'): float
     {
         $result = Process::timeout(5)->run([config('media.ffprobe'), '-v', 'error', '-select_streams', $stream, '-show_entries', 'stream=duration:format=duration', '-of', 'json', $path])->throw();
-        $metadata = json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR);
+
+        return self::durationFromProbe(json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    /** @return array{duration: float, artist: string|null} */
+    public static function readAudioMetadata(string $path): array
+    {
+        $result = Process::timeout(5)->run([config('media.ffprobe'), '-v', 'error', '-protocol_whitelist', 'file', '-select_streams', 'a:0', '-show_entries', 'stream=duration:format=duration:stream_tags=artist,album_artist:format_tags=artist,album_artist', '-of', 'json', $path])->throw();
+        $metadata = json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+        $duration = self::durationFromProbe($metadata);
+        $formatTags = array_change_key_case($metadata['format']['tags'] ?? []);
+        $streamTags = array_change_key_case($metadata['streams'][0]['tags'] ?? []);
+
+        foreach ([$formatTags['artist'] ?? null, $streamTags['artist'] ?? null, $formatTags['album_artist'] ?? null, $streamTags['album_artist'] ?? null] as $artist) {
+            if (is_string($artist) && trim($artist) !== '') {
+                return [
+                    'duration' => $duration,
+                    'artist' => mb_substr(trim($artist), 0, 255),
+                ];
+            }
+        }
+
+        return [
+            'duration' => $duration,
+            'artist' => null,
+        ];
+    }
+
+    /** @param array<string, mixed> $metadata */
+    private static function durationFromProbe(array $metadata): float
+    {
         $duration = $metadata['streams'][0]['duration'] ?? null;
 
         if (! is_numeric($duration)) {
