@@ -869,9 +869,8 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
 
           <!-- A·B Loop -->
           <Button
-            variant="ghost"
+            :variant="abLoopPhase === 'idle' ? 'ghost' : 'secondary'"
             size="sm"
-            :class="cn(abLoopPhase !== 'idle' ? 'bg-primary/15 text-primary hover:bg-primary/15' : 'text-foreground')"
             :aria-label="abLoopPhase === 'idle' ? 'Set A-B loop start' : abLoopPhase === 'pending' ? 'Set A-B loop end' : 'Clear A-B loop'"
             :title="abLoopPhase === 'idle' ? 'Set A-B loop start' : abLoopPhase === 'pending' ? 'Set A-B loop end' : 'Clear A-B loop'"
             @click="cycleAB"
@@ -880,22 +879,18 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
           </Button>
 
           <!-- Captions -->
-          <Button @click="captionsSheetOpen = true" variant="ghost" size="sm" aria-label="Captions" title="Captions (C)" class="gap-1.5 px-2">
+          <Button @click="captionsSheetOpen = true" :variant="captionsTrack === 'off' ? 'ghost' : 'secondary'" size="sm" aria-label="Captions" title="Captions (C)" class="gap-1.5 px-2">
             <Captions/>
-            <span
-              class="text-sm font-medium tabular-nums"
-              :class="captionsTrack === 'off' ? 'text-foreground-muted' : 'text-foreground'"
-            >
+            <span class="text-sm font-medium tabular-nums">
               {{ captionsStatus }}
             </span>
           </Button>
 
           <!-- Picture-in-Picture -->
           <Button
-            variant="ghost"
+            :variant="isPictureInPicture ? 'secondary' : 'ghost'"
             size="icon"
             :disabled="!isPictureInPictureSupported"
-            :class="cn(isPictureInPicture ? 'bg-primary/15 text-primary hover:bg-primary/15' : 'text-foreground')"
             :aria-label="isPictureInPicture ? 'Exit picture-in-picture' : 'Enter picture-in-picture'"
             :title="isPictureInPicture ? 'Exit picture-in-picture' : 'Picture-in-picture'"
             @click="togglePictureInPicture"

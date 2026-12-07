@@ -481,17 +481,12 @@ watch(function () {
 
                   <!-- Filters -->
                   <Popover>
-                    <Tooltip>
-                      <TooltipTrigger as-child>
-                        <PopoverTrigger as-child>
-                          <Button type="button" variant="secondary" size="icon-sm" aria-label="Filters">
-                            <SlidersHorizontal aria-hidden="true"/>
-                            <span class="sr-only">Filters</span>
-                          </Button>
-                        </PopoverTrigger>
-                      </TooltipTrigger>
-                      <TooltipContent>Filters</TooltipContent>
-                    </Tooltip>
+                    <PopoverTrigger as-child>
+                      <Button type="button" variant="secondary" size="icon-sm" title="Filters" aria-label="Filters">
+                        <SlidersHorizontal aria-hidden="true"/>
+                        <span class="sr-only">Filters</span>
+                      </Button>
+                    </PopoverTrigger>
 
                     <PopoverContent align="end" class="w-72" aria-label="Filters">
                       <div class="grid gap-2 px-2 py-1">
