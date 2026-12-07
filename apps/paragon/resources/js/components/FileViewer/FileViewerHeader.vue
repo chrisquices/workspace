@@ -1,7 +1,12 @@
 <template>
-    <header data-slot="file-viewer-header" class="flex min-w-0 shrink-0 h-header-height items-center gap-2 bg-topbar solid-surface noise-texture px-3 py-2 sm:gap-3 sm:px-4">
+    <header data-slot="file-viewer-header" class="grid min-w-0 shrink-0 h-header-height items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6">
         <slot />
     </header>
 </template>
 
-<style></style>
+<style scoped>
+[data-slot="file-viewer-header"] {
+    --actions-width: calc(2 * var(--control-height-sm) + 2 * var(--spacing));
+    grid-template-columns: var(--actions-width) minmax(0, 1fr) var(--actions-width);
+}
+</style>

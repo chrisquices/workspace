@@ -150,21 +150,15 @@ function handleKeydown(event: KeyboardEvent): void {
             @keydown="handleKeydown">
             <FileViewerContainer ref="viewerContainer">
                 <FileViewerHeader>
-                    <FileViewerHeaderTitleIcon>
-                        <component :is="mediaIcons[file?.type ?? 'file']" />
-                    </FileViewerHeaderTitleIcon>
-
-                    <DialogTitle as-child class="text-xs">
-                        <FileViewerHeaderTitle :file="file" />
+                    <DialogTitle as-child>
+                        <FileViewerHeaderTitle :file-name="file?.name" />
                     </DialogTitle>
-
-                    <DialogDescription class="sr-only">Use the arrow keys to browse files. Press Escape to close the File Viewer.</DialogDescription>
 
                     <FileViewerHeaderActions>
                         <!-- File details -->
                         <Tooltip v-if="file">
                             <TooltipTrigger as-child>
-                                <Button type="button" variant="secondary" size="icon-sm" :aria-label="detailsToggleLabel" :aria-controls="detailsId" :aria-expanded="detailsOpen" @click.exact="toggleDetails()">
+                                <Button type="button" variant="ghost" size="icon" :aria-label="detailsToggleLabel" :aria-controls="detailsId" :aria-expanded="detailsOpen" @click.exact="toggleDetails()">
                                   <Info />
                                 </Button>
                             </TooltipTrigger>
@@ -183,7 +177,8 @@ function handleKeydown(event: KeyboardEvent): void {
                             :source="source"
                             :player-id="`file-viewer-${file.uid}`"
                             :before-controls-target="beforeControlsTarget"
-                            :after-controls-target="afterControlsTarget" />
+                            :after-controls-target="afterControlsTarget"
+                        />
                     </slot>
 
                     <template #metadata>

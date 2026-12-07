@@ -819,7 +819,7 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
       <!-- Controls -->
       <div class="flex items-center gap-2">
 
-        <div class="flex items-center rounded-md bg-surface/60 solid-surface noise-texture p-1" data-video-controls-bar>
+        <div class="flex items-center rounded-md bg-popover solid-surface noise-texture p-1" data-video-controls-bar>
 
           <!-- Toggle Play -->
           <Button
@@ -865,7 +865,7 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, { capture: tru
         <!-- Spacer -->
         <div class="flex-1"/>
 
-        <div class="bg-surface/60 solid-surface noise-texture rounded-md p-1 items-center flex" data-video-controls-bar>
+        <div class="bg-popover solid-surface noise-texture rounded-md p-1 items-center flex" data-video-controls-bar>
 
           <!-- A·B Loop -->
           <Button

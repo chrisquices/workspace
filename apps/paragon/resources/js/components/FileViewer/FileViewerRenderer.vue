@@ -18,7 +18,7 @@ const emit = defineEmits<{ backgroundClick: [] }>();
 </script>
 
 <template>
-    <div data-slot="file-viewer-renderer" class="relative flex size-full min-h-0 min-w-0 items-center justify-center" @click.self="emit('backgroundClick')">
+    <div data-slot="file-viewer-renderer" class="relative flex size-full min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-border" @click.self="emit('backgroundClick')">
         <FileViewerRendererImage
             v-if="props.file.type === 'image'"
             :key="props.file.uid"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {Head, Link, router, usePage} from "@inertiajs/vue3";
-import {ArrowDown, ArrowUp, Folder, FolderPlus, Grid2X2, List, SlidersHorizontal, Trash2, Upload} from "@lucide/vue";
+import {Head, router, usePage} from "@inertiajs/vue3";
+import {ArrowDown, ArrowUp, Folder, FolderPlus, Grid2X2, List, SlidersHorizontal, Upload} from "@lucide/vue";
 import {useEventListener, useTimeoutFn} from "@vueuse/core";
 import {computed, nextTick, reactive, toRef, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
@@ -479,38 +479,6 @@ watch(function () {
                     </TabsTrigger>
                   </TabsList>
 
-                  <!-- Upload Files -->
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button type="button" variant="secondary" size="icon-sm" aria-label="Upload Files" :disabled="!uploadPanel?.canPick" @click.exact="uploadPanel?.showPicker()">
-                        <Upload aria-hidden="true"/>
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Upload Files</TooltipContent>
-                  </Tooltip>
-
-                  <!-- New Folder -->
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button type="button" variant="secondary" size="icon-sm" aria-label="New Folder" :disabled="props.isTrash || !props.selectedCollection" @click.exact="newFolderDialog?.show()">
-                        <FolderPlus aria-hidden="true"/>
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>New Folder</TooltipContent>
-                  </Tooltip>
-
-                  <!-- Trash -->
-                  <Tooltip>
-                    <TooltipTrigger as-child>
-                      <Button as-child variant="secondary" size="icon-sm">
-                        <Link :href="spaceTrash.url(`sp-${props.selectedSpace.uid}`)" aria-label="Trash" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
-                          <Trash2 aria-hidden="true"/>
-                        </Link>
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Trash</TooltipContent>
-                  </Tooltip>
-
                   <!-- Filters -->
                   <Popover>
                     <Tooltip>
@@ -563,6 +531,26 @@ watch(function () {
                       </div>
                     </PopoverContent>
                   </Popover>
+
+                  <!-- Upload Files -->
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <Button type="button" variant="secondary" size="icon-sm" aria-label="Upload Files" :disabled="!uploadPanel?.canPick" @click.exact="uploadPanel?.showPicker()">
+                        <Upload aria-hidden="true"/>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Upload Files</TooltipContent>
+                  </Tooltip>
+
+                  <!-- New Folder -->
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <Button type="button" variant="secondary" size="icon-sm" aria-label="New Folder" :disabled="props.isTrash || !props.selectedCollection" @click.exact="newFolderDialog?.show()">
+                        <FolderPlus aria-hidden="true"/>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>New Folder</TooltipContent>
+                  </Tooltip>
                 </div>
 
                 <Search ref="search" :url="currentUrl" class="min-w-24" :search="props.filters.search"/>
@@ -649,7 +637,6 @@ watch(function () {
                         ref="spaceTable"
                         :size="preferences.tableControlSize"
                         :items="items.loadedItems"
-                        :sections="items.sections"
                         :recently-copied-or-moved-item-uids="recentItems.uids"
                         :focused-uid="detailsSidebar?.uid"
                         :sort-by="props.filters.sortBy"

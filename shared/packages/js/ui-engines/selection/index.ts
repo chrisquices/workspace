@@ -9,6 +9,7 @@ export type {SelectionConfigSnapshot, SelectionReactiveConfig, SelectionModifier
 
 const interactiveControlSelector =
     "button, a[href], input, textarea, select, option, label, summary, audio[controls], video[controls], " +
+    "th[aria-sort][tabindex='0'], " +
     "[role='button'], [role='link'], [role='checkbox'], [role='radio'], [role='switch'], [role='textbox'], [role='searchbox'], " +
     "[role='combobox'], [role='listbox'], [role='slider'], [role='spinbutton'], [role='tab'], " +
     "[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [contenteditable]:not([contenteditable='false'])";

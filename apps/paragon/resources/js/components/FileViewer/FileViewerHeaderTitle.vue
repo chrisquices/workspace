@@ -1,17 +1,15 @@
 <script setup lang="ts">
-import type { FileViewerItem } from "@/components/FileViewer/types";
 
 const props = defineProps<{
-    file?: FileViewerItem | null
+    fileName?: String | null
 }>();
 
 </script>
 
 <template>
-    <h2 data-slot="file-viewer-header-title" class="min-w-0 flex-1" :title="props.file?.name" :aria-label="props.file?.name">
+    <h2 data-slot="file-viewer-header-title" class="col-start-2 row-start-1 min-w-0 text-center text-xs" :title="props.fileName" :aria-label="props?.fileName">
         <span class="block truncate">
-            <template v-if="props.file">{{ props.file.name }}</template>
-            <slot v-else>File Viewer</slot>
+            <template>{{ props.fileName ?? 'File Viewer' }}</template>
         </span>
     </h2>
 </template>

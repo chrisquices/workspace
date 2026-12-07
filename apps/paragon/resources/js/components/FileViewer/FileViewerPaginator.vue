@@ -20,7 +20,7 @@ function navigate(direction: -1 | 1): void {
         <!-- Previous -->
         <Tooltip>
             <TooltipTrigger as-child>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label="Previous" :disabled="index <= 0" @click.exact="navigate(-1)">
+                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" aria-label="Previous" :disabled="index <= 0" @click.exact="navigate(-1)">
                     <ChevronLeft aria-hidden="true" />
                     <span class="sr-only">Previous</span>
                 </Button>
@@ -34,7 +34,7 @@ function navigate(direction: -1 | 1): void {
         <!-- Next -->
         <Tooltip>
             <TooltipTrigger as-child>
-                <Button type="button" variant="ghost" size="icon-sm" aria-label="Next" :disabled="index >= props.count - 1" @click.exact="navigate(1)">
+                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" aria-label="Next" :disabled="index >= props.count - 1" @click.exact="navigate(1)">
                     <ChevronRight aria-hidden="true" />
                     <span class="sr-only">Next</span>
                 </Button>

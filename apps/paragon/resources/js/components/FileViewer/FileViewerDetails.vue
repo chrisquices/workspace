@@ -22,7 +22,7 @@ const collapsedSections = useLocalPreference("file-viewer.sidebar-details.collap
 <template>
     <div class="flex h-full min-h-0 flex-col items-end">
         <!-- File Details -->
-        <Card class="pointer-events-auto max-h-full min-h-0 w-full max-w-72 overflow-hidden">
+        <Card class="pointer-events-auto max-h-full min-h-0 w-full max-w-72 overflow-hidden bg-popover">
             <CardHeader class="sr-only">
                 <CardTitle>File Details</CardTitle>
             </CardHeader>
