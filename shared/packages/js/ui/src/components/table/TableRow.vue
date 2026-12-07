@@ -10,7 +10,12 @@ const props = defineProps<{
 <template>
   <tr
     data-slot="table-row"
-    :class="cn('hover:bg-surface-muted/50 hover:solid-surface hover:noise-texture data-[state=selected]:bg-surface-muted data-[state=selected]:solid-surface data-[state=selected]:noise-texture border-b border-border-faint transition-colors duration-0', props.class)"
+    :class="cn(
+      'border-b border-border-faint transition-colors duration-0',
+      'hover:bg-surface-muted/50 hover:bg-(image:--noise-texture) hover:bg-size-[180px_180px]',
+      'data-[state=selected]:bg-surface-muted data-[state=selected]:bg-(image:--noise-texture) data-[state=selected]:bg-size-[180px_180px]',
+      props.class,
+    )"
   >
     <slot />
   </tr>

@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import {Link, router} from "@inertiajs/vue3";
 import type {QueryParams} from "@/wayfinder";
-import {show as spaceShow, trash as spaceTrash} from "@/routes/spaces";
+import {show as spaceShow} from "@/routes/spaces";
 import {reorder} from "@/actions/App/Http/Controllers/CollectionController";
-import {ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2, Upload} from "@lucide/vue";
+import {ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2} from "@lucide/vue";
 import {reactive, useTemplateRef, watch} from "vue";
 import {useTimeoutFn} from "@vueuse/core";
 import {Button} from "workspace-packages/ui/button";
 import {Caption} from "workspace-packages/ui/caption";
 import {ContextMenu, ContextMenuTrigger} from "workspace-packages/ui/context-menu";
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "workspace-packages/ui/dropdown-menu";
-import {Sidebar, SidebarActions, SidebarContent, SidebarHeader} from "workspace-packages/ui/sidebar";
+import {Sidebar, SidebarContent, SidebarHeader} from "workspace-packages/ui/sidebar";
 import {Tree} from "workspace-packages/ui/tree";
 import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
 import {toastFirstValidationError, useInertiaHelperForm} from "workspace-packages/inertia-helper";
@@ -28,12 +28,10 @@ const props = defineProps<{
   folders: SpaceFolder[]
   selectedFolder: SpaceItem | null
   isTrash: boolean
-  uploadDisabled: boolean
 }>();
 
 const emit = defineEmits<{
-  "new-folder": [collectionUid?: string]
-  "upload-files": []
+  "new-folder": [collectionUid: string]
 }>();
 
 const editSpaceDialog = useTemplateRef<InstanceType<typeof EditSpaceDialog>>("editSpaceDialog");
@@ -278,40 +276,6 @@ defineExpose({
         <TooltipContent>Edit Space</TooltipContent>
       </Tooltip>
     </SidebarHeader>
-
-    <SidebarActions class="justify-start">
-      <!-- Upload Files -->
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button type="button" variant="secondary" size="icon-sm" aria-label="Upload Files" :disabled="props.uploadDisabled" @click.exact="emit('upload-files')">
-            <Upload aria-hidden="true"/>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Upload Files</TooltipContent>
-      </Tooltip>
-
-      <!-- New Folder -->
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button type="button" variant="secondary" size="icon-sm" aria-label="New Folder" :disabled="props.isTrash || !props.collection" @click.exact="emit('new-folder')">
-            <FolderPlus aria-hidden="true"/>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>New Folder</TooltipContent>
-      </Tooltip>
-
-      <!-- Trash -->
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button as-child variant="secondary" size="icon-sm">
-            <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" aria-label="Trash" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
-              <Trash2 aria-hidden="true"/>
-            </Link>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Trash</TooltipContent>
-      </Tooltip>
-    </SidebarActions>
 
     <SidebarContent class="gap-2" data-space-folder-tree>
       <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">

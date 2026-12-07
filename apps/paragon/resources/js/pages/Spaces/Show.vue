@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {Head, usePage} from "@inertiajs/vue3";
-import {Folder} from "@lucide/vue";
+import {Head, Link, router, usePage} from "@inertiajs/vue3";
+import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Files, Folder, FolderPlus, Grid2X2, List, Trash2, Upload} from "@lucide/vue";
 import {useEventListener, useTimeoutFn} from "@vueuse/core";
 import {computed, nextTick, reactive, toRef, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
@@ -25,9 +25,14 @@ import NewFolderDialog from "@/pages/Spaces/partials/NewFolderDialog.vue";
 import RenameFileDialog from "@/pages/Spaces/partials/RenameFileDialog.vue";
 import PurgeFileAlertDialog from "@/pages/Spaces/partials/PurgeFileAlertDialog.vue";
 import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog.vue";
-import Toolbar from "@/pages/Spaces/partials/Toolbar.vue";
 import StatusBar from "@/pages/Spaces/partials/StatusBar.vue";
-import {Tabs, TabsContent} from "workspace-packages/ui/tabs";
+import {Button} from "workspace-packages/ui/button";
+import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem} from "workspace-packages/ui/dropdown-menu";
+import {Slider} from "workspace-packages/ui/slider";
+import {Tabs, TabsContent, TabsList, TabsTrigger} from "workspace-packages/ui/tabs";
+import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
+import {toastFirstValidationError} from "workspace-packages/inertia-helper";
+import {queryParams} from "@/wayfinder";
 import Search from "@/pages/Spaces/partials/Search.vue";
 // import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
@@ -126,6 +131,39 @@ const preferences = reactive({
   }),
 });
 
+const sorting = {
+  labels: {
+    name: "Name",
+    type: "Type",
+    size: "Size",
+    created_at: "Created",
+  },
+
+  apply(sortBy: typeof props.filters.sortBy, sortDirection?: typeof props.filters.sortDirection): void {
+    let direction = sortDirection ?? props.filters.sortDirection;
+
+    if (sortDirection === undefined && sortBy === props.filters.sortBy) {
+      direction = direction === "asc" ? "desc" : "asc";
+    }
+
+    router.get(currentUrl.value + queryParams({
+      mergeQuery: {
+        sortBy: sortBy,
+        sortDirection: direction,
+      },
+    }), {}, {
+      only: ["items", "filters"],
+      preserveState: true,
+      preserveScroll: true,
+      replace: true,
+
+      onError: function (errors) {
+        toastFirstValidationError(errors);
+      },
+    });
+  },
+};
+
 const items = reactive({
   sections: computed(function (): SpaceItemSection[] {
     const folders: SpaceItem[] = [];
@@ -179,7 +217,6 @@ watch(function () { return props.selectedSpace.uid; }, function () {
 
 const spacePage = useTemplateRef<InstanceType<typeof Page>>("spacePage");
 const selection = useTemplateRef<InstanceType<typeof Selection>>("selection");
-const toolbar = useTemplateRef<InstanceType<typeof Toolbar>>("toolbar");
 const search = useTemplateRef<InstanceType<typeof Search>>("search");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
@@ -366,9 +403,7 @@ watch(function () {
           :folders="props.folders"
           :selected-folder="props.selectedFolder"
           :is-trash="props.isTrash"
-          :upload-disabled="!uploadPanel?.canPick"
-          @new-folder="newFolderDialog?.show($event ? {collectionUid: $event, parentUid: null} : undefined)"
-          @upload-files="uploadPanel?.showPicker()">
+          @new-folder="newFolderDialog?.show({collectionUid: $event, parentUid: null})">
         <template #context-menu="{ item }">
           <ContextMenuItems
               :item="item"
@@ -399,7 +434,7 @@ watch(function () {
           <Tabs :as="PageSection" class="gap-0" :model-value="preferences.viewMode" @update:model-value="preferences.setViewMode">
             <!-- Space Header -->
             <PageSectionHeading class="border-b border-border">
-              <PageSectionHeadingTitle as="h1" class="flex-1">
+              <PageSectionHeadingTitle as="h1" class="min-w-16 flex-1">
                 <!--
                 <Breadcrumbs
                     :selected-space="props.selectedSpace"
@@ -414,7 +449,101 @@ watch(function () {
                 <span class="truncate">{{ pageTitle }}</span>
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>
-                <Search ref="search" :url="currentUrl" :search="props.filters.search"/>
+                <div class="flex min-w-0 items-center gap-2 overflow-x-auto p-1">
+                  <!-- Upload Files -->
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <Button type="button" variant="secondary" size="icon-sm" aria-label="Upload Files" :disabled="!uploadPanel?.canPick" @click.exact="uploadPanel?.showPicker()">
+                        <Upload aria-hidden="true"/>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Upload Files</TooltipContent>
+                  </Tooltip>
+
+                  <!-- New Folder -->
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <Button type="button" variant="secondary" size="icon-sm" aria-label="New Folder" :disabled="props.isTrash || !props.selectedCollection" @click.exact="newFolderDialog?.show()">
+                        <FolderPlus aria-hidden="true"/>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>New Folder</TooltipContent>
+                  </Tooltip>
+
+                  <!-- Trash -->
+                  <Tooltip>
+                    <TooltipTrigger as-child>
+                      <Button as-child variant="secondary" size="icon-sm">
+                        <Link :href="spaceTrash.url(`sp-${props.selectedSpace.uid}`)" aria-label="Trash" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
+                          <Trash2 aria-hidden="true"/>
+                        </Link>
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Trash</TooltipContent>
+                  </Tooltip>
+
+                  <!-- Sort by -->
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+
+                      <!-- Sort by -->
+                      <Button variant="secondary" size="sm">
+                        <ArrowUpDown/>
+                        <span>Sort by</span>
+                        <span>{{ sorting.labels[props.filters.sortBy] }}</span>
+                      </Button>
+                    </DropdownMenuTrigger>
+
+                    <DropdownMenuContent align="end">
+
+                      <DropdownMenuRadioGroup :model-value="props.filters.sortBy">
+                        <DropdownMenuRadioItem value="name" @select="sorting.apply('name', props.filters.sortDirection)">
+                          <span>Name</span>
+                        </DropdownMenuRadioItem>
+
+                        <DropdownMenuRadioItem value="type" @select="sorting.apply('type', props.filters.sortDirection)">
+                          <span>Type</span>
+                        </DropdownMenuRadioItem>
+
+                        <DropdownMenuRadioItem value="size" @select="sorting.apply('size', props.filters.sortDirection)">
+                          <span>Size</span>
+                        </DropdownMenuRadioItem>
+
+                        <DropdownMenuRadioItem value="created_at" @select="sorting.apply('created_at', props.filters.sortDirection)">
+                          <span>Created</span>
+                        </DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <!-- Sort direction -->
+                  <Button type="button" variant="secondary" size="sm" @click.exact="sorting.apply(props.filters.sortBy)">
+                    <ArrowDownAZ v-if="props.filters.sortDirection === 'asc'"/>
+                    <ArrowUpAZ v-else/>
+                    <span class="sr-only">Sort direction</span>
+                    <span>{{ props.filters.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}</span>
+                  </Button>
+
+                  <!-- View mode -->
+                  <TabsList class="shrink-0" aria-label="View mode">
+                    <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="grid">
+                      <Grid2X2 aria-hidden="true"/>
+                      <span class="sr-only">Grid</span>
+                    </TabsTrigger>
+                    <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="table">
+                      <List aria-hidden="true"/>
+                      <span class="sr-only">Table</span>
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <!-- Show All Files -->
+                  <Button type="button" variant="secondary" size="sm" @click.exact="sorting.apply(props.filters.sortBy)">
+                    <Files aria-hidden="true"/>
+                    <span>Show All Files</span>
+                  </Button>
+                </div>
+
+                <Search ref="search" :url="currentUrl" class="min-w-24" :search="props.filters.search"/>
 
                 <!-- File Details Trigger -->
                 <SidebarFileDetailsTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()"/>
@@ -422,20 +551,6 @@ watch(function () {
 
               </PageSectionHeadingActions>
             </PageSectionHeading>
-
-
-            <!-- Toolbar -->
-            <div class="flex w-full">
-              <Toolbar
-                  ref="toolbar"
-                  :url="currentUrl"
-                  class="min-w-0 flex-1"
-                  :view-mode="preferences.viewMode"
-                  v-model:grid-size="preferences.gridSize"
-                  v-model:table-size="preferences.tableSize"
-                  :sort-by="props.filters.sortBy"
-                  :sort-direction="props.filters.sortDirection"/>
-            </div>
 
             <PageSectionContent class="space-view-content"
                                 :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
@@ -522,7 +637,7 @@ watch(function () {
                         @toggle="selection?.engine?.toggle($event)"
                         @select-range="selection?.selectRange($event)"
                         @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
-                        @sort="toolbar?.apply($event)"
+                        @sort="sorting.apply($event)"
                         @focus="detailsSidebar?.focus($event)"
                         :selected-uids="selection?.selected ?? []">
                       <template #context-menu="{ item }">
@@ -562,7 +677,28 @@ watch(function () {
               </LoadingContent>
             </PageSectionContent>
 
-            <StatusBar :item-count="items.loadedItems.length" />
+            <StatusBar :item-count="items.loadedItems.length">
+              <Slider
+                  v-if="preferences.viewMode === 'grid'"
+                  size="sm"
+                  class="w-28 shrink-0"
+                  :model-value="preferences.gridSize"
+                  :min="8"
+                  :max="20"
+                  :step="1"
+                  :thumb-attrs="{'aria-label': 'Grid item size'}"
+                  @update:model-value="preferences.gridSize = $event ?? preferences.gridSize" />
+              <Slider
+                  v-else
+                  size="sm"
+                  class="w-28 shrink-0"
+                  :model-value="preferences.tableSize"
+                  :min="0"
+                  :max="6"
+                  :step="1"
+                  :thumb-attrs="{'aria-label': 'Table item size'}"
+                  @update:model-value="preferences.tableSize = $event ?? preferences.tableSize" />
+            </StatusBar>
           </Tabs>
         </ContextMenuTrigger>
         <ContextMenuBackground
