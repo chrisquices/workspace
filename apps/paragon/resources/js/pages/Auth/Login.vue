@@ -11,10 +11,12 @@ import { index as home } from "@/routes/home";
 import { store } from "@/routes/login";
 import { request } from "@/routes/password";
 import paragonLogo from "@/../img/paragon.png";
+
 const props = defineProps<{
     canResetPassword: boolean
     status?: string
 }>();
+
 // region --- Login State ----------------------------------------------------------------------------------------------
 const passwordIsVisible = ref(false);
 const loginForm = useInertiaHelperForm({
@@ -26,10 +28,13 @@ const loginForm = useInertiaHelperForm({
         email: import.meta.env.DEV ? "user@email.com" : "",
         password: import.meta.env.DEV ? "password" : "",
         remember: false,
+
         handleSubmit(): void {
             if (this.processing) return;
+
             this.submit();
         },
+
         submit(): void {
             this.post(store.url(), {
                 onSuccess: function () {
@@ -39,42 +44,53 @@ const loginForm = useInertiaHelperForm({
         },
     },
 });
+
 function togglePasswordVisibility(): void {
     passwordIsVisible.value = !passwordIsVisible.value;
 }
 // endregion
+
 </script>
+
 <template>
     <div class="relative flex min-h-0 w-full flex-1 overflow-hidden text-foreground">
         <Head title="Login" />
+
         <!-- Authentication Panel -->
         <section class="relative flex min-h-0 flex-1 flex-col items-center justify-center px-5 pt-10 pb-24 sm:px-8 lg:px-12">
             <div class="w-full max-w-[24rem] -translate-y-4">
+
                 <!-- Brand Link -->
                 <header class="mb-12 flex justify-center">
                     <Link :href="home()" class="group flex w-fit items-center gap-1 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                         <span class="grid size-8 place-items-center">
                             <img :src="paragonLogo" alt="" class="size-8 object-contain">
                         </span>
+
                         <span class="text-2xl font-medium tracking-[0.1em] text-foreground pt-3 [font-family:'Space_Grotesk',sans-serif]">ARAGON</span>
                     </Link>
                 </header>
+
                 <!-- Session Status -->
                 <div v-if="props.status" class="mb-6 rounded-lg border border-success/25 bg-success/10 px-4 py-3 text-sm leading-6 text-success-foreground" role="status">
                     {{ props.status }}
                 </div>
+
                 <!-- Form Heading -->
                 <header class="mb-8">
                     <h1 class="text-3xl font-semibold tracking-[-0.03em]">Welcome back</h1>
                     <p class="mt-2 text-sm leading-6 text-foreground-muted">Sign in to your Paragon account.</p>
                 </header>
+
                 <!-- Login Form -->
                 <form class="space-y-6" @submit.prevent="loginForm.handleSubmit()">
                     <FieldGroup class="gap-5">
+
                         <!-- Email address -->
                         <Field orientation="vertical" :data-invalid="Boolean(loginForm.errors.email)">
                             <FieldLabel for="email">Email address</FieldLabel>
                             <FieldContent>
+
                                 <!-- Email address -->
                                 <Input
                                     id="email"
@@ -86,14 +102,17 @@ function togglePasswordVisibility(): void {
                                     required
                                     autofocus
                                     autocomplete="email" />
+
                                 <FieldError v-if="loginForm.errors.email" id="email-error" :errors="[loginForm.errors.email]" />
                             </FieldContent>
                         </Field>
+
                         <!-- Password -->
                         <Field orientation="vertical" :data-invalid="Boolean(loginForm.errors.password)">
                             <FieldLabel for="password">Password</FieldLabel>
                             <FieldContent>
                                 <div class="relative">
+
                                     <!-- Password -->
                                     <Input
                                         id="password"
@@ -104,19 +123,24 @@ function togglePasswordVisibility(): void {
                                         placeholder="Enter your password"
                                         required
                                         autocomplete="current-password" />
+
                                     <!-- Toggle password visibility -->
                                     <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordVisibility">
                                         <EyeOff v-if="passwordIsVisible" />
                                         <Eye v-else />
                                     </Button>
                                 </div>
+
                                 <FieldError v-if="loginForm.errors.password" id="password-error" :errors="[loginForm.errors.password]" />
                             </FieldContent>
                         </Field>
+
                         <!-- Keep me signed in -->
                         <Field orientation="horizontal" class="gap-2.5" :data-invalid="false">
+
                             <!-- Keep me signed in -->
                             <Checkbox id="remember" name="remember" v-model:checked="loginForm.remember" />
+
                             <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
                             <FieldContent class="items-end">
                                 <div>
@@ -127,6 +151,7 @@ function togglePasswordVisibility(): void {
                             </FieldContent>
                         </Field>
                     </FieldGroup>
+
                     <!-- Submit Button -->
                     <Button type="submit" variant="primary" size="lg" class="group w-full" :disabled="loginForm.processing" data-test="login-button">
                         <span>
@@ -136,6 +161,7 @@ function togglePasswordVisibility(): void {
                     </Button>
                 </form>
             </div>
+
             <!-- Security Note -->
             <p class="absolute inset-x-5 bottom-10 flex items-center justify-center gap-2 text-center text-xs leading-5 text-foreground-subtle">
                 <ShieldCheck class="size-3.5" />
@@ -144,4 +170,5 @@ function togglePasswordVisibility(): void {
         </section>
     </div>
 </template>
+
 <style></style>

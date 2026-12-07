@@ -8,6 +8,7 @@ import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "workspace-packages/ui/input-group";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import type { SpaceFolderMenuItem, SpaceItem } from "@/types/space";
+
 const suffix = ref("");
 const renameFileDialog = useInertiaHelperForm({
     config: {
@@ -17,18 +18,23 @@ const renameFileDialog = useInertiaHelperForm({
     form: {
         uid: "",
         name: "",
+
         handleSubmit(): void {
             if (this.processing) return;
+
             this.submit();
         },
+
         submit(): void {
             this.patch(FileController.update(this.uid).url, {
                 invalidateCacheTags: ["space"],
                 preserveScroll: true,
                 preserveState: true,
+
                 onSuccess: function () {
                     renameFileDialog.hide();
                 },
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -36,21 +42,27 @@ const renameFileDialog = useInertiaHelperForm({
         },
     },
 });
+
 function show(item: SpaceItem | SpaceFolderMenuItem): void {
     const extensionStart = item.type === "folder" ? -1 : item.name.lastIndexOf(".");
+
     suffix.value = extensionStart === -1 ? "" : item.name.slice(extensionStart);
+
     renameFileDialog.show({
         uid: item.uid,
         name: extensionStart === -1 ? item.name : item.name.slice(0, extensionStart),
     });
 }
+
 defineExpose({
     show: show,
     isOpen: toRef(renameFileDialog, "isOpen"),
     processing: toRef(renameFileDialog, "processing"),
 });
 </script>
+
 <template>
+
     <!-- Rename File Dialog -->
     <Dialog
         :open="renameFileDialog.isOpen"
@@ -61,8 +73,10 @@ defineExpose({
             <DialogHeader>
                 <DialogTitle>Rename</DialogTitle>
             </DialogHeader>
+
             <Form id="rename-file-dialog-form" @submit.prevent="renameFileDialog.handleSubmit()">
                 <FieldGroup>
+
                     <!-- File name -->
                     <Field orientation="vertical" :data-invalid="Boolean(renameFileDialog.errors.name)">
                         <FieldLabel for="rename-file-dialog-form-name">File name</FieldLabel>
@@ -75,22 +89,27 @@ defineExpose({
                                     required
                                     :maxlength="255 - suffix.length"
                                     :disabled="renameFileDialog.processing" />
+
                                 <InputGroupAddon v-if="suffix" align="inline-end">
                                     <InputGroupText>{{ suffix }}</InputGroupText>
                                 </InputGroupAddon>
                             </InputGroup>
+
                             <FieldError v-if="renameFileDialog.errors.name" :errors="[renameFileDialog.errors.name]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>
             </Form>
+
             <DialogFooter>
+
                 <!-- Cancel -->
                 <DialogClose as-child>
                     <Button type="button" variant="outline" size="default" :disabled="renameFileDialog.processing" title="Cancel" aria-label="Cancel">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
+
                 <!-- Save -->
                 <Button type="submit" form="rename-file-dialog-form" variant="primary" size="default" :loading="renameFileDialog.processing" :disabled="renameFileDialog.processing" title="Save" aria-label="Save">
                     <span>Save</span>
@@ -99,4 +118,5 @@ defineExpose({
         </DialogContent>
     </Dialog>
 </template>
+
 <style></style>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-packages/ui/empty";
 </script>
+
 <template>
+
     <!-- The collection is empty -->
     <Empty>
         <EmptyHeader>
@@ -10,4 +12,5 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-pack
         </EmptyHeader>
     </Empty>
 </template>
+
 <style></style>

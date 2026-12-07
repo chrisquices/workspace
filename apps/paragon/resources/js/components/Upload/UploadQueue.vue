@@ -6,14 +6,17 @@ import { ScrollArea } from "workspace-packages/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import type { UploadFile } from "@/components/Upload/types";
+
 // region --- Upload Queue ---------------------------------------------------------------------------------------------
 const props = defineProps<{
     files: readonly UploadFile[]
 }>();
+
 const emit = defineEmits<{
     cancel: [id: string]
     retry: [id: string]
 }>();
+
 const states = {
     queued: {
         label: "Queued",
@@ -32,8 +35,10 @@ const states = {
         attachment: "error",
     },
 } as const;
+
 function handleFileAction(file: UploadFile): void {
     if (file.state === "completed") return;
+
     if (file.state === "failed") {
         emit("retry", file.id);
     } else {
@@ -41,9 +46,12 @@ function handleFileAction(file: UploadFile): void {
     }
 }
 // endregion
+
 </script>
+
 <template>
     <div class="flex min-h-0 flex-1 flex-col">
+
         <!-- No uploads to show -->
         <Empty v-if="!props.files.length" role="status">
             <EmptyHeader>
@@ -51,9 +59,11 @@ function handleFileAction(file: UploadFile): void {
                 <EmptyDescription>Files matching this filter will appear here.</EmptyDescription>
             </EmptyHeader>
         </Empty>
+
         <!-- Upload queue -->
         <ScrollArea v-else class="h-0 min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]]:overscroll-contain">
             <AttachmentGroup class="flex-col gap-0 overflow-x-hidden p-0" role="list">
+
                 <!-- Uploaded file -->
                 <Attachment
                     v-for="file in props.files"
@@ -66,26 +76,34 @@ function handleFileAction(file: UploadFile): void {
                         <img v-if="file.thumbnailUrl" :src="file.thumbnailUrl" alt="">
                         <component v-else :is="file.icon" />
                     </AttachmentMedia>
+
                     <AttachmentContent>
                         <AttachmentTitle :title="file.name">
+
                             <!-- File name -->
                             <TruncateMiddle class="w-full">{{ file.name }}</TruncateMiddle>
                         </AttachmentTitle>
+
                         <AttachmentDescription class="mt-1 text-xs tabular-nums">{{ file.sizeFormatted }} · {{ file.state === 'uploading' && file.progress !== undefined ? `${file.progress}%` : states[file.state].label }}</AttachmentDescription>
                     </AttachmentContent>
+
                     <AttachmentActions class="self-center gap-2 pr-0">
+
                         <!-- Upload action -->
                         <AttachmentAction class="size-8 shrink-0" :title="file.error ?? (file.state === 'completed' ? 'Completed' : file.state === 'failed' ? 'Retry upload' : 'Cancel upload')" @click="handleFileAction(file)">
+
                             <!-- Upload status -->
                             <Tooltip>
                                 <TooltipTrigger as-child>
                                     <span class="flex items-center justify-center">
+
                                         <!-- Upload action icon -->
                                         <RotateCw v-if="file.state === 'failed'" />
                                         <Check v-else-if="file.state === 'completed'" class="text-success" />
                                         <X v-else />
                                     </span>
                                 </TooltipTrigger>
+
                                 <TooltipContent>
                                     {{ file.state === 'completed' ? 'Completed' : file.state === 'failed' ? 'Retry upload' : 'Cancel upload' }}
                                     <span v-if="file.state === 'failed' && file.error" class="mt-1 block max-w-64 font-normal">{{ file.error }}</span>
@@ -98,4 +116,5 @@ function handleFileAction(file: UploadFile): void {
         </ScrollArea>
     </div>
 </template>
+
 <style></style>

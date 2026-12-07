@@ -5,6 +5,7 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
+
 const deleteFilesAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -12,11 +13,14 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
     },
     form: {
         uids: [] as string[],
+
         handleSubmit(): void {
             if (this.processing) return;
             if (!this.uids.length) return;
+
             this.submit();
         },
+
         submit(): void {
             this.delete(FileController.deleteMultiple().url, {
                 invalidateCacheTags: ["space"],
@@ -24,9 +28,11 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,
+
                 onSuccess: function () {
                     deleteFilesAlertDialog.hide();
                 },
+
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -34,13 +40,16 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
         },
     },
 });
+
 defineExpose({
     show: deleteFilesAlertDialog.show,
     isOpen: toRef(deleteFilesAlertDialog, "isOpen"),
     processing: toRef(deleteFilesAlertDialog, "processing"),
 });
 </script>
+
 <template>
+
     <!-- You can restore these items from Trash. -->
     <AlertDialog
         :open="deleteFilesAlertDialog.isOpen"
@@ -54,7 +63,9 @@ defineExpose({
                 <AlertDialogTitle>Move {{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }} to Trash?</AlertDialogTitle>
                 <AlertDialogDescription>You can restore these items from Trash.</AlertDialogDescription>
             </AlertDialogHeader>
+
             <AlertDialogFooter>
+
                 <!-- Move to Trash -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFilesAlertDialog.handleSubmit()">
                     <Button type="button" variant="destructive" size="default" :loading="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash">
@@ -62,6 +73,7 @@ defineExpose({
                         <span>Move to Trash</span>
                     </Button>
                 </AlertDialogAction>
+
                 <AlertDialogCancel type="button" variant="outline" :disabled="deleteFilesAlertDialog.processing">
                     <X />
                     Cancel
@@ -70,4 +82,5 @@ defineExpose({
         </AlertDialogContent>
     </AlertDialog>
 </template>
+
 <style></style>

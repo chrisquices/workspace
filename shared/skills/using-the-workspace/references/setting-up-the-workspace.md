@@ -222,7 +222,7 @@ npm install --save-dev eslint @stylistic/eslint-plugin @vue/eslint-config-typesc
 
 ```json
 "lint:check": "eslint --config ../../shared/tooling/eslint/eslint.config.js .",
-"lint:fix": "eslint --config ../../shared/tooling/eslint/eslint.config.js . --fix",
+"lint:fix": "node ../../shared/tooling/eslint/run-eslint.js --folder .",
 "types:check": "vue-tsc --noEmit",
 
 "quality:check": "npm run lint:check && npm run types:check",
@@ -230,6 +230,8 @@ npm install --save-dev eslint @stylistic/eslint-plugin @vue/eslint-config-typesc
 ```
 
 Include the app’s other configured JavaScript/TypeScript tools in both aggregates, except Vite Plus `vp check` and `vp check --fix`: remove those commands and any scripts used solely to run them. Keep Vite Plus build and development scripts. Do not invoke Composer, development servers, or watchers.
+
+The shared ESLint runner applies fixes in priority order. The `--folder .` argument scopes it to the application root.
 
 `quality:check` runs each tool in check mode. `quality:fix` runs each tool once, using fix mode when available and check mode otherwise. Do not append `quality:check` or repeat a fixer in check mode.
 

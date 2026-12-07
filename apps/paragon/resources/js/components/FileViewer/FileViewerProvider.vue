@@ -3,16 +3,20 @@ import { watch } from "vue";
 import { useFileViewer } from "@/components/FileViewer/utils";
 import FileViewer from "@/components/FileViewer/FileViewer.vue";
 import type { FileViewerItemSlot } from "@/components/FileViewer/types";
+
 const fileViewer = useFileViewer();
+
 defineSlots<{
     default?: () => unknown
     media?: (props: FileViewerItemSlot) => unknown
 }>();
+
 function restoreFocus(event: Event): void {
     if (fileViewer.currentUid && fileViewer.onCloseFocus?.(fileViewer.currentUid)) {
         event.preventDefault();
     }
 }
+
 watch(
     function () {
         return fileViewer.index;
@@ -22,6 +26,7 @@ watch(
     },
 );
 </script>
+
 <template>
     <slot />
     <FileViewer
@@ -38,4 +43,5 @@ watch(
         </template>
     </FileViewer>
 </template>
+
 <style></style>

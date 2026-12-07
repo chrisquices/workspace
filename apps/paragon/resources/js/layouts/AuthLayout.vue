@@ -1,4 +1,5 @@
 <script setup lang="ts"></script>
+
 <template>
     <div class="bg-background relative flex min-h-svh flex-col">
         <main class="relative flex flex-1 flex-col">
@@ -6,4 +7,5 @@
         </main>
     </div>
 </template>
+
 <style></style>

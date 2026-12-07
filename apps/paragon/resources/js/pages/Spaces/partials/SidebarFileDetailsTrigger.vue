@@ -2,11 +2,14 @@
 import { Info } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+
 const emit = defineEmits<{
     toggle: []
 }>();
 </script>
+
 <template>
+
     <!-- File Details -->
     <Tooltip>
         <TooltipTrigger as-child>
@@ -15,7 +18,9 @@ const emit = defineEmits<{
                 <span class="sr-only">File Details</span>
             </Button>
         </TooltipTrigger>
+
         <TooltipContent>File Details</TooltipContent>
     </Tooltip>
 </template>
+
 <style></style>

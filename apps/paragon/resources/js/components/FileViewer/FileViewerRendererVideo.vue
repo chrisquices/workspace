@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { VideoPlayer } from "workspace-packages/ui/video-player";
 import type { VideoConfig } from "workspace-packages/ui-engines/video";
+
 const props = withDefaults(defineProps<{
     source: string
     playerId: string
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<{
     interactive: true,
     autoplay: true,
 });
+
 const sources = computed(function () {
     return [
         {
@@ -35,6 +37,7 @@ const config = computed<Partial<VideoConfig>>(function () {
     };
 });
 </script>
+
 <template>
     <div data-slot="file-viewer-renderer-video" data-file-viewer-keyboard class="relative isolate size-full min-h-0 min-w-0 overflow-hidden">
         <img
@@ -45,6 +48,7 @@ const config = computed<Partial<VideoConfig>>(function () {
             class="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-35 blur-2xl"
             draggable="false"
             aria-hidden="true">
+
         <VideoPlayer
             :player-id="props.playerId"
             class="aspect-auto h-full max-h-full [&_video]:object-contain"
@@ -54,4 +58,5 @@ const config = computed<Partial<VideoConfig>>(function () {
             :poster="props.thumbnailUrl ?? undefined" />
     </div>
 </template>
+
 <style></style>

@@ -9,7 +9,7 @@
         "dev": "vp dev",
         "types:check": "vue-tsc --noEmit",
         "lint:check": "eslint --config ../../shared/tooling/eslint/eslint.config.js .",
-        "lint:fix": "eslint --config ../../shared/tooling/eslint/eslint.config.js . --fix",
+        "lint:fix": "node ../../shared/tooling/eslint/run-eslint.js --folder .",
         "quality:check": "npm run lint:check && npm run types:check",
         "quality:fix": "npm run lint:fix && npm run types:check",
         "quality:custom:fix": "node ../../shared/tooling/eslint/run-eslint.js"

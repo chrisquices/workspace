@@ -149,4 +149,6 @@ Remove `vp check` and `vp check --fix` from the application's `package.json` scr
 
 After completing setup, run `composer quality:fix` once from the application root and manually fix all remaining violations.
 
+For Vue applications, also run `npm run quality:fix` from the application root. The workspace setup guide configures it to use the shared ESLint priority runner.
+
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.

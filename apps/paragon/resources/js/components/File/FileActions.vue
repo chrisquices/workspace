@@ -4,18 +4,22 @@ import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import type { SpaceItem } from "@/types/space";
+
 const props = defineProps<{
     file: Pick<SpaceItem, "uid" | "name"> & { type?: SpaceItem["type"] }
     isTrash: boolean
 }>();
+
 const emit = defineEmits<{
     "open-file-viewer": [uid: string]
     "rename": [item: typeof props.file]
     "download": [item: typeof props.file]
     "delete-file": [item: typeof props.file]
 }>();
+
 const actions = computed(function () {
     const file = props.file;
+
     return [
         {
             label: "Open in File Viewer",
@@ -25,6 +29,7 @@ const actions = computed(function () {
         {
             label: "Rename",
             icon: Pencil,
+
             run: function () { return (emit("rename", file)); },
         },
         {
@@ -40,14 +45,17 @@ const actions = computed(function () {
         {
             label: props.isTrash ? "Delete Permanently" : "Delete",
             icon: Trash2,
+
             run: function () { return (emit("delete-file", file)); },
         },
     ];
 });
 </script>
+
 <template>
     <div class="grid gap-2">
         <div class="grid grid-cols-5 gap-2">
+
             <!-- File action -->
             <Tooltip v-for="action in actions" :key="action.label">
                 <TooltipTrigger as-child>
@@ -55,13 +63,16 @@ const actions = computed(function () {
                         <component :is="action.icon" aria-hidden="true" />
                     </Button>
                 </TooltipTrigger>
+
                 <TooltipContent>{{ action.label }}</TooltipContent>
             </Tooltip>
         </div>
+
         <!-- Open in Paragon Agent -->
         <Button type="button" variant="secondary" size="sm" disabled>
             <span>Open in Paragon Agent</span>
         </Button>
     </div>
 </template>
+
 <style></style>

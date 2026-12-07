@@ -2,9 +2,12 @@
 import { X } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+
 const emit = defineEmits<{ close: [] }>();
 </script>
+
 <template>
+
     <!-- Close File Viewer -->
     <Tooltip>
         <TooltipTrigger as-child>
@@ -13,7 +16,9 @@ const emit = defineEmits<{ close: [] }>();
                 <span class="sr-only">Close File Viewer</span>
             </Button>
         </TooltipTrigger>
+
         <TooltipContent side="top">Close File Viewer</TooltipContent>
     </Tooltip>
 </template>
+
 <style></style>

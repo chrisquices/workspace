@@ -4,6 +4,7 @@ import { DotLoader } from "workspace-packages/ui/dot-loader";
 import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
 import type { SpaceItem } from "@/types/space";
+
 const props = withDefaults(defineProps<{
     item: SpaceItem
     animated?: boolean
@@ -13,18 +14,23 @@ const props = withDefaults(defineProps<{
     animated: true,
     iconClass: "size-10",
 });
+
 const thumbnail = reactive({
     image: useTemplateRef<HTMLImageElement>("image"),
+
     placeholder: useFilePlaceholderColor(function () {
         return props.item.uid;
     }),
+
     ready: false,
     settled: false,
     failed: false,
+
     finish(): void {
         thumbnail.settled = true;
     },
 });
+
 const fitClass = computed(function () {
     return props.cover ? "object-cover" : "object-contain";
 });
@@ -38,19 +44,23 @@ const placeholderStyle = computed(function () {
     if (thumbnailSrc.value || previewFiles.value.length) {
         return;
     }
+
     const swatch = thumbnail.placeholder;
+
     return swatch ? { backgroundColor: swatch.bg, color: swatch.accent } : undefined;
 });
 const animatedSrc = computed(function () {
     return props.animated && !props.item.thumbnailPending ? props.item.thumbnailAnimatedUrl : null;
 });
 const animationState = ref<"loading" | "loaded" | "failed">("loading");
+
 watch(
     animatedSrc,
     function () {
         animationState.value = "loading";
     },
 );
+
 watch(
     [
         function () {
@@ -65,25 +75,34 @@ watch(
         thumbnail.settled = false;
         thumbnail.failed = false;
         let cancelled = false;
+
         onCleanup(function () {
             cancelled = true;
         });
+
         // Render the current image before decoding or revealing it.
         await nextTick();
+
         if (cancelled) return;
+
         if (!url) {
             thumbnail.ready = !pending;
             return;
         }
+
         const image = thumbnail.image;
+
         if (!image) return;
+
         try {
             await image.decode();
         } catch {
             if (cancelled) return;
+
             thumbnail.failed = true;
         }
         if (cancelled) return;
+
         thumbnail.ready = true;
     },
     {
@@ -91,9 +110,11 @@ watch(
     },
 );
 </script>
+
 <template>
     <div class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted" :aria-busy="!thumbnail.settled">
         <DotLoader v-if="props.item.thumbnailPending" label="Generating thumbnail" />
+
         <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                     @after-enter="thumbnail.finish">
             <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center overflow-hidden rounded-sm" :style="placeholderStyle">
@@ -106,6 +127,7 @@ watch(
                         class="pointer-events-none absolute inset-0 size-full scale-110 object-cover blur-lg"
                         draggable="false"
                         aria-hidden="true">
+
                     <img
                         ref="image"
                         :key="thumbnailSrc"
@@ -117,6 +139,7 @@ watch(
                         draggable="false"
                         aria-hidden="true">
                 </template>
+
                 <div v-else-if="previewFiles.length" class="grid size-full grid-cols-2 grid-rows-2 gap-px">
                     <img
                         v-for="(url, index) in previewFiles"
@@ -132,9 +155,11 @@ watch(
                         draggable="false"
                         aria-hidden="true">
                 </div>
+
                 <component v-else :is="mediaIcons[props.item.type]" :class="props.iconClass" aria-hidden="true" />
             </div>
         </Transition>
+
         <img
             v-if="animatedSrc && animationState !== 'failed'"
             :key="animatedSrc"
@@ -149,4 +174,5 @@ watch(
             @error="animationState = 'failed'">
     </div>
 </template>
+
 <style></style>
