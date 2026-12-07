@@ -15,17 +15,13 @@ use App\Services\CollectionService;
 use App\Services\FileService;
 use App\Services\SpaceService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use Inertia\Support\Header;
 use InvalidArgumentException;
 
 class SpaceController extends Controller
 {
-    public function __construct(private readonly FileService $fileService, private readonly SpaceService $spaceService, private readonly CollectionService $collectionService)
-    {
-    }
+    public function __construct(private readonly FileService $fileService, private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
 
     public function index(): never
     {
@@ -37,7 +33,9 @@ class SpaceController extends Controller
         $data = $request->validated();
         $space = $this->spaceService->store(userId: $request->user()->id, name: $data['name'], allowedExtensions: $data['allowed_extensions']);
 
-        return to_route('spaces.show', ['uid' => 'sp-' . $space->uid]);
+        return to_route('spaces.show', [
+            'uid' => 'sp-'.$space->uid,
+        ]);
     }
 
     public function update(UpdateSpaceRequest $request, string $uid): RedirectResponse
@@ -53,7 +51,9 @@ class SpaceController extends Controller
         try {
             $this->spaceService->delete(userId: $request->user()->id, uid: $uid);
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(['space' => $exception->getMessage()]);
+            return back()->withErrors([
+                'space' => $exception->getMessage(),
+            ]);
         }
 
         $spaceRaw = $this->spaceService->getSpaces(userId: $request->user()->id)->first();
@@ -62,7 +62,9 @@ class SpaceController extends Controller
             return to_route('dashboard.index');
         }
 
-        return to_route('spaces.show', ['uid' => 'sp-' . $spaceRaw->uid]);
+        return to_route('spaces.show', [
+            'uid' => 'sp-'.$spaceRaw->uid,
+        ]);
     }
 
     public function show(ShowSpaceRequest $request, string $uid): Response
@@ -98,14 +100,7 @@ class SpaceController extends Controller
                 $folders = FolderResource::collection($foldersRaw)->resolve();
 
                 $itemsRaw = $isTrash
-                    ? $this->fileService->getTrash(
-                        userId: $user->id,
-                        spaceId: $selectedSpaceRaw->id,
-                        search: $filters['search'],
-                        types: $filters['types'],
-                        sortBy: $filters['sortBy'],
-                        sortDirection: $filters['sortDirection'],
-                    )
+                    ? $this->fileService->getTrash(userId: $user->id, spaceId: $selectedSpaceRaw->id, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection'])
                     : [];
                 $items = FileResource::collection($itemsRaw)->resolve();
 
@@ -130,20 +125,13 @@ class SpaceController extends Controller
                 $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
                 $folders = FolderResource::collection($foldersRaw)->resolve();
 
-                $itemsRaw = $this->fileService->getFiles(
-                    userId: $user->id,
-                    spaceId: $selectedSpaceRaw->id,
-                    collectionId: $selectedCollectionRaw->id,
-                    search: $filters['search'],
-                    types: $filters['types'],
-                    sortBy: $filters['sortBy'],
-                    sortDirection: $filters['sortDirection'],
-                );
+                $itemsRaw = $this->fileService->getFiles(userId: $user->id, spaceId: $selectedSpaceRaw->id, collectionId: $selectedCollectionRaw->id, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
                 $items = FileResource::collection($itemsRaw)->resolve();
 
                 break;
 
             case 'fo':
+
                 $selectedFolderRaw = $this->fileService->getFolder(userId: $user->id, uid: $uid);
                 $selectedFolder = FileResource::make($selectedFolderRaw)->resolve();
 
@@ -162,16 +150,7 @@ class SpaceController extends Controller
                 $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
                 $folders = FolderResource::collection($foldersRaw)->resolve();
 
-                $itemsRaw = $this->fileService->getFiles(
-                    userId: $user->id,
-                    spaceId: $selectedSpaceRaw->id,
-                    collectionId: $selectedCollectionRaw->id,
-                    parentUid: $selectedFolderRaw->uid,
-                    search: $filters['search'],
-                    types: $filters['types'],
-                    sortBy: $filters['sortBy'],
-                    sortDirection: $filters['sortDirection'],
-                );
+                $itemsRaw = $this->fileService->getFiles(userId: $user->id, spaceId: $selectedSpaceRaw->id, collectionId: $selectedCollectionRaw->id, parentUid: $selectedFolderRaw->uid, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
                 $items = FileResource::collection($itemsRaw)->resolve();
 
                 break;

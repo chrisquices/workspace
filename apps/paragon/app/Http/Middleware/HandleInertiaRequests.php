@@ -3,12 +3,12 @@
 namespace App\Http\Middleware;
 
 use App\Helpers\SpaceHelper;
+use App\Http\Resources\Preference\PreferenceResource;
 use App\Http\Resources\Spaces\SpaceResource;
 use App\Http\Resources\Spaces\SupportedFileFormatsResource;
-use App\Http\Resources\Preference\PreferenceResource;
 use App\Http\Resources\User\UserResource;
-use App\Services\SpaceService;
 use App\Services\PreferenceService;
+use App\Services\SpaceService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 

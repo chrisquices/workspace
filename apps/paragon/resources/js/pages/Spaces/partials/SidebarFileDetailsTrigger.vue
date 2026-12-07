@@ -10,10 +10,10 @@ const emit = defineEmits<{
 
 <template>
 
-    <!-- File Details -->
+    <!-- File Details Trigger -->
     <Tooltip>
         <TooltipTrigger as-child>
-            <Button type="button" variant="ghost" size="icon-xs" title="File Details" aria-label="File Details" @click.exact="emit('toggle')">
+            <Button type="button" variant="ghost" size="icon" title="File Details" aria-label="File Details" @click.exact="emit('toggle')">
                 <Info />
                 <span class="sr-only">File Details</span>
             </Button>

@@ -9,6 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /** @mixin Collection */
 class CollectionResource extends JsonResource
 {
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {

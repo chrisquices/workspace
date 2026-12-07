@@ -25,7 +25,7 @@ class FileService
     public function __construct(private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
 
     /**
-     * @param list<string> $types
+     * @param  list<string>  $types
      * @return Collection<int, File>
      */
     public function getFiles(int $userId, int $spaceId, ?int $collectionId, ?string $parentUid = null, ?string $search = null, array $types = [], string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
@@ -41,7 +41,8 @@ class FileService
             $parentId = $folderRaw->id;
         }
 
-        $files = File::query()->with('collection')
+        $files = File::query()
+            ->with('collection')
             ->where('user_id', $userId)
             ->where('space_id', $spaceId)
             ->where('collection_id', $collectionId)
@@ -111,7 +112,8 @@ class FileService
     /** @return Collection<int, File> */
     public function getFolders(int $userId, int $spaceId): Collection
     {
-        $folders = File::query()->with('collection')
+        $folders = File::query()
+            ->with('collection')
             ->where('user_id', $userId)
             ->where('space_id', $spaceId)
             ->where('mime_type', 'inode/directory')
@@ -141,7 +143,11 @@ class FileService
         $uidWithoutPrefix = str_starts_with($uid, 'fo-') ? substr($uid, 3) : $uid;
 
         $query = File::query()
-            ->with(['collection' => fn ($query) => $query->with('space')->withCount(['files' => fn ($files) => $files->withTrashed()])])
+            ->with([
+                'collection' => fn ($query) => $query->with('space')->withCount([
+                    'files' => fn ($files) => $files->withTrashed(),
+                ]),
+            ])
             ->where('user_id', $userId)
             ->where('mime_type', 'inode/directory')
             ->where('uid', $uidWithoutPrefix)
@@ -171,7 +177,8 @@ class FileService
 
         $folderRaw = $this->getFolder(userId: $userId, spaceId: $spaceId, collectionId: $collectionId, uid: $uid);
 
-        $folders = File::query()->with('collection')
+        $folders = File::query()
+            ->with('collection')
             ->where('user_id', $userId)
             ->where('space_id', $spaceId)
             ->where('collection_id', $collectionId)
@@ -238,7 +245,7 @@ class FileService
     }
 
     /**
-     * @param list<string> $uids
+     * @param  list<string>  $uids
      * @return list<string>
      */
     public function move(int $userId, string $sourceSpaceUid, string $destinationSpaceUid, string $destinationCollectionUid, array $uids, ?string $destinationFolderUid): array
@@ -264,7 +271,8 @@ class FileService
 
             $files = File::query()
                 ->where('user_id', $userId)
-                ->where('space_id', $sourceSpace->id)->whereIn('uid', $uids)
+                ->where('space_id', $sourceSpace->id)
+                ->whereIn('uid', $uids)
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
@@ -315,7 +323,10 @@ class FileService
             });
 
             foreach ($ordered as $file) {
-                $current = File::query()->where('user_id', $userId)->whereKey($file->id)->firstOrFail();
+                $current = File::query()
+                    ->where('user_id', $userId)
+                    ->whereKey($file->id)
+                    ->firstOrFail();
                 if ($current->parent_id === $destinationFolder?->id && $current->space_id === $destinationSpace->id && $current->collection_id === $destinationCollection->id) {
                     continue;
                 }
@@ -327,17 +338,21 @@ class FileService
                 $movedUids[] = $current->uid;
             }
 
-            File::query()->withTrashed()->where('user_id', $userId)->whereIn('id', $transferFiles->modelKeys())->update([
-                'space_id' => $destinationSpace->id,
-                'collection_id' => $destinationCollection->id,
-            ]);
+            File::query()
+                ->withTrashed()
+                ->where('user_id', $userId)
+                ->whereIn('id', $transferFiles->modelKeys())
+                ->update([
+                    'space_id' => $destinationSpace->id,
+                    'collection_id' => $destinationCollection->id,
+                ]);
 
             return $movedUids;
         }, attempts: 3);
     }
 
     /**
-     * @param list<string> $uids
+     * @param  list<string>  $uids
      * @return list<string>
      */
     public function copy(int $userId, string $sourceSpaceUid, string $destinationSpaceUid, string $destinationCollectionUid, array $uids, ?string $destinationFolderUid): array
@@ -352,9 +367,19 @@ class FileService
                 $sourceSpace = $this->spaceService->getSpace($userId, $sourceSpaceUid);
                 $destinationSpace = $this->spaceService->getSpace($userId, $destinationSpaceUid);
                 $destinationCollection = $this->collectionService->getCollection(userId: $userId, uid: $destinationCollectionUid, spaceId: $destinationSpace->id);
-                $folders = File::query()->where('user_id', $userId)->where('mime_type', 'inode/directory')->lockForUpdate()->get()->keyBy('id');
+                $folders = File::query()
+                    ->where('user_id', $userId)
+                    ->where('mime_type', 'inode/directory')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
                 $destination = $destinationFolderUid === null ? null : $folders->where('collection_id', $destinationCollection->id)->where('space_id', $destinationSpace->id)->firstWhere('uid', $destinationFolderUid);
-                $sources = File::query()->where('user_id', $userId)->where('space_id', $sourceSpace->id)->whereIn('uid', $uids)->lockForUpdate()->get();
+                $sources = File::query()
+                    ->where('user_id', $userId)
+                    ->where('space_id', $sourceSpace->id)
+                    ->whereIn('uid', $uids)
+                    ->lockForUpdate()
+                    ->get();
 
                 if (($destinationFolderUid !== null && $destination === null) || $sources->count() !== count($uids)) {
                     throw (new ModelNotFoundException)->setModel(File::class);
@@ -419,6 +444,7 @@ class FileService
                                 if ($attribute === 'path') {
                                     throw new FileNotFoundException;
                                 }
+
                                 continue;
                             }
                             $copiedPath = dirname($path).'/'.$copy->uid;
@@ -439,7 +465,12 @@ class FileService
                     }
 
                     if ($source->mime_type === 'inode/directory') {
-                        $children = File::query()->where('user_id', $userId)->where('space_id', $sourceSpace->id)->where('parent_id', $source->id)->lockForUpdate()->get();
+                        $children = File::query()
+                            ->where('user_id', $userId)
+                            ->where('space_id', $sourceSpace->id)
+                            ->where('parent_id', $source->id)
+                            ->lockForUpdate()
+                            ->get();
                         foreach ($children as $child) {
                             $queue[] = [$child, $copy->id];
                         }
@@ -475,7 +506,7 @@ class FileService
     }
 
     /**
-     * @param list<int> $rootIds
+     * @param  list<int>  $rootIds
      * @return Collection<int, File>
      */
     private function getTransferFiles(int $userId, int $spaceId, array $rootIds): Collection
@@ -484,14 +515,23 @@ class FileService
         $pending = $rootIds;
 
         while ($pending !== []) {
-            $batch = File::query()->withTrashed()
-                ->where('user_id', $userId)->where('space_id', $spaceId)
-                ->whereIn('id', $pending)->orderBy('id')->lockForUpdate()->get();
+            $batch = File::query()
+                ->withTrashed()
+                ->where('user_id', $userId)
+                ->where('space_id', $spaceId)
+                ->whereIn('id', $pending)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
             $files = $files->merge($batch);
-            $pending = File::query()->withTrashed()
-                ->where('user_id', $userId)->where('space_id', $spaceId)
-                ->whereIn('parent_id', $pending)->whereNotIn('id', $files->modelKeys())
-                ->pluck('id')->all();
+            $pending = File::query()
+                ->withTrashed()
+                ->where('user_id', $userId)
+                ->where('space_id', $spaceId)
+                ->whereIn('parent_id', $pending)
+                ->whereNotIn('id', $files->modelKeys())
+                ->pluck('id')
+                ->all();
         }
 
         return $files;
@@ -504,7 +544,12 @@ class FileService
         $base = $suffix !== '' && str_ends_with($name, $suffix) ? mb_substr($name, 0, -mb_strlen($suffix)) : $name;
         $number = 1;
 
-        while (File::query()->where('user_id', $userId)->where('collection_id', $collectionId)->where('parent_id', $parentId)->where('name', $candidate)->exists()) {
+        while (File::query()
+            ->where('user_id', $userId)
+            ->where('collection_id', $collectionId)
+            ->where('parent_id', $parentId)
+            ->where('name', $candidate)
+            ->exists()) {
             $label = $number === 1 ? ' copy' : ' copy '.$number;
             $candidate = mb_substr($base, 0, 255 - mb_strlen($label.$suffix)).$label.$suffix;
             $number++;
@@ -1024,7 +1069,10 @@ class FileService
     public function deleteFile(int $userId, string $uid): array
     {
         $file = $this->getFile($userId, $uid);
-        $destination = ['spaceUid' => $file->space->uid, 'collectionUid' => $file->collection->uid];
+        $destination = [
+            'spaceUid' => $file->space->uid,
+            'collectionUid' => $file->collection->uid,
+        ];
         $this->deleteMultiple(userId: $userId, uids: [$uid]);
 
         return $destination;
@@ -1089,12 +1137,13 @@ class FileService
     }
 
     /**
-     * @param list<string> $types
+     * @param  list<string>  $types
      * @return Collection<int, File>
      */
     public function getTrash(int $userId, int $spaceId, ?string $search = null, array $types = [], string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
     {
-        $files = File::query()->with('collection')
+        $files = File::query()
+            ->with('collection')
             ->onlyTrashed()
             ->where('user_id', $userId)
             ->where('space_id', $spaceId)
@@ -1171,9 +1220,13 @@ class FileService
                     throw (new ModelNotFoundException)->setModel(File::class);
                 }
 
-                $destination = $destinationFolderUid === null ? null : File::query()->with('space')
-                    ->where('user_id', $userId)->where('uid', $destinationFolderUid)
-                    ->where('mime_type', 'inode/directory')->lockForUpdate()->first();
+                $destination = $destinationFolderUid === null ? null : File::query()
+                    ->with('space')
+                    ->where('user_id', $userId)
+                    ->where('uid', $destinationFolderUid)
+                    ->where('mime_type', 'inode/directory')
+                    ->lockForUpdate()
+                    ->first();
 
                 if ($destinationFolderUid !== null && $destination === null) {
                     throw new InvalidArgumentException('Choose an available folder for the restored files.');
@@ -1310,7 +1363,9 @@ class FileService
 
             if (($isVideo || $isAudio) && $file->duration === null) {
                 $file->update($isVideo
-                    ? ['duration' => FileHelper::readMediaDuration($path)]
+                    ? [
+                        'duration' => FileHelper::readMediaDuration($path),
+                    ]
                     : FileHelper::readAudioMetadata($path));
             }
 

@@ -57,21 +57,27 @@ class SpaceHelper
         $breadcrumbs = [
             [
                 'title' => $spaceName,
-                'href' => route('spaces.show', ['uid' => 'sp-'.$spaceUid]),
+                'href' => route('spaces.show', [
+                    'uid' => 'sp-'.$spaceUid,
+                ]),
             ],
         ];
 
         if ($collectionUid !== null) {
             $breadcrumbs[] = [
                 'title' => $collectionName,
-                'href' => route('spaces.show', ['uid' => 'co-'.$collectionUid]),
+                'href' => route('spaces.show', [
+                    'uid' => 'co-'.$collectionUid,
+                ]),
             ];
         }
 
         if ($isTrash) {
             $breadcrumbs[] = [
                 'title' => 'Trash',
-                'href' => route('spaces.trash', ['uid' => 'sp-'.$spaceUid]),
+                'href' => route('spaces.trash', [
+                    'uid' => 'sp-'.$spaceUid,
+                ]),
             ];
         }
 

@@ -18,7 +18,9 @@ class CollectionController extends Controller
     {
         $collection = $this->collectionService->store($request->user()->id, $spaceUid, $request->validated('name'));
 
-        return to_route('spaces.show', ['uid' => 'co-'.$collection->uid]);
+        return to_route('spaces.show', [
+            'uid' => 'co-'.$collection->uid,
+        ]);
     }
 
     public function update(UpdateCollectionRequest $request, string $spaceUid, string $uid): RedirectResponse
@@ -33,7 +35,9 @@ class CollectionController extends Controller
         try {
             $this->collectionService->reorder($request->user()->id, $spaceUid, $request->validated('uids'));
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(['uids' => $exception->getMessage()]);
+            return back()->withErrors([
+                'uids' => $exception->getMessage(),
+            ]);
         }
 
         return back();
@@ -44,9 +48,13 @@ class CollectionController extends Controller
         try {
             $this->collectionService->delete($request->user()->id, $spaceUid, $uid);
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(['collection' => $exception->getMessage()]);
+            return back()->withErrors([
+                'collection' => $exception->getMessage(),
+            ]);
         }
 
-        return to_route('spaces.show', ['uid' => 'sp-'.$spaceUid]);
+        return to_route('spaces.show', [
+            'uid' => 'sp-'.$spaceUid,
+        ]);
     }
 }

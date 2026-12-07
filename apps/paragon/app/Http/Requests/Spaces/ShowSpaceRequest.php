@@ -17,7 +17,9 @@ class ShowSpaceRequest extends FormRequest
     /** @return array<string, mixed> */
     public function validationData(): array
     {
-        return array_replace($this->all(), ['uid' => $this->route('uid')]);
+        return array_replace($this->all(), [
+            'uid' => $this->route('uid'),
+        ]);
     }
 
     /** @return array<string, list<string>> */

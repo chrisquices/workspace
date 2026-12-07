@@ -39,7 +39,7 @@ import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/too
 import {toastFirstValidationError} from "workspace-packages/inertia-helper";
 import {queryParams} from "@/wayfinder";
 import Search from "@/pages/Spaces/partials/Search.vue";
-// import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
+import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
 import FloatingClipboardBar from "@/pages/Spaces/partials/FloatingClipboardBar.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
@@ -452,7 +452,6 @@ watch(function () {
             <!-- Space Header -->
             <PageSectionHeading class="border-b border-border">
               <PageSectionHeadingTitle as="h1" class="min-w-16 flex-1">
-                <!--
                 <Breadcrumbs
                     :selected-space="props.selectedSpace"
                     :selected-collection="props.selectedCollection"
@@ -461,14 +460,11 @@ watch(function () {
                     :is-trash="props.isTrash"
                     :sort-by="props.filters.sortBy"
                     :sort-direction="props.filters.sortDirection"/>
-                -->
-                <Folder aria-hidden="true"/>
-                <span class="truncate">{{ pageTitle }}</span>
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>
                 <div class="flex min-w-0 items-center gap-2 overflow-x-auto p-1">
                   <!-- View mode -->
-                  <TabsList class="shrink-0" aria-label="View mode">
+                  <TabsList class="h-control-height shrink-0" aria-label="View mode">
                     <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="grid">
                       <Grid2X2 aria-hidden="true"/>
                       <span class="sr-only">Grid</span>
@@ -482,7 +478,7 @@ watch(function () {
                   <!-- Filters -->
                   <Popover>
                     <PopoverTrigger as-child>
-                      <Button type="button" variant="secondary" size="icon-sm" title="Filters" aria-label="Filters">
+                      <Button type="button" variant="secondary" size="icon" title="Filters" aria-label="Filters">
                         <SlidersHorizontal aria-hidden="true"/>
                         <span class="sr-only">Filters</span>
                       </Button>
@@ -530,7 +526,7 @@ watch(function () {
                   <!-- Upload Files -->
                   <Tooltip>
                     <TooltipTrigger as-child>
-                      <Button type="button" variant="secondary" size="icon-sm" aria-label="Upload Files" :disabled="!uploadPanel?.canPick" @click.exact="uploadPanel?.showPicker()">
+                      <Button type="button" variant="secondary" size="icon" aria-label="Upload Files" :disabled="!uploadPanel?.canPick" @click.exact="uploadPanel?.showPicker()">
                         <Upload aria-hidden="true"/>
                       </Button>
                     </TooltipTrigger>
@@ -540,7 +536,7 @@ watch(function () {
                   <!-- New Folder -->
                   <Tooltip>
                     <TooltipTrigger as-child>
-                      <Button type="button" variant="secondary" size="icon-sm" aria-label="New Folder" :disabled="props.isTrash || !props.selectedCollection" @click.exact="newFolderDialog?.show()">
+                      <Button type="button" variant="secondary" size="icon" aria-label="New Folder" :disabled="props.isTrash || !props.selectedCollection" @click.exact="newFolderDialog?.show()">
                         <FolderPlus aria-hidden="true"/>
                       </Button>
                     </TooltipTrigger>

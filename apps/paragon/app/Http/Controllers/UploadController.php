@@ -24,9 +24,13 @@ class UploadController extends Controller
         try {
             $this->fileService->uploadFile(file: $file, userId: $user->id, spaceUid: $data['spaceUid'], collectionUid: $data['collectionUid'], clientId: $data['clientId'], parentUid: $data['parentUid'] ?? null, folderPath: $data['folderPath'] ?? []);
         } catch (InvalidArgumentException $exception) {
-            throw ValidationException::withMessages(['file' => $exception->getMessage()]);
+            throw ValidationException::withMessages([
+                'file' => $exception->getMessage(),
+            ]);
         } catch (ModelNotFoundException) {
-            throw ValidationException::withMessages(['spaceUid' => 'The space or destination folder is no longer available.']);
+            throw ValidationException::withMessages([
+                'spaceUid' => 'The space or destination folder is no longer available.',
+            ]);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -38,7 +42,9 @@ class UploadController extends Controller
         }
 
         if ($request->expectsJson()) {
-            return response()->json(['uploaded' => true]);
+            return response()->json([
+                'uploaded' => true,
+            ]);
         }
 
         return back();

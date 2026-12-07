@@ -9,6 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /** @mixin Space */
 class SpaceResource extends JsonResource
 {
+
     /** @return array{uid: string, name: string, allowedExtensions: list<string>} */
     public function toArray(Request $request): array
     {

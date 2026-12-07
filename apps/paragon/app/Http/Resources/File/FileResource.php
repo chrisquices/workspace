@@ -50,7 +50,9 @@ class FileResource extends JsonResource
 
         // Folder preview thumbnails
         $previewFiles = $this->whenLoaded('previewFiles', fn ($previews): array => $previews
-            ->map(fn (File $preview): string => route('files.thumbnail', ['uid' => $preview->uid]))
+            ->map(fn (File $preview): string => route('files.thumbnail', [
+                'uid' => $preview->uid,
+            ]))
             ->all(), []);
 
         // Thumbnail Animated URL
@@ -158,8 +160,12 @@ class FileResource extends JsonResource
                     'Format' => strtoupper($extension) ?: $mimeType,
                 ] : []),
                 'Size' => $sizeFormatted,
-                ...($dimensions !== null ? ['Dimensions' => $dimensions] : []),
-                ...($durationFormatted !== null ? ['Duration' => $durationFormatted] : []),
+                ...($dimensions !== null ? [
+                    'Dimensions' => $dimensions,
+                ] : []),
+                ...($durationFormatted !== null ? [
+                    'Duration' => $durationFormatted,
+                ] : []),
                 'Created' => $createdAtFormatted,
             ],
         ];

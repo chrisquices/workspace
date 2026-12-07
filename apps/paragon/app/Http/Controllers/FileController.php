@@ -7,8 +7,8 @@ use App\Http\Requests\File\DeleteMultipleFileRequest;
 use App\Http\Requests\File\DownloadFileRequest;
 use App\Http\Requests\File\DownloadMultipleFileRequest;
 use App\Http\Requests\File\MoveFileRequest;
-use App\Http\Requests\File\RestoreMultipleFileRequest;
 use App\Http\Requests\File\RestoreFileRequest;
+use App\Http\Requests\File\RestoreMultipleFileRequest;
 use App\Http\Requests\File\StoreFileRequest;
 use App\Http\Requests\File\UpdateFileRequest;
 use App\Services\FileService;
@@ -210,7 +210,9 @@ class FileController extends Controller
             ]);
         }
 
-        return $request->header('X-Space-Return-Collection') === '1' ? to_route('spaces.show', ['uid' => 'co-'.$destination['collectionUid']]) : back();
+        return $request->header('X-Space-Return-Collection') === '1' ? to_route('spaces.show', [
+            'uid' => 'co-'.$destination['collectionUid'],
+        ]) : back();
     }
 
     public function deleteMultiple(DeleteMultipleFileRequest $request): RedirectResponse
@@ -241,7 +243,9 @@ class FileController extends Controller
         try {
             $this->fileService->restore(userId: $user->id, uid: $uid, destinationFolderUid: $request->validated('destinationFolderUid'));
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(['destinationFolderUid' => $exception->getMessage()]);
+            return back()->withErrors([
+                'destinationFolderUid' => $exception->getMessage(),
+            ]);
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
                 'file' => 'This item is no longer in Trash.',
@@ -264,7 +268,9 @@ class FileController extends Controller
         try {
             $this->fileService->restoreMultiple(userId: $user->id, uids: $request->validated(key: 'uids'), destinationFolderUid: $request->validated('destinationFolderUid'));
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(['destinationFolderUid' => $exception->getMessage()]);
+            return back()->withErrors([
+                'destinationFolderUid' => $exception->getMessage(),
+            ]);
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
                 'uids' => 'One or more selected items are no longer in Trash.',

@@ -165,7 +165,7 @@ defineExpose({
 
 <template>
     <Form class="ml-auto w-64" @submit.prevent="search.submit()">
-        <InputGroup size="sm" class="rounded-full border-none">
+        <InputGroup class="border-none">
             <InputGroupAddon>
                 <Search />
             </InputGroupAddon>

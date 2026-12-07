@@ -13,8 +13,8 @@
     --bg-ambient-section-top-left: oklch(clamp(0%, calc(19.99% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 
     --background: oklch(0% var(--theme-chroma) var(--theme-hue));
-    --foreground: oklch(85% var(--theme-chroma) var(--theme-hue));
-    --foreground-muted: oklch(65% var(--theme-chroma) var(--theme-hue));
+    --foreground: oklch(90% var(--theme-chroma) var(--theme-hue));
+    --foreground-muted: oklch(70% var(--theme-chroma) var(--theme-hue));
     --foreground-subtle: oklch(50% var(--theme-chroma) var(--theme-hue));
 
     --navigation: oklch(14% var(--theme-chroma) var(--theme-hue));

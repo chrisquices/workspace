@@ -36,7 +36,7 @@ const actions = computed(function () {
             <!-- File action -->
             <Tooltip v-for="action in actions" :key="action.label">
                 <TooltipTrigger as-child>
-                    <Button type="button" variant="secondary" size="sm" class="aria-disabled:cursor-default aria-disabled:opacity-50" :aria-label="action.label" :aria-disabled="!action.run" @click.exact="action.run?.()">
+                    <Button type="button" variant="secondary" size="default" class="aria-disabled:cursor-default aria-disabled:opacity-50" :aria-label="action.label" :aria-disabled="!action.run" @click.exact="action.run?.()">
                         <component :is="action.icon" aria-hidden="true" />
                     </Button>
                 </TooltipTrigger>

@@ -12,14 +12,38 @@ return [
     ],
     'files' => [
         'placeholder_colors' => [
-            ['bg' => '#1f2a3a', 'accent' => '#7a9cc6'], // slate blue
-            ['bg' => '#2a2238', 'accent' => '#a08cc8'], // lavender
-            ['bg' => '#1e2f2b', 'accent' => '#78b0a0'], // teal
-            ['bg' => '#33282a', 'accent' => '#c48f96'], // rose
-            ['bg' => '#302b22', 'accent' => '#c4a878'], // amber
-            ['bg' => '#232b22', 'accent' => '#8fb27e'], // sage
-            ['bg' => '#2c2433', 'accent' => '#b88cc0'], // plum
-            ['bg' => '#22292f', 'accent' => '#8aa4b4'], // steel
-        ]
-    ]
+            [
+                'bg' => '#1f2a3a',
+                'accent' => '#7a9cc6',
+            ], // slate blue
+            [
+                'bg' => '#2a2238',
+                'accent' => '#a08cc8',
+            ], // lavender
+            [
+                'bg' => '#1e2f2b',
+                'accent' => '#78b0a0',
+            ], // teal
+            [
+                'bg' => '#33282a',
+                'accent' => '#c48f96',
+            ], // rose
+            [
+                'bg' => '#302b22',
+                'accent' => '#c4a878',
+            ], // amber
+            [
+                'bg' => '#232b22',
+                'accent' => '#8fb27e',
+            ], // sage
+            [
+                'bg' => '#2c2433',
+                'accent' => '#b88cc0',
+            ], // plum
+            [
+                'bg' => '#22292f',
+                'accent' => '#8aa4b4',
+            ], // steel
+        ],
+    ],
 ];
