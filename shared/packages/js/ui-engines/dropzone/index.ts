@@ -1341,9 +1341,9 @@ async function collectDirectoryHandle(directory: FileSystemDirectoryHandle, path
         const entryPath = [...path, entry.name];
 
         if (entry.kind === 'directory') {
-            await collectDirectoryHandle(entry, entryPath, files, folders);
+            await collectDirectoryHandle(entry as FileSystemDirectoryHandle, entryPath, files, folders);
         } else if (!isDSStore(entry.name)) {
-            const file = await entry.getFile();
+            const file = await (entry as FileSystemFileHandle).getFile();
             folders.relativeFilePaths.set(file, entryPath.join('/'));
             files.push(file);
         }

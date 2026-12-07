@@ -44,8 +44,10 @@ const restoreFilesDialog = useInertiaHelperForm({
         uids: [] as string[],
         destinationFolderUid: null as string | null,
 
-        handleSubmit(uids: string[] = this.uids): void {
+        handleSubmit(uids?: string[]): void {
             if (this.processing) return;
+
+            uids ??= this.uids;
             if (!uids.length) return;
 
             if (!this.isOpen) {
@@ -107,12 +109,12 @@ defineExpose({
 
                 <!-- Destination folder -->
                 <Field orientation="vertical" :data-invalid="Boolean(restoreFilesDialog.errors.destinationFolderUid)">
-                    <FieldLabel for="restore-folder">Destination folder</FieldLabel>
+                    <FieldLabel for="restore-files-dialog-form-destination-folder-uid">Destination folder</FieldLabel>
                     <FieldContent>
 
                         <!-- Destination folder -->
                         <Select v-model="restoreFilesDialog.destinationFolderUid" :disabled="restoreFilesDialog.processing || !restoreFolders.length">
-                            <SelectTrigger id="restore-folder" class="w-full">
+                            <SelectTrigger id="restore-files-dialog-form-destination-folder-uid" class="w-full">
                                 <SelectValue placeholder="Choose a folder" />
                             </SelectTrigger>
 

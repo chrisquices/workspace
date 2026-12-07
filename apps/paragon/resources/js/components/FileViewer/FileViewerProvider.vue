@@ -1,28 +1,30 @@
 <script setup lang="ts">
-import { watch } from "vue";
+import { reactive, watch } from "vue";
 import { useFileViewer } from "@/components/FileViewer/utils";
 import FileViewer from "@/components/FileViewer/FileViewer.vue";
 import type { FileViewerItemSlot } from "@/components/FileViewer/types";
 
-const fileViewer = useFileViewer();
+const viewer = reactive({
+    state: useFileViewer(),
+
+    restoreFocus(event: Event): void {
+        if (viewer.state.currentUid && viewer.state.onCloseFocus?.(viewer.state.currentUid)) {
+            event.preventDefault();
+        }
+    },
+});
 
 defineSlots<{
     default?: () => unknown
     media?: (props: FileViewerItemSlot) => unknown
 }>();
 
-function restoreFocus(event: Event): void {
-    if (fileViewer.currentUid && fileViewer.onCloseFocus?.(fileViewer.currentUid)) {
-        event.preventDefault();
-    }
-}
-
 watch(
     function () {
-        return fileViewer.index;
+        return viewer.state.index;
     },
     function (index) {
-        if (index < 0) fileViewer.close();
+        if (index < 0) viewer.state.close();
     },
 );
 </script>
@@ -30,14 +32,14 @@ watch(
 <template>
     <slot />
     <FileViewer
-        v-model="fileViewer.index"
-        v-model:open="fileViewer.isOpen"
-        :files="fileViewer.files"
-        @close-auto-focus="restoreFocus"
-        :is-trash="fileViewer.actions?.isTrash ?? false"
-        @rename="fileViewer.actions?.rename($event)"
-        @download="fileViewer.actions?.download($event)"
-        @delete-file="fileViewer.actions?.deleteFile($event)">
+        v-model="viewer.state.index"
+        v-model:open="viewer.state.isOpen"
+        :files="viewer.state.files"
+        @close-auto-focus="viewer.restoreFocus"
+        :is-trash="viewer.state.actions?.isTrash ?? false"
+        @rename="viewer.state.actions?.rename($event)"
+        @download="viewer.state.actions?.download($event)"
+        @delete-file="viewer.state.actions?.deleteFile($event)">
         <template v-if="$slots.media" #default="{file, index}">
             <slot name="media" :index="index" :file="file" />
         </template>

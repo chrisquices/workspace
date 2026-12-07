@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, ChevronsUpDown, Info, X } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { computed, reactive } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "workspace-packages/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
@@ -20,30 +20,38 @@ const emit = defineEmits<{
     retry: [id: string]
 }>();
 
-const expanded = ref(true);
-const filter = ref("all");
-const filters = [
-    {
-        value: "all",
-        label: "All Uploads",
+const panel = reactive({
+    expanded: true,
+    filter: "all",
+
+    filters: [
+        {
+            value: "all",
+            label: "All Uploads",
+        },
+        {
+            value: "failed",
+            label: "Failed",
+        },
+        {
+            value: "queued",
+            label: "Queued",
+        },
+        {
+            value: "uploading",
+            label: "Uploading",
+        },
+        {
+            value: "completed",
+            label: "Completed",
+        },
+    ] as const,
+
+    close(): void {
+        panel.expanded = false;
     },
-    {
-        value: "failed",
-        label: "Failed",
-    },
-    {
-        value: "queued",
-        label: "Queued",
-    },
-    {
-        value: "uploading",
-        label: "Uploading",
-    },
-    {
-        value: "completed",
-        label: "Completed",
-    },
-] as const;
+});
+
 const filterCounts = computed(function () {
     const counts = {
         all: props.files.length,
@@ -58,15 +66,15 @@ const filterCounts = computed(function () {
     return counts;
 });
 const filterLabel = computed(function () {
-    return filters.find(function (option) {
-        return option.value === filter.value;
+    return panel.filters.find(function (option) {
+        return option.value === panel.filter;
     })?.label ?? "All Uploads";
 });
 const filteredFiles = computed(function () {
-    return filter.value === "all"
+    return panel.filter === "all"
         ? props.files
         : props.files.filter(function (file) {
-                return file.state === filter.value;
+                return file.state === panel.filter;
             });
 });
 const totalCount = computed(function () {
@@ -104,10 +112,6 @@ const statusText = computed(function () {
 
     return totalCount.value ? "All files uploaded successfully" : "No uploads to show";
 });
-
-function closePanel(): void {
-    expanded.value = false;
-}
 // endregion
 
 </script>
@@ -123,7 +127,7 @@ function closePanel(): void {
         <CardContent class="p-0">
 
             <!-- Upload queue visibility -->
-            <Collapsible class="flex flex-col" v-model:open="expanded">
+            <Collapsible class="flex flex-col" v-model:open="panel.expanded">
                 <CollapsibleTrigger as-child>
 
                     <!-- Upload status -->
@@ -163,14 +167,14 @@ function closePanel(): void {
                                 <DropdownMenuContent align="start">
 
                                     <!-- Filter by upload status -->
-                                    <DropdownMenuRadioGroup v-model="filter">
-                                        <DropdownMenuRadioItem v-for="option in filters" :key="option.value" :value="option.value">{{ option.label }} ({{ filterCounts[option.value] }})</DropdownMenuRadioItem>
+                                    <DropdownMenuRadioGroup v-model="panel.filter">
+                                        <DropdownMenuRadioItem v-for="option in panel.filters" :key="option.value" :value="option.value">{{ option.label }} ({{ filterCounts[option.value] }})</DropdownMenuRadioItem>
                                     </DropdownMenuRadioGroup>
                                 </DropdownMenuContent>
                             </DropdownMenu>
 
                             <!-- Close upload panel -->
-                            <Button type="button" variant="ghost" size="icon" @click="closePanel">
+                            <Button type="button" variant="ghost" size="icon" @click="panel.close">
                                 <X />
                                 <span class="sr-only">Close upload panel</span>
                             </Button>

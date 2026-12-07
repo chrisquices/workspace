@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, toRef } from "vue";
+import { reactive, toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
@@ -9,7 +9,6 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "wo
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import type { SpaceFolderMenuItem, SpaceItem } from "@/types/space";
 
-const suffix = ref("");
 const renameFileDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -42,20 +41,23 @@ const renameFileDialog = useInertiaHelperForm({
         },
     },
 });
+const rename = reactive({
+    suffix: "",
 
-function show(item: SpaceItem | SpaceFolderMenuItem): void {
-    const extensionStart = item.type === "folder" ? -1 : item.name.lastIndexOf(".");
+    show(item: SpaceItem | SpaceFolderMenuItem): void {
+        const extensionStart = item.type === "folder" ? -1 : item.name.lastIndexOf(".");
 
-    suffix.value = extensionStart === -1 ? "" : item.name.slice(extensionStart);
+        rename.suffix = extensionStart === -1 ? "" : item.name.slice(extensionStart);
 
-    renameFileDialog.show({
-        uid: item.uid,
-        name: extensionStart === -1 ? item.name : item.name.slice(0, extensionStart),
-    });
-}
+        renameFileDialog.show({
+            uid: item.uid,
+            name: extensionStart === -1 ? item.name : item.name.slice(0, extensionStart),
+        });
+    },
+});
 
 defineExpose({
-    show: show,
+    show: rename.show,
     isOpen: toRef(renameFileDialog, "isOpen"),
     processing: toRef(renameFileDialog, "processing"),
 });
@@ -87,11 +89,11 @@ defineExpose({
                                     type="text"
                                     v-model="renameFileDialog.name"
                                     required
-                                    :maxlength="255 - suffix.length"
+                                    :maxlength="255 - rename.suffix.length"
                                     :disabled="renameFileDialog.processing" />
 
-                                <InputGroupAddon v-if="suffix" align="inline-end">
-                                    <InputGroupText>{{ suffix }}</InputGroupText>
+                                <InputGroupAddon v-if="rename.suffix" align="inline-end">
+                                    <InputGroupText>{{ rename.suffix }}</InputGroupText>
                                 </InputGroupAddon>
                             </InputGroup>
 

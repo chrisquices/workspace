@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from "@lucide/vue";
+import { reactive } from "vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
 import FileActions from "@/components/File/FileActions.vue";
@@ -25,41 +26,43 @@ const emit = defineEmits<{
     "delete-file": [uid: string]
 }>();
 
-const sections = [
-    {
-        id: "actions",
-        label: "Actions",
-    },
-    {
-        id: "properties",
-        label: "Properties",
-    },
-    {
-        id: "tags",
-        label: "Tags",
-    },
-    {
-        id: "tools",
-        label: "Tools",
-    },
-];
+const detailsSections = reactive({
+    entries: [
+        {
+            id: "actions",
+            label: "Actions",
+        },
+        {
+            id: "properties",
+            label: "Properties",
+        },
+        {
+            id: "tags",
+            label: "Tags",
+        },
+        {
+            id: "tools",
+            label: "Tools",
+        },
+    ],
 
-function setSectionOpen(sectionId: string, open: boolean): void {
-    if (open) {
-        collapsedSections.value = collapsedSections.value.filter(function (id) {
-            return id !== sectionId;
-        });
-    } else if (!collapsedSections.value.includes(sectionId)) {
-        collapsedSections.value = [...collapsedSections.value, sectionId];
-    }
-}
+    setOpen(sectionId: string, open: boolean): void {
+        if (open) {
+            collapsedSections.value = collapsedSections.value.filter(function (id) {
+                return id !== sectionId;
+            });
+        } else if (!collapsedSections.value.includes(sectionId)) {
+            collapsedSections.value = [...collapsedSections.value, sectionId];
+        }
+    },
+});
 </script>
 
 <template>
     <div class="flex flex-col gap-4">
 
         <!-- File details section -->
-        <Collapsible v-for="section in sections" :key="section.id" :open="!collapsedSections.includes(section.id)" @update:open="setSectionOpen(section.id, $event)">
+        <Collapsible v-for="section in detailsSections.entries" :key="section.id" :open="!collapsedSections.includes(section.id)" @update:open="detailsSections.setOpen(section.id, $event)">
             <h2>
                 <CollapsibleTrigger class="group flex w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
 

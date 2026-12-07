@@ -11,7 +11,6 @@ const props = defineProps<{
 const index = defineModel<number>({
     required: true,
 });
-
 const pagination = reactive({
     navigate(direction: -1 | 1): void {
         const nextIndex = index.value + direction;

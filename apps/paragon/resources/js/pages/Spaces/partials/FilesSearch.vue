@@ -14,22 +14,22 @@ const props = defineProps<{
 }>();
 
 const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
-const page = usePage();
+const searchShortcut = reactive({
+    focus(event: KeyboardEvent): void {
+        if (event.target instanceof Element
+            && event.target.closest("[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"]")) {
+            return;
+        }
 
-function focusSearch(event: KeyboardEvent): void {
-    if (event.target instanceof Element
-        && event.target.closest("[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"]")) {
-        return;
-    }
+        const input = searchInput.value?.$el;
 
-    const input = searchInput.value?.$el;
+        if (!(input instanceof HTMLInputElement)) return;
 
-    if (!(input instanceof HTMLInputElement)) return;
-
-    event.preventDefault();
-    input.focus();
-    input.select();
-}
+        event.preventDefault();
+        input.focus();
+        input.select();
+    },
+});
 
 const searchItems = useInertiaHelperForm({
     config: {
@@ -40,9 +40,10 @@ const searchItems = useInertiaHelperForm({
     form: {
         searchQuery: props.search,
 
-        handleSubmit(searchQuery: string = this.searchQuery): void {
+        handleSubmit(searchQuery?: string): void {
             if (this.processing) return;
 
+            searchQuery ??= this.searchQuery;
             this.searchQuery = searchQuery.trim();
 
             searchControl.delay.stop();
@@ -76,6 +77,8 @@ const searchItems = useInertiaHelperForm({
     },
 });
 const searchControl = reactive({
+    page: usePage(),
+
     delay: useTimeoutFn(
         function () {
             searchControl.submit();
@@ -126,7 +129,7 @@ watch(
 
 watch(
     [
-        function () { return page.url; },
+        function () { return searchControl.page.url; },
         function () { return props.search; },
     ],
     function () {
@@ -142,7 +145,7 @@ onBeforeUnmount(router.on(
         const visit = event.detail.visit;
 
         // Prefetches and background refreshes do not navigate away from the current view.
-        if (visit.prefetch || (visit.async && visit.url.href === new URL(page.url, visit.url).href)) {
+        if (visit.prefetch || (visit.async && visit.url.href === new URL(searchControl.page.url, visit.url).href)) {
             return;
         }
 
@@ -155,7 +158,7 @@ useEventListener("pagehide", searchControl.cancel);
 onBeforeUnmount(searchControl.cancel);
 
 defineExpose({
-    focus: focusSearch,
+    focus: searchShortcut.focus,
     loading: computed(function () {
         return searchControl.delay.isPending || searchItems.processing;
     }),

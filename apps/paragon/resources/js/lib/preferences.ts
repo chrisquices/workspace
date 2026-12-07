@@ -3,7 +3,7 @@ import { update } from "@/actions/App/Http/Controllers/PreferenceController";
 import type { Preferences } from "@/types/preferences";
 
 export function useUpdatePreferences() {
-    const preferencesForm = useInertiaHelperForm({
+    const editPreferencesForm = useInertiaHelperForm({
         config: {
             openable: false,
             minimumLoading: false,
@@ -43,5 +43,5 @@ export function useUpdatePreferences() {
         },
     });
 
-    return preferencesForm;
+    return editPreferencesForm;
 }

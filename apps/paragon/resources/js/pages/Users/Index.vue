@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Pencil, Plus, Trash2, UserRound, UsersRound } from "@lucide/vue";
-import { computed, ref } from "vue";
+import { computed, reactive } from "vue";
 import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
@@ -10,6 +10,7 @@ import { Checkbox } from "workspace-packages/ui/checkbox";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle } from "workspace-packages/ui/field";
+import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { deleteMethod, store, update } from "@/routes/users";
@@ -21,74 +22,77 @@ const props = defineProps<{
 }>();
 
 // region --- User State -----------------------------------------------------------------------------------------------
-const search = ref("");
-const sortColumn = ref<"name" | "email" | "roles" | null>(null);
-const sortDirection = ref<"ascending" | "descending">("ascending");
+const userList = reactive({
+    search: "",
+    sortColumn: null as "name" | "email" | "roles" | null,
+    sortDirection: "ascending" as "ascending" | "descending",
 
-function sortUsers(column: "name" | "email" | "roles"): void {
-    if (sortColumn.value === column) {
-        sortDirection.value = sortDirection.value === "ascending" ? "descending" : "ascending";
-        return;
-    }
+    sort(column: "name" | "email" | "roles"): void {
+        if (userList.sortColumn === column) {
+            userList.sortDirection = userList.sortDirection === "ascending" ? "descending" : "ascending";
+            return;
+        }
 
-    sortColumn.value = column;
-    sortDirection.value = "ascending";
-}
+        userList.sortColumn = column;
+        userList.sortDirection = "ascending";
+    },
 
-function getRoleNames(user: User): string {
-    return user.roles
-        .map(function (role) {
-            return role.name;
-        })
-        .join(", ") || "None";
-}
+    roleNames(user: User): string {
+        return user.roles
+            .map(function (role) {
+                return role.name;
+            })
+            .join(", ") || "None";
+    },
+});
 
 const visibleUsers = computed(function () {
     const users = props.users.filter(function (user) {
         return `${user.name} ${user.email}`
             .toLowerCase()
-            .includes(search.value
+            .includes(userList.search
                 .trim()
                 .toLowerCase(),
             );
     });
 
-    if (sortColumn.value === null) return users;
+    if (userList.sortColumn === null) return users;
 
     return users.sort(function (first, second) {
-        const firstValue = sortColumn.value === "roles" ? getRoleNames(first) : first[sortColumn.value as "name" | "email"];
-        const secondValue = sortColumn.value === "roles" ? getRoleNames(second) : second[sortColumn.value as "name" | "email"];
+        const firstValue = userList.sortColumn === "roles" ? userList.roleNames(first) : first[userList.sortColumn as "name" | "email"];
+        const secondValue = userList.sortColumn === "roles" ? userList.roleNames(second) : second[userList.sortColumn as "name" | "email"];
         const comparison = firstValue.localeCompare(secondValue);
 
-        return sortDirection.value === "ascending" ? comparison : -comparison;
+        return userList.sortDirection === "ascending" ? comparison : -comparison;
     });
 });
-
-function updateRoles(ids: number[], id: number, checked: boolean): number[] {
-    return checked
-        ? [
-                ...ids.filter(function (value) {
+const userActions = reactive({
+    updateRoles(ids: number[], id: number, checked: boolean): number[] {
+        return checked
+            ? [
+                    ...ids.filter(function (value) {
+                        return value !== id;
+                    }),
+                    id,
+                ]
+            : ids.filter(function (value) {
                     return value !== id;
-                }),
-                id,
-            ]
-        : ids.filter(function (value) {
-                return value !== id;
-            });
-}
+                });
+    },
 
-function editUser(user: User): void {
-    editUserDialog.show({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        roleIds: user.roles.map(function (role) {
-            return role.id;
-        }),
-    });
-}
+    editUser(user: User): void {
+        editUserDialog.show({
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            roleIds: user.roles.map(function (role) {
+                return role.id;
+            }),
+        });
+    },
+});
 
-const addUserDialog = useInertiaHelperForm({
+const newUserDialog = useInertiaHelperForm({
     config: {
         openable: true,
         minimumLoading: true,
@@ -115,7 +119,7 @@ const addUserDialog = useInertiaHelperForm({
         submit(): void {
             this.post(store.url(), {
                 onSuccess: function () {
-                    addUserDialog.hide();
+                    newUserDialog.hide();
                 },
             });
         },
@@ -189,7 +193,7 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                 <h1 class="text-3xl font-semibold tracking-tight text-foreground">Users</h1>
 
                 <!-- Add user -->
-                <Button type="button" variant="primary" size="default" @click="addUserDialog.show()">
+                <Button type="button" variant="primary" size="default" @click="newUserDialog.show()">
                     <Plus />
                     <span>Add user</span>
                 </Button>
@@ -207,7 +211,7 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                             id="user-search"
                             type="search"
                             class="w-full sm:w-56"
-                            v-model="search"
+                            v-model="userList.search"
                             placeholder="Search users" />
                     </CardAction>
                 </CardHeader>
@@ -220,17 +224,17 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                             <TableRow>
 
                                 <!-- Name -->
-                                <TableHead sortable :sorted="sortColumn === 'name'" tabindex="0" @click="sortUsers('name')" @keydown.enter.prevent="sortUsers('name')" @keydown.space.prevent="sortUsers('name')">
+                                <TableHead sortable :sorted="userList.sortColumn === 'name'" tabindex="0" @click="userList.sort('name')" @keydown.enter.prevent="userList.sort('name')" @keydown.space.prevent="userList.sort('name')">
                                     Name
                                 </TableHead>
 
                                 <!-- Email -->
-                                <TableHead sortable :sorted="sortColumn === 'email'" tabindex="0" @click="sortUsers('email')" @keydown.enter.prevent="sortUsers('email')" @keydown.space.prevent="sortUsers('email')">
+                                <TableHead sortable :sorted="userList.sortColumn === 'email'" tabindex="0" @click="userList.sort('email')" @keydown.enter.prevent="userList.sort('email')" @keydown.space.prevent="userList.sort('email')">
                                     Email
                                 </TableHead>
 
                                 <!-- Roles -->
-                                <TableHead sortable :sorted="sortColumn === 'roles'" tabindex="0" @click="sortUsers('roles')" @keydown.enter.prevent="sortUsers('roles')" @keydown.space.prevent="sortUsers('roles')">
+                                <TableHead sortable :sorted="userList.sortColumn === 'roles'" tabindex="0" @click="userList.sort('roles')" @keydown.enter.prevent="userList.sort('roles')" @keydown.space.prevent="userList.sort('roles')">
                                     Roles
                                 </TableHead>
                             </TableRow>
@@ -255,7 +259,7 @@ const deleteUserAlertDialog = useInertiaHelperForm({
 
                                         <!-- Roles -->
                                         <TableCell>
-                                            {{ getRoleNames(user) }}
+                                            {{ userList.roleNames(user) }}
                                         </TableCell>
                                     </TableRow>
                                 </ContextMenuTrigger>
@@ -276,7 +280,7 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                                     <ContextMenuSeparator />
 
                                     <!-- Edit -->
-                                    <ContextMenuItem @select="editUser(user)">
+                                    <ContextMenuItem @select="userActions.editUser(user)">
                                         <Pencil />
                                         <span>Edit</span>
                                     </ContextMenuItem>
@@ -299,8 +303,8 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                                             <UsersRound />
                                         </EmptyMedia>
 
-                                        <EmptyTitle>{{ search ? 'No matching users' : 'No users yet' }}</EmptyTitle>
-                                        <EmptyDescription>{{ search ? 'Try a different search.' : 'Users will appear here once added.' }}</EmptyDescription>
+                                        <EmptyTitle>{{ userList.search ? 'No matching users' : 'No users yet' }}</EmptyTitle>
+                                        <EmptyDescription>{{ userList.search ? 'Try a different search.' : 'Users will appear here once added.' }}</EmptyDescription>
                                     </EmptyHeader>
                                 </Empty>
                             </TableEmpty>
@@ -311,12 +315,12 @@ const deleteUserAlertDialog = useInertiaHelperForm({
         </div>
     </div>
 
-    <!-- Add User Dialog -->
+    <!-- New User Dialog -->
     <Dialog
-        :open="addUserDialog.isOpen"
-        :dismissible="!addUserDialog.processing"
-        :processing="addUserDialog.processing"
-        @update:open="addUserDialog.setOpen">
+        :open="newUserDialog.isOpen"
+        :dismissible="!newUserDialog.processing"
+        :processing="newUserDialog.processing"
+        @update:open="newUserDialog.setOpen">
         <DialogContent>
             <DialogHeader>
                 <DialogTitle>Add user</DialogTitle>
@@ -324,58 +328,58 @@ const deleteUserAlertDialog = useInertiaHelperForm({
             </DialogHeader>
 
             <div>
-                <form id="add-user-form" @submit.prevent="addUserDialog.handleSubmit()">
+                <Form id="new-user-dialog-form" class="block" @submit.prevent="newUserDialog.handleSubmit()">
                     <FieldGroup>
 
                         <!-- Name -->
                         <!-- Name -->
-                        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.name)">
-                            <FieldLabel for="add-user-name">Name</FieldLabel>
+                        <Field orientation="vertical" :data-invalid="Boolean(newUserDialog.errors.name)">
+                            <FieldLabel for="new-user-dialog-form-name">Name</FieldLabel>
                             <FieldContent>
                                 <Input
-                                    id="add-user-name"
+                                    id="new-user-dialog-form-name"
                                     type="text"
-                                    v-model="addUserDialog.name"
+                                    v-model="newUserDialog.name"
                                     required />
 
-                                <FieldError v-if="addUserDialog.errors.name" :errors="[addUserDialog.errors.name]" />
+                                <FieldError v-if="newUserDialog.errors.name" :errors="[newUserDialog.errors.name]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Email -->
                         <!-- Email -->
-                        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.email)">
-                            <FieldLabel for="add-user-email">Email</FieldLabel>
+                        <Field orientation="vertical" :data-invalid="Boolean(newUserDialog.errors.email)">
+                            <FieldLabel for="new-user-dialog-form-email">Email</FieldLabel>
                             <FieldContent>
                                 <Input
-                                    id="add-user-email"
+                                    id="new-user-dialog-form-email"
                                     type="email"
-                                    v-model="addUserDialog.email"
+                                    v-model="newUserDialog.email"
                                     required />
 
-                                <FieldError v-if="addUserDialog.errors.email" :errors="[addUserDialog.errors.email]" />
+                                <FieldError v-if="newUserDialog.errors.email" :errors="[newUserDialog.errors.email]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Password -->
                         <!-- Password -->
-                        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.password)">
-                            <FieldLabel for="add-user-password">Password</FieldLabel>
+                        <Field orientation="vertical" :data-invalid="Boolean(newUserDialog.errors.password)">
+                            <FieldLabel for="new-user-dialog-form-password">Password</FieldLabel>
                             <FieldContent>
                                 <Input
-                                    id="add-user-password"
+                                    id="new-user-dialog-form-password"
                                     type="password"
-                                    v-model="addUserDialog.password"
+                                    v-model="newUserDialog.password"
                                     required
                                     autocomplete="new-password" />
 
-                                <FieldError v-if="addUserDialog.errors.password" :errors="[addUserDialog.errors.password]" />
+                                <FieldError v-if="newUserDialog.errors.password" :errors="[newUserDialog.errors.password]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Roles -->
                         <!-- Roles -->
-                        <Field orientation="vertical" :data-invalid="Boolean(addUserDialog.errors.roleIds)">
+                        <Field orientation="vertical" :data-invalid="Boolean(newUserDialog.errors.roleIds)">
                             <FieldTitle>Roles</FieldTitle>
                             <FieldContent>
                                 <div>
@@ -384,21 +388,21 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                                     <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
 
                                         <!-- Role -->
-                                        <Checkbox :id="`add-role-${role.id}`" :model-value="addUserDialog.roleIds.includes(role.id)" @update:model-value="addUserDialog.roleIds = updateRoles(addUserDialog.roleIds, role.id, $event === true)" />
+                                        <Checkbox :id="`new-user-dialog-form-role-${role.id}`" :model-value="newUserDialog.roleIds.includes(role.id)" @update:model-value="newUserDialog.roleIds = userActions.updateRoles(newUserDialog.roleIds, role.id, $event === true)" />
 
                                         <FieldContent>
-                                            <FieldLabel :for="`add-role-${role.id}`">{{ role.name }}</FieldLabel>
+                                            <FieldLabel :for="`new-user-dialog-form-role-${role.id}`">{{ role.name }}</FieldLabel>
                                         </FieldContent>
                                     </Field>
 
                                     <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
                                 </div>
 
-                                <FieldError v-if="addUserDialog.errors.roleIds" :errors="[addUserDialog.errors.roleIds]" />
+                                <FieldError v-if="newUserDialog.errors.roleIds" :errors="[newUserDialog.errors.roleIds]" />
                             </FieldContent>
                         </Field>
                     </FieldGroup>
-                </form>
+                </Form>
             </div>
 
             <DialogFooter>
@@ -412,7 +416,7 @@ const deleteUserAlertDialog = useInertiaHelperForm({
 
                 <!-- Save -->
                 <!-- Save -->
-                <Button type="submit" form="add-user-form" variant="primary" size="default" :disabled="addUserDialog.processing">
+                <Button type="submit" form="new-user-dialog-form" variant="primary" size="default" :disabled="newUserDialog.processing">
                     <span>Save</span>
                 </Button>
             </DialogFooter>
@@ -432,16 +436,16 @@ const deleteUserAlertDialog = useInertiaHelperForm({
             </DialogHeader>
 
             <div>
-                <form id="edit-user-form" @submit.prevent="editUserDialog.handleSubmit()">
+                <Form id="edit-user-dialog-form" class="block" @submit.prevent="editUserDialog.handleSubmit()">
                     <FieldGroup>
 
                         <!-- Name -->
                         <!-- Name -->
                         <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.name)">
-                            <FieldLabel for="edit-user-name">Name</FieldLabel>
+                            <FieldLabel for="edit-user-dialog-form-name">Name</FieldLabel>
                             <FieldContent>
                                 <Input
-                                    id="edit-user-name"
+                                    id="edit-user-dialog-form-name"
                                     type="text"
                                     v-model="editUserDialog.name"
                                     required />
@@ -453,10 +457,10 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                         <!-- Email -->
                         <!-- Email -->
                         <Field orientation="vertical" :data-invalid="Boolean(editUserDialog.errors.email)">
-                            <FieldLabel for="edit-user-email">Email</FieldLabel>
+                            <FieldLabel for="edit-user-dialog-form-email">Email</FieldLabel>
                             <FieldContent>
                                 <Input
-                                    id="edit-user-email"
+                                    id="edit-user-dialog-form-email"
                                     type="email"
                                     v-model="editUserDialog.email"
                                     required />
@@ -476,10 +480,10 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                                     <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
 
                                         <!-- Role -->
-                                        <Checkbox :id="`edit-role-${role.id}`" :model-value="editUserDialog.roleIds.includes(role.id)" @update:model-value="editUserDialog.roleIds = updateRoles(editUserDialog.roleIds, role.id, $event === true)" />
+                                        <Checkbox :id="`edit-user-dialog-form-role-${role.id}`" :model-value="editUserDialog.roleIds.includes(role.id)" @update:model-value="editUserDialog.roleIds = userActions.updateRoles(editUserDialog.roleIds, role.id, $event === true)" />
 
                                         <FieldContent>
-                                            <FieldLabel :for="`edit-role-${role.id}`">{{ role.name }}</FieldLabel>
+                                            <FieldLabel :for="`edit-user-dialog-form-role-${role.id}`">{{ role.name }}</FieldLabel>
                                         </FieldContent>
                                     </Field>
 
@@ -490,7 +494,7 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                             </FieldContent>
                         </Field>
                     </FieldGroup>
-                </form>
+                </Form>
             </div>
 
             <DialogFooter>
@@ -504,7 +508,7 @@ const deleteUserAlertDialog = useInertiaHelperForm({
 
                 <!-- Save -->
                 <!-- Save -->
-                <Button type="submit" form="edit-user-form" variant="primary" size="default" :disabled="editUserDialog.processing">
+                <Button type="submit" form="edit-user-dialog-form" variant="primary" size="default" :disabled="editUserDialog.processing">
                     <span>Save</span>
                 </Button>
             </DialogFooter>

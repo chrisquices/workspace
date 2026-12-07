@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Info } from "@lucide/vue";
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+import { computed, nextTick, reactive, useId, useTemplateRef, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
@@ -49,28 +49,31 @@ const file = computed(function () {
 const source = computed(function () {
     return file.value ? show.url(file.value.uid) : "";
 });
+const currentFile = reactive({
+    navigate(direction: -1 | 1): void {
+        const nextIndex = index.value + direction;
 
-function navigate(direction: -1 | 1): void {
-    const nextIndex = index.value + direction;
-
-    if (nextIndex >= 0 && nextIndex < props.files.length) {
-        index.value = nextIndex;
-    }
-}
+        if (nextIndex >= 0 && nextIndex < props.files.length) {
+            index.value = nextIndex;
+        }
+    },
+});
 
 // endregion
 
 // region --- File details ---------------------------------------------------------------------------------------------
-const detailsOpen = useLocalPreference("file-viewer.sidebar-details.is-open");
-const detailsId = useId();
-const detailsToggleLabel = computed(function () {
-    return detailsOpen.value ? "Hide File Details" : "Show File Details";
+const fileDetails = reactive({
+    open: useLocalPreference("file-viewer.sidebar-details.is-open"),
+    id: useId(),
+
+    toggle(): void {
+        fileDetails.open = !fileDetails.open;
+    },
 });
 
-function toggleDetails(): void {
-    detailsOpen.value = !detailsOpen.value;
-}
-
+const detailsToggleLabel = computed(function () {
+    return fileDetails.open ? "Hide File Details" : "Show File Details";
+});
 // endregion
 
 // region --- Footer controls ------------------------------------------------------------------------------------------
@@ -80,14 +83,16 @@ const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
 
 // region --- Dialog lifecycle and keyboard navigation -----------------------------------------------------------------
 const viewerContainer = useTemplateRef<InstanceType<typeof FileViewerContainer>>("viewerContainer");
-const mediaReady = ref(false);
+const viewerLoad = reactive({
+    mediaReady: false,
+});
 
 watch(
     [open, viewerContainer],
     async function ([isOpen, container], _previous, onCleanup) {
         if (!isOpen) return;
 
-        mediaReady.value = false;
+        viewerLoad.mediaReady = false;
         const element: unknown = container?.$el;
 
         if (!(element instanceof HTMLElement)) return;
@@ -108,45 +113,47 @@ watch(
             return animation.finished;
         }));
 
-        if (!cancelled) mediaReady.value = true;
+        if (!cancelled) viewerLoad.mediaReady = true;
     },
     {
         flush: "sync",
     },
 );
 
-function closeFileViewer(): void {
-    open.value = false;
-}
+const viewerActions = reactive({
+    closeFileViewer(): void {
+        open.value = false;
+    },
 
-function focusFileViewer(event: Event): void {
-    if (event.target instanceof HTMLElement) {
-        event.preventDefault();
-        event.target.focus();
-    }
-}
+    focusFileViewer(event: Event): void {
+        if (event.target instanceof HTMLElement) {
+            event.preventDefault();
+            event.target.focus();
+        }
+    },
 
-function handleKeydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
-        return;
-    }
-
-    if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=slider], [data-file-viewer-keyboard], audio, video")) {
-        return;
-    }
-
-    if (event.key === " ") {
-        if (event.target instanceof Element && event.target.closest("button, a[href], [role=button]")) {
+    handleKeydown(event: KeyboardEvent): void {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
             return;
         }
 
-        event.preventDefault();
-        closeFileViewer();
-    } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-        event.preventDefault();
-        navigate(event.key === "ArrowLeft" ? -1 : 1);
-    }
-}
+        if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=slider], [data-file-viewer-keyboard], audio, video")) {
+            return;
+        }
+
+        if (event.key === " ") {
+            if (event.target instanceof Element && event.target.closest("button, a[href], [role=button]")) {
+                return;
+            }
+
+            event.preventDefault();
+            viewerActions.closeFileViewer();
+        } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            currentFile.navigate(event.key === "ArrowLeft" ? -1 : 1);
+        }
+    },
+});
 // endregion
 
 </script>
@@ -160,9 +167,9 @@ function handleKeydown(event: KeyboardEvent): void {
             class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 focus:outline-none sm:max-w-none motion-reduce:animate-none"
             overlay-class="motion-reduce:animate-none"
             :show-close-button="false"
-            @open-auto-focus="focusFileViewer"
+            @open-auto-focus="viewerActions.focusFileViewer"
             @close-auto-focus="emit('closeAutoFocus', $event)"
-            @keydown="handleKeydown">
+            @keydown="viewerActions.handleKeydown">
             <FileViewerContainer ref="viewerContainer">
                 <FileViewerHeader>
                     <DialogTitle as-child>
@@ -174,7 +181,7 @@ function handleKeydown(event: KeyboardEvent): void {
                         <!-- File details -->
                         <Tooltip v-if="file">
                             <TooltipTrigger as-child>
-                                <Button type="button" variant="ghost" size="icon" :aria-label="detailsToggleLabel" :aria-controls="detailsId" :aria-expanded="detailsOpen" @click.exact="toggleDetails()">
+                                <Button type="button" variant="ghost" size="icon" :aria-label="detailsToggleLabel" :aria-controls="fileDetails.id" :aria-expanded="fileDetails.open" @click.exact="fileDetails.toggle()">
                                     <Info />
                                     <span class="sr-only">Toggle File Details</span>
                                 </Button>
@@ -183,12 +190,12 @@ function handleKeydown(event: KeyboardEvent): void {
                             <TooltipContent>{{ detailsToggleLabel }}</TooltipContent>
                         </Tooltip>
 
-                        <FileViewerCloseButton @close="closeFileViewer" />
+                        <FileViewerCloseButton @close="viewerActions.closeFileViewer" />
                     </FileViewerHeaderActions>
                 </FileViewerHeader>
 
                 <FileViewerContent v-if="file">
-                    <slot v-if="mediaReady" :index="index" :file="file">
+                    <slot v-if="viewerLoad.mediaReady" :index="index" :file="file">
                         <FileViewerRenderer
                             :source="source"
                             :player-id="`file-viewer-${file.uid}`"
@@ -204,8 +211,8 @@ function handleKeydown(event: KeyboardEvent): void {
                             leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
                             leave-to-class="opacity-0">
                             <FileViewerDetails
-                                v-show="detailsOpen"
-                                :id="detailsId"
+                                v-show="fileDetails.open"
+                                :id="fileDetails.id"
                                 :file="file"
                                 @open-file-viewer="emit('open-file-viewer', $event)"
                                 :is-trash="props.isTrash ?? false"

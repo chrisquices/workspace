@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, toRef } from "vue";
+import { reactive, shallowRef, toRef } from "vue";
 import type { ComponentPublicInstance } from "vue";
 import { toast } from "workspace-packages/ui/toast";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
@@ -37,12 +37,13 @@ const virtualizerEngine = useVirtualizer<SpaceItem>({
         };
     },
 });
+const virtualizer = reactive({
+    setElement(instance: Element | ComponentPublicInstance | null): void {
+        const root = instance && "$el" in instance ? instance.$el : instance;
 
-function setElement(instance: Element | ComponentPublicInstance | null): void {
-    const root = instance && "$el" in instance ? instance.$el : instance;
-
-    element.value = root instanceof HTMLElement ? root : null;
-}
+        element.value = root instanceof HTMLElement ? root : null;
+    },
+});
 
 defineExpose({
     element: element,
@@ -53,7 +54,7 @@ defineExpose({
 </script>
 
 <template>
-    <slot :set-element="setElement" :state="virtualizerEngine.state.value" />
+    <slot :set-element="virtualizer.setElement" :state="virtualizerEngine.state.value" />
 </template>
 
 <style></style>

@@ -38,7 +38,6 @@ const columns = computed(function () {
         return section.state !== null;
     })?.state?.columns ?? 1;
 });
-
 const gridNavigation = reactive({
     getIndicesInRect(rect: VirtualizerRect): number[] {
         const root = gridRoot.value;
@@ -48,7 +47,9 @@ const gridNavigation = reactive({
         const rootRect = root.getBoundingClientRect();
 
         return sectionViews.value?.flatMap(function (section) {
-            if (!section.element || !section.engine) return [];
+            if (!section.element || !section.engine) {
+                return [];
+            }
 
             const sectionRect = section.element.getBoundingClientRect();
             const x = rect.x - (sectionRect.left - rootRect.left - root.clientLeft + root.scrollLeft);
@@ -175,7 +176,6 @@ const gridItems = reactive({
         event.preventDefault();
     },
 });
-
 </script>
 
 <template>
@@ -225,14 +225,14 @@ const gridItems = reactive({
                                 role="button"
                                 tabindex="0"
                                 @click.exact="gridItems.focusItem($event, item.uid)"
-                                @pointerdown.meta.exact="gridItems.preserveItemFocus($event)"
-                                @click.meta.exact.stop="gridItems.toggleWithMeta($event, section.offset + index, item.uid)"
-                                @pointerdown.shift.exact="gridItems.preserveItemFocus($event)"
                                 @click.shift.exact.stop="gridItems.selectWithShift($event, section.offset + index)"
+                                @click.meta.exact.stop="gridItems.toggleWithMeta($event, section.offset + index, item.uid)"
                                 @dblclick="emit('open', item)"
                                 @focusin="emit('focus', item.uid)"
                                 @keydown.enter.self="emit('open', item)"
                                 @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)"
+                                @pointerdown.shift.exact="gridItems.preserveItemFocus($event)"
+                                @pointerdown.meta.exact="gridItems.preserveItemFocus($event)"
                                 @pointerenter="emit('hover', item, $event)"
                                 @pointerleave="emit('hover-end')">
 

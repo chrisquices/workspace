@@ -321,6 +321,11 @@ const uploads = reactive({
     },
 });
 
+const uploadStatusIcon = computed(function () {
+    if (uploads.isBusy) return Spinner;
+
+    return uploads.failedCount ? X : Check;
+});
 const uploadEngine = useUpload<void>({
     transport: uploads.transport,
     config: reactive({
@@ -328,12 +333,12 @@ const uploadEngine = useUpload<void>({
             concurrency: 1,
         },
 
-        files: computed(function () {
+        get files() {
             return {
                 accept: uploads.constraints.accept,
                 maxSize: uploads.constraints.limits.maxSize,
             };
-        }),
+        },
 
         events: {
             onError: function (error: UploadError) {
@@ -345,8 +350,9 @@ const uploadEngine = useUpload<void>({
 const dropzone = useDropzone({
     element: dropTarget,
     config: reactive({
-        enabled: computed(function () { return uploads.intake !== null || uploads.canAdd; }),
-        files: computed(function () { return uploads.constraints; }),
+        get enabled() { return uploads.intake !== null || uploads.canAdd; },
+
+        get files() { return uploads.constraints; },
 
         picker: {
             openOnClick: {
@@ -444,9 +450,7 @@ defineExpose({
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
 
                             <!-- Loading indicator -->
-                            <Spinner v-if="uploads.isBusy" />
-                            <X v-else-if="uploads.failedCount" class="text-destructive" />
-                            <Check v-else class="text-foreground" />
+                            <component :is="uploadStatusIcon" :class="{'text-destructive': !uploads.isBusy && uploads.failedCount, 'text-foreground': !uploads.isBusy && !uploads.failedCount}" />
                             <span class="sr-only">Toggle uploads</span>
                             <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
                                 <span>{{ uploadEngine.state.value?.statusFormatted }}</span>

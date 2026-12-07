@@ -36,10 +36,21 @@ const emit = defineEmits<{
 
 const editSpaceDialog = useTemplateRef<InstanceType<typeof DialogEditSpace>>("editSpaceDialog");
 const newCollectionDialog = useTemplateRef<InstanceType<typeof DialogNewCollection>>("newCollectionDialog");
+const spaceEditing = reactive({
+    show(): void {
+        editSpaceDialog.value?.show({
+            uid: props.space.uid,
+            name: props.space.name,
+            allowed_extensions: props.space.allowedExtensions.join(", "),
+        });
+    },
+});
 
-function showNewCollection(): void {
-    newCollectionDialog.value?.show();
-}
+const collectionActions = reactive({
+    showNewCollection(): void {
+        newCollectionDialog.value?.show();
+    },
+});
 
 const renameCollectionDialog = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("renameCollectionDialog");
 const deleteCollectionAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("deleteCollectionAlertDialog");
@@ -259,7 +270,7 @@ defineExpose({
     open: folderNavigation.open,
     openCollection: folderNavigation.openCollection,
     prefetch: folderNavigation.prefetch,
-    newCollection: showNewCollection,
+    newCollection: collectionActions.showNewCollection,
 });
 </script>
 
@@ -279,7 +290,7 @@ defineExpose({
             <!-- Edit Space -->
             <Tooltip>
                 <TooltipTrigger as-child>
-                    <Button type="button" variant="ghost" size="icon-sm" @click.exact="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
+                    <Button type="button" variant="ghost" size="icon-sm" @click.exact="spaceEditing.show()">
                         <MoreHorizontal class="text-foreground-muted" />
                         <span class="sr-only">Edit Space</span>
                     </Button>

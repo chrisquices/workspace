@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, reactive, useTemplateRef, watch } from "vue";
 import { DotLoader } from "workspace-packages/ui/dot-loader";
 import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
@@ -52,12 +52,14 @@ const placeholderStyle = computed(function () {
 const animatedSrc = computed(function () {
     return props.animated && !props.item.thumbnailPending ? props.item.thumbnailAnimatedUrl : null;
 });
-const animationState = ref<"loading" | "loaded" | "failed">("loading");
+const animation = reactive({
+    state: "loading" as "loading" | "loaded" | "failed",
+});
 
 watch(
     animatedSrc,
     function () {
-        animationState.value = "loading";
+        animation.state = "loading";
     },
 );
 
@@ -163,17 +165,17 @@ watch(
         </Transition>
 
         <img
-            v-if="animatedSrc && animationState !== 'failed'"
+            v-if="animatedSrc && animation.state !== 'failed'"
             :key="animatedSrc"
             :src="animatedSrc"
             alt=""
             decoding="async"
             class="pointer-events-none absolute inset-0 size-full rounded-sm"
-            :class="[fitClass, {'opacity-0': animationState !== 'loaded'}]"
+            :class="[fitClass, {'opacity-0': animation.state !== 'loaded'}]"
             draggable="false"
             aria-hidden="true"
-            @load="animationState = 'loaded'"
-            @error="animationState = 'failed'">
+            @load="animation.state = 'loaded'"
+            @error="animation.state = 'failed'">
     </div>
 </template>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from "@inertiajs/vue3";
+import { reactive } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { LayoutDashboard, LibraryBig, LogOut } from "@lucide/vue";
 import { Toast } from "workspace-packages/ui/toast";
@@ -11,7 +12,9 @@ import { show as space } from "@/routes/spaces";
 import type { Space } from "@/types/space";
 
 // region --- Space Navigation -----------------------------------------------------------------------------------------
-const page = usePage<{ selectedSpace?: Space }>();
+const navigation = reactive({
+    page: usePage<{ selectedSpace?: Space }>(),
+});
 
 // endregion
 
@@ -31,16 +34,16 @@ provideFileViewer();
             <SidebarContent>
                 <SidebarMenu class="gap-4">
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="icon" tooltip="Dashboard" :is-active="page.component === 'Dashboard/Index'">
-                            <Link :href="dashboard()" aria-label="Dashboard" :aria-current="page.component === 'Dashboard/Index' ? 'page' : undefined">
+                        <SidebarMenuButton as-child size="icon" tooltip="Dashboard" :is-active="navigation.page.component === 'Dashboard/Index'">
+                            <Link :href="dashboard()" aria-label="Dashboard" :aria-current="navigation.page.component === 'Dashboard/Index' ? 'page' : undefined">
                                 <LayoutDashboard aria-hidden="true" />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
 
-                    <SidebarMenuItem v-for="entry in page.props.spaces" :key="entry.uid">
-                        <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="page.props.selectedSpace?.uid === entry.uid">
-                            <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
+                    <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
+                        <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
+                            <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="navigation.page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
                                 <LibraryBig aria-hidden="true" />
                             </Link>
                         </SidebarMenuButton>

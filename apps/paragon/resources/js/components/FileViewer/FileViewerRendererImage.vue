@@ -97,29 +97,28 @@ const imageControls = reactive({
 // endregion
 
 // region --- Thumbnail placeholder ------------------------------------------------------------------------------------
-const thumbnailAspectRatio = ref<number | null>(null);
+const thumbnail = reactive({
+    aspectRatio: null as number | null,
+
+    handleThumbnailLoad(event: Event): void {
+        if (event.currentTarget instanceof HTMLImageElement && event.currentTarget.naturalHeight > 0) {
+            thumbnail.aspectRatio = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight;
+        }
+    },
+});
 
 watch(
     function () {
         return props.thumbnailUrl;
     },
     function () {
-        thumbnailAspectRatio.value = null;
+        thumbnail.aspectRatio = null;
     },
 );
-
-const thumbnail = reactive({
-    handleThumbnailLoad(event: Event): void {
-        if (event.currentTarget instanceof HTMLImageElement && event.currentTarget.naturalHeight > 0) {
-            thumbnailAspectRatio.value = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight;
-        }
-    },
-});
 
 // endregion
 
 // region --- Background click -----------------------------------------------------------------------------------------
-
 const background = reactive({
     pointer: null as { id: number, x: number, y: number } | null,
 
@@ -190,7 +189,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                 :src="props.thumbnailUrl"
                 alt=""
                 class="pointer-events-none absolute top-1/2 left-1/2 max-h-full max-w-full -translate-x-1/2 -translate-y-1/2"
-                :style="thumbnailAspectRatio ? {width: `min(100cqw, ${thumbnailAspectRatio * 100}cqh)`} : {visibility: 'hidden'}"
+                :style="thumbnail.aspectRatio ? {width: `min(100cqw, ${thumbnail.aspectRatio * 100}cqh)`} : {visibility: 'hidden'}"
                 aria-hidden="true"
                 @load="thumbnail.handleThumbnailLoad">
 

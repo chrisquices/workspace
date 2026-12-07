@@ -84,7 +84,6 @@ const tableItems = reactive({
         event.preventDefault();
     },
 });
-
 </script>
 
 <template>
@@ -131,11 +130,12 @@ const tableItems = reactive({
                                   }"
                                   :data-state="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid ? 'selected' : undefined"
                                   :data-space-index="index" data-space-item :data-space-file="item.uid"
-                                  :data-space-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="tableItems.focusItem($event, item.uid)" @dblclick="emit('open', item)"
-                                  @click.meta.exact.stop="tableItems.toggleWithMeta($event, index)"
-                                  @pointerdown.shift.exact="tableItems.preserveRangeAnchor($event)" @click.shift.exact.stop="tableItems.selectWithShift($event, index)"
+                                  :data-space-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="tableItems.focusItem($event, item.uid)"
+                                  @click.shift.exact.stop="tableItems.selectWithShift($event, index)" @click.meta.exact.stop="tableItems.toggleWithMeta($event, index)"
+                                  @dblclick="emit('open', item)"
                                   @focusin="emit('focus', item.uid)"
-                                  @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)">
+                                  @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)"
+                                  @pointerdown.shift.exact="tableItems.preserveRangeAnchor($event)">
                             <TableCell :size="props.size">
 
                                 <!-- Select files -->

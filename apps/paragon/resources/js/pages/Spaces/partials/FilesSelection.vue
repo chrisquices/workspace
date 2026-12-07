@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, toRef, watch } from "vue";
+import { nextTick, reactive, toRef, watch } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import type FilesGridView from "@/pages/Spaces/partials/FilesGridView.vue";
@@ -22,16 +22,18 @@ const selectionEngine = useSelection<string>({
     element: toRef(props, "element"),
     config: reactive({
         items: {
-            count: computed(function () {
+            get count() {
                 return props.items.length;
-            }),
-            getItemKey: computed(function () {
+            },
+
+            get getItemKey() {
                 const loadedItems = props.items;
 
                 return function (index: number) {
                     return loadedItems[index].uid;
                 };
-            }),
+            },
+
             selector: "[data-space-item]",
 
             getItemIndex: function (element: Element) {
@@ -88,7 +90,6 @@ const selectionEngine = useSelection<string>({
         },
     }),
 });
-
 const selectionActions = reactive({
     initialFocusHandled: false,
 
@@ -163,7 +164,9 @@ watch(
         return props.element;
     },
     function (element) {
-        if (!element || selectionActions.initialFocusHandled) return;
+        if (!element || selectionActions.initialFocusHandled) {
+            return;
+        }
 
         selectionActions.initialFocusHandled = true;
         const document = element.ownerDocument;

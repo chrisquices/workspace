@@ -71,28 +71,30 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const demoTags = [
-    "Video",
-    "Dance",
-    "TikTok Dance",
-    "Anima",
-    "AI Generated",
-    "Aqua",
-    "Konosuba",
-    "Aqua (Konosuba)",
-    "Blue Hair",
-    "Long Hair",
-    "Blue Eyes",
-    "Blue Shirt",
-    "Blue Skirt",
-    "White Sleeves",
-    "Detached Sleeves",
-    "White Thighighs",
-    "Textured Wall",
-    "Gradient Wall",
-    "Light Wood Floor",
-    "...",
-];
+const demo = reactive({
+    tags: [
+        "Video",
+        "Dance",
+        "TikTok Dance",
+        "Anima",
+        "AI Generated",
+        "Aqua",
+        "Konosuba",
+        "Aqua (Konosuba)",
+        "Blue Hair",
+        "Long Hair",
+        "Blue Eyes",
+        "Blue Shirt",
+        "Blue Skirt",
+        "White Sleeves",
+        "Detached Sleeves",
+        "White Thighighs",
+        "Textured Wall",
+        "Gradient Wall",
+        "Light Wood Floor",
+        "...",
+    ],
+});
 
 // region --- Current URL ----------------------------------------------------------------------------------------------
 const currentUrl = computed(function () {
@@ -138,7 +140,7 @@ const preferences = reactive({
     }),
 });
 
-const sorting = {
+const sorting = reactive({
     labels: {
         name: "Name",
         type: "Type",
@@ -183,40 +185,42 @@ const sorting = {
             },
         });
     },
-};
-const items = reactive({
-    sections: computed(function (): SpaceItemSection[] {
-        const folders: SpaceItem[] = [];
-        const files: SpaceItem[] = [];
+});
 
-        for (const item of props.items) {
-            if (item.type === "folder") {
-                folders.push(item);
-            } else {
-                files.push(item);
-            }
+const itemSections = computed(function (): SpaceItemSection[] {
+    const folders: SpaceItem[] = [];
+    const files: SpaceItem[] = [];
+
+    for (const item of props.items) {
+        if (item.type === "folder") {
+            folders.push(item);
+        } else {
+            files.push(item);
         }
+    }
 
-        const sections: SpaceItemSection[] = [
-            {
-                label: "Folders",
-                offset: 0,
-                items: folders,
-            },
-            {
-                label: "Files",
-                offset: folders.length,
-                items: files,
-            },
-        ];
+    const sections: SpaceItemSection[] = [
+        {
+            label: "Folders",
+            offset: 0,
+            items: folders,
+        },
+        {
+            label: "Files",
+            offset: folders.length,
+            items: files,
+        },
+    ];
 
-        return sections.filter(function (section) {
-            return section.items.length > 0;
-        });
-    }),
+    return sections.filter(function (section) {
+        return section.items.length > 0;
+    });
+});
+const fileList = reactive({
+    sections: itemSections,
 
-    loadedItems: computed(function () {
-        return items.sections.flatMap(function (section) {
+    loadedItems: computed(function (): SpaceItem[] {
+        return itemSections.value.flatMap(function (section) {
             return section.items;
         });
     }),
@@ -280,7 +284,7 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
 const fileViewer = useFileViewer();
 const fileViewerItems = computed(function () {
     return props.items.map(function (item) {
-        return item.tags ? item : { ...item, tags: demoTags };
+        return item.tags ? item : { ...item, tags: demo.tags };
     });
 });
 
@@ -301,48 +305,88 @@ const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDele
 const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("deleteFilesAlertDialog");
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("purgeFilesAlertDialog");
+const viewerActions = reactive({
+    open(uid: string): void {
+        fileViewer.open(fileViewerItems, uid, viewerActions.focusItem, {
+            isTrash: props.isTrash,
 
-function openFileViewer(uid: string): void {
-    fileViewer.open(fileViewerItems, uid, focusFileViewerItem, {
-        isTrash: props.isTrash,
+            rename(fileUid) {
+                const file = props.items.find(function (item) {
+                    return item.uid === fileUid;
+                });
 
-        rename(fileUid) {
-            const file = props.items.find(function (item) {
-                return item.uid === fileUid;
-            });
+                if (!file) return;
 
-            if (!file) return;
+                fileViewer.close();
 
-            fileViewer.close();
+                void nextTick(function () {
+                    renameFileDialog.value?.show(file);
+                });
+            },
 
-            void nextTick(function () {
-                renameFileDialog.value?.show(file);
-            });
-        },
+            download(fileUid) {
+                downloadFile(fileUid, "original");
+            },
 
-        download(fileUid) {
-            downloadFile(fileUid, "original");
-        },
+            deleteFile(fileUid) {
+                const file = props.items.find(function (item) {
+                    return item.uid === fileUid;
+                });
 
-        deleteFile(fileUid) {
-            const file = props.items.find(function (item) {
-                return item.uid === fileUid;
-            });
+                if (!file) return;
 
-            if (!file) return;
+                fileViewer.close();
 
-            fileViewer.close();
+                void nextTick(function () {
+                    if (props.isTrash) {
+                        purgeFileAlertDialog.value?.show(file);
+                    } else {
+                        deleteFileAlertDialog.value?.show(file);
+                    }
+                });
+            },
+        });
+    },
 
-            void nextTick(function () {
-                if (props.isTrash) {
-                    purgeFileAlertDialog.value?.show(file);
-                } else {
-                    deleteFileAlertDialog.value?.show(file);
-                }
-            });
-        },
-    });
-}
+    focusItem(uid: string): boolean {
+        if (!selection.value?.focusItem(uid)) return false;
+
+        detailsSidebar.value?.focus(uid);
+
+        return true;
+    },
+});
+
+const spaceShortcuts = reactive({
+    allowed(event: KeyboardEvent, allowControls: boolean = false): boolean {
+        const root = spacePage.value?.$el as HTMLElement | undefined;
+        const target = event.target;
+
+        if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) {
+            return false;
+        }
+
+        if (fileViewer.isOpen || root.ownerDocument.querySelector("dialog[open], [role=\"dialog\"][data-state=\"open\"], [role=\"alertdialog\"][data-state=\"open\"], [role=\"menu\"][data-state=\"open\"]")) {
+            return false;
+        }
+
+        if (target.isContentEditable || target.closest("input, textarea, select, [role=\"textbox\"], [role=\"searchbox\"], [role=\"combobox\"], [contenteditable]:not([contenteditable=\"false\"])")) {
+            return false;
+        }
+
+        const control = target.closest("button, a[href], [role=\"checkbox\"], [role=\"slider\"], [role=\"menuitem\"]");
+
+        return allowControls || !control;
+    },
+});
+
+const selectionFocus = reactive({
+    clear(): void {
+        selection.value?.engine?.clear();
+        selection.value?.engine?.setFocused(null);
+        detailsSidebar.value?.focus(null);
+    },
+});
 
 const spaceHotkeys = useHotkeys({
     config: function () {
@@ -373,7 +417,7 @@ const spaceHotkeys = useHotkeys({
             preventDefault: false,
 
             handler: function ({ event }) {
-                if (!spaceShortcutAllowed(event) || props.isTrash || !props.selectedFolder) {
+                if (!spaceShortcuts.allowed(event) || props.isTrash || !props.selectedFolder) {
                     return;
                 }
 
@@ -388,14 +432,14 @@ const spaceHotkeys = useHotkeys({
             preventDefault: false,
 
             handler: function ({ event }) {
-                if (!spaceShortcutAllowed(event)) return;
+                if (!spaceShortcuts.allowed(event)) return;
 
-                const item = items.loadedItems.find(function (candidate) { return candidate.uid === detailsSidebar.value?.uid; });
+                const item = fileList.loadedItems.find(function (candidate) { return candidate.uid === detailsSidebar.value?.uid; });
 
                 if (!item) {
-                    const first = items.loadedItems[0];
+                    const first = fileList.loadedItems[0];
 
-                    if (first && focusFileViewerItem(first.uid)) {
+                    if (first && viewerActions.focusItem(first.uid)) {
                         event.preventDefault();
                     }
 
@@ -411,7 +455,7 @@ const spaceHotkeys = useHotkeys({
                 if (item.type === "folder") {
                     folderSidebar.value?.open(item.uid);
                 } else {
-                    openFileViewer(item.uid);
+                    viewerActions.open(item.uid);
                 }
             },
         },
@@ -422,7 +466,7 @@ const spaceHotkeys = useHotkeys({
             preventDefault: false,
 
             handler: function ({ event }) {
-                if (!spaceShortcutAllowed(event) || props.isTrash) {
+                if (!spaceShortcuts.allowed(event) || props.isTrash) {
                     return;
                 }
 
@@ -431,7 +475,7 @@ const spaceHotkeys = useHotkeys({
 
                 if (!uid) return;
 
-                const item = items.loadedItems.find(function (candidate) { return candidate.uid === uid; });
+                const item = fileList.loadedItems.find(function (candidate) { return candidate.uid === uid; });
 
                 if (!item) return;
 
@@ -461,7 +505,7 @@ useEventListener(
     },
     "keydown",
     function (event: KeyboardEvent) {
-        if (event.defaultPrevented || event.repeat || event.shiftKey || !spaceShortcutAllowed(event, true) || props.isTrash || !props.selectedCollection) {
+        if (event.defaultPrevented || event.repeat || event.shiftKey || !spaceShortcuts.allowed(event, true) || props.isTrash || !props.selectedCollection) {
             return;
         }
 
@@ -499,47 +543,12 @@ useEventListener(
 
 // endregion
 
-function spaceShortcutAllowed(event: KeyboardEvent, allowControls: boolean = false): boolean {
-    const root = spacePage.value?.$el as HTMLElement | undefined;
-    const target = event.target;
-
-    if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) {
-        return false;
-    }
-
-    if (fileViewer.isOpen || root.ownerDocument.querySelector("dialog[open], [role=\"dialog\"][data-state=\"open\"], [role=\"alertdialog\"][data-state=\"open\"], [role=\"menu\"][data-state=\"open\"]")) {
-        return false;
-    }
-
-    if (target.isContentEditable || target.closest("input, textarea, select, [role=\"textbox\"], [role=\"searchbox\"], [role=\"combobox\"], [contenteditable]:not([contenteditable=\"false\"])")) {
-        return false;
-    }
-
-    const control = target.closest("button, a[href], [role=\"checkbox\"], [role=\"slider\"], [role=\"menuitem\"]");
-
-    return allowControls || !control;
-}
-
-function focusFileViewerItem(uid: string): boolean {
-    if (!selection.value?.focusItem(uid)) return false;
-
-    detailsSidebar.value?.focus(uid);
-
-    return true;
-}
-
-function clearFocusedItem(): void {
-    selection.value?.engine?.clear();
-    selection.value?.engine?.setFocused(null);
-    detailsSidebar.value?.focus(null);
-}
-
 watch(
     function () {
         return [fileViewer.isOpen, fileViewer.currentUid] as const;
     },
     function ([isOpen, uid]) {
-        if (isOpen && uid && fileViewer.onCloseFocus === focusFileViewerItem) {
+        if (isOpen && uid && fileViewer.onCloseFocus === viewerActions.focusItem) {
             detailsSidebar.value?.focus(uid);
         }
     },
@@ -723,7 +732,7 @@ watch(
                             <LoadingContent label="Searching files" :loading="search?.loading ?? false">
 
                                 <!-- Space empty state -->
-                                <template v-if="!items.loadedItems.length">
+                                <template v-if="!fileList.loadedItems.length">
                                     <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @open-collection="folderSidebar?.openCollection($event)" @new-collection="folderSidebar?.newCollection()" />
                                     <EmptySearch v-else-if="props.filters.search" @clear="search?.submit('')" />
                                     <EmptyTrash v-else-if="props.isTrash" />
@@ -742,19 +751,19 @@ watch(
                                     leave-to-class="opacity-0">
 
                                     <!-- Space files -->
-                                    <TabsContent v-if="items.loadedItems.length && preferences.viewMode === 'grid'" key="grid" as-child class="flex gap-4" value="grid" force-mount>
+                                    <TabsContent v-if="fileList.loadedItems.length && preferences.viewMode === 'grid'" key="grid" as-child class="flex gap-4" value="grid" force-mount>
                                         <FilesGridView
                                             ref="spaceGrid"
                                             :item-size="preferences.gridSize[0]"
-                                            :sections="items.sections"
+                                            :sections="fileList.sections"
                                             :focused-uid="detailsSidebar?.uid"
                                             :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
                                             :recently-copied-or-moved-item-uids="recentItems.uids"
-                                            @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openFileViewer($event.uid)"
-                                            @open-file-viewer="openFileViewer($event)"
+                                            @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : viewerActions.open($event.uid)"
+                                            @open-file-viewer="viewerActions.open($event)"
                                             @toggle="selection?.toggle"
                                             @select-range="selection?.selectRange($event)"
-                                            @clear-focus="clearFocusedItem()"
+                                            @clear-focus="selectionFocus.clear()"
                                             @focus="detailsSidebar?.focus($event)"
                                             @hover="thumbnail?.play"
                                             @hover-end="thumbnail?.stop()"
@@ -768,7 +777,7 @@ watch(
                                                     :processing-rename="renameFileDialog?.processing ?? false"
                                                     :processing-restore="restoreFiles?.processing ?? false"
                                                     :clipboard-processing="clipboard.processing"
-                                                    @open-file-viewer="openFileViewer($event)"
+                                                    @open-file-viewer="viewerActions.open($event)"
                                                     @copy="clipboard.copy($event)"
                                                     @close-auto-focus.prevent
                                                     :item="item"
@@ -787,19 +796,19 @@ watch(
                                     </TabsContent>
 
                                     <!-- Space table -->
-                                    <TabsContent v-else-if="items.loadedItems.length && preferences.viewMode === 'table'" key="table" as-child class="block" value="table" force-mount>
+                                    <TabsContent v-else-if="fileList.loadedItems.length && preferences.viewMode === 'table'" key="table" as-child class="block" value="table" force-mount>
                                         <FilesTableView
                                             ref="spaceTable"
                                             :size="preferences.tableControlSize"
-                                            :items="items.loadedItems"
+                                            :items="fileList.loadedItems"
                                             :focused-uid="detailsSidebar?.uid"
                                             :recently-copied-or-moved-item-uids="recentItems.uids"
                                             :sort-by="props.filters.sortBy"
                                             :sort-direction="props.filters.sortDirection"
-                                            @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openFileViewer($event.uid)"
-                                            @open-file-viewer="openFileViewer($event)"
+                                            @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : viewerActions.open($event.uid)"
+                                            @open-file-viewer="viewerActions.open($event)"
                                             @toggle="selection?.engine?.toggle($event)"
-                                            @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
+                                            @toggle-all="(selection?.selected.length ?? 0) === fileList.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
                                             @select-range="selection?.selectRange($event)"
                                             @sort="sorting.apply($event)"
                                             @focus="detailsSidebar?.focus($event)"
@@ -813,7 +822,7 @@ watch(
                                                     :processing-rename="renameFileDialog?.processing ?? false"
                                                     :processing-restore="restoreFiles?.processing ?? false"
                                                     :clipboard-processing="clipboard.processing"
-                                                    @open-file-viewer="openFileViewer($event)"
+                                                    @open-file-viewer="viewerActions.open($event)"
                                                     @copy="clipboard.copy($event)"
                                                     @close-auto-focus.prevent
                                                     :item="item"
@@ -834,14 +843,14 @@ watch(
 
                                 <FilesSelection
                                     ref="selection"
-                                    :element="preferences.viewMode === 'grid' ? items.gridElement?.$el ?? null : items.tableElement?.$el ?? null"
+                                    :element="preferences.viewMode === 'grid' ? fileList.gridElement?.$el ?? null : fileList.tableElement?.$el ?? null"
                                     :view-mode="preferences.viewMode"
-                                    :grid="preferences.viewMode === 'grid' ? items.gridElement : null"
-                                    :items="items.loadedItems" />
+                                    :grid="preferences.viewMode === 'grid' ? fileList.gridElement : null"
+                                    :items="fileList.loadedItems" />
                             </LoadingContent>
                         </PageSectionContent>
 
-                        <FilesStatusBar :item-count="items.loadedItems.length">
+                        <FilesStatusBar :item-count="fileList.loadedItems.length">
 
                             <!-- Item size -->
                             <Slider
@@ -903,8 +912,8 @@ watch(
                     v-if="selection?.selected.length"
                     key="selection"
                     class="pointer-events-auto"
-                    :items="items.loadedItems"
-                    :item-count="items.loadedItems.length"
+                    :items="fileList.loadedItems"
+                    :item-count="fileList.loadedItems.length"
                     :selected-count="selection?.selected.length ?? 0"
                     :processing="{
                         restore: restoreFiles?.processing ?? false,
@@ -930,8 +939,8 @@ watch(
                 ref="detailsSidebar"
                 :key="props.selectedSpace.uid"
                 :items="props.items"
-                :tags="demoTags"
-                @open-file-viewer="openFileViewer($event)"
+                :tags="demo.tags"
+                @open-file-viewer="viewerActions.open($event)"
                 :selected-uids="selection?.selected ?? []"
                 :is-trash="props.isTrash"
                 @rename="renameFileDialog?.show($event)"
@@ -939,7 +948,7 @@ watch(
                 @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : deleteFileAlertDialog?.show($event)" />
         </PageAside>
 
-        <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :collection="props.selectedCollection" :collections="props.collections" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder"
+        <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :element="spacePage?.$el ?? null" :items="fileList.loadedItems" :folders="props.folders" :collection="props.selectedCollection" :collections="props.collections" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder"
                    @open-collection="folderSidebar?.openCollection($event, true)" @open-folder="folderSidebar?.open($event, true)" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" />
 
         <AlertDialogDeleteFile ref="deleteFileAlertDialog" :key="`AlertDialogDeleteFile-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />

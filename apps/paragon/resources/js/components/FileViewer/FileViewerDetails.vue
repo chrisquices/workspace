@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reactive } from "vue";
 import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { FileDetails } from "@/components/File";
 import type { FileViewerItem } from "@/components/FileViewer/types";
@@ -16,7 +17,9 @@ const emit = defineEmits<{
     "delete-file": [uid: string]
 }>();
 
-const collapsedSections = useLocalPreference("file-viewer.sidebar-details.collapsed-sections");
+const details = reactive({
+    collapsedSections: useLocalPreference("file-viewer.sidebar-details.collapsed-sections"),
+});
 </script>
 
 <template>
@@ -30,7 +33,7 @@ const collapsedSections = useLocalPreference("file-viewer.sidebar-details.collap
 
             <CardContent class="min-h-0 overflow-y-auto overscroll-contain pt-2 outline-hidden" data-file-viewer-keyboard role="region" tabindex="0" aria-label="File Details">
                 <FileDetails
-                    v-model:collapsed-sections="collapsedSections"
+                    v-model:collapsed-sections="details.collapsedSections"
                     :tags="props.file.tags ?? []"
                     :file="props.file"
                     @open-file-viewer="emit('open-file-viewer', $event)"

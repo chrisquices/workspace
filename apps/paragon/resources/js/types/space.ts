@@ -23,7 +23,7 @@ export type SpaceFolder = Pick<SpaceItem, "uid" | "name" | "collectionUid"> & {
     children: SpaceFolder[]
 };
 
-export type SpaceFolderMenuItem = Pick<SpaceFolder, "uid" | "name"> & {
+export type SpaceFolderMenuItem = Pick<SpaceFolder, "uid" | "name" | "collectionUid"> & {
     type: "folder"
 };
 

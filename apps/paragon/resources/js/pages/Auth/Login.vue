@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "@lucide/vue";
-import { ref } from "vue";
+import { reactive } from "vue";
 import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
+import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { index as home } from "@/routes/home";
 import { store } from "@/routes/login";
@@ -18,7 +19,14 @@ const props = defineProps<{
 }>();
 
 // region --- Login State ----------------------------------------------------------------------------------------------
-const passwordIsVisible = ref(false);
+const passwordVisibility = reactive({
+    isVisible: false,
+
+    toggle(): void {
+        passwordVisibility.isVisible = !passwordVisibility.isVisible;
+    },
+});
+
 const loginForm = useInertiaHelperForm({
     config: {
         openable: false,
@@ -44,10 +52,6 @@ const loginForm = useInertiaHelperForm({
         },
     },
 });
-
-function togglePasswordVisibility(): void {
-    passwordIsVisible.value = !passwordIsVisible.value;
-}
 // endregion
 
 </script>
@@ -83,17 +87,17 @@ function togglePasswordVisibility(): void {
                 </header>
 
                 <!-- Login Form -->
-                <form class="space-y-6" @submit.prevent="loginForm.handleSubmit()">
+                <Form id="login-form" class="block space-y-6" @submit.prevent="loginForm.handleSubmit()">
                     <FieldGroup class="gap-5">
 
                         <!-- Email address -->
                         <Field orientation="vertical" :data-invalid="Boolean(loginForm.errors.email)">
-                            <FieldLabel for="email">Email address</FieldLabel>
+                            <FieldLabel for="login-form-email">Email address</FieldLabel>
                             <FieldContent>
 
                                 <!-- Email address -->
                                 <Input
-                                    id="email"
+                                    id="login-form-email"
                                     type="email"
                                     name="email"
                                     class="h-11 bg-surface/60 px-3.5"
@@ -109,14 +113,14 @@ function togglePasswordVisibility(): void {
 
                         <!-- Password -->
                         <Field orientation="vertical" :data-invalid="Boolean(loginForm.errors.password)">
-                            <FieldLabel for="password">Password</FieldLabel>
+                            <FieldLabel for="login-form-password">Password</FieldLabel>
                             <FieldContent>
                                 <div class="relative">
 
                                     <!-- Password -->
                                     <Input
-                                        id="password"
-                                        :type="passwordIsVisible ? 'text' : 'password'"
+                                        id="login-form-password"
+                                        :type="passwordVisibility.isVisible ? 'text' : 'password'"
                                         name="password"
                                         class="h-11 bg-surface/60 px-3.5 pr-11"
                                         v-model="loginForm.password"
@@ -125,8 +129,8 @@ function togglePasswordVisibility(): void {
                                         autocomplete="current-password" />
 
                                     <!-- Toggle password visibility -->
-                                    <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="togglePasswordVisibility">
-                                        <EyeOff v-if="passwordIsVisible" />
+                                    <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="passwordVisibility.toggle">
+                                        <EyeOff v-if="passwordVisibility.isVisible" />
                                         <Eye v-else />
                                     </Button>
                                 </div>
@@ -139,9 +143,9 @@ function togglePasswordVisibility(): void {
                         <Field orientation="horizontal" class="gap-2.5" :data-invalid="false">
 
                             <!-- Keep me signed in -->
-                            <Checkbox id="remember" name="remember" v-model:checked="loginForm.remember" />
+                            <Checkbox id="login-form-remember" name="remember" v-model:checked="loginForm.remember" />
 
-                            <FieldLabel for="remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
+                            <FieldLabel for="login-form-remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
                             <FieldContent class="items-end">
                                 <div>
                                     <Link v-if="props.canResetPassword" :href="request()" class="rounded-sm text-sm font-medium text-primary underline-offset-4 transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
@@ -159,7 +163,7 @@ function togglePasswordVisibility(): void {
                         </span>
                         <ArrowRight class="transition-transform group-hover:translate-x-0.5" />
                     </Button>
-                </form>
+                </Form>
             </div>
 
             <!-- Security Note -->
