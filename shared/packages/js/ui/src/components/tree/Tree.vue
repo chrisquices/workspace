@@ -162,25 +162,24 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
 <style>
 .tree-row-enter-active,
 .tree-row-leave-active {
-  max-height: 2rem;
   overflow: hidden;
-  transition: max-height 100ms ease-out,
-  opacity 100ms ease-out,
-  transform 100ms ease-out;
+  transition: height 100ms ease-out,
+    padding-block 100ms ease-out,
+    opacity 100ms ease-out;
 }
 
 .tree-row-enter-from,
 .tree-row-leave-to {
-  max-height: 0;
+  height: 0;
+  padding-block: 0;
   opacity: 0;
-  transform: translateY(-0.25rem);
 }
 
 .tree-row-enter-to,
 .tree-row-leave-from {
-  max-height: 2rem;
+  height: var(--control-height);
+  padding-block: calc(var(--spacing) * 2);
   opacity: 1;
-  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
