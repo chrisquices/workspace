@@ -377,7 +377,8 @@ defineExpose({
                             :nodes="folderNavigation.nodes(collection.uid)"
                             :selected-node-id="props.selectedFolder?.uid"
                             @contextmenu.capture="folderNavigation.contextmenu($event)"
-                            @activate="folderNavigation.open($event.id)"/>
+                            @activate="folderNavigation.open($event.id)">
+                        </Tree>
                     </ContextMenuTrigger>
 
           <slot v-if="folderNavigation.contextItem" name="context-menu" :item="folderNavigation.contextItem" />
