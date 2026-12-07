@@ -8,6 +8,21 @@
     }
 }
 
+.sidebar-accent-glow::after {
+    background-image: var(--noise-texture),
+        radial-gradient(ellipse 115% 18rem at 25% -1.5rem, color-mix(in oklab, var(--accent) 6%, transparent), transparent);
+    background-repeat: repeat, no-repeat;
+    background-size: 180px 180px, 100% 100%;
+}
+
+.app-ambient-glow::after {
+    background-image: var(--noise-texture),
+        radial-gradient(ellipse 46% 52% at 88% 0%, color-mix(in oklab, var(--accent) 7%, transparent), transparent),
+        radial-gradient(ellipse 42% 40% at 32% 100%, color-mix(in oklab, var(--accent-secondary) 4%, transparent), transparent);
+    background-repeat: repeat, no-repeat, no-repeat;
+    background-size: 180px 180px, 100% 100%, 100% 100%;
+}
+
 /*@layer components {*/
 /*    .app-shell {*/
 /*        background-image: url('../img/dune.png');*/

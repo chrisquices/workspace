@@ -279,7 +279,7 @@ defineExpose({
       </Tooltip>
     </SidebarHeader>
 
-    <SidebarActions class="justify-start border-b border-border">
+    <SidebarActions class="justify-start">
       <!-- Upload Files -->
       <Tooltip>
         <TooltipTrigger as-child>
@@ -373,7 +373,7 @@ defineExpose({
         <ContextMenu>
           <ContextMenuTrigger as-child>
             <Tree
-                class="px-4"
+                class="[&_[data-tree-id]]:rounded-none"
                 v-model:expanded-ids="folderNavigation.expandedNodeUids"
                 :nodes="folderNavigation.nodes(collection.uid)"
                 :selected-node-id="props.selectedFolder?.uid"

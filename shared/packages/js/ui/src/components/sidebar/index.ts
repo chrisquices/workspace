@@ -117,12 +117,12 @@ const sidebarMenuButtonStyles = cva(
       {
         variant: "default",
         isActive: false,
-        class: "font-normal text-foreground-muted hover:bg-sidebar-accent/8 hover:text-sidebar-foreground",
+        class: "font-normal text-foreground-muted hover:bg-sidebar-accent/6 hover:text-sidebar-foreground",
       },
       {
         variant: "default",
         isActive: true,
-        class: "bg-sidebar-accent/12 text-sidebar-foreground hover:bg-sidebar-accent/16",
+        class: "bg-sidebar-accent/3 text-sidebar-foreground hover:bg-sidebar-accent/6",
       },
     ],
   },

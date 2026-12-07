@@ -425,7 +425,7 @@ watch(function () {
 
 
             <!-- Toolbar -->
-            <div class="flex w-full border-b border-border">
+            <div class="flex w-full">
               <Toolbar
                   ref="toolbar"
                   :url="currentUrl"
