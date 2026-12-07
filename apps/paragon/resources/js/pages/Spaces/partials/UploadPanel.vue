@@ -441,8 +441,8 @@ defineExpose({
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
                             <Spinner v-if="uploads.isBusy" />
                             <X v-else-if="uploads.failedCount" class="text-destructive" />
-                            <Check v-else class="text-foreground" />
                             <span class="sr-only">Toggle uploads</span>
+                            <Check v-else class="text-foreground" />
                             <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
                                 <span>{{ uploadEngine.state.value?.statusFormatted }}</span>
                                 <span class="text-xs tabular-nums text-foreground-muted">

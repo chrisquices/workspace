@@ -25,9 +25,9 @@ function itemKey(item: SpaceItem): string {
         :visible-previews="props.visiblePreviews"
         :show-item-count="props.showItemCount">
         <FilePreview
-            :item="item"
+            :cover="props.cover || props.items.length > 1"
             :animated="props.items.length === 1"
-            :cover="props.cover || props.items.length > 1" />
+            :item="item" />
     </CardFan>
 </template>
 

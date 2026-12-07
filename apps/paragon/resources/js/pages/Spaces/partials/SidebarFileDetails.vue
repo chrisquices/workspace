@@ -155,10 +155,10 @@ defineExpose({
 
                         <FileDetails
                             v-model:collapsed-sections="detailsSidebar.collapsedSections"
-                            :file="detailsSidebar.file"
                             :tags="detailsSidebar.file.tags ?? props.tags"
-                            :is-trash="props.isTrash"
+                            :file="detailsSidebar.file"
                             @open-file-viewer="emit('open-file-viewer', $event)"
+                            :is-trash="props.isTrash"
                             @rename="emit('rename', detailsSidebar.file)"
                             @download="emit('download', detailsSidebar.file)"
                             @delete-file="emit('delete-file', detailsSidebar.file)" />

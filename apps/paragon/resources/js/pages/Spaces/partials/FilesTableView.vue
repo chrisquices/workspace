@@ -131,7 +131,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             <!-- Name -->
                             <TableCell :size="props.size" class="max-w-80" :class="columns.textClass('name')">
                                 <div class="flex min-w-0 items-center gap-2">
-                                    <FilePreview class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]" icon-class="" :item="item" :animated="false" cover />
+                                    <FilePreview class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]" icon-class="" cover :animated="false" :item="item" />
 
                                     <!-- File name -->
                                     <TruncateMiddle class="min-w-0 flex-1" optimize>{{ item.name }}</TruncateMiddle>

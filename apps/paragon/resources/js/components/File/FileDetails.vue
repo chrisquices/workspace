@@ -73,8 +73,8 @@ function setSectionOpen(sectionId: string, open: boolean): void {
                 <FileActions
                     v-if="section.id === 'actions'"
                     :file="props.file"
-                    :is-trash="props.isTrash"
                     @open-file-viewer="emit('open-file-viewer', $event)"
+                    :is-trash="props.isTrash"
                     @rename="emit('rename', $event.uid)"
                     @download="emit('download', $event.uid)"
                     @delete-file="emit('delete-file', $event.uid)" />

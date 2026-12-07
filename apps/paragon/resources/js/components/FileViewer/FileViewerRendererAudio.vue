@@ -102,9 +102,7 @@ const mediaSession = computed(function () {
     return {
         title: props.name,
         artist: props.artist ?? undefined,
-        artwork: props.thumbnailUrl && cover.ready ? [
-            { src: props.thumbnailUrl },
-        ] : [],
+        artwork: props.thumbnailUrl && cover.ready ? [ { src: props.thumbnailUrl }] : [],
     };
 });
 
@@ -523,16 +521,16 @@ const settings = reactive({
 <template>
     <div
         ref="player"
-        data-slot="file-viewer-renderer-audio"
-        data-file-viewer-keyboard
         class="group/audio-player relative isolate size-full min-h-0 min-w-0 overflow-hidden bg-surface-muted outline-hidden"
         :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg }"
+        data-slot="file-viewer-renderer-audio"
+        data-file-viewer-keyboard
         tabindex="0"
-        @pointerenter="controls.show()"
-        @pointermove="controls.show()"
         @pointerdown="controls.show()"
+        @pointermove="controls.show()"
+        @pointerenter="controls.show()"
         @pointerleave="controls.leave()">
-        <audio ref="audio" class="hidden" preload="metadata" />
+        <audio ref="audio" preload="metadata" class="hidden" />
         <img
             v-if="cover.ready && props.thumbnailUrl"
             :src="props.thumbnailUrl"
@@ -558,9 +556,9 @@ const settings = reactive({
                             <rect
                                 v-for="angle in waveform.angles"
                                 :key="angle"
-                                x="-.9"
                                 width="1.8"
                                 height="0"
+                                x="-.9"
                                 rx=".9"
                                 :transform="`rotate(${angle}) translate(0 ${-waveform.barStartRadius}) scale(1 -1)`" />
                         </g>

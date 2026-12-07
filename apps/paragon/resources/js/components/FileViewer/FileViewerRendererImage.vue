@@ -159,7 +159,7 @@ onBeforeUnmount(resetBackgroundPointer);
 </script>
 
 <template>
-    <div data-slot="file-viewer-renderer-image" class="relative isolate size-full overflow-hidden" @click.self="emit('backgroundClick')">
+    <div class="relative isolate size-full overflow-hidden" data-slot="file-viewer-renderer-image" @click.self="emit('backgroundClick')">
         <img
             v-if="state?.loaded"
             :src="props.source"
@@ -174,10 +174,10 @@ onBeforeUnmount(resetBackgroundPointer);
             class="relative size-full overflow-hidden outline-none [container-type:size] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             :class="{'touch-none': props.interactive}"
             :tabindex="props.interactive ? 0 : undefined"
+            @click="handleBackgroundClick"
             @pointerdown.capture="handlePointerDown"
             @pointermove.capture="handlePointerMove"
-            @pointercancel.capture="resetBackgroundPointer"
-            @click="handleBackgroundClick">
+            @pointercancel.capture="resetBackgroundPointer">
             <img
                 v-if="props.thumbnailUrl && !state?.loaded"
                 :src="props.thumbnailUrl"
@@ -200,7 +200,7 @@ onBeforeUnmount(resetBackgroundPointer);
                 <span class="sr-only">Loading image</span>
             </div>
 
-            <div v-if="state?.error" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface-muted p-4 text-center" @pointerdown.stop>
+            <div v-if="state?.error" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface-muted p-4 text-center" role="alert" @pointerdown.stop>
                 <p>{{ state.error }}</p>
 
                 <!-- Retry Image -->

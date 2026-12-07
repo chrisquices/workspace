@@ -39,7 +39,7 @@ watch(
         @download="fileViewer.actions?.download($event)"
         @delete-file="fileViewer.actions?.deleteFile($event)">
         <template v-if="$slots.media" #default="{file, index}">
-            <slot name="media" :file="file" :index="index" />
+            <slot name="media" :index="index" :file="file" />
         </template>
     </FileViewer>
 </template>

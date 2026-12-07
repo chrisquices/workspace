@@ -184,8 +184,8 @@ function preserveItemFocus(event: PointerEvent): void {
             v-for="section in props.sections"
             ref="sectionViews"
             :key="section.label"
-            :items="section.items"
-            :offset="section.offset">
+            :offset="section.offset"
+            :items="section.items">
             <template #default="{state, setElement}">
                 <FilesSectionHeading :label="section.label" />
                 <Grid
@@ -227,7 +227,7 @@ function preserveItemFocus(event: PointerEvent): void {
                                 @pointerenter="emit('hover', item, $event)"
                                 @pointerleave="emit('hover-end')">
                                 <GridItemContent>
-                                    <FilePreview :item="item" :animated="props.animatedUid === item.uid" />
+                                    <FilePreview :animated="props.animatedUid === item.uid" :item="item" />
                                 </GridItemContent>
 
                                 <GridItemOverlay

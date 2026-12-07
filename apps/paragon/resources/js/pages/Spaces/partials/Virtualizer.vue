@@ -53,7 +53,7 @@ defineExpose({
 </script>
 
 <template>
-    <slot :state="virtualizerEngine.state.value" :set-element="setElement" />
+    <slot :set-element="setElement" :state="virtualizerEngine.state.value" />
 </template>
 
 <style></style>

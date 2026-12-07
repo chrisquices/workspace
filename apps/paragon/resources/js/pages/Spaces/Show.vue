@@ -555,29 +555,29 @@ watch(
         <!-- Folder Navigation -->
         <PageAside>
             <SidebarFolderNavigation
-                :key="props.selectedSpace.uid"
                 ref="folderSidebar"
-                :space="props.selectedSpace"
-                :collections="props.collections"
-                :collection="props.selectedCollection"
+                :key="props.selectedSpace.uid"
                 :folders="props.folders"
+                :space="props.selectedSpace"
+                :collection="props.selectedCollection"
+                :collections="props.collections"
                 :selected-folder="props.selectedFolder"
-                :is-trash="props.isTrash"
-                @new-folder="newFolderDialog?.show({collectionUid: $event, parentUid: null})">
+                @new-folder="newFolderDialog?.show({collectionUid: $event, parentUid: null})"
+                :is-trash="props.isTrash">
                 <template #context-menu="{ item }">
                     <ContextMenuFileItems
+                        :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
+                        :processing-delete-files="false"
+                        :processing-purge-file="false"
+                        :processing-purge-files="false"
+                        :processing-rename="renameFileDialog?.processing ?? false"
+                        :processing-restore="false"
+                        :clipboard-processing="clipboard.processing"
+                        @copy="clipboard.copy($event)"
+                        @close-auto-focus.prevent
                         :item="item"
                         :selected-uids="[]"
                         :is-trash="false"
-                        :clipboard-processing="clipboard.processing"
-                        :processing-rename="renameFileDialog?.processing ?? false"
-                        :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
-                        :processing-delete-files="false"
-                        :processing-restore="false"
-                        :processing-purge-file="false"
-                        :processing-purge-files="false"
-                        @close-auto-focus.prevent
-                        @copy="clipboard.copy($event)"
                         @rename="renameFileDialog?.show($event)"
                         @download-zip="downloadFiles($event)"
                         @delete-file="deleteFileAlertDialog?.show($event)" />
@@ -597,13 +597,13 @@ watch(
                         <PageSectionHeading class="border-b border-border">
                             <PageSectionHeadingTitle as="h1" class="min-w-16 flex-1">
                                 <Breadcrumbs
+                                    :folders="props.folders"
                                     :selected-space="props.selectedSpace"
                                     :selected-collection="props.selectedCollection"
                                     :selected-folder="props.selectedFolder"
-                                    :folders="props.folders"
-                                    :is-trash="props.isTrash"
                                     :sort-by="props.filters.sortBy"
-                                    :sort-direction="props.filters.sortDirection" />
+                                    :sort-direction="props.filters.sortDirection"
+                                    :is-trash="props.isTrash" />
                             </PageSectionHeadingTitle>
 
                             <PageSectionHeadingActions>
@@ -701,7 +701,7 @@ watch(
                                     </Tooltip>
                                 </div>
 
-                                <FilesSearch ref="search" :url="currentUrl" class="min-w-24" :search="props.filters.search" />
+                                <FilesSearch ref="search" class="min-w-24" :search="props.filters.search" :url="currentUrl" />
 
                                 <!-- File Details Trigger -->
                                 <SidebarFileDetailsTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()" />
@@ -715,7 +715,7 @@ watch(
 
                                 <!-- Space empty state -->
                                 <template v-if="!items.loadedItems.length">
-                                    <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @new-collection="folderSidebar?.newCollection()" @open-collection="folderSidebar?.openCollection($event)" />
+                                    <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @open-collection="folderSidebar?.openCollection($event)" @new-collection="folderSidebar?.newCollection()" />
                                     <EmptySearch v-else-if="props.filters.search" @clear="search?.submit('')" />
                                     <EmptyTrash v-else-if="props.isTrash" />
                                     <EmptyFolder v-else-if="props.selectedFolder" />
@@ -737,34 +737,34 @@ watch(
                                         <FilesGridView
                                             ref="spaceGrid"
                                             :item-size="preferences.gridSize[0]"
-                                            :recently-copied-or-moved-item-uids="recentItems.uids"
+                                            :sections="items.sections"
                                             :focused-uid="detailsSidebar?.uid"
                                             :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
-                                            :sections="items.sections"
+                                            :recently-copied-or-moved-item-uids="recentItems.uids"
                                             @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openFileViewer($event.uid)"
                                             @open-file-viewer="openFileViewer($event)"
                                             @toggle="selection?.toggle"
                                             @select-range="selection?.selectRange($event)"
-                                            @focus="detailsSidebar?.focus($event)"
                                             @clear-focus="clearFocusedItem()"
+                                            @focus="detailsSidebar?.focus($event)"
                                             @hover="thumbnail?.play"
                                             @hover-end="thumbnail?.stop()"
                                             :selected-uids="selection?.selected ?? []">
                                             <template #context-menu="{ item }">
                                                 <ContextMenuFileItems
-                                                    :processing-rename="renameFileDialog?.processing ?? false"
                                                     :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
                                                     :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
-                                                    :processing-restore="restoreFiles?.processing ?? false"
                                                     :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                                                     :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
+                                                    :processing-rename="renameFileDialog?.processing ?? false"
+                                                    :processing-restore="restoreFiles?.processing ?? false"
+                                                    :clipboard-processing="clipboard.processing"
                                                     @open-file-viewer="openFileViewer($event)"
+                                                    @copy="clipboard.copy($event)"
                                                     @close-auto-focus.prevent
                                                     :item="item"
                                                     :selected-uids="selection?.selected ?? []"
                                                     :is-trash="props.isTrash"
-                                                    :clipboard-processing="clipboard.processing"
-                                                    @copy="clipboard.copy($event)"
                                                     @rename="renameFileDialog?.show($event)"
                                                     @download="downloadFile($event.uid, $event.format)"
                                                     @download-zip="downloadFiles($event)"
@@ -783,33 +783,33 @@ watch(
                                             ref="spaceTable"
                                             :size="preferences.tableControlSize"
                                             :items="items.loadedItems"
-                                            :recently-copied-or-moved-item-uids="recentItems.uids"
                                             :focused-uid="detailsSidebar?.uid"
+                                            :recently-copied-or-moved-item-uids="recentItems.uids"
                                             :sort-by="props.filters.sortBy"
                                             :sort-direction="props.filters.sortDirection"
                                             @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : openFileViewer($event.uid)"
                                             @open-file-viewer="openFileViewer($event)"
                                             @toggle="selection?.engine?.toggle($event)"
-                                            @select-range="selection?.selectRange($event)"
                                             @toggle-all="(selection?.selected.length ?? 0) === items.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
+                                            @select-range="selection?.selectRange($event)"
                                             @sort="sorting.apply($event)"
                                             @focus="detailsSidebar?.focus($event)"
                                             :selected-uids="selection?.selected ?? []">
                                             <template #context-menu="{ item }">
                                                 <ContextMenuFileItems
-                                                    :processing-rename="renameFileDialog?.processing ?? false"
                                                     :processing-delete-file="deleteFileAlertDialog?.processing ?? false"
                                                     :processing-delete-files="deleteFilesAlertDialog?.processing ?? false"
-                                                    :processing-restore="restoreFiles?.processing ?? false"
                                                     :processing-purge-file="purgeFileAlertDialog?.processing ?? false"
                                                     :processing-purge-files="purgeFilesAlertDialog?.processing ?? false"
+                                                    :processing-rename="renameFileDialog?.processing ?? false"
+                                                    :processing-restore="restoreFiles?.processing ?? false"
+                                                    :clipboard-processing="clipboard.processing"
                                                     @open-file-viewer="openFileViewer($event)"
+                                                    @copy="clipboard.copy($event)"
                                                     @close-auto-focus.prevent
                                                     :item="item"
                                                     :selected-uids="selection?.selected ?? []"
                                                     :is-trash="props.isTrash"
-                                                    :clipboard-processing="clipboard.processing"
-                                                    @copy="clipboard.copy($event)"
                                                     @rename="renameFileDialog?.show($event)"
                                                     @download="downloadFile($event.uid, $event.format)"
                                                     @download-zip="downloadFiles($event)"
@@ -827,8 +827,8 @@ watch(
                                     ref="selection"
                                     :element="preferences.viewMode === 'grid' ? items.gridElement?.$el ?? null : items.tableElement?.$el ?? null"
                                     :view-mode="preferences.viewMode"
-                                    :items="items.loadedItems"
-                                    :grid="preferences.viewMode === 'grid' ? items.gridElement : null" />
+                                    :grid="preferences.viewMode === 'grid' ? items.gridElement : null"
+                                    :items="items.loadedItems" />
                             </LoadingContent>
                         </PageSectionContent>
 
@@ -860,52 +860,52 @@ watch(
 
                 <ContextMenuFileArea
                     :folder-name="pageTitle"
-                    :has-collection="Boolean(props.selectedCollection)"
-                    :is-trash="props.isTrash"
-                    :upload-disabled="!uploadPanel?.canPick"
                     :clipboard-count="clipboard.count"
+                    :has-collection="Boolean(props.selectedCollection)"
                     :clipboard-processing="clipboard.processing"
-                    @paste="clipboard.paste(props.selectedFolder?.uid ?? null)"
-                    @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
+                    :upload-disabled="!uploadPanel?.canPick"
                     @new-folder="newFolderDialog?.show()"
-                    @upload-files="uploadPanel?.showPicker()" />
+                    @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
+                    @paste="clipboard.paste(props.selectedFolder?.uid ?? null)"
+                    @upload-files="uploadPanel?.showPicker()"
+                    :is-trash="props.isTrash" />
             </ContextMenu>
 
             <TransitionGroup
-                tag="div"
                 name="floating-bars"
-                class="pointer-events-none absolute bottom-topbar-height-xs inset-x-2 z-20 mb-2 flex flex-col items-center gap-2">
+                class="pointer-events-none absolute bottom-topbar-height-xs inset-x-2 z-20 mb-2 flex flex-col items-center gap-2"
+                tag="div">
                 <FloatingClipboardBar
                     v-if="clipboard.count"
                     key="clipboard"
                     class="pointer-events-auto"
                     :count="clipboard.count"
+                    :mac="spaceHotkeys.state.value?.platform === 'mac'"
                     :processing="clipboard.processing"
                     :disabled="props.isTrash || !props.selectedCollection"
-                    :mac="spaceHotkeys.state.value?.platform === 'mac'"
-                    @paste="clipboard.paste(props.selectedFolder?.uid ?? null)"
+                    @clear="clipboard.clear()"
                     @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
-                    @clear="clipboard.clear()" />
+                    @paste="clipboard.paste(props.selectedFolder?.uid ?? null)" />
 
                 <FloatingActionBar
                     v-if="selection?.selected.length"
                     key="selection"
                     class="pointer-events-auto"
-                    :clipboard-processing="clipboard.processing"
-                    @copy="clipboard.copy(selection?.selected ?? [])"
+                    :items="items.loadedItems"
                     :item-count="items.loadedItems.length"
                     :selected-count="selection?.selected.length ?? 0"
-                    :items="items.loadedItems"
-                    :selected-uids="selection?.selected ?? []"
                     :processing="{
                         restore: restoreFiles?.processing ?? false,
                         purge: purgeFilesAlertDialog?.processing ?? false,
                         delete: deleteFilesAlertDialog?.processing ?? false,
                     }"
+                    :clipboard-processing="clipboard.processing"
                     @select-all="selection?.engine?.selectAll()"
                     @clear="selection?.engine?.clear()"
-                    @download="downloadFiles(selection?.selected ?? [])"
+                    @copy="clipboard.copy(selection?.selected ?? [])"
+                    :selected-uids="selection?.selected ?? []"
                     :is-trash="props.isTrash"
+                    @download="downloadFiles(selection?.selected ?? [])"
                     @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
                     @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
                     @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})" />
@@ -915,28 +915,28 @@ watch(
         <!-- File Details -->
         <PageAside>
             <SidebarFileDetails
-                :key="props.selectedSpace.uid"
                 ref="detailsSidebar"
+                :key="props.selectedSpace.uid"
                 :items="props.items"
-                :selected-uids="selection?.selected ?? []"
-                :is-trash="props.isTrash"
                 :tags="demoTags"
                 @open-file-viewer="openFileViewer($event)"
+                :selected-uids="selection?.selected ?? []"
+                :is-trash="props.isTrash"
                 @rename="renameFileDialog?.show($event)"
                 @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
                 @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : deleteFileAlertDialog?.show($event)" />
         </PageAside>
 
-        <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :space-uid="props.selectedSpace.uid" :collection="props.selectedCollection" :collections="props.collections" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
-                   :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" @open-folder="folderSidebar?.open($event, true)" @open-collection="folderSidebar?.openCollection($event, true)" />
+        <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :collection="props.selectedCollection" :collections="props.collections" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder"
+                   @open-collection="folderSidebar?.openCollection($event, true)" @open-folder="folderSidebar?.open($event, true)" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" />
 
         <AlertDialogDeleteFile ref="deleteFileAlertDialog" :key="`AlertDialogDeleteFile-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />
         <AlertDialogDeleteFiles ref="deleteFilesAlertDialog" :key="`AlertDialogDeleteFiles-${props.selectedSpace.uid}`" />
         <AlertDialogPurgeFile ref="purgeFileAlertDialog" :key="`AlertDialogPurgeFile-${props.selectedSpace.uid}`" />
         <AlertDialogPurgeFiles ref="purgeFilesAlertDialog" :key="`AlertDialogPurgeFiles-${props.selectedSpace.uid}`" />
         <DialogRenameFile ref="renameFileDialog" :key="`DialogRenameFile-${props.selectedSpace.uid}`" />
-        <DialogNewFolder :key="`DialogNewFolder-${props.selectedSpace.uid}`" ref="newFolderDialog" :space-uid="props.selectedSpace.uid" :collection-uid="props.selectedCollection?.uid ?? null" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" />
-        <DialogRestoreFiles :key="`DialogRestoreFiles-${props.selectedSpace.uid}`" ref="restoreFiles" :folders="props.folders" :collections="props.collections" />
+        <DialogNewFolder ref="newFolderDialog" :key="`DialogNewFolder-${props.selectedSpace.uid}`" :collection-uid="props.selectedCollection?.uid ?? null" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" />
+        <DialogRestoreFiles ref="restoreFiles" :key="`DialogRestoreFiles-${props.selectedSpace.uid}`" :folders="props.folders" :collections="props.collections" />
         <UploadPanel ref="uploadPanel" :space="props.selectedSpace" :collection="props.selectedCollection" :selected-folder="props.selectedFolder" :disabled="props.isTrash" />
         <Thumbnail ref="thumbnail" :key="`Thumbnail-${props.selectedSpace.uid}`" :items="props.items" />
     </Page>

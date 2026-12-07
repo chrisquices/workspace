@@ -28,11 +28,11 @@ const collapsedSections = useLocalPreference("file-viewer.sidebar-details.collap
                 <CardTitle>File Details</CardTitle>
             </CardHeader>
 
-            <CardContent class="min-h-0 overflow-y-auto overscroll-contain pt-2 outline-hidden" data-file-viewer-keyboard role="region" aria-label="File Details" tabindex="0">
+            <CardContent class="min-h-0 overflow-y-auto overscroll-contain pt-2 outline-hidden" data-file-viewer-keyboard role="region" tabindex="0" aria-label="File Details">
                 <FileDetails
                     v-model:collapsed-sections="collapsedSections"
-                    :file="props.file"
                     :tags="props.file.tags ?? []"
+                    :file="props.file"
                     @open-file-viewer="emit('open-file-viewer', $event)"
                     :is-trash="props.isTrash"
                     @rename="emit('rename', $event)"

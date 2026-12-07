@@ -157,9 +157,9 @@ function handleKeydown(event: KeyboardEvent): void {
     <Dialog
         v-model:open="open">
         <DialogContent
-            :show-close-button="false"
             class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 focus:outline-none sm:max-w-none motion-reduce:animate-none"
             overlay-class="motion-reduce:animate-none"
+            :show-close-button="false"
             @open-auto-focus="focusFileViewer"
             @close-auto-focus="emit('closeAutoFocus', $event)"
             @keydown="handleKeydown">
@@ -187,11 +187,11 @@ function handleKeydown(event: KeyboardEvent): void {
                 </FileViewerHeader>
 
                 <FileViewerContent v-if="file">
-                    <slot v-if="mediaReady" :file="file" :index="index">
+                    <slot v-if="mediaReady" :index="index" :file="file">
                         <FileViewerRenderer
-                            :file="file"
                             :source="source"
                             :player-id="`file-viewer-${file.uid}`"
+                            :file="file"
                             :before-controls-target="beforeControlsTarget"
                             :after-controls-target="afterControlsTarget" />
                     </slot>
@@ -206,8 +206,8 @@ function handleKeydown(event: KeyboardEvent): void {
                                 v-show="detailsOpen"
                                 :id="detailsId"
                                 :file="file"
-                                :is-trash="props.isTrash ?? false"
                                 @open-file-viewer="emit('open-file-viewer', $event)"
+                                :is-trash="props.isTrash ?? false"
                                 @rename="emit('rename', $event)"
                                 @download="emit('download', $event)"
                                 @delete-file="emit('delete-file', $event)" />

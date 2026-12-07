@@ -39,7 +39,7 @@ const config = computed<Partial<VideoConfig>>(function () {
 </script>
 
 <template>
-    <div data-slot="file-viewer-renderer-video" data-file-viewer-keyboard class="relative isolate size-full min-h-0 min-w-0 overflow-hidden">
+    <div class="relative isolate size-full min-h-0 min-w-0 overflow-hidden" data-slot="file-viewer-renderer-video" data-file-viewer-keyboard>
         <img
             v-if="props.thumbnailUrl"
             :src="props.thumbnailUrl"
@@ -50,12 +50,12 @@ const config = computed<Partial<VideoConfig>>(function () {
             aria-hidden="true">
 
         <VideoPlayer
+            :sources="sources"
+            :poster="props.thumbnailUrl ?? undefined"
             :player-id="props.playerId"
             class="aspect-auto h-full max-h-full [&_video]:object-contain"
             :class="{'bg-transparent solid-surface-none noise-texture-none [&:fullscreen]:bg-surface': props.thumbnailUrl}"
-            :config="config"
-            :sources="sources"
-            :poster="props.thumbnailUrl ?? undefined" />
+            :config="config" />
     </div>
 </template>
 
