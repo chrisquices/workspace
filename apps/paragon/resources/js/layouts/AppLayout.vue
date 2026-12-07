@@ -26,20 +26,20 @@ provideFileViewer();
   <FileViewerProvider/>
 
   <SidebarProvider class="relative isolate h-svh overflow-hidden ambient-background">
-    <Sidebar collapsible="none" size="icon" role="navigation" aria-label="Main navigation">
+    <Sidebar collapsible="none" size="icon" role="navigation" aria-label="Main navigation" class="bg-navigation border-r border-border">
       <SidebarContent>
         <SidebarMenu class="gap-4">
           <SidebarMenuItem>
-            <SidebarMenuButton as-child variant="link" size="icon" tooltip="Dashboard">
-              <Link :href="dashboard()" :aria-current="page.component === 'Dashboard/Index' ? 'page' : undefined" aria-label="Dashboard" class="[&:not([aria-current])]:opacity-50 [&:not([aria-current])]:hover:opacity-80">
+            <SidebarMenuButton as-child size="icon" tooltip="Dashboard" :is-active="page.component === 'Dashboard/Index'">
+              <Link :href="dashboard()" :aria-current="page.component === 'Dashboard/Index' ? 'page' : undefined" aria-label="Dashboard">
                 <LayoutDashboard aria-hidden="true"/>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
 
           <SidebarMenuItem v-for="entry in page.props.spaces" :key="entry.uid">
-            <SidebarMenuButton as-child variant="link" size="icon" :tooltip="entry.name">
-              <Link :href="space(`sp-${entry.uid}`)" :aria-current="page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined" :aria-label="entry.name" class="[&:not([aria-current])]:opacity-50 [&:not([aria-current])]:hover:opacity-80" preserve-state view-transition prefetch cache-tags="space">
+            <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="page.props.selectedSpace?.uid === entry.uid">
+              <Link :href="space(`sp-${entry.uid}`)" :aria-current="page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined" :aria-label="entry.name" preserve-state view-transition prefetch cache-tags="space">
                 <LibraryBig aria-hidden="true"/>
               </Link>
             </SidebarMenuButton>
@@ -58,7 +58,7 @@ provideFileViewer();
 
     <div class="flex min-h-0 min-w-0 flex-1">
       <main class="relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden">
-<!--        <slot/>-->
+        <slot/>
       </main>
     </div>
   </SidebarProvider>

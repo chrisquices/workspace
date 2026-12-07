@@ -257,7 +257,7 @@ defineExpose({
 </script>
 
 <template>
-  <Sidebar size="default" class="shrink-0 bg-transparent noise-texture-none solid-surface-none" collapsible="none">
+  <Sidebar size="default" class="shrink-0" collapsible="none">
     <SidebarHeader class="pr-2 border-b border-border">
       <div class="flex items-center gap-2">
         <LibraryBig/>

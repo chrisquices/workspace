@@ -38,6 +38,15 @@
   --topbar-height: 3rem;
   --topbar-height-lg: 4rem;
 
+  --navigation: oklch(0% var(--theme-chroma, 0) var(--theme-hue, 0));
+  --navigation-foreground: var(--foreground);
+  --navigation-primary: var(--primary);
+  --navigation-primary-foreground: var(--primary-foreground);
+  --navigation-accent: var(--accent);
+  --navigation-accent-foreground: var(--accent-foreground);
+  --navigation-border: var(--border);
+  --navigation-ring: var(--ring);
+
   --sidebar: var(--surface);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
@@ -243,6 +252,15 @@
   --spacing-topbar-height: var(--topbar-height);
   --spacing-topbar-height-lg: var(--topbar-height-lg);
 
+  --color-navigation: var(--navigation);
+  --color-navigation-foreground: var(--navigation-foreground);
+  --color-navigation-primary: var(--navigation-primary);
+  --color-navigation-primary-foreground: var(--navigation-primary-foreground);
+  --color-navigation-accent: var(--navigation-accent);
+  --color-navigation-accent-foreground: var(--navigation-accent-foreground);
+  --color-navigation-border: var(--navigation-border);
+  --color-navigation-ring: var(--navigation-ring);
+
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -391,7 +409,7 @@
   background: var(--noise-texture), linear-gradient(to bottom right, color-mix(in oklab, var(--secondary), white 0%), var(--secondary) 100%);
   background-size: 180px 180px, auto;
   color: var(--secondary-foreground);
-  border-color: color-mix(in oklab, var(--secondary) 2%, var(--secondary-foreground) 2%);
+  border-color: color-mix(in oklab, var(--secondary) 2%, var(--secondary-foreground) 7%);
 }
 
 @utility tone-ghost {

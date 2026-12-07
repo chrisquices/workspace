@@ -1,7 +1,5 @@
 import type { HTMLAttributes } from "vue"
-import type { ButtonVariants } from "workspace-packages/ui/button"
-import { buttonVariants } from "workspace-packages/ui/button"
-import { cn } from "workspace-packages/ui/utils"
+import { cn, cva, type VariantProps } from "workspace-packages/ui/utils"
 
 export interface SidebarProps {
   side?: "left" | "right"
@@ -62,36 +60,88 @@ export { default as SidebarTrigger } from "#ui/components/sidebar/SidebarTrigger
 
 export { useSidebar } from "#ui/components/sidebar/utils"
 
-const sidebarMenuButtonBase = [
-  "peer/menu-button relative select-none justify-start overflow-hidden text-left",
-  "motion-reduce:transition-none focus-visible:ring-inset",
-  "aria-disabled:pointer-events-none aria-disabled:opacity-50",
-  "group-has-data-[sidebar=menu-action]/menu-item:pr-8",
-  "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge])>&:not([data-size=icon])]:pr-8",
-  "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge]):has(>[data-slot=sidebar-menu-action])>&:not([data-size=icon])]:pr-16",
-  "group-data-[collapsible=icon]:px-2.5!",
-  "[&>span:last-child]:flex-1 [&>span:last-child]:truncate",
-]
+const sidebarMenuButtonStyles = cva(
+  [
+    "peer/menu-button relative inline-flex shrink-0 cursor-pointer items-center justify-start gap-1.5 overflow-hidden whitespace-nowrap rounded-md text-left text-sm font-medium select-none",
+    "outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset",
+    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+    "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    "group-has-data-[sidebar=menu-action]/menu-item:pr-8",
+    "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge])>&:not([data-size=icon])]:pr-8",
+    "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge]):has(>[data-slot=sidebar-menu-action])>&:not([data-size=icon])]:pr-16",
+    "group-data-[collapsible=icon]:px-2.5!",
+    "[&>span:last-child]:flex-1 [&>span:last-child]:truncate",
+  ],
+  {
+    variants: {
+      variant: {
+        default: "",
+        primary: "border tone-primary hover:brightness-90",
+        secondary: "border tone-secondary hover:brightness-90",
+        accent: "border tone-accent hover:brightness-90",
+        success: "border tone-success hover:brightness-90",
+        info: "border tone-info hover:brightness-90",
+        warning: "border tone-warning hover:brightness-90",
+        destructive: "border tone-destructive hover:brightness-90",
+        outline: "border tone-outline hover:tone-outline-soft",
+        input: "text-foreground border border-input-border bg-input noise-texture solid-surface shadow-xs font-normal",
+        ghost: "border tone-ghost",
+        link: "text-foreground border hover:text-foreground bg-transparent border-transparent",
+      },
+      size: {
+        "2xs": "h-control-height-2xs rounded-[4px] gap-1 px-1.5 text-xs [&_svg:not([class*='size-'])]:size-2.5",
+        xs: "h-control-height-xs rounded-[6px] px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-control-height-sm px-3 text-xs [&_svg:not([class*='size-'])]:size-3",
+        default: "h-control-height px-4 py-2",
+        lg: "h-control-height-lg px-4",
+        xl: "h-control-height-xl px-5",
+        "2xl": "h-control-height-2xl px-6",
+        "icon-2xs": "h-control-height-2xs [&_svg:not([class*='size-'])]:size-2.5",
+        "icon-xs": "h-control-height-xs [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "h-control-height-sm [&_svg:not([class*='size-'])]:size-3.5",
+        icon: "h-control-height",
+        "icon-lg": "h-control-height-lg rounded-full [&_svg:not([class*='size-'])]:size-4.5",
+        "icon-xl": "h-control-height-xl rounded-full [&_svg:not([class*='size-'])]:size-5",
+        "icon-2xl": "h-control-height-2xl rounded-full [&_svg:not([class*='size-'])]:size-5.5",
+      },
+      isActive: {
+        true: "",
+        false: "",
+      },
+    },
+    compoundVariants: [
+      {
+        variant: "default",
+        isActive: false,
+        class: "font-normal text-foreground-muted hover:bg-sidebar-accent/8 hover:text-sidebar-foreground",
+      },
+      {
+        variant: "default",
+        isActive: true,
+        class: "bg-sidebar-accent/12 text-sidebar-foreground hover:bg-sidebar-accent/16",
+      },
+    ],
+  },
+)
 
-export type SidebarMenuButtonVariants = Omit<ButtonVariants, "variant"> & {
-  variant?: ButtonVariants["variant"] | "default"
-  isActive?: boolean
-}
+export type SidebarMenuButtonVariants = VariantProps<typeof sidebarMenuButtonStyles>
 
 export function sidebarMenuButtonVariants({
   variant = "default",
   size = "default",
   isActive = false,
 }: SidebarMenuButtonVariants = {}) {
+  const isIcon = size?.startsWith("icon")
+
   return cn(
-    buttonVariants({ variant: variant === "default" ? (isActive ? "secondary" : "ghost") : variant, size: size }),
-    sidebarMenuButtonBase,
-    !size?.startsWith("icon") && "w-full",
-    variant === "default" && !isActive && "text-foreground-muted font-normal",
-    size?.startsWith("icon") && [
+    sidebarMenuButtonStyles({ variant, size, isActive }),
+    !isIcon && "w-full",
+    isIcon && [
       "mx-auto w-auto aspect-square justify-center px-0",
       "group-has-data-[sidebar=menu-action]/menu-item:pr-0",
       "group-data-[collapsible=icon]:w-auto! group-data-[collapsible=icon]:px-0!",
     ],
+    isIcon && variant === "default" && !isActive && "text-sidebar-foreground/50 hover:text-sidebar-foreground/80",
   )
 }
