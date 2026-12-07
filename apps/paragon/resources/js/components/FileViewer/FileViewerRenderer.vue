@@ -44,6 +44,7 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :key="props.file.uid"
             :uid="props.file.uid"
             :name="props.file.name"
+            :artist="props.file.artist"
             :source="props.source"
             :player-id="props.playerId"
             :thumbnail-url="props.file.thumbnailUrl"

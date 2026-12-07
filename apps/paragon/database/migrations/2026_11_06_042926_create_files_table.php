@@ -25,6 +25,7 @@ return new class extends Migration
             $table->unsignedInteger('width')->nullable();
             $table->unsignedInteger('height')->nullable();
             $table->double('duration')->nullable();
+            $table->string('artist')->nullable();
             $table->string('thumbnail_path')->nullable();
             $table->string('thumbnail_animated_path')->nullable();
             $table->boolean('supports_thumbnail')->default(false);

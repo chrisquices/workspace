@@ -83,6 +83,7 @@ export type SpaceItem = {
   resolutions: SpaceResolution[];
   duration: number | null;
   durationFormatted: string | null;
+  artist: string | null;
   album?: string[];
   tags?: string[];
 };

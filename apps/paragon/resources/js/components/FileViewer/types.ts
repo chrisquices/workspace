@@ -3,6 +3,7 @@ import type { MaybeRefOrGetter } from "vue";
 export interface FileViewerItem {
     uid: string
     name: string
+    artist?: string | null
     type?: "image" | "video" | "audio" | "file"
     thumbnailUrl?: string | null
     metadata?: Record<string, string | number>

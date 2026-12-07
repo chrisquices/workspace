@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Music, Pause, Play, Repeat, Volume2, VolumeX } from "@lucide/vue";
+import { Pause, Repeat, Volume2, VolumeX } from "@lucide/vue";
 import { usePreferredReducedMotion, useRafFn } from "@vueuse/core";
 import { computed, reactive, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
@@ -12,6 +12,7 @@ import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 const { interactive = true, autoplay = true, ...props } = defineProps<{
     uid?: string
     name: string
+    artist?: string | null
     source: string
     playerId: string
     thumbnailUrl?: string | null
@@ -22,6 +23,7 @@ const { interactive = true, autoplay = true, ...props } = defineProps<{
 // region --- Artwork --------------------------------------------------------------------------------------------------
 const cover = reactive({
     loadedUrl: null as string | null,
+    color: null as string | null,
 
     placeholder: useFilePlaceholderColor(function () {
         return props.uid;
@@ -35,7 +37,45 @@ const cover = reactive({
         const image = event.currentTarget;
 
         if (image instanceof HTMLImageElement && image.naturalWidth > 0) {
-            this.loadedUrl = image.getAttribute("src");
+            const url = image.getAttribute("src");
+            if (url !== props.thumbnailUrl) return;
+
+            this.loadedUrl = url;
+            this.color = this.sampleColor(image);
+        }
+    },
+
+    sampleColor(image: HTMLImageElement): string | null {
+        const canvas = image.ownerDocument.createElement("canvas");
+        canvas.width = 16;
+        canvas.height = 16;
+        const context = canvas.getContext("2d");
+        if (!context) return null;
+
+        try {
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+            const votes = new Float32Array(512);
+            let preferred = 0;
+
+            for (let index = 0; index < data.length; index += 4) {
+                const [red, green, blue, alpha] = data.subarray(index, index + 4);
+                const swatch = (red >> 5) * 64 + (green >> 5) * 8 + (blue >> 5);
+                const chroma = (Math.max(red, green, blue) - Math.min(red, green, blue)) / 255;
+
+                votes[swatch] += alpha / 255 * (0.05 + chroma);
+                if (votes[swatch] > votes[preferred]) preferred = swatch;
+            }
+
+            if (!votes[preferred]) return null;
+
+            const red = (preferred >> 6) * 32 + 16;
+            const green = ((preferred >> 3) & 7) * 32 + 16;
+            const blue = (preferred & 7) * 32 + 16;
+
+            return `oklch(from rgb(${red} ${green} ${blue}) max(l, 0.65) c h)`;
+        } catch {
+            return null;
         }
     },
 });
@@ -54,6 +94,7 @@ const playback = reactive({
 const mediaSession = computed(function () {
     return {
         title: props.name,
+        artist: props.artist ?? undefined,
         artwork: props.thumbnailUrl && cover.ready ? [ { src: props.thumbnailUrl } ] : [],
     };
 });
@@ -399,7 +440,7 @@ const settings = reactive({
 
                 <!-- Circular cover and the live audio signal -->
                 <div class="relative grid aspect-square w-[min(64vw,35dvh,17rem)] place-items-center">
-                    <svg class="pointer-events-none absolute inset-0 size-full overflow-visible text-primary" viewBox="0 0 260 260" aria-hidden="true">
+                    <svg class="pointer-events-none absolute inset-0 size-full overflow-visible text-accent opacity-60" :style="{ color: cover.ready ? cover.color ?? undefined : undefined }" viewBox="0 0 260 260" aria-hidden="true">
                         <defs>
                             <linearGradient :id="waveform.gradientId" x2="0%" y2="100%">
                                 <stop offset="0%" stop-color="currentColor" />
@@ -420,23 +461,72 @@ const settings = reactive({
                         </g>
                     </svg>
 
-                    <div class="relative grid aspect-square w-[71%] place-items-center overflow-hidden rounded-full bg-surface-muted" :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg, color: cover.placeholder?.accent }">
-                        <Music v-if="!cover.ready" class="size-9" aria-hidden="true" />
-                        <img
-                            v-if="props.thumbnailUrl"
-                            v-show="cover.ready"
-                            :key="props.thumbnailUrl"
-                            :src="props.thumbnailUrl"
-                            alt=""
-                            class="absolute inset-0 size-full object-cover"
-                            draggable="false"
-                            @load="cover.load($event)">
-                    </div>
+                    <!-- Artwork playback control -->
+                    <Tooltip>
+                        <TooltipTrigger as-child>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                variant-on-hover="ghost"
+                                class="relative aspect-square h-auto w-[71%] overflow-hidden rounded-full border-0 bg-surface-muted p-0 hover:bg-surface-muted active:scale-100 active:brightness-100"
+                                :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg }"
+                                :aria-label="transport.playLabel"
+                                @click.exact="transport.toggle()">
+                                <span class="sr-only">Play or Pause</span>
+                                <img
+                                    v-if="props.thumbnailUrl"
+                                    v-show="cover.ready"
+                                    :key="props.thumbnailUrl"
+                                    :src="props.thumbnailUrl"
+                                    alt=""
+                                    class="absolute inset-0 size-full object-cover"
+                                    draggable="false"
+                                    @load="cover.load($event)">
+                                <span v-if="!playback.state?.playing" class="absolute inset-0 grid place-items-center bg-overlay/50 text-white" aria-hidden="true">
+                                    <Pause class="size-9" />
+                                </span>
+                            </Button>
+                        </TooltipTrigger>
+
+                        <TooltipContent>{{ transport.playLabel }}</TooltipContent>
+                    </Tooltip>
                 </div>
 
-                <p class="max-w-full wrap-break-word text-center text-lg font-medium">{{ props.name }}</p>
-                <div class="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1">
-                    <div class="flex min-w-0 flex-wrap items-center justify-end gap-1">
+                <div class="flex max-w-full flex-col items-center gap-1 text-center wrap-break-word">
+                    <p class="max-w-full text-lg font-medium">{{ props.name }}</p>
+                    <p v-if="props.artist" class="max-w-full text-sm text-foreground-muted">{{ props.artist }}</p>
+                </div>
+
+                <div class="flex w-full max-w-md flex-col gap-2">
+                    <div class="flex justify-end">
+                        <!-- Repeat -->
+                        <Tooltip>
+                            <TooltipTrigger as-child>
+                                <Button type="button" :variant="playback.state?.loop ? 'primary' : 'secondary'" size="icon-sm" aria-label="Repeat" :aria-pressed="playback.state?.loop ?? false" @click.exact="transport.repeat()">
+                                    <Repeat />
+                                    <span class="sr-only">Repeat</span>
+                                </Button>
+                            </TooltipTrigger>
+
+                            <TooltipContent>Repeat</TooltipContent>
+                        </Tooltip>
+                    </div>
+
+                    <!-- Seek to a position in the track -->
+                    <Slider
+                        :model-value="[playback.state?.currentTime ?? 0]"
+                        :thumb-attrs="{ 'aria-label': 'Seek', 'aria-valuetext': `${transport.elapsed} of ${transport.totalTime}` }"
+                        :max="transport.duration || 1"
+                        :step="0.1"
+                        :disabled="!transport.duration"
+                        @update:model-value="transport.seek($event)" />
+
+                    <div class="flex justify-between text-xs text-foreground-muted tabular-nums" aria-hidden="true">
+                        <span>{{ transport.elapsed }}</span>
+                        <span>{{ transport.totalTime }}</span>
+                    </div>
+
+                    <div class="flex items-start justify-between gap-2">
 
                         <!-- Volume -->
                         <DropdownMenu>
@@ -464,88 +554,44 @@ const settings = reactive({
                             </DropdownMenuContent>
                         </DropdownMenu>
 
-                        <!-- A–B loop -->
-                        <Tooltip>
-                            <TooltipTrigger as-child>
-                                <Button type="button" :variant="transport.abPhase === 'idle' ? 'secondary' : 'primary'" size="sm" :aria-label="transport.abLabel" :aria-pressed="transport.abPhase !== 'idle'" @click.exact="transport.cycleAb()">
-                                    <span class="sr-only">A–B Loop</span>
-                                    <span>{{ transport.abPhase === 'pending' ? 'A–?' : 'A–B' }}</span>
-                                </Button>
-                            </TooltipTrigger>
-
-                            <TooltipContent>{{ transport.abLabel }}</TooltipContent>
-                        </Tooltip>
-                    </div>
-
-                    <!-- Play or pause stays at the center of the player -->
-                    <Tooltip>
-                        <TooltipTrigger as-child>
-                            <Button type="button" variant="primary" size="icon-lg" :aria-label="transport.playLabel" @click.exact="transport.toggle()">
-                                <Pause v-if="playback.state?.playing" />
-                                <Play v-else />
-                                <span class="sr-only">Play or Pause</span>
-                            </Button>
-                        </TooltipTrigger>
-
-                        <TooltipContent>{{ transport.playLabel }}</TooltipContent>
-                    </Tooltip>
-
-                    <div class="flex min-w-0 flex-wrap items-center gap-1">
-
-                        <!-- Repeat -->
-                        <Tooltip>
-                            <TooltipTrigger as-child>
-                                <Button type="button" :variant="playback.state?.loop ? 'primary' : 'secondary'" size="icon-sm" aria-label="Repeat" :aria-pressed="playback.state?.loop ?? false" @click.exact="transport.repeat()">
-                                    <Repeat />
-                                    <span class="sr-only">Repeat</span>
-                                </Button>
-                            </TooltipTrigger>
-
-                            <TooltipContent>Repeat</TooltipContent>
-                        </Tooltip>
-
-                        <!-- Playback Setting -->
-                        <DropdownMenu v-for="setting in settings.tuning" :key="setting.label">
-
-                            <!-- Show the speed or pitch control name -->
+                        <div class="flex min-w-0 flex-wrap items-center justify-end gap-1">
+                            <!-- A–B loop -->
                             <Tooltip>
                                 <TooltipTrigger as-child>
-                                    <DropdownMenuTrigger as-child>
-                                        <Button type="button" variant="secondary" size="sm" :disabled="setting.disabled" :aria-label="`${setting.label}, ${setting.format(setting.value)}`">
-                                            <span class="sr-only">Playback Setting</span>
-                                            <span>{{ setting.format(setting.value) }}</span>
-                                        </Button>
-                                    </DropdownMenuTrigger>
+                                    <Button type="button" :variant="transport.abPhase === 'idle' ? 'secondary' : 'primary'" size="sm" :aria-label="transport.abLabel" :aria-pressed="transport.abPhase !== 'idle'" @click.exact="transport.cycleAb()">
+                                        <span class="sr-only">A–B Loop</span>
+                                        <span>{{ transport.abPhase === 'pending' ? 'A–?' : 'A–B' }}</span>
+                                    </Button>
                                 </TooltipTrigger>
 
-                                <TooltipContent>{{ setting.label }}</TooltipContent>
+                                <TooltipContent>{{ transport.abLabel }}</TooltipContent>
                             </Tooltip>
 
-                            <DropdownMenuContent side="top" align="center">
+                            <!-- Playback Setting -->
+                            <DropdownMenu v-for="setting in settings.tuning" :key="setting.label">
 
-                                <DropdownMenuRadioGroup :model-value="setting.value" @update:model-value="setting.set($event)">
-                                    <DropdownMenuRadioItem v-for="level in settings.withCurrentLevel(setting.levels, setting.value)" :key="level" :value="level">{{ setting.format(level) }}</DropdownMenuRadioItem>
-                                </DropdownMenuRadioGroup>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                </div>
+                                <!-- Show the speed or pitch control name -->
+                                <Tooltip>
+                                    <TooltipTrigger as-child>
+                                        <DropdownMenuTrigger as-child>
+                                            <Button type="button" variant="secondary" size="sm" :disabled="setting.disabled" :aria-label="`${setting.label}, ${setting.format(setting.value)}`">
+                                                <span class="sr-only">Playback Setting</span>
+                                                <span>{{ setting.format(setting.value) }}</span>
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                    </TooltipTrigger>
 
-                <!-- Seeker -->
-                <div class="flex w-full max-w-md flex-col gap-1.5">
+                                    <TooltipContent>{{ setting.label }}</TooltipContent>
+                                </Tooltip>
 
-                    <!-- Seek to a position in the track -->
-                    <Slider
-                        :model-value="[playback.state?.currentTime ?? 0]"
-                        :thumb-attrs="{ 'aria-label': 'Seek', 'aria-valuetext': `${transport.elapsed} of ${transport.totalTime}` }"
-                        :max="transport.duration || 1"
-                        :step="0.1"
-                        :disabled="!transport.duration"
-                        @update:model-value="transport.seek($event)" />
+                                <DropdownMenuContent side="top" align="center">
 
-                    <div class="flex justify-between text-xs text-foreground-muted tabular-nums" aria-hidden="true">
-                        <span>{{ transport.elapsed }}</span>
-                        <span>{{ transport.totalTime }}</span>
+                                    <DropdownMenuRadioGroup :model-value="setting.value" @update:model-value="setting.set($event)">
+                                        <DropdownMenuRadioItem v-for="level in settings.withCurrentLevel(setting.levels, setting.value)" :key="level" :value="level">{{ setting.format(level) }}</DropdownMenuRadioItem>
+                                    </DropdownMenuRadioGroup>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
                     </div>
                 </div>
 

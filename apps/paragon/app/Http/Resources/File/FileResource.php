@@ -133,6 +133,9 @@ class FileResource extends JsonResource
             'duration' => $duration,
             'durationFormatted' => $durationFormatted,
 
+            // Artist
+            'artist' => $file->artist,
+
             // Dimensions
             'width' => $width,
             'height' => $height,

@@ -1309,9 +1309,9 @@ class FileService
             }
 
             if (($isVideo || $isAudio) && $file->duration === null) {
-                $file->update([
-                    'duration' => FileHelper::readMediaDuration($path, $isVideo ? 'v:0' : 'a:0'),
-                ]);
+                $file->update($isVideo
+                    ? ['duration' => FileHelper::readMediaDuration($path)]
+                    : FileHelper::readAudioMetadata($path));
             }
 
             $thumbnail = match (true) {
