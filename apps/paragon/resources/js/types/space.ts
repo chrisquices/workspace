@@ -31,6 +31,7 @@ export type SpaceFolderNode = {
   id: string;
   label: string;
   icon: unknown;
+  activeIcon?: unknown;
   children: SpaceFolderNode[];
   selectionDisabled?: boolean;
 };

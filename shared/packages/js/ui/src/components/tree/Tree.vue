@@ -8,6 +8,7 @@ interface TreeItemData extends Record<string, unknown> {
   id: string;
   label: string;
   icon?: unknown;
+  activeIcon?: unknown;
   count?: number | string;
   defaultOpen?: boolean;
   selectionDisabled?: boolean;
@@ -163,9 +164,9 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
 .tree-row-leave-active {
   max-height: 2rem;
   overflow: hidden;
-  transition: max-height 200ms ease-out,
-  opacity 200ms ease-out,
-  transform 200ms ease-out;
+  transition: max-height 100ms ease-out,
+  opacity 100ms ease-out,
+  transform 100ms ease-out;
 }
 
 .tree-row-enter-from,

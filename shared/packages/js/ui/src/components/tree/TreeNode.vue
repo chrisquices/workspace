@@ -13,6 +13,7 @@ interface TreeItemData extends Record<string, unknown> {
   id: string;
   label: string;
   icon?: unknown;
+  activeIcon?: unknown;
   count?: number | string;
   defaultOpen?: boolean;
   selectionDisabled?: boolean;
@@ -27,8 +28,9 @@ const emit = defineEmits<{ activate: [node: TreeItemData] }>();
 const node = computed(function () {
   return props.item.value;
 });
+const baseIndent = "var(--tree-base-indent, calc(var(--spacing) * 6))";
 const paddingLeft = computed(function () {
-  return `calc(var(--spacing) * 6 + ${(props.item.level - 1) * 1.25}rem)`;
+  return `calc(${baseIndent} + ${(props.item.level - 1) * 1.25}rem)`;
 });
 
 function activateNode(event: TreeItemSelectEvent<TreeItemData>): void {
@@ -66,7 +68,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
         :data-tree-id="node.id"
         :aria-disabled="node.selectionDisabled || undefined"
         :style="{ paddingLeft }"
-        :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2 border-0 pr-2!', node.selectionDisabled && 'cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto')"
+        :class="cn(sidebarMenuButtonVariants({ isActive: isSelected }), 'group gap-2 border-0', node.selectionDisabled && 'cursor-not-allowed opacity-50 aria-disabled:pointer-events-auto')"
         @dblclick.stop="item.hasChildren && !isDisabled && handleToggle()"
     >
       <span
@@ -74,10 +76,21 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
           :key="depthLineIndex"
           aria-hidden="true"
           class="absolute inset-y-0 w-px bg-foreground-muted/20"
-          :style="{ left: `calc(var(--spacing) * 6 + ${0.4375 + (depthLineIndex - 1) * 1.25}rem)` }"
+          :style="{ left: `calc(${baseIndent} + ${0.4375 + (depthLineIndex - 1) * 1.25}rem)` }"
       ></span>
 
-      <component :is="node.icon" v-if="node.icon" class="size-4 shrink-0"/>
+      <span v-if="node.activeIcon" class="grid size-4 shrink-0 place-items-center text-foreground-subtle" aria-hidden="true">
+        <component
+            :is="node.icon"
+            v-if="node.icon"
+            class="col-start-1 row-start-1 transition-opacity duration-150 motion-reduce:transition-none"
+            :class="{'opacity-0': isExpanded || isSelected}"/>
+        <component
+            :is="node.activeIcon"
+            class="col-start-1 row-start-1 transition-opacity duration-150 motion-reduce:transition-none"
+            :class="{'opacity-0': !isExpanded && !isSelected}"/>
+      </span>
+      <component :is="node.icon" v-else-if="node.icon" class="size-4 shrink-0"/>
       <span class="flex-1 truncate">{{ node.label }}</span>
       <small v-if="node.count !== undefined" class="shrink-0 text-xs text-foreground-subtle">{{ node.count }}</small>
 

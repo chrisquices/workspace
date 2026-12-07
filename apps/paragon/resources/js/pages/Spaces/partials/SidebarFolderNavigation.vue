@@ -3,7 +3,7 @@ import {Link, router} from "@inertiajs/vue3";
 import type {QueryParams} from "@/wayfinder";
 import {show as spaceShow, trash as spaceTrash} from "@/routes/spaces";
 import {reorder} from "@/actions/App/Http/Controllers/CollectionController";
-import {ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2} from "@lucide/vue";
+import {ArrowDown, ArrowUp, Folder, FolderOpen, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2} from "@lucide/vue";
 import {reactive, useTemplateRef, watch} from "vue";
 import {useTimeoutFn} from "@vueuse/core";
 import {Button} from "workspace-packages/ui/button";
@@ -100,6 +100,7 @@ const folderNavigation = reactive({
             id: folder.uid,
             label: folder.name,
             icon: Folder,
+            activeIcon: FolderOpen,
             children: folder.children.map(buildNode),
           };
         });
@@ -256,31 +257,32 @@ defineExpose({
 
 <template>
   <Sidebar size="default" class="shrink-0" collapsible="none">
-    <SidebarHeader class="pr-2 border-b border-border">
-      <div class="flex items-center gap-2">
-        <LibraryBig/>
-        <h1 :title="props.space.name">
-          <Link :href="spaceShow.url(`sp-${props.space.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.space.name }}</Link>
-        </h1>
-      </div>
+    <SidebarHeader class="border-b border-border
+    ">
+    <div class="flex items-center gap-2">
+      <LibraryBig/>
+      <h1 :title="props.space.name">
+        <Link :href="spaceShow.url(`sp-${props.space.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.space.name }}</Link>
+      </h1>
+    </div>
 
-      <!-- Edit Space -->
-      <Tooltip>
-        <TooltipTrigger as-child>
-          <Button type="button" variant="ghost" size="icon-sm" @click.exact="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
-            <MoreHorizontal class="text-foreground-muted"/>
-            <span class="sr-only">Edit Space</span>
-          </Button>
-        </TooltipTrigger>
+    <!-- Edit Space -->
+    <Tooltip>
+      <TooltipTrigger as-child>
+        <Button type="button" variant="ghost" size="icon-sm" @click.exact="editSpaceDialog?.show({uid: props.space.uid, name: props.space.name, allowed_extensions: props.space.allowedExtensions.join(', ')})">
+          <MoreHorizontal class="text-foreground-muted"/>
+          <span class="sr-only">Edit Space</span>
+        </Button>
+      </TooltipTrigger>
 
-        <TooltipContent>Edit Space</TooltipContent>
-      </Tooltip>
+      <TooltipContent>Edit Space</TooltipContent>
+    </Tooltip>
     </SidebarHeader>
 
     <SidebarContent class="gap-2" data-space-folder-tree>
       <!-- Trash -->
-      <section class="flex min-w-0 items-center gap-1 px-2">
-        <Caption as-child :variant="props.isTrash ? 'foreground' : 'subtle'" class="min-w-0 flex-1 px-3 py-2 hover:text-foreground">
+      <section class="flex min-w-0 items-center gap-1 px-4">
+        <Caption as-child :variant="props.isTrash ? 'foreground' : 'subtle'" class="min-w-0 flex-1 py-2 hover:text-foreground">
           <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
             <span>Trash</span>
           </Link>
@@ -306,10 +308,10 @@ defineExpose({
       </section>
 
       <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
-        <div class="flex items-center gap-1 px-2">
+        <div class="flex items-center px-4 gap-1">
 
           <!-- Open Collection -->
-          <Caption as-child class="min-w-0 flex-1 px-3 py-2 hover:text-foreground" :data-space-collection="collection.uid">
+          <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground" :data-space-collection="collection.uid">
             <Link :href="spaceShow.url(`co-${collection.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
               <span class="truncate">{{ collection.name }}</span>
             </Link>
@@ -364,7 +366,7 @@ defineExpose({
         <ContextMenu>
           <ContextMenuTrigger as-child>
             <Tree
-                class="[&_[data-tree-id]]:rounded-none"
+                class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:rounded-none"
                 v-model:expanded-ids="folderNavigation.expandedNodeUids"
                 :nodes="folderNavigation.nodes(collection.uid)"
                 :selected-node-id="props.selectedFolder?.uid"

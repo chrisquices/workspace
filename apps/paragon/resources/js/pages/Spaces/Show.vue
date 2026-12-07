@@ -599,7 +599,7 @@ watch(function () {
                     leave-to-class="opacity-0">
 
                   <!-- Space files -->
-                  <TabsContent v-if="items.loadedItems.length && preferences.viewMode === 'grid'" key="grid" value="grid" as-child force-mount class="flex gap-3">
+                  <TabsContent v-if="items.loadedItems.length && preferences.viewMode === 'grid'" key="grid" value="grid" as-child force-mount class="flex gap-4">
                     <GridView
                         ref="spaceGrid"
                         :item-size="preferences.gridSize[0]"
