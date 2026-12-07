@@ -85,7 +85,8 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
           v-if="item.hasChildren"
           type="button"
           variant="ghost"
-          size="icon-2xs"
+          variant-on-hover="ghost"
+          size="icon-sm"
           :tabindex="-1"
           :disabled="isDisabled"
           :aria-label="`${isExpanded ? 'Collapse' : 'Expand'} ${node.label}`"
@@ -96,7 +97,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
       >
         <ChevronRight
             aria-hidden="true"
-            class="size-3 shrink-0 transition-transform duration-100 group-data-[expanded]:rotate-90 text-foreground-subtle stroke-2"
+            class="shrink-0 transition-transform duration-100 group-data-[expanded]:rotate-90 text-foreground-subtle stroke-2"
         />
       </Button>
     </li>

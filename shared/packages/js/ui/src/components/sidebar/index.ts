@@ -68,12 +68,8 @@ const sidebarMenuButtonStyles = cva(
     "peer/menu-button relative inline-flex shrink-0 cursor-pointer items-center justify-start gap-1.5 overflow-hidden whitespace-nowrap rounded-md text-left text-sm font-medium select-none",
     "outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset",
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
-    "aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40",
-    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-    "group-has-data-[sidebar=menu-action]/menu-item:pr-8",
     "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge])>&:not([data-size=icon])]:pr-8",
     "[[data-slot=sidebar-menu-item]:has(>[data-slot=sidebar-menu-badge]):has(>[data-slot=sidebar-menu-action])>&:not([data-size=icon])]:pr-16",
-    "group-data-[collapsible=icon]:px-2.5!",
     "[&>span:last-child]:flex-1 [&>span:last-child]:truncate",
   ],
   {

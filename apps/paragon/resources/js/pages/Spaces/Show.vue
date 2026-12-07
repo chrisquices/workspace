@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {Head, Link, router, usePage} from "@inertiajs/vue3";
-import {ArrowDownAZ, ArrowUpAZ, ArrowUpDown, Files, Folder, FolderPlus, Grid2X2, List, Trash2, Upload} from "@lucide/vue";
+import {ArrowDown, ArrowUp, Folder, FolderPlus, Grid2X2, List, SlidersHorizontal, Trash2, Upload} from "@lucide/vue";
 import {useEventListener, useTimeoutFn} from "@vueuse/core";
 import {computed, nextTick, reactive, toRef, useTemplateRef, watch} from "vue";
 import type {tableSizes} from "workspace-packages/ui/table";
@@ -27,9 +27,14 @@ import PurgeFileAlertDialog from "@/pages/Spaces/partials/PurgeFileAlertDialog.v
 import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog.vue";
 import StatusBar from "@/pages/Spaces/partials/StatusBar.vue";
 import {Button} from "workspace-packages/ui/button";
-import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, DropdownMenuRadioGroup, DropdownMenuRadioItem} from "workspace-packages/ui/dropdown-menu";
+import {Field, FieldContent, FieldLabel} from "workspace-packages/ui/field";
+import {Popover, PopoverContent, PopoverTrigger} from "workspace-packages/ui/popover";
+import {RadioGroup, RadioGroupItem} from "workspace-packages/ui/radio-group";
+import {Separator} from "workspace-packages/ui/separator";
 import {Slider} from "workspace-packages/ui/slider";
+import {Switch} from "workspace-packages/ui/switch";
 import {Tabs, TabsContent, TabsList, TabsTrigger} from "workspace-packages/ui/tabs";
+import {ToggleGroup, ToggleGroupItem} from "workspace-packages/ui/toggle-group";
 import {Tooltip, TooltipContent, TooltipTrigger} from "workspace-packages/ui/tooltip";
 import {toastFirstValidationError} from "workspace-packages/inertia-helper";
 import {queryParams} from "@/wayfinder";
@@ -137,6 +142,18 @@ const sorting = {
     type: "Type",
     size: "Size",
     created_at: "Created",
+  },
+
+  setField(value: unknown): void {
+    if (typeof value !== "string" || !Object.hasOwn(sorting.labels, value)) return;
+
+    sorting.apply(value as keyof typeof sorting.labels, props.filters.sortDirection);
+  },
+
+  setDirection(value: unknown): void {
+    if (value !== "asc" && value !== "desc") return;
+
+    sorting.apply(props.filters.sortBy, value);
   },
 
   apply(sortBy: typeof props.filters.sortBy, sortDirection?: typeof props.filters.sortDirection): void {
@@ -450,6 +467,18 @@ watch(function () {
               </PageSectionHeadingTitle>
               <PageSectionHeadingActions>
                 <div class="flex min-w-0 items-center gap-2 overflow-x-auto p-1">
+                  <!-- View mode -->
+                  <TabsList class="shrink-0" aria-label="View mode">
+                    <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="grid">
+                      <Grid2X2 aria-hidden="true"/>
+                      <span class="sr-only">Grid</span>
+                    </TabsTrigger>
+                    <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="table">
+                      <List aria-hidden="true"/>
+                      <span class="sr-only">Table</span>
+                    </TabsTrigger>
+                  </TabsList>
+
                   <!-- Upload Files -->
                   <Tooltip>
                     <TooltipTrigger as-child>
@@ -482,65 +511,58 @@ watch(function () {
                     <TooltipContent>Trash</TooltipContent>
                   </Tooltip>
 
-                  <!-- Sort by -->
-                  <DropdownMenu>
-                    <DropdownMenuTrigger as-child>
+                  <!-- Filters -->
+                  <Popover>
+                    <Tooltip>
+                      <TooltipTrigger as-child>
+                        <PopoverTrigger as-child>
+                          <Button type="button" variant="secondary" size="icon-sm" aria-label="Filters">
+                            <SlidersHorizontal aria-hidden="true"/>
+                            <span class="sr-only">Filters</span>
+                          </Button>
+                        </PopoverTrigger>
+                      </TooltipTrigger>
+                      <TooltipContent>Filters</TooltipContent>
+                    </Tooltip>
 
-                      <!-- Sort by -->
-                      <Button variant="secondary" size="sm">
-                        <ArrowUpDown/>
-                        <span>Sort by</span>
-                        <span>{{ sorting.labels[props.filters.sortBy] }}</span>
-                      </Button>
-                    </DropdownMenuTrigger>
+                    <PopoverContent align="end" class="w-72" aria-label="Filters">
+                      <div class="grid gap-2 px-2 py-1">
+                        <span id="spaces-sort-by" class="text-xs font-medium text-foreground-muted">Sort by</span>
 
-                    <DropdownMenuContent align="end">
+                        <!-- Sort field -->
+                        <RadioGroup class="grid-cols-2 gap-2" :model-value="props.filters.sortBy" aria-labelledby="spaces-sort-by" @update:model-value="sorting.setField">
+                          <!-- Sort option -->
+                          <Field v-for="(label, field) in sorting.labels" :key="field" orientation="horizontal">
+                            <RadioGroupItem :id="`spaces-sort-${field}`" :value="field"/>
+                            <FieldContent>
+                              <FieldLabel :for="`spaces-sort-${field}`" class="w-full cursor-pointer">{{ label }}</FieldLabel>
+                            </FieldContent>
+                          </Field>
+                        </RadioGroup>
+                      </div>
 
-                      <DropdownMenuRadioGroup :model-value="props.filters.sortBy">
-                        <DropdownMenuRadioItem value="name" @select="sorting.apply('name', props.filters.sortDirection)">
-                          <span>Name</span>
-                        </DropdownMenuRadioItem>
+                      <div class="grid gap-2 px-2 py-1">
+                        <span id="spaces-sort-direction" class="text-xs font-medium text-foreground-muted">Direction</span>
+                        <ToggleGroup type="single" variant="outline" size="sm" class="w-full" :model-value="props.filters.sortDirection" aria-labelledby="spaces-sort-direction" @update:model-value="sorting.setDirection">
+                          <ToggleGroupItem class="flex-1" value="asc">
+                            <ArrowUp aria-hidden="true"/>
+                            <span>Ascending</span>
+                          </ToggleGroupItem>
+                          <ToggleGroupItem class="flex-1" value="desc">
+                            <ArrowDown aria-hidden="true"/>
+                            <span>Descending</span>
+                          </ToggleGroupItem>
+                        </ToggleGroup>
+                      </div>
 
-                        <DropdownMenuRadioItem value="type" @select="sorting.apply('type', props.filters.sortDirection)">
-                          <span>Type</span>
-                        </DropdownMenuRadioItem>
+                      <Separator/>
 
-                        <DropdownMenuRadioItem value="size" @select="sorting.apply('size', props.filters.sortDirection)">
-                          <span>Size</span>
-                        </DropdownMenuRadioItem>
-
-                        <DropdownMenuRadioItem value="created_at" @select="sorting.apply('created_at', props.filters.sortDirection)">
-                          <span>Created</span>
-                        </DropdownMenuRadioItem>
-                      </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-
-                  <!-- Sort direction -->
-                  <Button type="button" variant="secondary" size="sm" @click.exact="sorting.apply(props.filters.sortBy)">
-                    <ArrowDownAZ v-if="props.filters.sortDirection === 'asc'"/>
-                    <ArrowUpAZ v-else/>
-                    <span class="sr-only">Sort direction</span>
-                    <span>{{ props.filters.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}</span>
-                  </Button>
-
-                  <!-- View mode -->
-                  <TabsList class="shrink-0" aria-label="View mode">
-                    <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="grid">
-                      <Grid2X2 aria-hidden="true"/>
-                      <span class="sr-only">Grid</span>
-                    </TabsTrigger>
-                    <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="table">
-                      <List aria-hidden="true"/>
-                      <span class="sr-only">Table</span>
-                    </TabsTrigger>
-                  </TabsList>
-
-                  <!-- Show All Files -->
-                  <Button type="button" variant="secondary" size="sm" @click.exact="sorting.apply(props.filters.sortBy)">
-                    <Files aria-hidden="true"/>
-                    <span>Show All Files</span>
-                  </Button>
+                      <div class="flex items-center justify-between gap-2 px-2 py-1 text-sm">
+                        <span id="spaces-show-all-files" class="text-foreground-muted">Show All Files</span>
+                        <Switch disabled aria-labelledby="spaces-show-all-files"/>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <Search ref="search" :url="currentUrl" class="min-w-24" :search="props.filters.search"/>

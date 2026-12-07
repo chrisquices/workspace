@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {Link, router} from "@inertiajs/vue3";
 import type {QueryParams} from "@/wayfinder";
-import {show as spaceShow} from "@/routes/spaces";
+import {show as spaceShow, trash as spaceTrash} from "@/routes/spaces";
 import {reorder} from "@/actions/App/Http/Controllers/CollectionController";
 import {ArrowDown, ArrowUp, Folder, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2} from "@lucide/vue";
 import {reactive, useTemplateRef, watch} from "vue";
@@ -278,6 +278,33 @@ defineExpose({
     </SidebarHeader>
 
     <SidebarContent class="gap-2" data-space-folder-tree>
+      <!-- Trash -->
+      <section class="flex min-w-0 items-center gap-1 px-2">
+        <Caption as-child :variant="props.isTrash ? 'foreground' : 'subtle'" class="min-w-0 flex-1 px-3 py-2 hover:text-foreground">
+          <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" preserve-state view-transition :aria-current="props.isTrash ? 'page' : undefined" :on-error="toastFirstValidationError">
+            <span>Trash</span>
+          </Link>
+        </Caption>
+
+        <!-- Trash Actions -->
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="text-foreground-subtle" title="Trash Actions">
+              <MoreHorizontal aria-hidden="true"/>
+              <span class="sr-only">Trash Actions</span>
+            </Button>
+          </DropdownMenuTrigger>
+
+          <DropdownMenuContent align="start">
+            <!-- Empty Trash -->
+            <DropdownMenuItem variant="destructive" disabled>
+              <Trash2 aria-hidden="true"/>
+              <span>Empty Trash</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </section>
+
       <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
         <div class="flex items-center gap-1 px-2">
 
@@ -293,7 +320,7 @@ defineExpose({
             <DropdownMenuTrigger as-child>
 
               <!-- Collection Actions -->
-              <Button type="button" variant="ghost" size="icon-sm" class="text-foreground-subtle" title="Collection Actions">
+              <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="text-foreground-subtle" title="Collection Actions">
                 <MoreHorizontal/>
                 <span class="sr-only">Collection Actions</span>
               </Button>
