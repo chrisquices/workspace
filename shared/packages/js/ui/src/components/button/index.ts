@@ -2,21 +2,24 @@ import {cva, type VariantProps} from "workspace-packages/ui/utils"
 
 export {default as Button} from "#ui/components/button/Button.vue"
 
+const filledButtonClasses = "solid-surface noise-texture border hover:brightness-90 shadow-sm"
+const hoverSurfaceClasses = "hover:bg-secondary hover:solid-surface hover:noise-texture hover:border-secondary-foreground/7 hover:text-secondary-foreground hover:brightness-90 hover:shadow-sm"
+
 export const buttonVariants = cva(
   "cursor-pointer inline-flex items-center justify-center gap-1.5 active:scale-95 active:brightness-90 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
-        primary: "border tone-primary hover:brightness-90",
-        secondary: "bg-secondary solid-surface noise-texture border border-secondary-foreground/7 text-secondary-foreground hover:brightness-90 shadow-sm",
-        accent: "border tone-accent hover:brightness-90",
-        success: "border tone-success hover:brightness-90",
-        info: "border tone-info hover:brightness-90",
-        warning: "border tone-warning hover:brightness-90",
-        destructive: "border tone-destructive hover:brightness-90",
-        outline: "border tone-outline hover:tone-outline-soft",
-        input: "text-foreground border border-input-border bg-input noise-texture solid-surface shadow-xs font-normal justify-start",
-        ghost: "border tone-ghost",
+        primary: [filledButtonClasses, "bg-primary border-primary-foreground/7 text-primary-foreground"],
+        secondary: [filledButtonClasses, "bg-secondary border-secondary-foreground/7 text-secondary-foreground"],
+        accent: [filledButtonClasses, "bg-accent border-accent-foreground/7 text-accent-foreground"],
+        success: [filledButtonClasses, "bg-success border-success-foreground/7 text-success-foreground"],
+        info: [filledButtonClasses, "bg-info border-info-foreground/7 text-info-foreground"],
+        warning: [filledButtonClasses, "bg-warning border-warning-foreground/7 text-warning-foreground"],
+        destructive: [filledButtonClasses, "bg-destructive border-destructive-foreground/7 text-destructive-foreground"],
+        outline: ["border border-border bg-transparent text-foreground", hoverSurfaceClasses],
+        input: [filledButtonClasses, "bg-input border-input-border text-foreground font-normal justify-start"],
+        ghost: ["border border-transparent bg-transparent text-foreground", hoverSurfaceClasses],
         link: "text-foreground border hover:text-foreground bg-transparent border-transparent",
       },
       size: {

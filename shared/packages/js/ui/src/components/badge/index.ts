@@ -2,19 +2,21 @@ import { cva, type VariantProps } from 'workspace-packages/ui/utils';
 
 export { default as Badge } from '#ui/components/badge/Badge.vue';
 
+const filledBadgeClasses = 'solid-surface noise-texture shadow-sm [a&]:hover:brightness-90';
+
 export const badgeVariants = cva(
   'inline-flex cursor-default items-center justify-center rounded-full border font-medium w-fit whitespace-nowrap shrink-0 [a&]:cursor-pointer [button&]:cursor-pointer [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden',
   {
     variants: {
       variant: {
-        primary: 'border tone-primary [a&]:hover:brightness-90',
-        secondary: 'border tone-secondary [a&]:hover:brightness-90',
-        accent: 'border tone-accent [a&]:hover:brightness-90',
-        success: 'border tone-success [a&]:hover:brightness-90',
-        info: 'border tone-info [a&]:hover:brightness-90',
-        warning: 'border tone-warning [a&]:hover:brightness-90',
-        destructive: 'border tone-destructive [a&]:hover:brightness-90',
-        ghost: "border-transparent bg-transparent text-foreground [a&]:tone-ghost",
+        primary: [filledBadgeClasses, 'bg-primary border-primary-foreground/7 text-primary-foreground'],
+        secondary: [filledBadgeClasses, 'bg-secondary border-secondary-foreground/7 text-secondary-foreground'],
+        accent: [filledBadgeClasses, 'bg-accent border-accent-foreground/7 text-accent-foreground'],
+        success: [filledBadgeClasses, 'bg-success border-success-foreground/7 text-success-foreground'],
+        info: [filledBadgeClasses, 'bg-info border-info-foreground/7 text-info-foreground'],
+        warning: [filledBadgeClasses, 'bg-warning border-warning-foreground/7 text-warning-foreground'],
+        destructive: [filledBadgeClasses, 'bg-destructive border-destructive-foreground/7 text-destructive-foreground'],
+        ghost: 'border-transparent bg-transparent text-foreground [a&]:hover:bg-secondary [a&]:hover:solid-surface [a&]:hover:noise-texture [a&]:hover:border-secondary-foreground/7 [a&]:hover:text-secondary-foreground [a&]:hover:brightness-90 [a&]:hover:shadow-sm',
         link: 'bg-transparent border-transparent text-foreground [a&]:hover:text-foreground [a&]:hover:underline'
       },
       size: {

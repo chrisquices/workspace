@@ -60,6 +60,9 @@ export { default as SidebarTrigger } from "#ui/components/sidebar/SidebarTrigger
 
 export { useSidebar } from "#ui/components/sidebar/utils"
 
+const filledMenuButtonClasses = "solid-surface noise-texture border hover:brightness-90 shadow-sm"
+const hoverSurfaceClasses = "hover:bg-secondary hover:solid-surface hover:noise-texture hover:border-secondary-foreground/7 hover:text-secondary-foreground hover:brightness-90 hover:shadow-sm"
+
 const sidebarMenuButtonStyles = cva(
   [
     "peer/menu-button relative inline-flex shrink-0 cursor-pointer items-center justify-start gap-1.5 overflow-hidden whitespace-nowrap rounded-md text-left text-sm font-medium select-none",
@@ -77,16 +80,16 @@ const sidebarMenuButtonStyles = cva(
     variants: {
       variant: {
         default: "",
-        primary: "border tone-primary hover:brightness-90",
-        secondary: "border tone-secondary hover:brightness-90",
-        accent: "border tone-accent hover:brightness-90",
-        success: "border tone-success hover:brightness-90",
-        info: "border tone-info hover:brightness-90",
-        warning: "border tone-warning hover:brightness-90",
-        destructive: "border tone-destructive hover:brightness-90",
-        outline: "border tone-outline hover:tone-outline-soft",
+        primary: [filledMenuButtonClasses, "bg-primary border-primary-foreground/7 text-primary-foreground"],
+        secondary: [filledMenuButtonClasses, "bg-secondary border-secondary-foreground/7 text-secondary-foreground"],
+        accent: [filledMenuButtonClasses, "bg-accent border-accent-foreground/7 text-accent-foreground"],
+        success: [filledMenuButtonClasses, "bg-success border-success-foreground/7 text-success-foreground"],
+        info: [filledMenuButtonClasses, "bg-info border-info-foreground/7 text-info-foreground"],
+        warning: [filledMenuButtonClasses, "bg-warning border-warning-foreground/7 text-warning-foreground"],
+        destructive: [filledMenuButtonClasses, "bg-destructive border-destructive-foreground/7 text-destructive-foreground"],
+        outline: ["border border-border bg-transparent text-foreground", hoverSurfaceClasses],
         input: "text-foreground border border-input-border bg-input noise-texture solid-surface shadow-xs font-normal",
-        ghost: "border tone-ghost",
+        ghost: ["border border-transparent bg-transparent text-foreground", hoverSurfaceClasses],
         link: "text-foreground border hover:text-foreground bg-transparent border-transparent",
       },
       size: {
