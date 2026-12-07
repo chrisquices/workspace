@@ -62,6 +62,7 @@ function setSectionOpen(sectionId: string, open: boolean): void {
         <Collapsible v-for="section in sections" :key="section.id" :open="!collapsedSections.includes(section.id)" @update:open="setSectionOpen(section.id, $event)">
             <h2>
                 <CollapsibleTrigger class="group flex w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
+                    <!-- Section heading -->
                     <Caption>{{ section.label }}</Caption>
 
                     <span class="flex-1 border-t border-border-faint" aria-hidden="true" />

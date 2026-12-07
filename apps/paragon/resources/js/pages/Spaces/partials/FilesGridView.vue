@@ -188,6 +188,7 @@ function preserveItemFocus(event: PointerEvent): void {
             :items="section.items">
             <template #default="{state, setElement}">
                 <FilesSectionHeading :label="section.label" />
+                <!-- File grid -->
                 <Grid
                     :ref="setElement"
                     as="ul"
@@ -196,6 +197,7 @@ function preserveItemFocus(event: PointerEvent): void {
                     :style="state?.containerStyle"
                     @click.self.exact="emptyArea.click($event)"
                     @pointerdown.self="emptyArea.start($event)">
+                    <!-- File context menu -->
                     <ContextMenu v-for="{item, index, style} in state?.items ?? []" :key="item.uid">
                         <ContextMenuTrigger as-child @contextmenu.stop>
                             <GridItem
@@ -226,12 +228,15 @@ function preserveItemFocus(event: PointerEvent): void {
                                 @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)"
                                 @pointerenter="emit('hover', item, $event)"
                                 @pointerleave="emit('hover-end')">
+                                <!-- File preview -->
                                 <GridItemContent>
                                     <FilePreview :animated="props.animatedUid === item.uid" :item="item" />
                                 </GridItemContent>
 
+                                <!-- File selection -->
                                 <GridItemOverlay
                                     class="etched-surface pointer-events-none rounded-lg group-hover/grid-item:bg-transparent group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
+                                    <!-- Select files -->
                                     <Checkbox :class="[
                                         'pointer-events-auto absolute top-3 right-3 size-5 rounded-full',
                                         'data-[state=checked]:bg-accent data-[state=checked]:border-accent data-[state=checked]:text-accent-foreground',
@@ -250,6 +255,7 @@ function preserveItemFocus(event: PointerEvent): void {
                                     </div>
                                 </GridItemOverlay>
 
+                                <!-- File name -->
                                 <GridItemLabel variant="below" class="flex items-center gap-2 w-full" truncate>
                                     <Folder v-if="item.type === 'folder'" class="size-3" />
                                     <Image v-if="item.type === 'image'" class="size-3" />

@@ -549,6 +549,7 @@ watch(
 <template>
     <Head :title="pageTitle" />
 
+    <!-- Space content -->
     <Page ref="spacePage" class="[&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-accent [&_[data-drop-active]]:ring-inset" @pointerover="folderSidebar?.prefetch($event)"
           @pointerout="folderSidebar?.prefetch($event)" @dragstart.prevent>
 
@@ -591,6 +592,7 @@ watch(
             <!-- Space -->
             <ContextMenu>
                 <ContextMenuTrigger as-child>
+                    <!-- File views -->
                     <Tabs :as="PageSection" class="gap-0" :model-value="preferences.viewMode" @update:model-value="preferences.setViewMode">
 
                         <!-- Space Header -->
@@ -652,6 +654,7 @@ watch(
 
                                             <div class="grid gap-2 px-2 py-1">
                                                 <span id="spaces-sort-direction" class="text-xs font-medium text-foreground-muted">Direction</span>
+                                                <!-- Sort direction -->
                                                 <ToggleGroup type="single" variant="outline" size="sm" class="w-full" :model-value="props.filters.sortDirection" aria-labelledby="spaces-sort-direction" @update:model-value="sorting.setDirection">
 
                                                     <!-- Ascending -->
@@ -673,6 +676,7 @@ watch(
 
                                             <div class="flex items-center justify-between gap-2 px-2 py-1 text-sm">
                                                 <span id="spaces-show-all-files" class="text-foreground-muted">Show All Files</span>
+                                                <!-- Show all files -->
                                                 <Switch disabled aria-labelledby="spaces-show-all-files" />
                                             </div>
                                         </PopoverContent>
@@ -833,6 +837,7 @@ watch(
                         </PageSectionContent>
 
                         <FilesStatusBar :item-count="items.loadedItems.length">
+                            <!-- Item size -->
                             <Slider
                                 v-if="preferences.viewMode === 'grid'"
                                 size="sm"
@@ -844,6 +849,7 @@ watch(
                                 :step="1"
                                 @update:model-value="preferences.gridSize = $event ?? preferences.gridSize" />
 
+                            <!-- Item size -->
                             <Slider
                                 v-else
                                 size="sm"

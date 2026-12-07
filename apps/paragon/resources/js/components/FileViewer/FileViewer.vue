@@ -153,7 +153,7 @@ function handleKeydown(event: KeyboardEvent): void {
 
 <template>
 
-    <!-- File Viewer dialog -->
+    <!-- File Viewer Dialog -->
     <Dialog
         v-model:open="open">
         <DialogContent

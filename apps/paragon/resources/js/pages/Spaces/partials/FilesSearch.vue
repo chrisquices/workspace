@@ -164,6 +164,7 @@ defineExpose({
 </script>
 
 <template>
+    <!-- File search -->
     <Form class="ml-auto w-64" @submit.prevent="search.submit()">
         <InputGroup class="border-none">
             <InputGroupAddon>

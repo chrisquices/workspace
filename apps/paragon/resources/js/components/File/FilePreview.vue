@@ -113,6 +113,7 @@ watch(
 
 <template>
     <div class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted" :aria-busy="!thumbnail.settled">
+        <!-- Loading indicator -->
         <DotLoader v-if="props.item.thumbnailPending" label="Generating thumbnail" />
 
         <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"

@@ -85,10 +85,13 @@ function preserveRangeAnchor(event: PointerEvent): void {
 
 <template>
     <div class="relative flex-1 focus:outline-none" tabindex="0">
+        <!-- File table -->
         <Table class="text-foreground-muted">
             <TableHeader>
                 <TableRow>
+                    <!-- Selection column -->
                     <TableHead :size="props.size" class="w-10">
+                        <!-- Select files -->
                         <Checkbox :model-value="props.selectedUids.length === props.items.length"
                                   @update:model-value="emit('toggle-all')" />
                     </TableHead>
@@ -112,6 +115,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
             </TableHeader>
 
             <TableBody>
+                <!-- File context menu -->
                 <ContextMenu v-for="(item, index) in props.items" :key="item.uid">
                     <ContextMenuTrigger as-child @contextmenu.stop>
                         <TableRow class="cursor-pointer data-[state=selected]:bg-accent/10" :class="{
@@ -125,6 +129,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
                                   @focusin="emit('focus', item.uid)"
                                   @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)">
                             <TableCell :size="props.size">
+                                <!-- Select files -->
                                 <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
                             </TableCell>
 

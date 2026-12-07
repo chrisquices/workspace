@@ -196,6 +196,7 @@ onBeforeUnmount(resetBackgroundPointer);
                 draggable="false">
 
             <div v-if="state?.loading" :class="props.thumbnailUrl ? 'sr-only' : 'pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60'" role="status">
+                <!-- Loading indicator -->
                 <Spinner v-if="!props.thumbnailUrl" />
                 <span class="sr-only">Loading image</span>
             </div>
@@ -208,6 +209,7 @@ onBeforeUnmount(resetBackgroundPointer);
                     <TooltipTrigger as-child>
                         <Button type="button" variant="secondary" size="sm" @click.exact="retryImage()">
                             <RotateCcw aria-hidden="true" />
+                                <span class="sr-only">Rotate Left</span>
                             <span>Retry</span>
                         </Button>
                     </TooltipTrigger>
@@ -227,6 +229,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" :variant="state?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fit image" :aria-pressed="state?.fitMode === 'contain'" @click.exact="setFit('contain')">
                                 <Minimize aria-hidden="true" />
+                                <span class="sr-only">Fit Image</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -238,6 +241,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" :variant="state?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fill viewport" :aria-pressed="state?.fitMode === 'cover'" @click.exact="setFit('cover')">
                                 <Expand aria-hidden="true" />
+                                <span class="sr-only">Fill Viewport</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -249,6 +253,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" :variant="state?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Actual size (1:1)" :aria-pressed="state?.fitMode === 'actual'" @click.exact="setFit('actual')">
                                 <Scaling aria-hidden="true" />
+                                <span class="sr-only">Actual Size</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -274,6 +279,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Rotate right" @click.exact="engine?.rotateClockwise()">
                                 <RotateCw aria-hidden="true" />
+                                <span class="sr-only">Rotate Right</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -288,6 +294,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" :variant="state?.flipX ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Flip horizontally" :aria-pressed="state?.flipX ?? false" @click.exact="engine?.toggleFlipHorizontal()">
                                 <FlipHorizontal aria-hidden="true" />
+                                <span class="sr-only">Flip Horizontally</span>
                             </Button>
                         </TooltipTrigger>
 

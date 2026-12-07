@@ -72,6 +72,7 @@ defineExpose({
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle class="flex min-w-0 items-center justify-center">
                     <span class="shrink-0">Move to Trash&nbsp;</span>
+                    <!-- File name -->
                     <TruncateMiddle class="min-w-0 max-w-56 w-auto" optimize>"{{ deleteFileAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 

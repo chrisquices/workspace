@@ -109,6 +109,7 @@ defineExpose({
                 <Field orientation="vertical" :data-invalid="Boolean(restoreFilesDialog.errors.destinationFolderUid)">
                     <FieldLabel for="restore-folder">Destination folder</FieldLabel>
                     <FieldContent>
+                        <!-- Destination folder -->
                         <Select v-model="restoreFilesDialog.destinationFolderUid" :disabled="restoreFilesDialog.processing || !restoreFolders.length">
                             <SelectTrigger id="restore-folder" class="w-full">
                                 <SelectValue placeholder="Choose a folder" />

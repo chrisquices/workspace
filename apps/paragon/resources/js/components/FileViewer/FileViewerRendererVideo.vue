@@ -49,6 +49,7 @@ const config = computed<Partial<VideoConfig>>(function () {
             draggable="false"
             aria-hidden="true">
 
+        <!-- Video playback -->
         <VideoPlayer
             :sources="sources"
             :poster="props.thumbnailUrl ?? undefined"
