@@ -24,13 +24,17 @@ const props = defineProps<{
     files: readonly FileViewerItem[]
     isTrash?: boolean
 }>();
-const open = defineModel<boolean>("open", { required: true });
-const index = defineModel<number>({ required: true });
+const open = defineModel<boolean>("open", {
+    required: true,
+});
+const index = defineModel<number>({
+    required: true,
+});
 const emit = defineEmits<{
-    closeAutoFocus: [event: Event]
+    "closeAutoFocus": [event: Event]
     "open-file-viewer": [uid: string]
-    rename: [uid: string]
-    download: [uid: string]
+    "rename": [uid: string]
+    "download": [uid: string]
     "delete-file": [uid: string]
 }>();
 
@@ -42,7 +46,6 @@ defineSlots<{
 const file = computed(function () {
     return props.files[index.value] ?? null;
 });
-
 const source = computed(function () {
     return file.value ? show.url(file.value.uid) : "";
 });
@@ -57,7 +60,7 @@ function navigate(direction: -1 | 1): void {
 
 // endregion
 
-// region --- File details ------------------------------------------------------------------------------------------
+// region --- File details ---------------------------------------------------------------------------------------------
 const detailsOpen = useLocalPreference("file-viewer.sidebar-details.is-open");
 const detailsId = useId();
 const detailsToggleLabel = computed(function () {
@@ -70,40 +73,44 @@ function toggleDetails(): void {
 
 // endregion
 
-// region --- Footer controls -------------------------------------------------------------------------------------------
+// region --- Footer controls ------------------------------------------------------------------------------------------
 const beforeControlsTarget = useTemplateRef<HTMLElement>("beforeControlsTarget");
 const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
-
 // endregion
 
 // region --- Dialog lifecycle and keyboard navigation -----------------------------------------------------------------
 const viewerContainer = useTemplateRef<InstanceType<typeof FileViewerContainer>>("viewerContainer");
 const mediaReady = ref(false);
 
-watch([open, viewerContainer], async function ([isOpen, container], _previous, onCleanup) {
-    if (!isOpen) return;
+watch(
+    [open, viewerContainer],
+    async function ([isOpen, container], _previous, onCleanup) {
+        if (!isOpen) return;
 
     mediaReady.value = false;
-    const element: unknown = container?.$el;
+        const element: unknown = container?.$el;
     if (!(element instanceof HTMLElement)) return;
 
     let cancelled = false;
     onCleanup(function () {
-        cancelled = true;
-    });
-
-    await nextTick();
+            cancelled = true;
+        });
+        await nextTick();
     if (cancelled) return;
 
-    const dialog = element.closest('[data-slot="dialog-content"]');
-    const animations = dialog?.getAnimations() ?? [];
+    const dialog = element.closest("[data-slot=\"dialog-content\"]");
+        const animations = dialog?.getAnimations() ?? [];
 
     await Promise.allSettled(animations.map(function (animation) {
-        return animation.finished;
-    }));
+            return animation.finished;
+        }));
 
     if (!cancelled) mediaReady.value = true;
-}, { flush: "sync" });
+    },
+    {
+        flush: "sync",
+    },
+);
 
 function closeFileViewer(): void {
     open.value = false;
@@ -117,14 +124,18 @@ function focusFileViewer(event: Event): void {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+    }
 
     if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=slider], [data-file-viewer-keyboard], audio, video")) {
         return;
     }
 
     if (event.key === " ") {
-        if (event.target instanceof Element && event.target.closest("button, a[href], [role=button]")) return;
+        if (event.target instanceof Element && event.target.closest("button, a[href], [role=button]")) {
+            return;
+        }
 
         event.preventDefault();
         closeFileViewer();
@@ -133,14 +144,14 @@ function handleKeydown(event: KeyboardEvent): void {
         navigate(event.key === "ArrowLeft" ? -1 : 1);
     }
 }
-
 // endregion
 
 </script>
 
 <template>
     <!-- File Viewer dialog -->
-    <Dialog v-model:open="open">
+    <Dialog
+        v-model:open="open">
         <DialogContent
             :show-close-button="false"
             class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 focus:outline-none sm:max-w-none motion-reduce:animate-none"
@@ -159,7 +170,7 @@ function handleKeydown(event: KeyboardEvent): void {
                         <Tooltip v-if="file">
                             <TooltipTrigger as-child>
                                 <Button type="button" variant="ghost" size="icon" :aria-label="detailsToggleLabel" :aria-controls="detailsId" :aria-expanded="detailsOpen" @click.exact="toggleDetails()">
-                                  <Info />
+                                    <Info />
                                 </Button>
                             </TooltipTrigger>
 
@@ -177,8 +188,7 @@ function handleKeydown(event: KeyboardEvent): void {
                             :source="source"
                             :player-id="`file-viewer-${file.uid}`"
                             :before-controls-target="beforeControlsTarget"
-                            :after-controls-target="afterControlsTarget"
-                        />
+                            :after-controls-target="afterControlsTarget" />
                     </slot>
 
                     <template #metadata>
@@ -202,13 +212,12 @@ function handleKeydown(event: KeyboardEvent): void {
 
                 <FileViewerFooter v-if="file">
                     <template #before>
-                        <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto"></div>
+                        <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                     </template>
 
                     <FileViewerPaginator v-model="index" :count="props.files.length" />
-
                     <template #after>
-                        <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto"></div>
+                        <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                     </template>
                 </FileViewerFooter>
             </FileViewerContainer>

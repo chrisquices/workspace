@@ -39,10 +39,13 @@ export function useParagonClipboard() {
                     only: ["items", "folders", "collections", "selectedCollection"],
                     preserveScroll: true,
                     preserveState: true,
+
                     onSuccess: function () {
                         clipboardContents.uids = [];
+
                         toast.success(`Copied ${count} ${count === 1 ? "item" : "items"} successfully`);
                     },
+
                     onError: function (errors) {
                         toastFirstValidationError(errors);
                     },
@@ -76,10 +79,13 @@ export function useParagonClipboard() {
                     only: ["items", "folders", "collections", "selectedCollection"],
                     preserveScroll: true,
                     preserveState: true,
+
                     onSuccess: function () {
                         clipboardContents.uids = [];
+
                         toast.success(`Moved ${count} ${count === 1 ? "item" : "items"} successfully`);
                     },
+
                     onError: function (errors) {
                         toastFirstValidationError(errors);
                     },
@@ -88,16 +94,25 @@ export function useParagonClipboard() {
         },
     });
 
-    watch(function () {
-        return page.props.auth.user?.id ?? null;
-    }, function (userId) {
-        if (clipboardContents.userId === userId) return;
-        newFiles.cancel();
-        moveFiles.cancel();
-        clipboardContents.uids = [];
-        clipboardContents.userId = userId;
-        clipboardContents.spaceUid = null;
-    }, {immediate: true, flush: "sync"});
+    watch(
+        function () {
+            return page.props.auth.user?.id ?? null;
+        },
+        function (userId) {
+            if (clipboardContents.userId === userId) return;
+
+            newFiles.cancel();
+            moveFiles.cancel();
+
+            clipboardContents.uids = [];
+            clipboardContents.userId = userId;
+            clipboardContents.spaceUid = null;
+        },
+        {
+            immediate: true,
+            flush: "sync",
+        },
+    );
 
     onBeforeUnmount(function () {
         newFiles.cancel();
@@ -109,28 +124,41 @@ export function useParagonClipboard() {
         processing: computed(function () { return newFiles.processing || moveFiles.processing; }),
 
         copy(uids: string[]): void {
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !page.props.space || !uids.length) return;
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !page.props.space || !uids.length) {
+                return;
+            }
+
             clipboardContents.uids = Array.from(new Set(uids));
             clipboardContents.spaceUid = page.props.space.uid;
         },
 
         clear(): void {
-            if (newFiles.processing || moveFiles.processing) return;
+            if (newFiles.processing || moveFiles.processing) {
+                return;
+            }
+
             clipboardContents.uids = [];
         },
 
         paste(destinationFolderUid: string | null, move: boolean = false): void {
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.spaceUid || !page.props.space || !page.props.collection || page.props.isTrash) return;
-            if (destinationFolderUid !== null && clipboardContents.uids.includes(destinationFolderUid)) {
-                toast.error("Choose a destination outside the copied folders.");
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.spaceUid || !page.props.space || !page.props.collection || page.props.isTrash) {
                 return;
             }
+
+            if (destinationFolderUid !== null && clipboardContents.uids.includes(destinationFolderUid)) {
+                toast.error("Choose a destination outside the copied folders.");
+
+                return;
+            }
+
             const form = move ? moveFiles : newFiles;
+
             form.uids = clipboardContents.uids.slice();
             form.sourceSpaceUid = clipboardContents.spaceUid;
             form.destinationSpaceUid = page.props.space.uid;
             form.destinationCollectionUid = page.props.collection.uid;
             form.destinationFolderUid = destinationFolderUid;
+
             form.handleSubmit();
         },
     });
@@ -143,6 +171,7 @@ export function getFolderPath(folders: SpaceFolder[], uid: string | null): Space
         if (folder.uid === uid) return [folder];
 
         const path = getFolderPath(folder.children, uid);
+
         if (path.length) return [folder, ...path];
     }
 

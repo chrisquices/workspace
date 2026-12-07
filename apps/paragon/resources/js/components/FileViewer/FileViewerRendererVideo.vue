@@ -4,22 +4,36 @@ import { VideoPlayer } from "workspace-packages/ui/video-player";
 import type { VideoConfig } from "workspace-packages/ui-engines/video";
 
 const props = withDefaults(defineProps<{
-    source: string;
-    playerId: string;
-    thumbnailUrl?: string | null;
-    interactive?: boolean;
-    autoplay?: boolean;
-}>(), { interactive: true, autoplay: true });
-
-const sources = computed(function () {
-    return [{ src: props.source }];
+    source: string
+    playerId: string
+    thumbnailUrl?: string | null
+    interactive?: boolean
+    autoplay?: boolean
+}>(), {
+    interactive: true,
+    autoplay: true,
 });
 
+const sources = computed(function () {
+    return [
+        {
+            src: props.source,
+        },
+    ];
+});
 const config = computed<Partial<VideoConfig>>(function () {
     return {
-        persistSettings: { enabled: true },
-        playback: { autoplay: { enabled: props.autoplay } },
-        shortcuts: { enabled: props.interactive },
+        persistSettings: {
+            enabled: true,
+        },
+        playback: {
+            autoplay: {
+                enabled: props.autoplay,
+            },
+        },
+        shortcuts: {
+            enabled: props.interactive,
+        },
     };
 });
 </script>
@@ -30,10 +44,10 @@ const config = computed<Partial<VideoConfig>>(function () {
             v-if="props.thumbnailUrl"
             :src="props.thumbnailUrl"
             alt=""
-            aria-hidden="true"
             decoding="async"
+            class="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-35 blur-2xl"
             draggable="false"
-            class="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-35 blur-2xl">
+            aria-hidden="true">
 
         <VideoPlayer
             :player-id="props.playerId"

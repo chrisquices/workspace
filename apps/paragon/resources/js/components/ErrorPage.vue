@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
-import { ArrowRight } from '@lucide/vue';
-import { Button } from 'workspace-packages/ui/button';
-import { index as home } from '@/routes/home';
-import paragonLogo from '@/../img/paragon.png';
+import { Head, Link } from "@inertiajs/vue3";
+import { ArrowRight } from "@lucide/vue";
+import { Button } from "workspace-packages/ui/button";
+import { index as home } from "@/routes/home";
+import paragonLogo from "@/../img/paragon.png";
 
 const props = defineProps<{
-    status: number;
-    title: string;
-    heading: string;
-    description: string;
+    status: number
+    title: string
+    heading: string
+    description: string
 }>();
 </script>
 
@@ -18,7 +18,7 @@ const props = defineProps<{
     <section class="flex flex-1 flex-col items-center justify-center px-5 py-12 text-center sm:px-8">
         <div class="w-full max-w-md">
             <div class="mb-10 flex items-center justify-center gap-3">
-                <img :src="paragonLogo" alt="" class="size-10 object-contain" />
+                <img :src="paragonLogo" alt="" class="size-10 object-contain">
                 <span class="text-base font-semibold tracking-[0.18em] text-foreground">PARAGON</span>
             </div>
             <p class="text-7xl font-semibold tracking-tight text-primary sm:text-8xl">
@@ -33,8 +33,12 @@ const props = defineProps<{
 
             <!-- Return home -->
             <Button as-child type="button" variant="primary" size="lg" class="mt-8">
-                <Link :href="home()">Back to Home <ArrowRight /></Link>
+                <Link :href="home()">
+                    Back to Home
+                    <ArrowRight />
+                </Link>
             </Button>
         </div>
     </section>
 </template>
+<style></style>

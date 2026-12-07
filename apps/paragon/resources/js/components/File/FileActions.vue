@@ -12,8 +12,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "open-file-viewer": [uid: string]
-    rename: [item: typeof props.file]
-    download: [item: typeof props.file]
+    "rename": [item: typeof props.file]
+    "download": [item: typeof props.file]
     "delete-file": [item: typeof props.file]
 }>();
 
@@ -21,11 +21,31 @@ const actions = computed(function () {
     const file = props.file;
 
     return [
-        { label: "Open in File Viewer", icon: Scan, run: file.type === "folder" ? undefined : () => emit("open-file-viewer", file.uid) },
-        { label: "Rename", icon: Pencil, run: () => emit("rename", file) },
-        { label: "Share", icon: Share2, run: undefined },
-        { label: "Download", icon: Download, run: props.isTrash ? undefined : () => emit("download", file) },
-        { label: props.isTrash ? "Delete Permanently" : "Delete", icon: Trash2, run: () => emit("delete-file", file) },
+        {
+            label: "Open in File Viewer",
+            icon: Scan,
+            run: file.type === "folder" ? undefined : function () { return (emit("open-file-viewer", file.uid)); },
+        },
+        {
+            label: "Rename",
+            icon: Pencil,
+        run: function () { return (emit("rename", file)); },
+        },
+        {
+            label: "Share",
+            icon: Share2,
+            run: undefined,
+        },
+        {
+            label: "Download",
+            icon: Download,
+            run: props.isTrash ? undefined : function () { return (emit("download", file)); },
+        },
+        {
+            label: props.isTrash ? "Delete Permanently" : "Delete",
+            icon: Trash2,
+        run: function () { return (emit("delete-file", file)); },
+        },
     ];
 });
 </script>
@@ -50,3 +70,4 @@ const actions = computed(function () {
         </Button>
     </div>
 </template>
+<style></style>

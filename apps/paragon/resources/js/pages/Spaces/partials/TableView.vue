@@ -6,7 +6,6 @@ import type { tableSizes } from "workspace-packages/ui/table";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview } from "@/components/File";
 import type { SpaceItem } from "@/types/space";
-
 const props = defineProps<{
     items: SpaceItem[]
     size: keyof typeof tableSizes
@@ -16,7 +15,6 @@ const props = defineProps<{
     sortBy: "name" | "type" | "size" | "created_at"
     sortDirection: "asc" | "desc"
 }>();
-
 const emit = defineEmits<{
     "sort": [field: typeof props.sortBy]
     "focus": [uid: string]
@@ -26,7 +24,6 @@ const emit = defineEmits<{
     "open": [item: SpaceItem]
     "open-file-viewer": [uid: string]
 }>();
-
 const columns = {
     labels: {
         name: "Name",
@@ -34,56 +31,43 @@ const columns = {
         size: "Size",
         created_at: "Created",
     },
-
     textClass(column: typeof props.sortBy): string {
         return props.sortBy === column
             ? "text-foreground hover:text-foreground"
             : "text-foreground-muted hover:text-foreground-muted";
     },
 };
-
 function focusItem(event: MouseEvent, uid: string): void {
     emit("focus", uid);
-
     if (event.currentTarget instanceof HTMLElement) {
         event.currentTarget.focus();
     }
 }
-
 function focusItemFromCheckbox(event: MouseEvent): void {
     if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
         return;
     }
-
     event.currentTarget
         .closest<HTMLElement>("[data-space-item]")
         ?.focus({
             preventScroll: true,
         });
 }
-
 function toggleWithMeta(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
-
     emit("toggle", index);
 }
-
 function selectWithShift(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
-
     emit("select-range", index);
 }
-
 function preserveRangeAnchor(event: PointerEvent): void {
     if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
         return;
     }
-
     event.preventDefault();
 }
-
 </script>
-
 <template>
     <div class="relative flex-1 focus:outline-none" tabindex="0">
         <Table class="text-foreground-muted">
@@ -93,7 +77,6 @@ function preserveRangeAnchor(event: PointerEvent): void {
                         <Checkbox :model-value="props.selectedUids.length === props.items.length"
                                   @update:model-value="emit('toggle-all')" />
                     </TableHead>
-
                     <!-- Sortable column -->
                     <TableHead
                         v-for="(label, column) in columns.labels"
@@ -111,7 +94,6 @@ function preserveRangeAnchor(event: PointerEvent): void {
                     </TableHead>
                 </TableRow>
             </TableHeader>
-
             <TableBody>
                 <ContextMenu v-for="(item, index) in props.items" :key="item.uid">
                     <ContextMenuTrigger as-child @contextmenu.stop>
@@ -128,38 +110,33 @@ function preserveRangeAnchor(event: PointerEvent): void {
                             <TableCell :size="props.size">
                                 <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
                             </TableCell>
-
                             <!-- Name -->
                             <TableCell :size="props.size" class="max-w-80" :class="columns.textClass('name')">
                                 <div class="flex min-w-0 items-center gap-2">
                                     <FilePreview class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]" icon-class="" :item="item" :animated="false" cover />
+
                                     <!-- File name -->
                                     <TruncateMiddle class="min-w-0 flex-1" optimize>{{ item.name }}</TruncateMiddle>
                                 </div>
                             </TableCell>
-
                             <!-- Type -->
                             <TableCell :size="props.size" class="capitalize" :class="columns.textClass('type')">
                                 {{ item.type }}
                             </TableCell>
-
                             <!-- Size -->
                             <TableCell :size="props.size" class="whitespace-nowrap" :class="columns.textClass('size')">
                                 {{ item.type === 'folder' ? '—' : item.sizeFormatted }}
                             </TableCell>
-
                             <!-- Created -->
                             <TableCell :size="props.size" class="whitespace-nowrap" :class="columns.textClass('created_at')">
                                 {{ item.createdAtFormatted }}
                             </TableCell>
                         </TableRow>
                     </ContextMenuTrigger>
-
                     <slot name="context-menu" :item="item" />
                 </ContextMenu>
             </TableBody>
         </Table>
     </div>
 </template>
-
 <style></style>

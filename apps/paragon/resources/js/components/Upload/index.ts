@@ -1,3 +1,3 @@
-export { default as UploadPanel } from '@/components/Upload/UploadPanel.vue';
+export { default as UploadPanel } from "@/components/Upload/UploadPanel.vue";
 
-export type { UploadFile } from '@/components/Upload/types';
+export type { UploadFile } from "@/components/Upload/types";

@@ -14,20 +14,34 @@ const props = defineProps<{
     tags: readonly string[]
 }>();
 
-const collapsedSections = defineModel<string[]>("collapsedSections", { required: true });
+const collapsedSections = defineModel<string[]>("collapsedSections", {
+    required: true,
+});
 
 const emit = defineEmits<{
     "open-file-viewer": [uid: string]
-    rename: [uid: string]
-    download: [uid: string]
+    "rename": [uid: string]
+    "download": [uid: string]
     "delete-file": [uid: string]
 }>();
 
 const sections = [
-    { id: "actions", label: "Actions" },
-    { id: "properties", label: "Properties" },
-    { id: "tags", label: "Tags" },
-    { id: "tools", label: "Tools" },
+    {
+        id: "actions",
+        label: "Actions",
+    },
+    {
+        id: "properties",
+        label: "Properties",
+    },
+    {
+        id: "tags",
+        label: "Tags",
+    },
+    {
+        id: "tools",
+        label: "Tools",
+    },
 ];
 
 function setSectionOpen(sectionId: string, open: boolean): void {

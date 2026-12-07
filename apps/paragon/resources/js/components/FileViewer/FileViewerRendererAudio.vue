@@ -64,7 +64,10 @@ const cover = reactive({
                 const chroma = (Math.max(red, green, blue) - Math.min(red, green, blue)) / 255;
 
                 votes[swatch] += alpha / 255 * (0.05 + chroma);
-                if (votes[swatch] > votes[preferred]) preferred = swatch;
+
+                if (votes[swatch] > votes[preferred]) {
+                    preferred = swatch;
+                }
             }
 
             if (!votes[preferred]) return null;
@@ -95,7 +98,7 @@ const mediaSession = computed(function () {
     return {
         title: props.name,
         artist: props.artist ?? undefined,
-        artwork: props.thumbnailUrl && cover.ready ? [ { src: props.thumbnailUrl } ] : [],
+        artwork: props.thumbnailUrl && cover.ready ? [{ src: props.thumbnailUrl }] : [],
     };
 });
 
@@ -260,7 +263,9 @@ const waveform = reactive({
                 levels[index] = Math.max(length, levels[index] * release);
                 const barLength = levels[index] < 0.4 ? 0 : levels[index] + bassExtension;
 
-                bars.children.item(index)?.setAttribute("height", barLength.toFixed(1));
+                bars.children
+                    .item(index)
+                    ?.setAttribute("height", barLength.toFixed(1));
             }
 
             bars.removeAttribute("visibility");
@@ -277,7 +282,6 @@ const waveform = reactive({
 
         this.previousBass = bass;
         this.pulse = Math.max(hit, this.pulse * release);
-
         return 15 * this.pulse;
     },
 
@@ -349,7 +353,9 @@ const transport = reactive({
 
     previewAt(event: PointerEvent): void {
         const element = event.currentTarget;
-        if (!(element instanceof HTMLElement) || !playback.engine || !this.duration) return;
+        if (!(element instanceof HTMLElement) || !playback.engine || !this.duration) {
+            return;
+        }
 
         const rect = element.getBoundingClientRect();
         this.preview = playback.engine.getSeekPreviewAtPosition(event.clientX - rect.left, rect.width);
@@ -368,12 +374,15 @@ const transport = reactive({
 
 // endregion
 
-// region --- Control visibility --------------------------------------------------------------------------------------
+// region --- Control visibility ---------------------------------------------------------------------------------------
 const controls = reactive({
     pointerActive: false,
     pointerId: null as number | null,
     tuning: null as string | null,
-    timeout: useTimeoutFn(function () { controls.hide(); }, 2500, { immediate: false }),
+
+    timeout: useTimeoutFn(function () { controls.hide(); }, 2500, {
+        immediate: false,
+    }),
 
     get visible(): boolean {
         return !playback.state?.playing || this.pointerActive || this.pointerId !== null || this.tuning !== null;
@@ -395,23 +404,33 @@ const controls = reactive({
     },
 
     hold(event: PointerEvent): void {
-        if (event.isPrimary && event.button === 0) this.pointerId = event.pointerId;
+        if (event.isPrimary && event.button === 0) {
+            this.pointerId = event.pointerId;
+        }
     },
 
     release(event: PointerEvent): void {
         if (event.pointerId !== this.pointerId) return;
 
         this.pointerId = null;
-        if (event.pointerType === "touch" || player.value?.matches(":hover")) this.show();
+
+        if (event.pointerType === "touch" || player.value?.matches(":hover")) {
+            this.show();
+        }
     },
 
     setTuning(label: string, open: boolean): void {
-        if (open) this.tuning = label;
-        else if (this.tuning === label) this.tuning = null;
+        if (open) {
+            this.tuning = label;
+        } else if (this.tuning === label) {
+            this.tuning = null;
+        }
     },
 });
 
-useEventListener(["pointerup", "pointercancel"], function (event) { controls.release(event); }, { capture: true });
+useEventListener(["pointerup", "pointercancel"], function (event) { controls.release(event); }, {
+    capture: true,
+});
 
 // endregion
 
@@ -514,7 +533,7 @@ const settings = reactive({
 
                 <!-- Circular cover and the live audio signal -->
                 <div class="relative grid aspect-square w-[min(64vw,35dvh,17rem)] place-items-center">
-                    <svg class="pointer-events-none absolute inset-0 size-full overflow-visible text-accent opacity-60" :style="{ color: cover.ready ? cover.color ?? undefined : undefined }" viewBox="0 0 260 260" aria-hidden="true">
+                    <svg viewBox="0 0 260 260" class="pointer-events-none absolute inset-0 size-full overflow-visible text-accent opacity-60" :style="{ color: cover.ready ? cover.color ?? undefined : undefined }" aria-hidden="true">
                         <defs>
                             <linearGradient :id="waveform.gradientId" x2="0%" y2="100%">
                                 <stop offset="0%" stop-color="currentColor" />
@@ -535,9 +554,7 @@ const settings = reactive({
                         </g>
                     </svg>
 
-                    <div
-                        class="relative aspect-square w-[71%] overflow-hidden rounded-full bg-surface-muted"
-                        :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg }">
+                    <div class="relative aspect-square w-[71%] overflow-hidden rounded-full bg-surface-muted" :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg }">
                         <img
                             v-if="props.thumbnailUrl"
                             v-show="cover.ready"
@@ -567,15 +584,10 @@ const settings = reactive({
         </div>
 
         <!-- Bottom scrim -->
-        <div
-            class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-linear-to-t from-overlay/50 to-transparent transition-opacity duration-200"
-            :class="controls.visible ? 'opacity-100' : 'opacity-0 group-has-[:focus-visible]/audio-player:opacity-100'" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-20 bg-linear-to-t from-overlay/50 to-transparent transition-opacity duration-200" :class="controls.visible ? 'opacity-100' : 'opacity-0 group-has-[:focus-visible]/audio-player:opacity-100'" />
 
         <!-- Audio controls -->
-        <div
-            class="absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-3 pb-3 transition-opacity duration-200"
-            :class="controls.visible ? 'opacity-100' : 'pointer-events-none opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100'"
-            @pointerdown.capture="controls.hold($event)">
+        <div class="absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-3 pb-3 transition-opacity duration-200" :class="controls.visible ? 'opacity-100' : 'pointer-events-none opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:opacity-100'" @pointerdown.capture="controls.hold($event)">
 
             <!-- Time -->
             <div class="flex items-center justify-between gap-4 px-1 text-sm text-foreground tabular-nums">
@@ -585,10 +597,7 @@ const settings = reactive({
 
             <!-- Progress / Seeker -->
             <div class="relative flex h-5 items-center px-0.5" @pointermove="transport.previewAt($event)" @pointerleave="transport.clearPreview()">
-                <div
-                    v-if="transport.preview"
-                    class="pointer-events-none absolute bottom-full z-40 mb-3 flex -translate-x-1/2 flex-col items-center gap-2"
-                    :style="{ left: `${transport.preview.percent}%` }">
+                <div v-if="transport.preview" class="pointer-events-none absolute bottom-full z-40 mb-3 flex -translate-x-1/2 flex-col items-center gap-2" :style="{ left: `${transport.preview.percent}%` }">
                     <div class="rounded-md bg-surface/90 solid-surface noise-texture px-2 py-1 text-sm font-medium tabular-nums text-foreground shadow-lg backdrop-blur-sm">
                         {{ transport.preview.timeFormatted }} • {{ transport.preview.remainingTimeFormatted }}
                     </div>
@@ -605,19 +614,19 @@ const settings = reactive({
                 <!-- Seek to a position in the track -->
                 <Slider
                     variant="accent"
+                    class="relative z-10 cursor-pointer [&_[data-slot=slider-track]]:bg-transparent"
                     :model-value="[playback.state?.currentTime ?? 0]"
                     :thumb-attrs="{ 'aria-label': 'Seek', 'aria-valuetext': `${transport.elapsed} of ${transport.totalTime}` }"
                     :max="transport.duration || 1"
                     :step="0.1"
                     :disabled="!transport.duration"
-                    class="relative z-10 cursor-pointer [&_[data-slot=slider-track]]:bg-transparent"
                     @update:model-value="transport.seek($event)" />
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center rounded-md bg-popover solid-surface noise-texture p-1" data-audio-controls-bar>
-                    <!-- Toggle Play -->
-                    <Button type="button" variant="ghost" size="icon" :aria-label="transport.playLabel" title="Play/Pause (Space)" @click.exact="transport.toggle()">
+                    <!-- Play or Pause -->
+                    <Button type="button" variant="ghost" size="icon" title="Play/Pause (Space)" :aria-label="transport.playLabel" @click.exact="transport.toggle()">
                         <Pause v-if="playback.state?.playing" />
                         <Play v-else />
                         <span class="sr-only">Play or Pause</span>
@@ -625,16 +634,18 @@ const settings = reactive({
 
                     <!-- Volume -->
                     <div class="group/volume flex items-center">
-                        <Button type="button" variant="ghost" size="icon" class="shrink-0" :aria-label="playback.state?.muted ? 'Unmute' : 'Mute'" title="Mute (M)" @click.exact="settings.toggleMuted()">
-                            <component :is="settings.volumeIcon" />
+
+                        <!-- Mute or Unmute -->
+                        <Button type="button" variant="ghost" size="icon" class="shrink-0" title="Mute (M)" :aria-label="playback.state?.muted ? 'Unmute' : 'Mute'" @click.exact="settings.toggleMuted()">
                             <span class="sr-only">Mute or Unmute</span>
+                            <component :is="settings.volumeIcon" />
                         </Button>
 
                         <div class="grid grid-cols-[0fr] transition-[grid-template-columns,padding,opacity] duration-200 ease-out opacity-0 group-hover/volume:grid-cols-[1fr] group-hover/volume:pl-2 group-hover/volume:opacity-100 group-focus-within/volume:grid-cols-[1fr] group-focus-within/volume:pl-2 group-focus-within/volume:opacity-100">
                             <div class="min-w-0 overflow-hidden">
                                 <div class="flex w-32 items-center gap-2 pr-2">
                                     <!-- Adjust volume -->
-                                    <Slider size="sm" :model-value="[settings.volume]" :max="100" :step="1" :thumb-attrs="{ 'aria-label': 'Volume' }" @update:model-value="settings.setVolume($event)" />
+                                    <Slider size="sm" :model-value="[settings.volume]" :thumb-attrs="{ 'aria-label': 'Volume' }" :max="100" :step="1" @update:model-value="settings.setVolume($event)" />
                                     <span class="text-foreground-muted w-10 text-right text-sm tabular-nums">{{ settings.volume }}%</span>
                                 </div>
                             </div>
@@ -644,21 +655,23 @@ const settings = reactive({
 
                 <div class="ml-auto flex items-center rounded-md bg-popover solid-surface noise-texture p-1" data-audio-controls-bar>
                     <!-- Repeat -->
-                    <Button type="button" :variant="playback.state?.loop ? 'secondary' : 'ghost'" size="icon" aria-label="Repeat" :aria-pressed="playback.state?.loop ?? false" title="Repeat" @click.exact="transport.repeat()">
+                    <Button type="button" :variant="playback.state?.loop ? 'secondary' : 'ghost'" size="icon" title="Repeat" aria-label="Repeat" :aria-pressed="playback.state?.loop ?? false" @click.exact="transport.repeat()">
                         <Repeat />
                         <span class="sr-only">Repeat</span>
                     </Button>
 
-                    <!-- A–B loop -->
-                    <Button type="button" :variant="transport.abPhase === 'idle' ? 'ghost' : 'secondary'" size="sm" :aria-label="transport.abLabel" :aria-pressed="transport.abPhase !== 'idle'" :title="transport.abLabel" @click.exact="transport.cycleAb()">
+                    <!-- A–B Loop -->
+                    <Button type="button" :variant="transport.abPhase === 'idle' ? 'ghost' : 'secondary'" size="sm" :title="transport.abLabel" :aria-label="transport.abLabel" :aria-pressed="transport.abPhase !== 'idle'" @click.exact="transport.cycleAb()">
                         <span class="sr-only">A–B Loop</span>
                         <span>{{ transport.abPhase === 'pending' ? 'A–?' : 'A–B' }}</span>
                     </Button>
 
-                    <!-- Speed and pitch -->
+                    <!-- Playback Setting -->
                     <Popover v-for="setting in settings.tuning" :key="setting.label" :open="controls.tuning === setting.label" @update:open="controls.setTuning(setting.label, $event)">
                         <PopoverTrigger as-child>
-                            <Button type="button" :variant="controls.tuning === setting.label ? 'secondary' : 'ghost'" size="sm" :disabled="setting.disabled" :aria-label="`${setting.label}, ${setting.format(setting.value)}`" :title="setting.label">
+
+                            <!-- Playback Setting -->
+                            <Button type="button" :variant="controls.tuning === setting.label ? 'secondary' : 'ghost'" size="sm" :disabled="setting.disabled" :title="setting.label" :aria-label="`${setting.label}, ${setting.format(setting.value)}`">
                                 <span class="sr-only">Playback Setting</span>
                                 <span>{{ setting.format(setting.value) }}</span>
                             </Button>
@@ -671,7 +684,7 @@ const settings = reactive({
                             </div>
 
                             <!-- Adjust playback setting -->
-                            <Slider size="sm" :model-value="[setting.value]" :min="setting.min" :max="setting.max" :step="setting.step" :thumb-attrs="{ 'aria-label': setting.label }" @update:model-value="setting.set($event)" />
+                            <Slider size="sm" :model-value="[setting.value]" :thumb-attrs="{ 'aria-label': setting.label }" :min="setting.min" :max="setting.max" :step="setting.step" @update:model-value="setting.set($event)" />
                         </PopoverContent>
                     </Popover>
                 </div>

@@ -1,9 +1,10 @@
+<script setup lang="ts"></script>
+
 <template>
-    <header data-slot="file-viewer-header" class="grid min-w-0 shrink-0 h-header-height items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6">
+    <header class="grid min-w-0 shrink-0 h-header-height items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6" data-slot="file-viewer-header">
         <slot />
     </header>
 </template>
-
 <style scoped>
 [data-slot="file-viewer-header"] {
     --actions-width: calc(2 * var(--control-height-sm) + 2 * var(--spacing));

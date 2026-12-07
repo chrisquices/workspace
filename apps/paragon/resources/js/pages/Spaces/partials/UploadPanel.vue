@@ -363,7 +363,6 @@ const dropzone = useDropzone({
         },
     }),
 });
-
 const canPick = computed(function () {
     return uploads.canAdd && dropzone.engine.value !== null;
 });
@@ -389,7 +388,7 @@ onBeforeUnmount(function () {
 });
 
 defineExpose({
-    canPick,
+    canPick: canPick,
     showPicker: function (): void {
         if (canPick.value) uploads.pickerOpen = true;
     },
@@ -401,15 +400,12 @@ defineExpose({
         <ExtendedUploadErrorsDialog v-model:open="uploads.validationDialogOpen" :description="uploads.validationDescription" :errors="uploads.validationDialogErrors" />
 
         <!-- Upload Files -->
-        <Dialog v-model:open="uploads.pickerOpen">
+        <Dialog
+            v-model:open="uploads.pickerOpen">
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Upload Files</DialogTitle>
-                    <DialogDescription>
-                        {{ destinationUid === null
-                            ? "Choose a folder or drag folders here. Open a folder to upload individual files."
-                            : "Choose files or a folder, or drag files and folders here." }}
-                    </DialogDescription>
+                    <DialogDescription>{{ destinationUid === null ? "Choose a folder or drag folders here. Open a folder to upload individual files." : "Choose files or a folder, or drag files and folders here." }}</DialogDescription>
                 </DialogHeader>
 
                 <DialogFooter>
@@ -443,8 +439,8 @@ defineExpose({
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
                             <Spinner v-if="uploads.isBusy" />
                             <X v-else-if="uploads.failedCount" class="text-destructive" />
-                            <Check v-else class="text-foreground" />
                             <span class="sr-only">Toggle uploads</span>
+                            <Check v-else class="text-foreground" />
                             <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
                                 <span>{{ uploadEngine.state.value?.statusFormatted }}</span>
                                 <span class="text-xs tabular-nums text-foreground-muted">

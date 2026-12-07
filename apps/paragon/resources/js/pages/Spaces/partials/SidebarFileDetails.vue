@@ -11,53 +11,50 @@ import { FileDetails, FilePreview, FileSelectionPreview } from "@/components/Fil
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
-
 const props = defineProps<{
     items?: SpaceItem[]
     selectedUids: string[]
     isTrash: boolean
     tags: readonly string[]
 }>();
-
 const emit = defineEmits<{
     "open-file-viewer": [uid: string]
-    rename: [item: SpaceItem]
-    download: [item: SpaceItem]
+    "rename": [item: SpaceItem]
+    "download": [item: SpaceItem]
     "delete-file": [item: SpaceItem]
 }>();
-
 const itemsByUid = computed(function () {
     return new Map((props.items ?? []).map(function (item) {
         return [item.uid, item] as const;
     }));
 });
-
 const detailsSidebar = reactive({
     isOpen: useLocalPreference("spaces.sidebar-details.is-open"),
     collapsedSections: useLocalPreference("spaces.sidebar-details.collapsed-sections"),
     isClosing: false,
     uid: null as string | null,
-
     file: computed(function (): SpaceItem | null {
         const uid = detailsSidebar.uid;
+
         return uid === null ? null : itemsByUid.value.get(uid) ?? null;
     }),
-
     fileTitle: computed(function (): string {
         const file = detailsSidebar.file;
-        if (!file || file.type === "folder") return file?.name ?? "";
 
+        if (!file || file.type === "folder") {
+            return file?.name ?? "";
+        }
         const extensionStart = file.name.lastIndexOf(".");
+
         return extensionStart === -1 ? file.name : file.name.slice(0, extensionStart);
     }),
-
     selectedItems: computed(function (): SpaceItem[] {
         return props.selectedUids.flatMap(function (uid) {
             const item = itemsByUid.value.get(uid);
+
             return item ? [item] : [];
         });
     }),
-
     selectedMetadata: computed(function (): Record<string, string | number> {
         const files = detailsSidebar.selectedItems.filter(function (item) {
             return item.type !== "folder";
@@ -68,7 +65,6 @@ const detailsSidebar = reactive({
             },
             0,
         );
-
         return {
             "Items": detailsSidebar.selectedItems.length,
             "Files": files.length,
@@ -76,21 +72,17 @@ const detailsSidebar = reactive({
             "Total size": formatFileSize(size),
         };
     }),
-
     toggle(): void {
         detailsSidebar.isClosing = detailsSidebar.isOpen;
         detailsSidebar.isOpen = !detailsSidebar.isOpen;
     },
-
     finishClosing(): void {
         detailsSidebar.isClosing = false;
     },
-
     focus(uid: string | null): void {
         detailsSidebar.uid = uid;
     },
 });
-
 defineExpose({
     toggle: detailsSidebar.toggle,
     focus: detailsSidebar.focus,
@@ -98,9 +90,7 @@ defineExpose({
     isClosing: toRef(detailsSidebar, "isClosing"),
     uid: toRef(detailsSidebar, "uid"),
 });
-
 </script>
-
 <template>
     <Transition
         enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
@@ -117,38 +107,32 @@ defineExpose({
                         <Info />
                         <h1>{{ detailsSidebar.selectedItems.length }} items selected</h1>
                     </div>
-
                     <div v-else-if="detailsSidebar.file" class="flex min-w-0 flex-1 items-center gap-2">
                         <Info />
                         <h1 class="min-w-0 flex-1 text-base font-semibold tracking-wide">
                             <TruncateMiddle optimize>{{ detailsSidebar.fileTitle }}</TruncateMiddle>
                         </h1>
                     </div>
-
                     <div v-else class="flex min-w-0 items-center gap-2">
                         <Info />
                         <h1>Details</h1>
                     </div>
-
                     <!-- Close File Details -->
                     <Button type="button" variant="ghost" size="icon-sm" title="Close File Details" aria-label="Close File Details" @click.exact="detailsSidebar.toggle()">
                         <X />
                         <span class="sr-only">Close File Details</span>
                     </Button>
                 </SidebarHeader>
-
                 <SidebarContent class="gap-4 p-4 pt-0">
                     <template v-if="detailsSidebar.selectedItems.length > 1">
                         <FileSelectionPreview :items="detailsSidebar.selectedItems" :show-item-count="false" />
                         <KeyValueList :entries="detailsSidebar.selectedMetadata" />
                     </template>
-
                     <template v-else-if="detailsSidebar.file">
                         <GridItem class="pointer-events-none">
                             <FilePreview :item="detailsSidebar.file" />
                             <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
                         </GridItem>
-
                         <FileDetails
                             v-model:collapsed-sections="detailsSidebar.collapsedSections"
                             :file="detailsSidebar.file"
@@ -159,14 +143,12 @@ defineExpose({
                             @download="emit('download', detailsSidebar.file)"
                             @delete-file="emit('delete-file', detailsSidebar.file)" />
                     </template>
-
                     <!-- No file selected -->
                     <Empty v-else class="p-4 md:p-4">
                         <EmptyHeader>
                             <EmptyMedia>
                                 <Files class="size-10" />
                             </EmptyMedia>
-
                             <EmptyTitle>No file selected</EmptyTitle>
                             <EmptyDescription>Select a file to view its details.</EmptyDescription>
                         </EmptyHeader>
@@ -176,5 +158,4 @@ defineExpose({
         </div>
     </Transition>
 </template>
-
 <style></style>

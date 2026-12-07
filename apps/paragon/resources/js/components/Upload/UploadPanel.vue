@@ -1,166 +1,184 @@
 <script setup lang="ts">
-import {Check, ChevronsUpDown, Info, X} from '@lucide/vue';
-import {computed, ref} from 'vue';
-import {Button} from 'workspace-packages/ui/button';
-import {Card, CardHeader, CardTitle, CardContent} from 'workspace-packages/ui/card';
-import {Collapsible, CollapsibleContent, CollapsibleTrigger} from 'workspace-packages/ui/collapsible';
-import {DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger} from 'workspace-packages/ui/dropdown-menu';
-import {Spinner} from 'workspace-packages/ui/spinner';
-import UploadQueue from '@/components/Upload/UploadQueue.vue';
-import type {UploadFile} from '@/components/Upload/types';
+import { Check, ChevronsUpDown, Info, X } from "@lucide/vue";
+import { computed, ref } from "vue";
+import { Button } from "workspace-packages/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "workspace-packages/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
+import { Spinner } from "workspace-packages/ui/spinner";
+import UploadQueue from "@/components/Upload/UploadQueue.vue";
+import type { UploadFile } from "@/components/Upload/types";
 
-// region --- Upload Panel -----------------------------------------------------------------------------------------------------------------
-
+// region --- Upload Panel ---------------------------------------------------------------------------------------------
 const props = defineProps<{
-  files: readonly UploadFile[];
-  remainingTime?: string;
+    files: readonly UploadFile[]
+    remainingTime?: string
 }>();
 
 const emit = defineEmits<{
-  cancel: [id: string];
-  retry: [id: string];
+    cancel: [id: string]
+    retry: [id: string]
 }>();
 
 const expanded = ref(true);
-const filter = ref('all');
+const filter = ref("all");
 const filters = [
-  {value: 'all', label: 'All Uploads'},
-  {value: 'failed', label: 'Failed'},
-  {value: 'queued', label: 'Queued'},
-  {value: 'uploading', label: 'Uploading'},
-  {value: 'completed', label: 'Completed'},
+    {
+        value: "all",
+        label: "All Uploads",
+    },
+    {
+        value: "failed",
+        label: "Failed",
+    },
+    {
+        value: "queued",
+        label: "Queued",
+    },
+    {
+        value: "uploading",
+        label: "Uploading",
+    },
+    {
+        value: "completed",
+        label: "Completed",
+    },
 ] as const;
 const filterCounts = computed(function () {
-  const counts = {all: props.files.length, queued: 0, uploading: 0, failed: 0, completed: 0};
+    const counts = {
+        all: props.files.length,
+        queued: 0,
+        uploading: 0,
+        failed: 0,
+        completed: 0,
+    };
 
   for (const file of props.files) counts[file.state]++;
 
   return counts;
 });
 const filterLabel = computed(function () {
-  return filters.find(function (option) {
-    return option.value === filter.value;
-  })?.label ?? 'All Uploads';
+    return filters.find(function (option) {
+        return option.value === filter.value;
+    })?.label ?? "All Uploads";
 });
 const filteredFiles = computed(function () {
-  return filter.value === 'all' ? props.files : props.files.filter(function (file) {
-    return file.state === filter.value;
-  });
+    return filter.value === "all"
+        ? props.files
+        : props.files.filter(function (file) {
+                return file.state === filter.value;
+            });
 });
 const totalCount = computed(function () {
-  return props.files.length;
+    return props.files.length;
 });
 const completedCount = computed(function () {
-  return props.files.filter(function (file) {
-    return file.state === 'completed';
-  }).length;
+    return props.files.filter(function (file) {
+        return file.state === "completed";
+    }).length;
 });
 const uploadingFiles = computed(function () {
-  return props.files.filter(function (file) {
-    return file.state === 'uploading';
-  });
+    return props.files.filter(function (file) {
+        return file.state === "uploading";
+    });
 });
 const summary = computed(function () {
-  return `${uploadingFiles.value.length ? 'Uploading' : 'Uploaded'} ${completedCount.value}/${totalCount.value}`;
+    return `${uploadingFiles.value.length ? "Uploading" : "Uploaded"} ${completedCount.value}/${totalCount.value}`;
 });
 const hasPendingUploads = computed(function () {
-  return filterCounts.value.queued + filterCounts.value.uploading > 0;
+    return filterCounts.value.queued + filterCounts.value.uploading > 0;
 });
 const hasFailedUploads = computed(function () {
-  return !hasPendingUploads.value && filterCounts.value.failed > 0;
+    return !hasPendingUploads.value && filterCounts.value.failed > 0;
 });
 const statusText = computed(function () {
-  if (hasPendingUploads.value) {
-    return props.remainingTime || 'Uploading your files…';
-  }
+    if (hasPendingUploads.value) {
+        return props.remainingTime || "Uploading your files…";
+    }
 
   if (hasFailedUploads.value) {
-    const count = filterCounts.value.failed;
+        const count = filterCounts.value.failed;
 
-    return `${count} file${count === 1 ? '' : 's'} failed to upload`;
-  }
+    return `${count} file${count === 1 ? "" : "s"} failed to upload`;
+    }
 
-  return totalCount.value ? 'All files uploaded successfully' : 'No uploads to show';
+  return totalCount.value ? "All files uploaded successfully" : "No uploads to show";
 });
 
 function closePanel(): void {
-  expanded.value = false;
+    expanded.value = false;
 }
-
 // endregion
 </script>
 
 <template>
 
   <!-- Uploads -->
-  <Card data-slot="upload-panel" role="region" class="fixed inset-x-10 bottom-2 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl rounded-b-none rounded-t-3xl sm:left-auto sm:w-96">
-    <CardHeader class="sr-only">
-      <CardTitle>Uploads</CardTitle>
-    </CardHeader>
+    <Card class="fixed inset-x-10 bottom-2 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl rounded-b-none rounded-t-3xl sm:left-auto sm:w-96" data-slot="upload-panel" role="region">
+        <CardHeader class="sr-only">
+            <CardTitle>Uploads</CardTitle>
+        </CardHeader>
 
     <CardContent class="p-0">
 
       <!-- Upload queue visibility -->
-      <Collapsible v-model:open="expanded" class="flex flex-col">
-        <CollapsibleTrigger as-child>
+            <Collapsible class="flex flex-col" v-model:open="expanded">
+                <CollapsibleTrigger as-child>
 
           <!-- Upload status -->
-          <Button type="button" variant="secondary" size="lg" class="order-2 border-0 rounded-none bg-popover! solid-surface noise-texture">
+                    <Button type="button" variant="secondary" size="lg" class="order-2 border-0 rounded-none bg-popover! solid-surface noise-texture">
 
             <!-- Loading -->
-            <Spinner v-if="hasPendingUploads" class="text-primary motion-reduce:animate-none"/>
-            <Info v-else-if="hasFailedUploads" class="text-primary"/>
-            <Check v-else class="text-primary"/>
-            <span class="min-w-0 flex-1 text-left flex gap-3 items-center">
-              <span class="block truncate text-sm font-medium">{{ summary }}</span>
-              <span :class="[
-                  'block truncate text-sm font-normal',
-                  hasFailedUploads ? 'text-destructive' : 'text-foreground-muted',
-              ]">
-                {{ statusText }}
-              </span>
-            </span>
-          </Button>
-        </CollapsibleTrigger>
+                        <Spinner v-if="hasPendingUploads" class="text-primary motion-reduce:animate-none" />
+                        <Info v-else-if="hasFailedUploads" class="text-primary" />
+                        <Check v-else class="text-primary" />
+                        <span class="min-w-0 flex-1 text-left flex gap-3 items-center">
+                            <span class="block truncate text-sm font-medium">{{ summary }}</span>
+                            <span :class="[
+                                'block truncate text-sm font-normal',
+                                hasFailedUploads ? 'text-destructive' : 'text-foreground-muted',
+                            ]">
+                                {{ statusText }}
+                            </span>
+                        </span>
+                    </Button>
+                </CollapsibleTrigger>
 
         <CollapsibleContent class="motion-reduce:animate-none">
-          <div class="flex h-[min(60dvh,32rem)] flex-col">
-            <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-faint h-header-height px-4">
+                    <div class="flex h-[min(60dvh,32rem)] flex-col">
+                        <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-faint h-header-height px-4">
 
               <!-- Filter By Status Dropdown -->
-              <DropdownMenu>
-                <DropdownMenuTrigger as-child>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger as-child>
 
                   <!-- Filter uploads -->
-                  <Button type="button" size="default" variant="ghost" class="min-w-32 justify-between">
-                    {{ filterLabel }}
-                    <ChevronsUpDown/>
-                  </Button>
-                </DropdownMenuTrigger>
+                                    <Button type="button" variant="ghost" size="default" class="min-w-32 justify-between">
+                                        {{ filterLabel }}
+                                        <ChevronsUpDown />
+                                    </Button>
+                                </DropdownMenuTrigger>
 
                 <DropdownMenuContent align="start">
 
                   <!-- Filter by upload status -->
-                  <DropdownMenuRadioGroup v-model="filter">
-                    <DropdownMenuRadioItem v-for="option in filters" :key="option.value" :value="option.value">
-                      {{ option.label }} ({{ filterCounts[option.value] }})
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                                    <DropdownMenuRadioGroup v-model="filter">
+                                        <DropdownMenuRadioItem v-for="option in filters" :key="option.value" :value="option.value">{{ option.label }} ({{ filterCounts[option.value] }})</DropdownMenuRadioItem>
+                                    </DropdownMenuRadioGroup>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
 
               <!-- Close upload panel -->
-              <Button type="button" variant="ghost" size="icon" @click="closePanel">
-                <X/>
-                <span class="sr-only">Close upload panel</span>
-              </Button>
-
-            </div>
-            <UploadQueue :files="filteredFiles" @cancel="emit('cancel', $event)" @retry="emit('retry', $event)"/>
-          </div>
-        </CollapsibleContent>
-
-      </Collapsible>
-    </CardContent>
-  </Card>
+                            <Button type="button" variant="ghost" size="icon" @click="closePanel">
+                                <X />
+                                <span class="sr-only">Close upload panel</span>
+                            </Button>
+                        </div>
+            <UploadQueue :files="filteredFiles" @cancel="emit('cancel', $event)" @retry="emit('retry', $event)" />
+                    </div>
+                </CollapsibleContent>
+            </Collapsible>
+        </CardContent>
+    </Card>
 </template>
+<style></style>

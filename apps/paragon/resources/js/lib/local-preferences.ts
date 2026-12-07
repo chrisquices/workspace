@@ -1,14 +1,14 @@
-import {useStorage} from '@vueuse/core';
+import { useStorage } from "@vueuse/core";
 
 interface LocalPreferences {
-    'space.view-mode': 'grid' | 'table'
-    'space.grid-size': number[]
-    'space.table-size': number[]
-    'spaces.sidebar-details.is-open': boolean
-    'file-viewer.sidebar-details.is-open': boolean
-    'spaces.sidebar-details.collapsed-sections': string[]
-    'file-viewer.sidebar-details.collapsed-sections': string[]
-    'space.expanded-folder-uids': string[]
+    "space.view-mode": "grid" | "table"
+    "space.grid-size": number[]
+    "space.table-size": number[]
+    "spaces.sidebar-details.is-open": boolean
+    "file-viewer.sidebar-details.is-open": boolean
+    "spaces.sidebar-details.collapsed-sections": string[]
+    "file-viewer.sidebar-details.collapsed-sections": string[]
+    "space.expanded-folder-uids": string[]
 }
 
 interface PreferenceDefinition<T> {
@@ -20,7 +20,7 @@ const sidebarDetailsPreference: PreferenceDefinition<boolean> = {
     defaultValue: false,
 
     validate(value: unknown): value is boolean {
-        return typeof value === 'boolean';
+        return typeof value === "boolean";
     },
 };
 
@@ -29,43 +29,43 @@ const collapsedSectionsPreference: PreferenceDefinition<string[]> = {
 
     validate(value: unknown): value is string[] {
         return Array.isArray(value) && value.every(function (section) {
-            return typeof section === 'string';
+            return typeof section === "string";
         });
     },
 };
 
-const preferences: {[Key in keyof LocalPreferences]: PreferenceDefinition<LocalPreferences[Key]>} = {
-    'space.view-mode': {
-        defaultValue: 'grid',
+const preferences: { [Key in keyof LocalPreferences]: PreferenceDefinition<LocalPreferences[Key]> } = {
+    "space.view-mode": {
+        defaultValue: "grid",
 
-        validate(value: unknown): value is 'grid' | 'table' {
-            return value === 'grid' || value === 'table';
+        validate(value: unknown): value is "grid" | "table" {
+            return value === "grid" || value === "table";
         },
     },
-    'space.grid-size': {
+    "space.grid-size": {
         defaultValue: [10],
 
         validate(value: unknown): value is number[] {
             return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 8 && value[0] <= 20;
         },
     },
-    'space.table-size': {
+    "space.table-size": {
         defaultValue: [3],
 
         validate(value: unknown): value is number[] {
             return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 0 && value[0] <= 6;
         },
     },
-    'spaces.sidebar-details.is-open': sidebarDetailsPreference,
-    'file-viewer.sidebar-details.is-open': sidebarDetailsPreference,
-    'spaces.sidebar-details.collapsed-sections': collapsedSectionsPreference,
-    'file-viewer.sidebar-details.collapsed-sections': collapsedSectionsPreference,
-    'space.expanded-folder-uids': {
+    "spaces.sidebar-details.is-open": sidebarDetailsPreference,
+    "file-viewer.sidebar-details.is-open": sidebarDetailsPreference,
+    "spaces.sidebar-details.collapsed-sections": collapsedSectionsPreference,
+    "file-viewer.sidebar-details.collapsed-sections": collapsedSectionsPreference,
+    "space.expanded-folder-uids": {
         defaultValue: [],
 
         validate(value: unknown): value is string[] {
             return Array.isArray(value) && value.every(function (uid) {
-                return typeof uid === 'string';
+                return typeof uid === "string";
             });
         },
     },
@@ -74,20 +74,21 @@ const preferences: {[Key in keyof LocalPreferences]: PreferenceDefinition<LocalP
 export function useLocalPreference<Key extends keyof LocalPreferences>(key: Key, initialValue?: LocalPreferences[Key]) {
     const storageKey = `paragon.${key}`;
 
-    if (key === 'spaces.sidebar-details.is-open' && typeof window !== 'undefined') {
+    if (key === "spaces.sidebar-details.is-open" && typeof window !== "undefined") {
         try {
             const storage = window.localStorage;
-            const previousKey = 'paragon.space.details-sidebar-open';
+            const previousKey = "paragon.space.details-sidebar-open";
             const previousValue = storage.getItem(previousKey);
 
             if (previousValue !== null) {
-                if (storage.getItem(storageKey) === null && (previousValue === 'true' || previousValue === 'false')) {
+                if (storage.getItem(storageKey) === null && (previousValue === "true" || previousValue === "false")) {
                     storage.setItem(storageKey, previousValue);
                 }
 
                 storage.removeItem(previousKey);
             }
         } catch {
+
             // VueUse can still provide the default when browser storage is unavailable.
         }
     }
@@ -103,17 +104,18 @@ export function useLocalPreference<Key extends keyof LocalPreferences>(key: Key,
         serializer: {
             read(raw: string): LocalPreferences[Key] {
                 try {
-                    const value: unknown = typeof defaultValue === 'string' ? raw : JSON.parse(raw);
+                    const value: unknown = typeof defaultValue === "string" ? raw : JSON.parse(raw);
 
                     return preference.validate(value) ? value : fallback();
                 } catch {
                     return fallback();
                 }
             },
+
             write(value: LocalPreferences[Key]): string {
                 const validValue = preference.validate(value) ? value : fallback();
 
-                return typeof validValue === 'string' ? validValue : JSON.stringify(validValue);
+                return typeof validValue === "string" ? validValue : JSON.stringify(validValue);
             },
         },
     });

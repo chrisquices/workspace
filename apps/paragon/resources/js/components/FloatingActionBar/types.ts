@@ -1,5 +1,5 @@
-import type { HTMLAttributes } from 'vue';
+import type { HTMLAttributes } from "vue";
 
 export interface FloatingActionBarProps {
-  class?: HTMLAttributes['class'];
+    class?: HTMLAttributes["class"]
 }

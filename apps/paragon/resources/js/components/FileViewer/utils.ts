@@ -1,63 +1,67 @@
-import { createContext } from 'reka-ui';
-import { reactive, toValue } from 'vue';
-import type { FileViewerSourceItem, FileViewerActions, FileViewerItem, FileViewerSource } from '@/components/FileViewer/types';
+import { createContext } from "reka-ui";
+import { reactive, toValue } from "vue";
+import type { FileViewerSourceItem, FileViewerActions, FileViewerItem, FileViewerSource } from "@/components/FileViewer/types";
 
 function createFileViewer() {
-  return reactive({
-    isOpen: false,
-    source: function (): readonly FileViewerSourceItem[] {
-      return [];
-    },
-    currentUid: null as string | null,
-    onCloseFocus: null as ((uid: string) => boolean) | null,
-    actions: null as FileViewerActions | null,
+    return reactive({
+        isOpen: false,
 
-    get files(): readonly FileViewerItem[] {
-      return this.source().filter(function (file): file is FileViewerItem {
-        return file.type !== 'folder';
-      });
-    },
+        source: function (): readonly FileViewerSourceItem[] {
+            return [];
+        },
 
-    get index(): number {
-      const currentUid = this.currentUid;
+        currentUid: null as string | null,
+        onCloseFocus: null as ((uid: string) => boolean) | null,
+        actions: null as FileViewerActions | null,
 
-      return this.files.findIndex(function (file) {
-        return file.uid === currentUid;
-      });
-    },
+        get files(): readonly FileViewerItem[] {
+            return this
+                .source()
+                .filter(function (file): file is FileViewerItem {
+                    return file.type !== "folder";
+                });
+        },
 
-    set index(index: number) {
-      const file = this.files[index];
+        get index(): number {
+            const currentUid = this.currentUid;
 
-      if (file) {
-        this.currentUid = file.uid;
-      }
-    },
+            return this.files.findIndex(function (file) {
+                return file.uid === currentUid;
+            });
+        },
 
-    open(source: FileViewerSource, uid: string, onCloseFocus?: (uid: string) => boolean, actions?: FileViewerActions): void {
-      if (!toValue(source).some(function (file) {
-        return file.uid === uid && file.type !== 'folder';
-      })) {
-        return;
-      }
+        set index(index: number) {
+            const file = this.files[index];
 
-      this.source = function () {
-        return toValue(source);
-      };
-      this.currentUid = uid;
-      this.onCloseFocus = onCloseFocus ?? null;
-      this.actions = actions ?? null;
-      this.isOpen = true;
-    },
+            if (file) {
+                this.currentUid = file.uid;
+            }
+        },
 
-    close(): void {
-      this.isOpen = false;
-    },
-  });
+        open(source: FileViewerSource, uid: string, onCloseFocus?: (uid: string) => boolean, actions?: FileViewerActions): void {
+            if (!toValue(source).some(function (file) {
+                return file.uid === uid && file.type !== "folder";
+            })) {
+                return;
+            }
+
+            this.source = function () {
+                return toValue(source);
+            };
+            this.currentUid = uid;
+            this.onCloseFocus = onCloseFocus ?? null;
+            this.actions = actions ?? null;
+            this.isOpen = true;
+        },
+
+        close(): void {
+            this.isOpen = false;
+        },
+    });
 }
 
-export const [useFileViewer, provideFileViewerContext] = createContext<ReturnType<typeof createFileViewer>>('FileViewer');
+export const [useFileViewer, provideFileViewerContext] = createContext<ReturnType<typeof createFileViewer>>("FileViewer");
 
 export function provideFileViewer(): void {
-  provideFileViewerContext(createFileViewer());
+    provideFileViewerContext(createFileViewer());
 }
