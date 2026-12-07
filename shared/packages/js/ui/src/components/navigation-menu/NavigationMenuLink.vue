@@ -16,7 +16,11 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
   <NavigationMenuLink
     data-slot="navigation-menu-link"
     v-bind="forwarded"
-    :class="cn('border border-transparent hover:brightness-90 hover:tone-accent focus:tone-accent data-[highlighted]:tone-accent data-active:tone-accent min-h-control-height ring-ring/10 outline-ring/50 flex flex-col gap-1 rounded-sm p-2 text-sm transition-[color,box-shadow] focus-visible:ring-4 focus-visible:outline-1 [&_svg:not([class*=\'size-\'])]:size-4', props.class)"
+    :class="cn(
+      'border border-transparent min-h-control-height ring-ring/10 outline-ring/50 flex flex-col gap-1 rounded-sm p-2 text-sm transition-[color,box-shadow] focus-visible:ring-4 focus-visible:outline-1 [&_svg:not([class*=\'size-\'])]:size-4',
+      'hover:bg-accent/10 focus:bg-accent/10 data-[highlighted]:bg-accent/10 data-active:bg-accent/10',
+      props.class,
+    )"
   >
     <slot />
   </NavigationMenuLink>

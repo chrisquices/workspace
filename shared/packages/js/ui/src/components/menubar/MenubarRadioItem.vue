@@ -19,7 +19,8 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     data-slot="menubar-radio-item"
     v-bind="forwarded"
     :class="cn(
-      'border border-transparent hover:brightness-90 hover:tone-accent focus:tone-accent data-[highlighted]:tone-accent h-control-height relative flex cursor-default items-center gap-2 rounded-xs py-1.5 pr-2 pl-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4',
+      'border border-transparent h-control-height relative flex cursor-default items-center gap-2 rounded-xs py-1.5 pr-2 pl-8 text-sm outline-hidden select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4',
+      'hover:bg-accent/10 focus:bg-accent/10 data-[highlighted]:bg-accent/10',
       props.class,
     )"
   >

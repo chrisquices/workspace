@@ -1,8 +1,9 @@
 import {cva, type VariantProps} from "workspace-packages/ui/utils"
+import {controlHoverVariants, filledControlHoverClasses, filledControlVariants, transparentControlHoverClasses} from "#ui/components/control-hover-variants"
 
 export {default as Button} from "#ui/components/button/Button.vue"
 
-const filledButtonClasses = "solid-surface noise-texture border hover:brightness-90 shadow-sm"
+const filledButtonClasses = "solid-surface noise-texture border shadow-sm"
 const hoverSurfaceClasses = "hover:bg-secondary hover:solid-surface hover:noise-texture hover:border-secondary-foreground/7 hover:text-secondary-foreground hover:brightness-90 hover:shadow-sm"
 
 export const buttonVariants = cva(
@@ -17,10 +18,15 @@ export const buttonVariants = cva(
         info: [filledButtonClasses, "bg-info border-info-foreground/7 text-info-foreground"],
         warning: [filledButtonClasses, "bg-warning border-warning-foreground/7 text-warning-foreground"],
         destructive: [filledButtonClasses, "bg-destructive border-destructive-foreground/7 text-destructive-foreground"],
-        outline: ["border border-border bg-transparent text-foreground", hoverSurfaceClasses],
+        outline: "border border-border bg-transparent text-foreground",
         input: [filledButtonClasses, "bg-input border-input-border text-foreground font-normal justify-start"],
-        ghost: ["border border-transparent bg-transparent text-foreground", hoverSurfaceClasses],
-        link: "text-foreground border hover:text-foreground bg-transparent border-transparent",
+        ghost: "border border-transparent bg-transparent text-foreground",
+        link: "text-foreground border bg-transparent border-transparent",
+      },
+      variantOnHover: {
+        ...controlHoverVariants,
+        outline: [transparentControlHoverClasses, "hover:border-border"],
+        input: [filledControlHoverClasses, "hover:bg-input hover:border-input-border hover:text-foreground"],
       },
       size: {
         "2xs": "h-control-height-2xs rounded-[4px] gap-1 px-1.5 has-[>svg]:px-1.5 text-xs [&_svg:not([class*='size-'])]:size-2.5",
@@ -39,8 +45,19 @@ export const buttonVariants = cva(
         "icon-2xl": "size-control-height-2xl rounded-full [&_svg:not([class*='size-'])]:size-5.5",
       },
     },
+    compoundVariants: [
+      ...[...filledControlVariants, "input" as const].map(variant => ({
+        variant,
+        variantOnHover: null,
+        class: "hover:brightness-90",
+      })),
+      { variant: "outline", variantOnHover: null, class: hoverSurfaceClasses },
+      { variant: "ghost", variantOnHover: null, class: hoverSurfaceClasses },
+      { variant: "link", variantOnHover: null, class: "hover:text-foreground" },
+    ],
     defaultVariants: {
       variant: "primary",
+      variantOnHover: null,
       size: "default",
     },
   },

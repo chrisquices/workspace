@@ -9,6 +9,7 @@ import { buttonVariants } from "#ui/components/button/index"
 
 interface Props extends PrimitiveProps {
   variant?: ButtonVariants["variant"]
+  variantOnHover?: ButtonVariants["variant"]
   size?: ButtonVariants["size"]
   disabled?: boolean
   loading?: boolean
@@ -29,7 +30,7 @@ const props = withDefaults(defineProps<Props>(), {
     :as="as"
     :as-child="asChild"
     :disabled="loading || disabled ? true : undefined"
-    :class="cn(buttonVariants({ variant, size }), loading && !asChild && 'relative', props.class)"
+    :class="cn(buttonVariants({ variant, variantOnHover, size }), loading && !asChild && 'relative', props.class)"
   >
     <template v-if="loading && !asChild">
       <Spinner class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />

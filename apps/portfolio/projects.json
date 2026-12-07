@@ -25,7 +25,7 @@
         { "name": "Tailwind CSS", "icon": "./img/skills/tailwindcss.png" },
         { "name": "TypeScript", "icon": "./img/skills/typescript.png" }
       ],
-      "demoUrl": "https://stelladend.christopherqc.com",
+      "sourceUrl": "https://github.com/chrisquices/stelladend",
       "liveUrl": "https://stelladend.christopherqc.com"
     },
     {
@@ -51,7 +51,7 @@
         { "name": "PHP", "icon": "./img/skills/laravel.png" },
         { "name": "Svelte", "icon": "./img/skills/svelte.png" }
       ],
-      "demoUrl": "https://github.com/chrisquices/sentinel",
+      "sourceUrl": "https://github.com/chrisquices/sentinel",
       "liveUrl": "https://github.com/chrisquices/sentinel"
     }
   ],

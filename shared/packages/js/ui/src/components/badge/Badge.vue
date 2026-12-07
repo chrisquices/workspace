@@ -9,11 +9,12 @@ import { badgeVariants } from "#ui/components/badge/index"
 
 const props = defineProps<PrimitiveProps & {
   variant?: BadgeVariants["variant"]
+  variantOnHover?: BadgeVariants["variant"]
   size?: BadgeVariants["size"]
   class?: HTMLAttributes["class"]
 }>()
 
-const delegatedProps = reactiveOmit(props, "class", "variant", "size")
+const delegatedProps = reactiveOmit(props, "class", "variant", "variantOnHover", "size")
 </script>
 
 <template>
@@ -21,7 +22,7 @@ const delegatedProps = reactiveOmit(props, "class", "variant", "size")
     data-slot="badge"
     :data-variant="variant"
     :data-size="size"
-    :class="cn(badgeVariants({ variant, size }), props.class)"
+    :class="cn(badgeVariants({ variant, variantOnHover, size }), props.class)"
     v-bind="delegatedProps"
   >
     <slot />

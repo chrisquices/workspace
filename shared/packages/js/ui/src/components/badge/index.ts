@@ -1,8 +1,9 @@
 import { cva, type VariantProps } from 'workspace-packages/ui/utils';
+import { controlHoverVariants, filledControlVariants } from '#ui/components/control-hover-variants';
 
 export { default as Badge } from '#ui/components/badge/Badge.vue';
 
-const filledBadgeClasses = 'solid-surface noise-texture shadow-sm [a&]:hover:brightness-90';
+const filledBadgeClasses = 'solid-surface noise-texture shadow-sm';
 
 export const badgeVariants = cva(
   'inline-flex cursor-default items-center justify-center rounded-full border font-medium w-fit whitespace-nowrap shrink-0 [a&]:cursor-pointer [button&]:cursor-pointer [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden',
@@ -16,8 +17,12 @@ export const badgeVariants = cva(
         info: [filledBadgeClasses, 'bg-info border-info-foreground/7 text-info-foreground'],
         warning: [filledBadgeClasses, 'bg-warning border-warning-foreground/7 text-warning-foreground'],
         destructive: [filledBadgeClasses, 'bg-destructive border-destructive-foreground/7 text-destructive-foreground'],
-        ghost: 'border-transparent bg-transparent text-foreground [a&]:hover:bg-secondary [a&]:hover:solid-surface [a&]:hover:noise-texture [a&]:hover:border-secondary-foreground/7 [a&]:hover:text-secondary-foreground [a&]:hover:brightness-90 [a&]:hover:shadow-sm',
-        link: 'bg-transparent border-transparent text-foreground [a&]:hover:text-foreground [a&]:hover:underline'
+        ghost: 'border-transparent bg-transparent text-foreground',
+        link: 'bg-transparent border-transparent text-foreground'
+      },
+      variantOnHover: {
+        ...controlHoverVariants,
+        link: [controlHoverVariants.link, 'hover:underline']
       },
       size: {
         'xs': 'gap-1 px-1.5 py-0 text-2xs [&>svg]:size-2',
@@ -34,8 +39,22 @@ export const badgeVariants = cva(
         'icon-2xl': 'size-control-height-2xl p-0 text-base [&>svg]:size-5'
       }
     },
+    compoundVariants: [
+      ...filledControlVariants.map(variant => ({
+        variant,
+        variantOnHover: null,
+        class: '[a&]:hover:brightness-90'
+      })),
+      {
+        variant: 'ghost',
+        variantOnHover: null,
+        class: '[a&]:hover:bg-secondary [a&]:hover:solid-surface [a&]:hover:noise-texture [a&]:hover:border-secondary-foreground/7 [a&]:hover:text-secondary-foreground [a&]:hover:brightness-90 [a&]:hover:shadow-sm'
+      },
+      { variant: 'link', variantOnHover: null, class: '[a&]:hover:text-foreground [a&]:hover:underline' }
+    ],
     defaultVariants: {
       variant: 'primary',
+      variantOnHover: null,
       size: 'default'
     }
   }

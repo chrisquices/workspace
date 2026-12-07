@@ -18,7 +18,8 @@ const forwardedProps = useForwardProps(delegatedProps)
     v-bind="forwardedProps"
     :class="
       cn(
-        'border border-transparent hover:brightness-90 hover:tone-accent focus:tone-accent data-[highlighted]:tone-accent data-[state=open]:tone-accent h-control-height data-[disabled]:pointer-events-none data-[disabled]:opacity-50 flex items-center rounded-sm px-2 py-1 text-sm font-medium outline-hidden select-none',
+        'border border-transparent h-control-height data-[disabled]:pointer-events-none data-[disabled]:opacity-50 flex items-center rounded-sm px-2 py-1 text-sm font-medium outline-hidden select-none',
+        'hover:bg-accent/10 focus:bg-accent/10 data-[highlighted]:bg-accent/10 data-[state=open]:bg-accent/10',
         props.class,
       )
     "

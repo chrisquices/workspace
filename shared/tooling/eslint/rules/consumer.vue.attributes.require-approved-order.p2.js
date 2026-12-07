@@ -52,6 +52,7 @@ const attributeOrder = [
 
     // Appearance
     'variant',
+    'variant-on-hover',
     'size',
     'item-size',
     'width',

@@ -20,7 +20,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     v-bind="forwarded"
     :class="
       cn(
-        'bg-background flex h-10 items-center gap-1 rounded-md border p-1 shadow-xs',
+        'bg-background noise-texture flex h-10 items-center gap-1 rounded-md border p-1 shadow-xs',
         props.class,
       )
     "
