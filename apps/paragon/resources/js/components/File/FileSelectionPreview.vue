@@ -13,7 +13,6 @@ function itemKey(item: SpaceItem): string {
 }
 </script>
 <template>
-
     <!-- File selection preview -->
     <CardFan
         v-slot="{ item }"
@@ -27,5 +26,4 @@ function itemKey(item: SpaceItem): string {
             :cover="props.cover || props.items.length > 1" />
     </CardFan>
 </template>
-
 <style></style>

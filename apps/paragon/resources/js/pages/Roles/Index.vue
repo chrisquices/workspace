@@ -13,7 +13,6 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle } f
 import { Input } from "workspace-packages/ui/input";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { deleteMethod, store, update } from "@/routes/roles";
-
 // region --- Role State -----------------------------------------------------------------------------------------------
 type Permission = { id: number, name: string, module: string, label: string };
 type Role = { id: number, name: string, permissions: Permission[] };
@@ -21,7 +20,6 @@ const props = defineProps<{
     roles: Role[]
     permissions: Permission[]
 }>();
-
 const permissionGroups = computed(function () {
     return Object.groupBy(
         props.permissions,
@@ -30,7 +28,6 @@ const permissionGroups = computed(function () {
         },
     );
 });
-
 function setPermission(ids: number[], id: number, checked: boolean): number[] {
     return checked
         ? [...ids, id]
@@ -38,7 +35,6 @@ function setPermission(ids: number[], id: number, checked: boolean): number[] {
                 return permissionId !== id;
             });
 }
-
 function editRole(role: Role): void {
     editRoleDialog.show({
         id: role.id,
@@ -48,21 +44,17 @@ function editRole(role: Role): void {
         }),
     });
 }
-
 const search = ref("");
 const sortColumn = ref<"name" | "permissions" | null>(null);
 const sortDirection = ref<"ascending" | "descending">("ascending");
-
 function sortRoles(column: "name" | "permissions"): void {
     if (sortColumn.value === column) {
         sortDirection.value = sortDirection.value === "ascending" ? "descending" : "ascending";
         return;
     }
-
     sortColumn.value = column;
     sortDirection.value = "ascending";
 }
-
 const visibleRoles = computed(function () {
     const roles = props.roles.filter(function (role) {
         return role.name
@@ -72,14 +64,11 @@ const visibleRoles = computed(function () {
                 .trim(),
             );
     });
-
     if (sortColumn.value === null) return roles;
-
     return roles.sort(function (first, second) {
         const comparison = sortColumn.value === "name"
             ? first.name.localeCompare(second.name)
             : first.permissions.length - second.permissions.length;
-
         return sortDirection.value === "ascending" ? comparison : -comparison;
     });
 });
@@ -91,13 +80,11 @@ const addRoleDialog = useInertiaHelperForm({
     form: {
         name: "",
         permissionIds: [] as number[],
-
         handleSubmit(): void {
             if (this.processing) return;
             this.name = this.name.trim();
             this.submit();
         },
-
         submit(): void {
             this.post(store.url(), {
                 onSuccess: function () {
@@ -116,13 +103,11 @@ const editRoleDialog = useInertiaHelperForm({
         id: 0,
         name: "",
         permissionIds: [] as number[],
-
         handleSubmit(): void {
             if (this.processing) return;
             this.name = this.name.trim();
             this.submit();
         },
-
         submit(): void {
             this.put(update.url(this.id), {
                 onSuccess: function () {
@@ -140,12 +125,10 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
     form: {
         id: 0,
         name: "",
-
         handleSubmit(): void {
             if (this.processing) return;
             this.submit();
         },
-
         submit(): void {
             this.delete(deleteMethod.url(this.id), {
                 onSuccess: function () {
@@ -157,27 +140,23 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
 });
 // endregion
 </script>
-
 <template>
     <div class="min-w-0 flex-1 px-6 py-8 sm:px-8 lg:px-12">
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-8">
             <header class="flex flex-wrap items-end justify-between gap-5">
                 <h1 class="text-3xl font-semibold tracking-tight text-foreground">Roles</h1>
-
                 <!-- Add role -->
                 <Button type="button" variant="primary" size="default" @click="addRoleDialog.show()">
                     <Plus />
                     <span>Add role</span>
                 </Button>
             </header>
-
             <!-- Role directory -->
             <Card>
                 <CardHeader>
                     <CardTitle class="sr-only">Role directory</CardTitle>
                     <CardDescription class="sr-only">View and manage roles.</CardDescription>
                     <CardAction>
-
                         <!-- Search roles -->
                         <Input
                             id="role-search"
@@ -187,66 +166,52 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                             placeholder="Search roles" />
                     </CardAction>
                 </CardHeader>
-
                 <CardContent class="px-0">
-
                     <!-- Roles -->
                     <Table>
                         <TableHeader>
                             <TableRow>
-
                                 <!-- Name -->
                                 <TableHead sortable :sorted="sortColumn === 'name'" tabindex="0" @click="sortRoles('name')" @keydown.enter.prevent="sortRoles('name')" @keydown.space.prevent="sortRoles('name')">
                                     Name
                                 </TableHead>
-
                                 <!-- Permissions -->
                                 <TableHead sortable :sorted="sortColumn === 'permissions'" tabindex="0" @click="sortRoles('permissions')" @keydown.enter.prevent="sortRoles('permissions')" @keydown.space.prevent="sortRoles('permissions')">
                                     Permissions
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
-
                         <TableBody>
-
                             <!-- Roles -->
                             <ContextMenu v-for="role in visibleRoles" :key="role.id">
                                 <ContextMenuTrigger as-child>
                                     <TableRow>
-
                                         <!-- Name -->
                                         <TableCell>
                                             {{ role.name }}
                                         </TableCell>
-
                                         <!-- Permissions -->
                                         <TableCell>
                                             {{ role.permissions.length }}
                                         </TableCell>
                                     </TableRow>
                                 </ContextMenuTrigger>
-
                                 <ContextMenuContent>
-
                                     <!-- Labels -->
                                     <ContextMenuLabelContainer>
-
                                         <!-- Label -->
                                         <ContextMenuLabel>
                                             <ShieldCheck />
                                             {{ role.name }}
                                         </ContextMenuLabel>
                                     </ContextMenuLabelContainer>
-
                                     <!-- Separator -->
                                     <ContextMenuSeparator />
-
                                     <!-- Edit -->
                                     <ContextMenuItem @select="editRole(role)">
                                         <Pencil />
                                         <span>Edit</span>
                                     </ContextMenuItem>
-
                                     <!-- Delete -->
                                     <ContextMenuItem variant="destructive" @select="deleteRoleAlertDialog.show(role)">
                                         <Trash2 />
@@ -254,10 +219,8 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                                     </ContextMenuItem>
                                 </ContextMenuContent>
                             </ContextMenu>
-
                             <!-- No roles -->
                             <TableEmpty v-if="visibleRoles.length === 0" :colspan="2">
-
                                 <!-- Empty directory -->
                                 <Empty>
                                     <EmptyHeader>
@@ -275,7 +238,6 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
             </Card>
         </div>
     </div>
-
     <!-- Add Role Dialog -->
     <Dialog
         :open="addRoleDialog.isOpen"
@@ -287,17 +249,14 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                 <DialogTitle>Add role</DialogTitle>
                 <DialogDescription>Enter the role name.</DialogDescription>
             </DialogHeader>
-
             <div>
                 <form id="add-role-form" @submit.prevent="addRoleDialog.handleSubmit()">
                     <FieldGroup class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
-
                         <!-- Name -->
                         <!-- Name -->
                         <Field orientation="vertical" class="md:col-span-2 lg:col-span-4" :data-invalid="Boolean(addRoleDialog.errors.name)">
                             <FieldLabel for="add-role-name">Name</FieldLabel>
                             <FieldContent>
-
                                 <!-- Name -->
                                 <Input
                                     id="add-role-name"
@@ -307,13 +266,11 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                                 <FieldError v-if="addRoleDialog.errors.name" :errors="[addRoleDialog.errors.name]" />
                             </FieldContent>
                         </Field>
-
                         <!-- Permission group -->
                         <Field v-for="(permissions, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(addRoleDialog.errors.permissionIds)">
                             <FieldTitle class="capitalize">{{ module }}</FieldTitle>
                             <FieldContent class="gap-2">
                                 <div class="flex flex-col gap-2">
-
                                     <!-- Permission -->
                                     <Field v-for="permission in permissions" :key="permission.id" orientation="horizontal" :data-invalid="false">
                                         <Checkbox :id="`add-permission-${permission.id}`" :model-value="addRoleDialog.permissionIds.includes(permission.id)" @update:model-value="addRoleDialog.permissionIds = setPermission(addRoleDialog.permissionIds, permission.id, $event === true)" />
@@ -328,18 +285,14 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                     </FieldGroup>
                 </form>
             </div>
-
             <DialogFooter>
-
                 <!-- Cancel -->
                 <DialogClose as-child>
-
                     <!-- Cancel -->
                     <Button type="button" variant="outline" size="default">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
-
                 <!-- Save -->
                 <Button type="submit" form="add-role-form" variant="primary" size="default" :disabled="addRoleDialog.processing">
                     <span>Save</span>
@@ -347,7 +300,6 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
             </DialogFooter>
         </DialogContent>
     </Dialog>
-
     <!-- Edit Role Dialog -->
     <Dialog
         :open="editRoleDialog.isOpen"
@@ -359,17 +311,14 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                 <DialogTitle>Edit role</DialogTitle>
                 <DialogDescription>Enter the role name.</DialogDescription>
             </DialogHeader>
-
             <div>
                 <form id="edit-role-form" @submit.prevent="editRoleDialog.handleSubmit()">
                     <FieldGroup class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
-
                         <!-- Name -->
                         <!-- Name -->
                         <Field orientation="vertical" class="md:col-span-2 lg:col-span-4" :data-invalid="Boolean(editRoleDialog.errors.name)">
                             <FieldLabel for="edit-role-name">Name</FieldLabel>
                             <FieldContent>
-
                                 <!-- Name -->
                                 <Input
                                     id="edit-role-name"
@@ -379,13 +328,11 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                                 <FieldError v-if="editRoleDialog.errors.name" :errors="[editRoleDialog.errors.name]" />
                             </FieldContent>
                         </Field>
-
                         <!-- Permission group -->
                         <Field v-for="(permissions, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(editRoleDialog.errors.permissionIds)">
                             <FieldTitle class="capitalize">{{ module }}</FieldTitle>
                             <FieldContent class="gap-4!">
                                 <div class="flex flex-col gap-4">
-
                                     <!-- Permission -->
                                     <Field v-for="permission in permissions" :key="permission.id" orientation="horizontal" :data-invalid="false">
                                         <Checkbox :id="`edit-permission-${permission.id}`" :model-value="editRoleDialog.permissionIds.includes(permission.id)" @update:model-value="editRoleDialog.permissionIds = setPermission(editRoleDialog.permissionIds, permission.id, $event === true)" />
@@ -400,18 +347,14 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                     </FieldGroup>
                 </form>
             </div>
-
             <DialogFooter>
-
                 <!-- Cancel -->
                 <DialogClose as-child>
-
                     <!-- Cancel -->
                     <Button type="button" variant="outline" size="default">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
-
                 <!-- Save -->
                 <Button type="submit" form="edit-role-form" variant="primary" size="default" :disabled="editRoleDialog.processing">
                     <span>Save</span>
@@ -419,7 +362,6 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
             </DialogFooter>
         </DialogContent>
     </Dialog>
-
     <!-- Delete role? -->
     <AlertDialog
         :open="deleteRoleAlertDialog.isOpen"
@@ -434,15 +376,11 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                     <span v-if="deleteRoleAlertDialog.errors.name" class="text-destructive">{{ deleteRoleAlertDialog.errors.name }}</span>
                 </AlertDialogDescription>
             </AlertDialogHeader>
-
             <AlertDialogFooter>
-
                 <!-- Delete -->
                 <AlertDialogAction variant="destructive" :disabled="deleteRoleAlertDialog.processing" @click.prevent="deleteRoleAlertDialog.handleSubmit()">Delete</AlertDialogAction>
-
                 <!-- Cancel -->
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-
                 <!-- Delete -->
             </AlertDialogFooter>
         </AlertDialogContent>

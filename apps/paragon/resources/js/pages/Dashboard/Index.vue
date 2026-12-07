@@ -4,9 +4,7 @@ import { Head } from "@inertiajs/vue3";
 <template>
     <div>
         <Head title="Dashboard" />
-
         <h1>Dashboard</h1>
     </div>
 </template>
-
 <style></style>

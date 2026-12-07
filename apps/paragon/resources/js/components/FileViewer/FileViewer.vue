@@ -19,7 +19,6 @@ import FileViewerPaginator from "@/components/FileViewer/FileViewerPaginator.vue
 import FileViewerRenderer from "@/components/FileViewer/FileViewerRenderer.vue";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { mediaIcons } from "@/lib/media";
-
 const props = defineProps<{
     files: readonly FileViewerItem[]
     isTrash?: boolean
@@ -37,11 +36,9 @@ const emit = defineEmits<{
     "download": [uid: string]
     "delete-file": [uid: string]
 }>();
-
 defineSlots<{
     default?: (props: FileViewerItemSlot) => unknown
 }>();
-
 // region --- Current file ---------------------------------------------------------------------------------------------
 const file = computed(function () {
     return props.files[index.value] ?? null;
@@ -49,94 +46,74 @@ const file = computed(function () {
 const source = computed(function () {
     return file.value ? show.url(file.value.uid) : "";
 });
-
 function navigate(direction: -1 | 1): void {
     const nextIndex = index.value + direction;
-
     if (nextIndex >= 0 && nextIndex < props.files.length) {
         index.value = nextIndex;
     }
 }
-
 // endregion
-
 // region --- File details ---------------------------------------------------------------------------------------------
 const detailsOpen = useLocalPreference("file-viewer.sidebar-details.is-open");
 const detailsId = useId();
 const detailsToggleLabel = computed(function () {
     return detailsOpen.value ? "Hide File Details" : "Show File Details";
 });
-
 function toggleDetails(): void {
     detailsOpen.value = !detailsOpen.value;
 }
-
 // endregion
-
 // region --- Footer controls ------------------------------------------------------------------------------------------
 const beforeControlsTarget = useTemplateRef<HTMLElement>("beforeControlsTarget");
 const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
 // endregion
-
 // region --- Dialog lifecycle and keyboard navigation -----------------------------------------------------------------
 const viewerContainer = useTemplateRef<InstanceType<typeof FileViewerContainer>>("viewerContainer");
 const mediaReady = ref(false);
-
 watch(
     [open, viewerContainer],
     async function ([isOpen, container], _previous, onCleanup) {
         if (!isOpen) return;
-
         mediaReady.value = false;
         const element: unknown = container?.$el;
         if (!(element instanceof HTMLElement)) return;
-
         let cancelled = false;
         onCleanup(function () {
             cancelled = true;
         });
         await nextTick();
         if (cancelled) return;
-
         const dialog = element.closest("[data-slot=\"dialog-content\"]");
         const animations = dialog?.getAnimations() ?? [];
-
         await Promise.allSettled(animations.map(function (animation) {
             return animation.finished;
         }));
-
         if (!cancelled) mediaReady.value = true;
     },
     {
         flush: "sync",
     },
 );
-
 function closeFileViewer(): void {
     open.value = false;
 }
-
 function focusFileViewer(event: Event): void {
     if (event.target instanceof HTMLElement) {
         event.preventDefault();
         event.target.focus();
     }
 }
-
 function handleKeydown(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
         return;
     }
-
     if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=slider], [data-file-viewer-keyboard], audio, video")) {
         return;
     }
-
     if (event.key === " ") {
         if (event.target instanceof Element && event.target.closest("button, a[href], [role=button]")) {
             return;
         }
-
         event.preventDefault();
         closeFileViewer();
     } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
@@ -145,9 +122,7 @@ function handleKeydown(event: KeyboardEvent): void {
     }
 }
 // endregion
-
 </script>
-
 <template>
     <!-- File Viewer dialog -->
     <Dialog
@@ -164,7 +139,6 @@ function handleKeydown(event: KeyboardEvent): void {
                     <DialogTitle as-child>
                         <FileViewerHeaderTitle :file-name="file?.name" />
                     </DialogTitle>
-
                     <FileViewerHeaderActions>
                         <!-- File details -->
                         <Tooltip v-if="file">
@@ -173,14 +147,11 @@ function handleKeydown(event: KeyboardEvent): void {
                                     <Info />
                                 </Button>
                             </TooltipTrigger>
-
                             <TooltipContent>{{ detailsToggleLabel }}</TooltipContent>
                         </Tooltip>
-
                         <FileViewerCloseButton @close="closeFileViewer" />
                     </FileViewerHeaderActions>
                 </FileViewerHeader>
-
                 <FileViewerContent v-if="file">
                     <slot v-if="mediaReady" :file="file" :index="index">
                         <FileViewerRenderer
@@ -190,7 +161,6 @@ function handleKeydown(event: KeyboardEvent): void {
                             :before-controls-target="beforeControlsTarget"
                             :after-controls-target="afterControlsTarget" />
                     </slot>
-
                     <template #metadata>
                         <Transition
                             enter-active-class="transition-opacity duration-150 ease-out motion-reduce:transition-none"
@@ -209,12 +179,10 @@ function handleKeydown(event: KeyboardEvent): void {
                         </Transition>
                     </template>
                 </FileViewerContent>
-
                 <FileViewerFooter v-if="file">
                     <template #before>
                         <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                     </template>
-
                     <FileViewerPaginator v-model="index" :count="props.files.length" />
                     <template #after>
                         <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
@@ -224,5 +192,4 @@ function handleKeydown(event: KeyboardEvent): void {
         </DialogContent>
     </Dialog>
 </template>
-
 <style></style>

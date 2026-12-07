@@ -1,38 +1,32 @@
 <script setup lang="ts">
+import { Trash2, X } from "@lucide/vue";
 import { toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
-import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-
-const purgeFileAlertDialog = useInertiaHelperForm({
+const purgeFilesAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
         minimumLoading: false,
     },
     form: {
-        uid: "",
-        name: "",
-
+        uids: [] as string[],
         handleSubmit(): void {
             if (this.processing) return;
-
+            if (!this.uids.length) return;
             this.submit();
         },
-
         submit(): void {
-            this.delete(FileController.purge(this.uid).url, {
+            this.delete(FileController.purgeMultiple().url, {
                 invalidateCacheTags: ["space"],
                 only: ["items", "folders", "collections", "selectedCollection"],
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,
-
                 onSuccess: function () {
-                    purgeFileAlertDialog.hide();
+                    purgeFilesAlertDialog.hide();
                 },
-
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -40,50 +34,40 @@ const purgeFileAlertDialog = useInertiaHelperForm({
         },
     },
 });
-
 defineExpose({
-    show: purgeFileAlertDialog.show,
-    isOpen: toRef(purgeFileAlertDialog, "isOpen"),
-    processing: toRef(purgeFileAlertDialog, "processing"),
+    show: purgeFilesAlertDialog.show,
+    isOpen: toRef(purgeFilesAlertDialog, "isOpen"),
+    processing: toRef(purgeFilesAlertDialog, "processing"),
 });
 </script>
-
 <template>
-
     <!-- This action cannot be undone. -->
     <AlertDialog
-        :open="purgeFileAlertDialog.isOpen"
-        :dismissible="!purgeFileAlertDialog.processing"
-        :processing="purgeFileAlertDialog.processing"
-        @update:open="open => { if (!purgeFileAlertDialog.processing) {
-            purgeFileAlertDialog.setOpen(open);
+        :open="purgeFilesAlertDialog.isOpen"
+        :dismissible="!purgeFilesAlertDialog.processing"
+        :processing="purgeFilesAlertDialog.processing"
+        @update:open="open => { if (!purgeFilesAlertDialog.processing) {
+            purgeFilesAlertDialog.setOpen(open);
         } }">
         <AlertDialogContent>
-            <AlertDialogHeader class="min-w-0">
-                <AlertDialogTitle class="flex min-w-0 items-center justify-center">
-                    <span class="shrink-0">Delete permanently&nbsp;</span>
-                    <!-- File name -->
-                    <TruncateMiddle class="min-w-0 max-w-56" optimize>"{{ purgeFileAlertDialog.name }}"?</TruncateMiddle>
-                </AlertDialogTitle>
-
+            <AlertDialogHeader>
+                <AlertDialogTitle>Permanently delete {{ purgeFilesAlertDialog.uids.length }} selected {{ purgeFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</AlertDialogTitle>
                 <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
             </AlertDialogHeader>
-
             <AlertDialogFooter>
-
                 <!-- Delete permanently -->
-                <AlertDialogAction as-child variant="destructive" @click.prevent="purgeFileAlertDialog.handleSubmit()">
-                    <Button type="button" variant="destructive" size="default" :loading="purgeFileAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently">
+                <AlertDialogAction as-child variant="destructive" @click.prevent="purgeFilesAlertDialog.handleSubmit()">
+                    <Button type="button" variant="destructive" size="default" :loading="purgeFilesAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently">
+                        <Trash2 />
                         <span>Delete permanently</span>
                     </Button>
                 </AlertDialogAction>
-
-                <AlertDialogCancel type="button" variant="primary" :disabled="purgeFileAlertDialog.processing">
+                <AlertDialogCancel type="button" variant="outline" :disabled="purgeFilesAlertDialog.processing">
+                    <X />
                     Cancel
                 </AlertDialogCancel>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>
 </template>
-
 <style></style>

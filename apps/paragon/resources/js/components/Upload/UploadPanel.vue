@@ -8,18 +8,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenu
 import { Spinner } from "workspace-packages/ui/spinner";
 import UploadQueue from "@/components/Upload/UploadQueue.vue";
 import type { UploadFile } from "@/components/Upload/types";
-
 // region --- Upload Panel ---------------------------------------------------------------------------------------------
 const props = defineProps<{
     files: readonly UploadFile[]
     remainingTime?: string
 }>();
-
 const emit = defineEmits<{
     cancel: [id: string]
     retry: [id: string]
 }>();
-
 const expanded = ref(true);
 const filter = ref("all");
 const filters = [
@@ -52,9 +49,7 @@ const filterCounts = computed(function () {
         failed: 0,
         completed: 0,
     };
-
     for (const file of props.files) counts[file.state]++;
-
     return counts;
 });
 const filterLabel = computed(function () {
@@ -95,39 +90,29 @@ const statusText = computed(function () {
     if (hasPendingUploads.value) {
         return props.remainingTime || "Uploading your files…";
     }
-
     if (hasFailedUploads.value) {
         const count = filterCounts.value.failed;
-
         return `${count} file${count === 1 ? "" : "s"} failed to upload`;
     }
-
     return totalCount.value ? "All files uploaded successfully" : "No uploads to show";
 });
-
 function closePanel(): void {
     expanded.value = false;
 }
 // endregion
 </script>
-
 <template>
-
     <!-- Uploads -->
     <Card class="fixed inset-x-10 bottom-2 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl rounded-b-none rounded-t-3xl sm:left-auto sm:w-96" data-slot="upload-panel" role="region">
         <CardHeader class="sr-only">
             <CardTitle>Uploads</CardTitle>
         </CardHeader>
-
         <CardContent class="p-0">
-
             <!-- Upload queue visibility -->
             <Collapsible class="flex flex-col" v-model:open="expanded">
                 <CollapsibleTrigger as-child>
-
                     <!-- Upload status -->
                     <Button type="button" variant="secondary" size="lg" class="order-2 border-0 rounded-none bg-popover! solid-surface noise-texture">
-
                         <!-- Loading -->
                         <Spinner v-if="hasPendingUploads" class="text-primary motion-reduce:animate-none" />
                         <Info v-else-if="hasFailedUploads" class="text-primary" />
@@ -143,31 +128,25 @@ function closePanel(): void {
                         </span>
                     </Button>
                 </CollapsibleTrigger>
-
                 <CollapsibleContent class="motion-reduce:animate-none">
                     <div class="flex h-[min(60dvh,32rem)] flex-col">
                         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-faint h-header-height px-4">
-
                             <!-- Filter By Status Dropdown -->
                             <DropdownMenu>
                                 <DropdownMenuTrigger as-child>
-
                                     <!-- Filter uploads -->
                                     <Button type="button" variant="ghost" size="default" class="min-w-32 justify-between">
                                         {{ filterLabel }}
                                         <ChevronsUpDown />
                                     </Button>
                                 </DropdownMenuTrigger>
-
                                 <DropdownMenuContent align="start">
-
                                     <!-- Filter by upload status -->
                                     <DropdownMenuRadioGroup v-model="filter">
                                         <DropdownMenuRadioItem v-for="option in filters" :key="option.value" :value="option.value">{{ option.label }} ({{ filterCounts[option.value] }})</DropdownMenuRadioItem>
                                     </DropdownMenuRadioGroup>
                                 </DropdownMenuContent>
                             </DropdownMenu>
-
                             <!-- Close upload panel -->
                             <Button type="button" variant="ghost" size="icon" @click="closePanel">
                                 <X />

@@ -6,7 +6,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/t
 import { ButtonGroup, ButtonGroupText } from "workspace-packages/ui/button-group";
 import { Spinner } from "workspace-packages/ui/spinner";
 import { createImage, type ImageEngine, type ImageFitMode } from "workspace-packages/ui-engines/image";
-
 const props = withDefaults(defineProps<{
     name: string
     source: string
@@ -18,7 +17,6 @@ const props = withDefaults(defineProps<{
     interactive: true,
 });
 const emit = defineEmits<{ backgroundClick: [] }>();
-
 // region --- Image viewport -------------------------------------------------------------------------------------------
 const viewport = ref<HTMLElement | null>(null);
 const image = ref<HTMLImageElement | null>(null);
@@ -26,14 +24,12 @@ const engine = shallowRef<ImageEngine | null>(null);
 const state = computed(function () {
     return engine.value?.getState();
 });
-
 watch(
     function () {
         return [viewport.value, image.value, props.source, props.interactive] as const;
     },
     function ([imageViewport, element, source, interactive], _, onCleanup) {
         if (!imageViewport || !element) return;
-
         const mountedEngine = createImage({
             element: element,
             config: {
@@ -67,7 +63,6 @@ watch(
                 },
             },
         });
-
         engine.value = mountedEngine;
         onCleanup(function () {
             mountedEngine.destroy();
@@ -78,22 +73,17 @@ watch(
         flush: "post",
     },
 );
-
 function retryImage(): void {
     engine.value?.retry();
 }
-
 function setFit(mode: ImageFitMode): void {
     if (engine.value) {
         engine.value.config.viewport.fit = mode;
     }
 }
-
 // endregion
-
 // region --- Thumbnail placeholder ------------------------------------------------------------------------------------
 const thumbnailAspectRatio = ref<number | null>(null);
-
 watch(
     function () {
         return props.thumbnailUrl;
@@ -102,22 +92,17 @@ watch(
         thumbnailAspectRatio.value = null;
     },
 );
-
 function handleThumbnailLoad(event: Event): void {
     if (event.currentTarget instanceof HTMLImageElement && event.currentTarget.naturalHeight > 0) {
         thumbnailAspectRatio.value = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight;
     }
 }
-
 // endregion
-
 // region --- Background click -----------------------------------------------------------------------------------------
 let backgroundPointer: { id: number, x: number, y: number } | null = null;
-
 function resetBackgroundPointer(): void {
     backgroundPointer = null;
 }
-
 function handlePointerDown(event: PointerEvent): void {
     backgroundPointer = event.isPrimary && event.button === 0 && event.target === event.currentTarget
         ? {
@@ -127,34 +112,26 @@ function handlePointerDown(event: PointerEvent): void {
             }
         : null;
 }
-
 function handlePointerMove(event: PointerEvent): void {
     if (backgroundPointer?.id === event.pointerId && Math.hypot(event.clientX - backgroundPointer.x, event.clientY - backgroundPointer.y) > 8) {
         resetBackgroundPointer();
     }
 }
-
 function handleBackgroundClick(event: MouseEvent): void {
     const pointer = backgroundPointer;
     const element = viewport.value;
-
     resetBackgroundPointer();
-
     if (!pointer || !element || event.defaultPrevented) {
         return;
     }
-
     // Pointer capture can retarget a click after a pan.
     if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) <= 8 && element.ownerDocument.elementFromPoint(event.clientX, event.clientY) === element) {
         emit("backgroundClick");
     }
 }
-
 onBeforeUnmount(resetBackgroundPointer);
 // endregion
-
 </script>
-
 <template>
     <div data-slot="file-viewer-renderer-image" class="relative isolate size-full overflow-hidden" @click.self="emit('backgroundClick')">
         <img
@@ -165,7 +142,6 @@ onBeforeUnmount(resetBackgroundPointer);
             class="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-35 blur-2xl"
             draggable="false"
             aria-hidden="true">
-
         <div
             ref="viewport"
             class="relative size-full overflow-hidden outline-none [container-type:size] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -183,7 +159,6 @@ onBeforeUnmount(resetBackgroundPointer);
                 :style="thumbnailAspectRatio ? {width: `min(100cqw, ${thumbnailAspectRatio * 100}cqh)`} : {visibility: 'hidden'}"
                 aria-hidden="true"
                 @load="handleThumbnailLoad">
-
             <img
                 ref="image"
                 :alt="props.name"
@@ -191,15 +166,12 @@ onBeforeUnmount(resetBackgroundPointer);
                 :class="{'opacity-0': !state?.loaded}"
                 :style="{transform: `translate(-50%, -50%) ${state?.transform ?? ''}`, transformOrigin: 'center center'}"
                 draggable="false">
-
             <div v-if="state?.loading" :class="props.thumbnailUrl ? 'sr-only' : 'pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60'" role="status">
                 <Spinner v-if="!props.thumbnailUrl" />
                 <span class="sr-only">Loading image</span>
             </div>
-
             <div v-if="state?.error" role="alert" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface-muted p-4 text-center" @pointerdown.stop>
                 <p>{{ state.error }}</p>
-
                 <!-- Retry Image -->
                 <Tooltip>
                     <TooltipTrigger as-child>
@@ -208,15 +180,12 @@ onBeforeUnmount(resetBackgroundPointer);
                             <span>Retry</span>
                         </Button>
                     </TooltipTrigger>
-
                     <TooltipContent side="top">Retry Image</TooltipContent>
                 </Tooltip>
             </div>
         </div>
-
         <Teleport v-if="engine && props.interactive && props.beforeControlsTarget" :to="props.beforeControlsTarget">
             <div class="flex max-w-full flex-wrap items-center justify-end-safe gap-1" data-slot="file-viewer-image-view-controls">
-
                 <ButtonGroup aria-label="Image fit">
                     <!-- Fit Image -->
                     <Tooltip>
@@ -225,10 +194,8 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <Minimize aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Fit Image</TooltipContent>
                     </Tooltip>
-
                     <!-- Fill Viewport -->
                     <Tooltip>
                         <TooltipTrigger as-child>
@@ -236,10 +203,8 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <Expand aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Fill Viewport</TooltipContent>
                     </Tooltip>
-
                     <!-- Actual Size (1:1) -->
                     <Tooltip>
                         <TooltipTrigger as-child>
@@ -247,11 +212,9 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <Scaling aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Actual Size (1:1)</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
-
                 <ButtonGroup aria-label="Image rotation">
                     <!-- Rotate Left -->
                     <Tooltip>
@@ -260,10 +223,8 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <RotateCcw aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Rotate Left</TooltipContent>
                     </Tooltip>
-
                     <!-- Rotate Right -->
                     <Tooltip>
                         <TooltipTrigger as-child>
@@ -271,11 +232,9 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <RotateCw aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Rotate Right</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
-
                 <ButtonGroup aria-label="Image flip">
                     <!-- Flip Horizontally -->
                     <Tooltip>
@@ -284,10 +243,8 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <FlipHorizontal aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Flip Horizontally</TooltipContent>
                     </Tooltip>
-
                     <!-- Flip Vertically -->
                     <Tooltip>
                         <TooltipTrigger as-child>
@@ -295,16 +252,13 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <FlipVertical aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Flip Vertically</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
             </div>
         </Teleport>
-
         <Teleport v-if="engine && props.interactive && props.afterControlsTarget" :to="props.afterControlsTarget">
             <div class="flex max-w-full flex-wrap items-center gap-1">
-
                 <ButtonGroup aria-label="Image zoom">
                     <!-- Zoom Out -->
                     <Tooltip>
@@ -313,13 +267,10 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <Minus aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Zoom Out</TooltipContent>
                     </Tooltip>
-
                     <!-- Zoom percentage -->
                     <ButtonGroupText>{{ state?.loaded ? `${state.zoomPercent}%` : '—' }}</ButtonGroupText>
-
                     <!-- Zoom In -->
                     <Tooltip>
                         <TooltipTrigger as-child>
@@ -327,11 +278,9 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <Plus aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Zoom In</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
-
                 <ButtonGroup data-slot="file-viewer-image-display-actions" aria-label="Image display">
                     <!-- Reset Image View -->
                     <Tooltip>
@@ -340,10 +289,8 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <Undo2 aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">Reset Image View</TooltipContent>
                     </Tooltip>
-
                     <!-- Image fullscreen -->
                     <Tooltip>
                         <TooltipTrigger as-child>
@@ -352,7 +299,6 @@ onBeforeUnmount(resetBackgroundPointer);
                                 <Maximize v-else aria-hidden="true" />
                             </Button>
                         </TooltipTrigger>
-
                         <TooltipContent side="top">{{ state?.isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen' }}</TooltipContent>
                     </Tooltip>
                 </ButtonGroup>
@@ -360,5 +306,4 @@ onBeforeUnmount(resetBackgroundPointer);
         </Teleport>
     </div>
 </template>
-
 <style></style>

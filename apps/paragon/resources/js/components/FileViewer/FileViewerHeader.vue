@@ -1,5 +1,4 @@
 <script setup lang="ts"></script>
-
 <template>
     <header class="grid min-w-0 shrink-0 h-header-height items-center gap-2 px-3 py-2 sm:gap-3 sm:px-6" data-slot="file-viewer-header">
         <slot />

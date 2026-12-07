@@ -15,11 +15,9 @@ const props = withDefaults(defineProps<{
 });
 const thumbnail = reactive({
     image: useTemplateRef<HTMLImageElement>("image"),
-
     placeholder: useFilePlaceholderColor(function () {
         return props.item.uid;
     }),
-
     ready: false,
     settled: false,
     failed: false,

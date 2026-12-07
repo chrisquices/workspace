@@ -7,5 +7,4 @@ const props = defineProps<{
 <template>
     <KeyValueList :entries="props.entries" />
 </template>
-
 <style></style>

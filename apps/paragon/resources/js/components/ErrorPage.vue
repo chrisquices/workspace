@@ -4,7 +4,6 @@ import { ArrowRight } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { index as home } from "@/routes/home";
 import paragonLogo from "@/../img/paragon.png";
-
 const props = defineProps<{
     status: number
     title: string
@@ -12,7 +11,6 @@ const props = defineProps<{
     description: string
 }>();
 </script>
-
 <template>
     <Head :title="props.title" />
     <section class="flex flex-1 flex-col items-center justify-center px-5 py-12 text-center sm:px-8">
@@ -30,7 +28,6 @@ const props = defineProps<{
             <p class="mt-4 text-sm leading-6 text-foreground-muted">
                 {{ props.description }}
             </p>
-
             <!-- Return home -->
             <Button as-child type="button" variant="primary" size="lg" class="mt-8">
                 <Link :href="home()">

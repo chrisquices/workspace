@@ -7,24 +7,20 @@ import FileProperties from "@/components/File/FileProperties.vue";
 import FileTags from "@/components/File/FileTags.vue";
 import FileTools from "@/components/File/FileTools.vue";
 import type { SpaceItem } from "@/types/space";
-
 const props = defineProps<{
     file: Pick<SpaceItem, "uid" | "name"> & Partial<Pick<SpaceItem, "type" | "metadata">>
     isTrash: boolean
     tags: readonly string[]
 }>();
-
 const collapsedSections = defineModel<string[]>("collapsedSections", {
     required: true,
 });
-
 const emit = defineEmits<{
     "open-file-viewer": [uid: string]
     "rename": [uid: string]
     "download": [uid: string]
     "delete-file": [uid: string]
 }>();
-
 const sections = [
     {
         id: "actions",
@@ -43,7 +39,6 @@ const sections = [
         label: "Tools",
     },
 ];
-
 function setSectionOpen(sectionId: string, open: boolean): void {
     if (open) {
         collapsedSections.value = collapsedSections.value.filter(function (id) {
@@ -54,10 +49,8 @@ function setSectionOpen(sectionId: string, open: boolean): void {
     }
 }
 </script>
-
 <template>
     <div class="flex flex-col gap-4">
-
         <!-- File details section -->
         <Collapsible v-for="section in sections" :key="section.id" :open="!collapsedSections.includes(section.id)" @update:open="setSectionOpen(section.id, $event)">
             <h2>
@@ -67,7 +60,6 @@ function setSectionOpen(sectionId: string, open: boolean): void {
                     <ChevronDown class="text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                 </CollapsibleTrigger>
             </h2>
-
             <CollapsibleContent class="*:pt-4 motion-reduce:animate-none">
                 <FileActions
                     v-if="section.id === 'actions'"
@@ -77,7 +69,6 @@ function setSectionOpen(sectionId: string, open: boolean): void {
                     @rename="emit('rename', $event.uid)"
                     @download="emit('download', $event.uid)"
                     @delete-file="emit('delete-file', $event.uid)" />
-
                 <FileProperties v-else-if="section.id === 'properties'" :entries="props.file.metadata ?? { Name: props.file.name }" />
                 <FileTags v-else-if="section.id === 'tags'" :tags="props.tags" />
                 <FileTools v-else />
@@ -85,5 +76,4 @@ function setSectionOpen(sectionId: string, open: boolean): void {
         </Collapsible>
     </div>
 </template>
-
 <style></style>

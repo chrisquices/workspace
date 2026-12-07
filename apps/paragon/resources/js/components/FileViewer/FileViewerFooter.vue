@@ -1,5 +1,4 @@
 <script setup lang="ts"></script>
-
 <template>
     <footer class="relative z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 h-header-height px-3 py-1.5" data-slot="file-viewer-footer">
         <div v-if="$slots.start || $slots.before" class="col-start-1 row-start-1 flex min-w-0 flex-wrap items-center justify-end gap-2">

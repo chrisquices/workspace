@@ -4,7 +4,6 @@ import FileViewerRendererAudio from "@/components/FileViewer/FileViewerRendererA
 import FileViewerRendererImage from "@/components/FileViewer/FileViewerRendererImage.vue";
 import FileViewerRendererUnsupportedFile from "@/components/FileViewer/FileViewerRendererUnsupportedFile.vue";
 import FileViewerRendererVideo from "@/components/FileViewer/FileViewerRendererVideo.vue";
-
 const props = withDefaults(defineProps<{
     file: FileViewerItem
     source: string
@@ -19,7 +18,6 @@ const props = withDefaults(defineProps<{
 });
 const emit = defineEmits<{ backgroundClick: [] }>();
 </script>
-
 <template>
     <div data-slot="file-viewer-renderer" class="relative flex size-full min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-border" @click.self="emit('backgroundClick')">
         <FileViewerRendererImage
@@ -32,7 +30,6 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :before-controls-target="props.beforeControlsTarget"
             :after-controls-target="props.afterControlsTarget"
             @background-click="emit('backgroundClick')" />
-
         <FileViewerRendererVideo
             v-else-if="props.file.type === 'video'"
             :key="props.file.uid"
@@ -41,7 +38,6 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :thumbnail-url="props.file.thumbnailUrl"
             :interactive="props.interactive"
             :autoplay="props.autoplay" />
-
         <FileViewerRendererAudio
             v-else-if="props.file.type === 'audio'"
             :key="props.file.uid"
@@ -53,9 +49,7 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :thumbnail-url="props.file.thumbnailUrl"
             :interactive="props.interactive"
             :autoplay="props.autoplay" />
-
         <FileViewerRendererUnsupportedFile v-else :name="props.file.name" :thumbnail-url="props.file.thumbnailUrl" />
     </div>
 </template>
-
 <style></style>

@@ -11,12 +11,10 @@ const props = defineProps<{
 const element = shallowRef<HTMLElement | null>(null);
 const virtualizerEngine = useVirtualizer<SpaceItem>({
     element: element,
-
     config: function () {
         return {
             items: {
                 data: props.items,
-
                 getItemKey: function (item) {
                     return item.uid;
                 },
@@ -37,7 +35,6 @@ const virtualizerEngine = useVirtualizer<SpaceItem>({
 });
 function setElement(instance: Element | ComponentPublicInstance | null): void {
     const root = instance && "$el" in instance ? instance.$el : instance;
-
     element.value = root instanceof HTMLElement ? root : null;
 }
 defineExpose({

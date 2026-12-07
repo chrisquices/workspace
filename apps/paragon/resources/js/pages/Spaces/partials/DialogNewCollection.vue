@@ -5,41 +5,29 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogT
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
-import { update } from "@/actions/App/Http/Controllers/CollectionController";
-
+import { store } from "@/actions/App/Http/Controllers/CollectionController";
 const props = defineProps<{
     spaceUid: string
 }>();
-
-const renameCollectionDialog = useInertiaHelperForm({
+const newCollectionDialog = useInertiaHelperForm({
     config: {
         openable: true,
         minimumLoading: true,
     },
     form: {
-        uid: "",
         name: "",
-
         handleSubmit(): void {
             if (this.processing) return;
-
             this.name = this.name.trim();
-
             this.submit();
         },
-
         submit(): void {
-            this.patch(update.url({
-                spaceUid: props.spaceUid,
-                uid: this.uid,
-            }), {
+            this.post(store.url(props.spaceUid), {
                 invalidateCacheTags: ["space"],
                 preserveState: true,
-
                 onSuccess: function () {
-                    renameCollectionDialog.hide();
+                    newCollectionDialog.hide();
                 },
-
                 onError: function (errors) {
                     toastFirstValidationError(errors);
                 },
@@ -47,62 +35,52 @@ const renameCollectionDialog = useInertiaHelperForm({
         },
     },
 });
-
 defineExpose({
-    show: renameCollectionDialog.show,
+    show: newCollectionDialog.show,
 });
 </script>
-
 <template>
-
-    <!-- Rename Collection Dialog -->
+    <!-- New Collection Dialog -->
     <Dialog
-        :open="renameCollectionDialog.isOpen"
-        :dismissible="!renameCollectionDialog.processing"
-        :processing="renameCollectionDialog.processing"
-        @update:open="renameCollectionDialog.setOpen">
+        :open="newCollectionDialog.isOpen"
+        :dismissible="!newCollectionDialog.processing"
+        :processing="newCollectionDialog.processing"
+        @update:open="newCollectionDialog.setOpen">
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Rename Collection</DialogTitle>
+                <DialogTitle>New Collection</DialogTitle>
             </DialogHeader>
-
-            <Form id="rename-collection-dialog-form" @submit.prevent="renameCollectionDialog.handleSubmit()">
+            <Form id="new-collection-dialog-form" @submit.prevent="newCollectionDialog.handleSubmit()">
                 <FieldGroup>
-
                     <!-- Collection name -->
-                    <Field orientation="vertical" :data-invalid="Boolean(renameCollectionDialog.errors.name)">
-                        <FieldLabel for="rename-collection-dialog-form-name">Collection name</FieldLabel>
+                    <Field orientation="vertical" :data-invalid="Boolean(newCollectionDialog.errors.name)">
+                        <FieldLabel for="new-collection-dialog-form-name">Collection name</FieldLabel>
                         <FieldContent>
                             <Input
-                                id="rename-collection-dialog-form-name"
+                                id="new-collection-dialog-form-name"
                                 type="text"
-                                v-model="renameCollectionDialog.name"
+                                v-model="newCollectionDialog.name"
                                 required
                                 maxlength="255"
-                                :disabled="renameCollectionDialog.processing" />
-
-                            <FieldError v-if="renameCollectionDialog.errors.name" :errors="[renameCollectionDialog.errors.name]" />
+                                :disabled="newCollectionDialog.processing" />
+                            <FieldError v-if="newCollectionDialog.errors.name" :errors="[newCollectionDialog.errors.name]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>
             </Form>
-
             <DialogFooter>
-
                 <!-- Cancel -->
                 <DialogClose as-child>
-                    <Button type="button" variant="outline" size="default" :disabled="renameCollectionDialog.processing">
+                    <Button type="button" variant="outline" size="default" :disabled="newCollectionDialog.processing">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
-
                 <!-- Save -->
-                <Button type="submit" form="rename-collection-dialog-form" variant="primary" size="default" :loading="renameCollectionDialog.processing" :disabled="renameCollectionDialog.processing">
+                <Button type="submit" form="new-collection-dialog-form" variant="primary" size="default" :loading="newCollectionDialog.processing" :disabled="newCollectionDialog.processing">
                     <span>Save</span>
                 </Button>
             </DialogFooter>
         </DialogContent>
     </Dialog>
 </template>
-
 <style></style>

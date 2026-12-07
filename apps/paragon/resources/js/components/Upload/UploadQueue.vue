@@ -32,7 +32,6 @@ const states = {
         attachment: "error",
     },
 } as const;
-
 function handleFileAction(file: UploadFile): void {
     if (file.state === "completed") return;
     if (file.state === "failed") {
@@ -42,7 +41,6 @@ function handleFileAction(file: UploadFile): void {
     }
 }
 // endregion
-
 </script>
 <template>
     <div class="flex min-h-0 flex-1 flex-col">
@@ -70,11 +68,9 @@ function handleFileAction(file: UploadFile): void {
                     </AttachmentMedia>
                     <AttachmentContent>
                         <AttachmentTitle :title="file.name">
-
                             <!-- File name -->
                             <TruncateMiddle class="w-full">{{ file.name }}</TruncateMiddle>
                         </AttachmentTitle>
-
                         <AttachmentDescription class="mt-1 text-xs tabular-nums">{{ file.sizeFormatted }} · {{ file.state === 'uploading' && file.progress !== undefined ? `${file.progress}%` : states[file.state].label }}</AttachmentDescription>
                     </AttachmentContent>
                     <AttachmentActions class="self-center gap-2 pr-0">
@@ -102,5 +98,4 @@ function handleFileAction(file: UploadFile): void {
         </ScrollArea>
     </div>
 </template>
-
 <style></style>

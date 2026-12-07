@@ -14,17 +14,17 @@ import ContextMenuFileArea from "@/pages/Spaces/partials/ContextMenuFileArea.vue
 import ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
 import SidebarFileDetails from "@/pages/Spaces/partials/SidebarFileDetails.vue";
 import SidebarFileDetailsTrigger from "@/pages/Spaces/partials/SidebarFileDetailsTrigger.vue";
-import DeleteFileAlertDialog from "@/pages/Spaces/partials/DeleteFileAlertDialog.vue";
-import DeleteFilesAlertDialog from "@/pages/Spaces/partials/DeleteFilesAlertDialog.vue";
+import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
+import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
 import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
-import RestoreFiles from "@/pages/Spaces/partials/RestoreFiles.vue";
+import DialogRestoreFiles from "@/pages/Spaces/partials/DialogRestoreFiles.vue";
 import { useFileViewer } from "@/components/FileViewer";
 import SidebarFolderNavigation from "@/pages/Spaces/partials/SidebarFolderNavigation.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
-import NewFolderDialog from "@/pages/Spaces/partials/NewFolderDialog.vue";
-import RenameFileDialog from "@/pages/Spaces/partials/RenameFileDialog.vue";
-import PurgeFileAlertDialog from "@/pages/Spaces/partials/PurgeFileAlertDialog.vue";
-import PurgeFilesAlertDialog from "@/pages/Spaces/partials/PurgeFilesAlertDialog.vue";
+import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
+import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
+import AlertDialogPurgeFile from "@/pages/Spaces/partials/AlertDialogPurgeFile.vue";
+import AlertDialogPurgeFiles from "@/pages/Spaces/partials/AlertDialogPurgeFiles.vue";
 import StatusBar from "@/pages/Spaces/partials/StatusBar.vue";
 import { Button } from "workspace-packages/ui/button";
 import { Field, FieldContent, FieldLabel } from "workspace-packages/ui/field";
@@ -201,7 +201,6 @@ const items = reactive({
 // region --- Recent Items ---------------------------------------------------------------------------------------------
 const recentItems = reactive({
     uids: new Set<string>(),
-
     timeout: useTimeoutFn(
         function (): void {
             recentItems.uids.clear();
@@ -216,12 +215,10 @@ watch(
     toRef(usePage(), "flash"),
     function (flash, previous) {
         const uids = flash.affectedItemUids;
-
         if (!uids?.length || uids === previous?.affectedItemUids) {
             return;
         }
         recentItems.uids = new Set(uids);
-
         recentItems.timeout.start();
     },
     {
@@ -229,7 +226,6 @@ watch(
         flush: "sync",
     },
 );
-
 watch(
     function () { return props.selectedSpace.uid; },
     function () {
@@ -244,7 +240,6 @@ const search = useTemplateRef<InstanceType<typeof Search>>("search");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
-
 // region --- File Viewer ----------------------------------------------------------------------------------------------
 const fileViewer = useFileViewer();
 const fileViewerItems = computed(function () {
@@ -258,48 +253,37 @@ watch(
         fileViewer.close();
     },
 );
-
 // endregion
-
 const detailsSidebar = useTemplateRef<InstanceType<typeof SidebarFileDetails>>("detailsSidebar");
-const newFolderDialog = useTemplateRef<InstanceType<typeof NewFolderDialog>>("newFolderDialog");
-const renameFileDialog = useTemplateRef<InstanceType<typeof RenameFileDialog>>("renameFileDialog");
-const restoreFiles = useTemplateRef<InstanceType<typeof RestoreFiles>>("restoreFiles");
-const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof DeleteFileAlertDialog>>("deleteFileAlertDialog");
-const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof DeleteFilesAlertDialog>>("deleteFilesAlertDialog");
-const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof PurgeFileAlertDialog>>("purgeFileAlertDialog");
-const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof PurgeFilesAlertDialog>>("purgeFilesAlertDialog");
+const newFolderDialog = useTemplateRef<InstanceType<typeof DialogNewFolder>>("newFolderDialog");
+const renameFileDialog = useTemplateRef<InstanceType<typeof DialogRenameFile>>("renameFileDialog");
+const restoreFiles = useTemplateRef<InstanceType<typeof DialogRestoreFiles>>("restoreFiles");
+const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("deleteFileAlertDialog");
+const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("deleteFilesAlertDialog");
+const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("purgeFileAlertDialog");
+const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("purgeFilesAlertDialog");
 function openFileViewer(uid: string): void {
     fileViewer.open(fileViewerItems, uid, focusFileViewerItem, {
         isTrash: props.isTrash,
-
         rename(fileUid) {
             const file = props.items.find(function (item) {
                 return item.uid === fileUid;
             });
-
             if (!file) return;
-
             fileViewer.close();
-
             void nextTick(function () {
                 renameFileDialog.value?.show(file);
             });
         },
-
         download(fileUid) {
             downloadFile(fileUid, "original");
         },
-
         deleteFile(fileUid) {
             const file = props.items.find(function (item) {
                 return item.uid === fileUid;
             });
-
             if (!file) return;
-
             fileViewer.close();
-
             void nextTick(function () {
                 if (props.isTrash) {
                     purgeFileAlertDialog.value?.show(file);
@@ -318,7 +302,6 @@ const spaceHotkeys = useHotkeys({
             },
         };
     },
-
     bindings: [
         {
             id: "focus-space-search",
@@ -327,7 +310,6 @@ const spaceHotkeys = useHotkeys({
             allowInControls: true,
             repeat: true,
             preventDefault: false,
-
             handler: function ({ event }) {
                 search.value?.focus(event);
             },
@@ -337,12 +319,10 @@ const spaceHotkeys = useHotkeys({
             keys: ["meta+arrowup", "ctrl+arrowup", "ctrl+meta+arrowup"],
             allowInControls: true,
             preventDefault: false,
-
             handler: function ({ event }) {
                 if (!spaceShortcutAllowed(event) || props.isTrash || !props.selectedFolder) {
                     return;
                 }
-
                 event.preventDefault();
                 folderSidebar.value?.open(getFolderPath(props.folders, props.selectedFolder.uid).at(-2)?.uid ?? null);
             },
@@ -352,28 +332,20 @@ const spaceHotkeys = useHotkeys({
             keys: ["meta+arrowdown", "ctrl+arrowdown", "ctrl+meta+arrowdown"],
             allowInControls: true,
             preventDefault: false,
-
             handler: function ({ event }) {
                 if (!spaceShortcutAllowed(event)) return;
-
                 const item = items.loadedItems.find(function (candidate) { return candidate.uid === detailsSidebar.value?.uid; });
-
                 if (!item) {
                     const first = items.loadedItems[0];
-
                     if (first && focusFileViewerItem(first.uid)) {
                         event.preventDefault();
                     }
-
                     return;
                 }
-
                 if (item.type === "folder" && props.isTrash) {
                     return;
                 }
-
                 event.preventDefault();
-
                 if (item.type === "folder") {
                     folderSidebar.value?.open(item.uid);
                 } else {
@@ -386,23 +358,16 @@ const spaceHotkeys = useHotkeys({
             keys: ["meta+backspace", "meta+delete"],
             allowInControls: true,
             preventDefault: false,
-
             handler: function ({ event }) {
                 if (!spaceShortcutAllowed(event) || props.isTrash) {
                     return;
                 }
-
                 const selected = selection.value?.selected ?? [];
                 const uid = selected[0] ?? detailsSidebar.value?.uid;
-
                 if (!uid) return;
-
                 const item = items.loadedItems.find(function (candidate) { return candidate.uid === uid; });
-
                 if (!item) return;
-
                 event.preventDefault();
-
                 if (selected.length > 1) {
                     deleteFilesAlertDialog.value?.show({
                         uids: [...selected],
@@ -428,9 +393,7 @@ useEventListener(
         if (event.defaultPrevented || event.repeat || event.shiftKey || !spaceShortcutAllowed(event, true) || props.isTrash || !props.selectedCollection) {
             return;
         }
-
         const mac = spaceHotkeys.state.value?.platform === "mac";
-
         if (mac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) {
             return;
         }
@@ -440,16 +403,13 @@ useEventListener(
                 ?.toString()) {
                 return;
             }
-
             let uids = selection.value?.selected ?? [];
-
             if (!uids.length && detailsSidebar.value?.uid) {
                 uids = [detailsSidebar.value.uid];
             }
             if (!uids.length || clipboard.processing) {
                 return;
             }
-
             event.preventDefault();
             clipboard.copy(uids);
         } else if (event.code === "KeyV" && clipboard.count) {
@@ -462,7 +422,6 @@ useEventListener(
 function spaceShortcutAllowed(event: KeyboardEvent, allowControls: boolean = false): boolean {
     const root = spacePage.value?.$el as HTMLElement | undefined;
     const target = event.target;
-
     if (!root || !(target instanceof HTMLElement) || (target !== root.ownerDocument.body && !root.contains(target))) {
         return false;
     }
@@ -472,16 +431,12 @@ function spaceShortcutAllowed(event: KeyboardEvent, allowControls: boolean = fal
     if (target.isContentEditable || target.closest("input, textarea, select, [role=\"textbox\"], [role=\"searchbox\"], [role=\"combobox\"], [contenteditable]:not([contenteditable=\"false\"])")) {
         return false;
     }
-
     const control = target.closest("button, a[href], [role=\"checkbox\"], [role=\"slider\"], [role=\"menuitem\"]");
-
     return allowControls || !control;
 }
 function focusFileViewerItem(uid: string): boolean {
     if (!selection.value?.focusItem(uid)) return false;
-
     detailsSidebar.value?.focus(uid);
-
     return true;
 }
 function clearFocusedItem(): void {
@@ -542,7 +497,6 @@ watch(
             <ContextMenu>
                 <ContextMenuTrigger as-child>
                     <Tabs :as="PageSection" class="gap-0" :model-value="preferences.viewMode" @update:model-value="preferences.setViewMode">
-
                         <!-- Space Header -->
                         <PageSectionHeading class="border-b border-border">
                             <PageSectionHeadingTitle as="h1" class="min-w-16 flex-1">
@@ -555,17 +509,14 @@ watch(
                                     :sort-by="props.filters.sortBy"
                                     :sort-direction="props.filters.sortDirection" />
                             </PageSectionHeadingTitle>
-
                             <PageSectionHeadingActions>
                                 <div class="flex min-w-0 items-center gap-2 overflow-x-auto p-1">
-
                                     <!-- View mode -->
                                     <TabsList class="h-control-height shrink-0" aria-label="View mode">
                                         <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="grid">
                                             <Grid2X2 aria-hidden="true" />
                                             <span class="sr-only">Grid</span>
                                         </TabsTrigger>
-
                                         <TabsTrigger class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="table">
                                             <List aria-hidden="true" />
                                             <span class="sr-only">Table</span>
@@ -574,7 +525,6 @@ watch(
                                     <!-- Filters -->
                                     <Popover>
                                         <PopoverTrigger as-child>
-
                                             <!-- Filters -->
                                             <Button type="button" variant="secondary" size="icon" title="Filters" aria-label="Filters">
                                                 <SlidersHorizontal aria-hidden="true" />
@@ -586,7 +536,6 @@ watch(
                                                 <span id="spaces-sort-by" class="text-xs font-medium text-foreground-muted">Sort by</span>
                                                 <!-- Sort field -->
                                                 <RadioGroup class="grid-cols-2 gap-2" :model-value="props.filters.sortBy" aria-labelledby="spaces-sort-by" @update:model-value="sorting.setField">
-
                                                     <!-- Sort option -->
                                                     <Field v-for="(label, field) in sorting.labels" :key="field" orientation="horizontal">
                                                         <RadioGroupItem :id="`spaces-sort-${field}`" :value="field" />
@@ -599,13 +548,11 @@ watch(
                                             <div class="grid gap-2 px-2 py-1">
                                                 <span id="spaces-sort-direction" class="text-xs font-medium text-foreground-muted">Direction</span>
                                                 <ToggleGroup type="single" variant="outline" size="sm" class="w-full" :model-value="props.filters.sortDirection" aria-labelledby="spaces-sort-direction" @update:model-value="sorting.setDirection">
-
                                                     <!-- Ascending -->
                                                     <ToggleGroupItem class="flex-1" value="asc">
                                                         <ArrowUp aria-hidden="true" />
                                                         <span>Ascending</span>
                                                     </ToggleGroupItem>
-
                                                     <!-- Descending -->
                                                     <ToggleGroupItem class="flex-1" value="desc">
                                                         <ArrowDown aria-hidden="true" />
@@ -628,7 +575,6 @@ watch(
                                                 <Upload aria-hidden="true" />
                                             </Button>
                                         </TooltipTrigger>
-
                                         <TooltipContent>Upload Files</TooltipContent>
                                     </Tooltip>
                                     <!-- New Folder -->
@@ -638,7 +584,6 @@ watch(
                                                 <FolderPlus aria-hidden="true" />
                                             </Button>
                                         </TooltipTrigger>
-
                                         <TooltipContent>New Folder</TooltipContent>
                                     </Tooltip>
                                 </div>
@@ -776,7 +721,6 @@ watch(
                                 :max="20"
                                 :step="1"
                                 @update:model-value="preferences.gridSize = $event ?? preferences.gridSize" />
-
                             <Slider
                                 v-else
                                 size="sm"
@@ -790,7 +734,6 @@ watch(
                         </StatusBar>
                     </Tabs>
                 </ContextMenuTrigger>
-
                 <ContextMenuFileArea
                     :folder-name="pageTitle"
                     :has-collection="Boolean(props.selectedCollection)"
@@ -818,7 +761,6 @@ watch(
                     @paste="clipboard.paste(props.selectedFolder?.uid ?? null)"
                     @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
                     @clear="clipboard.clear()" />
-
                 <FloatingActionBar
                     v-if="selection?.selected.length"
                     key="selection"
@@ -859,13 +801,13 @@ watch(
         </PageAside>
         <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :space-uid="props.selectedSpace.uid" :collection="props.selectedCollection" :collections="props.collections" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
                    :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" @open-folder="folderSidebar?.open($event, true)" @open-collection="folderSidebar?.openCollection($event, true)" />
-        <DeleteFileAlertDialog ref="deleteFileAlertDialog" :key="`DeleteFileAlertDialog-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />
-        <DeleteFilesAlertDialog ref="deleteFilesAlertDialog" :key="`DeleteFilesAlertDialog-${props.selectedSpace.uid}`" />
-        <PurgeFileAlertDialog ref="purgeFileAlertDialog" :key="`PurgeFileAlertDialog-${props.selectedSpace.uid}`" />
-        <PurgeFilesAlertDialog ref="purgeFilesAlertDialog" :key="`PurgeFilesAlertDialog-${props.selectedSpace.uid}`" />
-        <RenameFileDialog ref="renameFileDialog" :key="`RenameFileDialog-${props.selectedSpace.uid}`" />
-        <NewFolderDialog :key="`NewFolderDialog-${props.selectedSpace.uid}`" ref="newFolderDialog" :space-uid="props.selectedSpace.uid" :collection-uid="props.selectedCollection?.uid ?? null" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" />
-        <RestoreFiles :key="`RestoreFiles-${props.selectedSpace.uid}`" ref="restoreFiles" :folders="props.folders" :collections="props.collections" />
+        <AlertDialogDeleteFile ref="deleteFileAlertDialog" :key="`AlertDialogDeleteFile-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />
+        <AlertDialogDeleteFiles ref="deleteFilesAlertDialog" :key="`AlertDialogDeleteFiles-${props.selectedSpace.uid}`" />
+        <AlertDialogPurgeFile ref="purgeFileAlertDialog" :key="`AlertDialogPurgeFile-${props.selectedSpace.uid}`" />
+        <AlertDialogPurgeFiles ref="purgeFilesAlertDialog" :key="`AlertDialogPurgeFiles-${props.selectedSpace.uid}`" />
+        <DialogRenameFile ref="renameFileDialog" :key="`DialogRenameFile-${props.selectedSpace.uid}`" />
+        <DialogNewFolder :key="`DialogNewFolder-${props.selectedSpace.uid}`" ref="newFolderDialog" :space-uid="props.selectedSpace.uid" :collection-uid="props.selectedCollection?.uid ?? null" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" />
+        <DialogRestoreFiles :key="`DialogRestoreFiles-${props.selectedSpace.uid}`" ref="restoreFiles" :folders="props.folders" :collections="props.collections" />
         <UploadPanel ref="uploadPanel" :space="props.selectedSpace" :collection="props.selectedCollection" :selected-folder="props.selectedFolder" :disabled="props.isTrash" />
         <Thumbnail ref="thumbnail" :key="`Thumbnail-${props.selectedSpace.uid}`" :items="props.items" />
     </Page>

@@ -35,23 +35,19 @@ const detailsSidebar = reactive({
     uid: null as string | null,
     file: computed(function (): SpaceItem | null {
         const uid = detailsSidebar.uid;
-
         return uid === null ? null : itemsByUid.value.get(uid) ?? null;
     }),
     fileTitle: computed(function (): string {
         const file = detailsSidebar.file;
-
         if (!file || file.type === "folder") {
             return file?.name ?? "";
         }
         const extensionStart = file.name.lastIndexOf(".");
-
         return extensionStart === -1 ? file.name : file.name.slice(0, extensionStart);
     }),
     selectedItems: computed(function (): SpaceItem[] {
         return props.selectedUids.flatMap(function (uid) {
             const item = itemsByUid.value.get(uid);
-
             return item ? [item] : [];
         });
     }),
