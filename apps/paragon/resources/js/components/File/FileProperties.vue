@@ -7,6 +7,7 @@ const props = defineProps<{
 </script>
 
 <template>
+
     <!-- File properties -->
     <KeyValueList :entries="props.entries" />
 </template>

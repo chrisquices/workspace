@@ -13,11 +13,7 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle } f
 import { Input } from "workspace-packages/ui/input";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { deleteMethod, store, update } from "@/routes/users";
-
-// region --- User Types -----------------------------------------------------------------------------------------------
-type User = { id: number, name: string, email: string, roles: { id: number, name: string }[] };
-
-// endregion
+import type { User } from "@/types/administration";
 
 const props = defineProps<{
     users: User[]

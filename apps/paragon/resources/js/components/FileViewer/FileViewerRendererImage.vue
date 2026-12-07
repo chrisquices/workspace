@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Expand, FlipHorizontal, FlipVertical, Maximize, Minimize, Minus, Plus, RotateCcw, RotateCw, Scaling, Undo2 } from "@lucide/vue";
-import { computed, onBeforeUnmount, ref, shallowRef, triggerRef, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, triggerRef, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { ButtonGroup, ButtonGroupText } from "workspace-packages/ui/button-group";
@@ -82,15 +82,17 @@ watch(
     },
 );
 
-function retryImage(): void {
-    engine.value?.retry();
-}
+const imageControls = reactive({
+    retryImage(): void {
+        engine.value?.retry();
+    },
 
-function setFit(mode: ImageFitMode): void {
-    if (engine.value) {
-        engine.value.config.viewport.fit = mode;
-    }
-}
+    setFit(mode: ImageFitMode): void {
+        if (engine.value) {
+            engine.value.config.viewport.fit = mode;
+        }
+    },
+});
 
 // endregion
 
@@ -106,54 +108,59 @@ watch(
     },
 );
 
-function handleThumbnailLoad(event: Event): void {
-    if (event.currentTarget instanceof HTMLImageElement && event.currentTarget.naturalHeight > 0) {
-        thumbnailAspectRatio.value = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight;
-    }
-}
+const thumbnail = reactive({
+    handleThumbnailLoad(event: Event): void {
+        if (event.currentTarget instanceof HTMLImageElement && event.currentTarget.naturalHeight > 0) {
+            thumbnailAspectRatio.value = event.currentTarget.naturalWidth / event.currentTarget.naturalHeight;
+        }
+    },
+});
 
 // endregion
 
 // region --- Background click -----------------------------------------------------------------------------------------
-let backgroundPointer: { id: number, x: number, y: number } | null = null;
 
-function resetBackgroundPointer(): void {
-    backgroundPointer = null;
-}
+const background = reactive({
+    pointer: null as { id: number, x: number, y: number } | null,
 
-function handlePointerDown(event: PointerEvent): void {
-    backgroundPointer = event.isPrimary && event.button === 0 && event.target === event.currentTarget
-        ? {
-                id: event.pointerId,
-                x: event.clientX,
-                y: event.clientY,
-            }
-        : null;
-}
+    resetBackgroundPointer(): void {
+        background.pointer = null;
+    },
 
-function handlePointerMove(event: PointerEvent): void {
-    if (backgroundPointer?.id === event.pointerId && Math.hypot(event.clientX - backgroundPointer.x, event.clientY - backgroundPointer.y) > 8) {
-        resetBackgroundPointer();
-    }
-}
+    handlePointerDown(event: PointerEvent): void {
+        background.pointer = event.isPrimary && event.button === 0 && event.target === event.currentTarget
+            ? {
+                    id: event.pointerId,
+                    x: event.clientX,
+                    y: event.clientY,
+                }
+            : null;
+    },
 
-function handleBackgroundClick(event: MouseEvent): void {
-    const pointer = backgroundPointer;
-    const element = viewport.value;
+    handlePointerMove(event: PointerEvent): void {
+        if (background.pointer?.id === event.pointerId && Math.hypot(event.clientX - background.pointer.x, event.clientY - background.pointer.y) > 8) {
+            background.resetBackgroundPointer();
+        }
+    },
 
-    resetBackgroundPointer();
+    handleBackgroundClick(event: MouseEvent): void {
+        const pointer = background.pointer;
+        const element = viewport.value;
 
-    if (!pointer || !element || event.defaultPrevented) {
-        return;
-    }
+        background.resetBackgroundPointer();
 
-    // Pointer capture can retarget a click after a pan.
-    if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) <= 8 && element.ownerDocument.elementFromPoint(event.clientX, event.clientY) === element) {
-        emit("backgroundClick");
-    }
-}
+        if (!pointer || !element || event.defaultPrevented) {
+            return;
+        }
 
-onBeforeUnmount(resetBackgroundPointer);
+        // Pointer capture can retarget a click after a pan.
+        if (Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) <= 8 && element.ownerDocument.elementFromPoint(event.clientX, event.clientY) === element) {
+            emit("backgroundClick");
+        }
+    },
+});
+
+onBeforeUnmount(background.resetBackgroundPointer);
 // endregion
 
 </script>
@@ -174,10 +181,10 @@ onBeforeUnmount(resetBackgroundPointer);
             class="relative size-full overflow-hidden outline-none [container-type:size] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
             :class="{'touch-none': props.interactive}"
             :tabindex="props.interactive ? 0 : undefined"
-            @click="handleBackgroundClick"
-            @pointerdown.capture="handlePointerDown"
-            @pointermove.capture="handlePointerMove"
-            @pointercancel.capture="resetBackgroundPointer">
+            @click="background.handleBackgroundClick"
+            @pointerdown.capture="background.handlePointerDown"
+            @pointermove.capture="background.handlePointerMove"
+            @pointercancel.capture="background.resetBackgroundPointer">
             <img
                 v-if="props.thumbnailUrl && !state?.loaded"
                 :src="props.thumbnailUrl"
@@ -185,7 +192,7 @@ onBeforeUnmount(resetBackgroundPointer);
                 class="pointer-events-none absolute top-1/2 left-1/2 max-h-full max-w-full -translate-x-1/2 -translate-y-1/2"
                 :style="thumbnailAspectRatio ? {width: `min(100cqw, ${thumbnailAspectRatio * 100}cqh)`} : {visibility: 'hidden'}"
                 aria-hidden="true"
-                @load="handleThumbnailLoad">
+                @load="thumbnail.handleThumbnailLoad">
 
             <img
                 ref="image"
@@ -196,6 +203,7 @@ onBeforeUnmount(resetBackgroundPointer);
                 draggable="false">
 
             <div v-if="state?.loading" :class="props.thumbnailUrl ? 'sr-only' : 'pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60'" role="status">
+
                 <!-- Loading indicator -->
                 <Spinner v-if="!props.thumbnailUrl" />
                 <span class="sr-only">Loading image</span>
@@ -207,9 +215,9 @@ onBeforeUnmount(resetBackgroundPointer);
                 <!-- Retry Image -->
                 <Tooltip>
                     <TooltipTrigger as-child>
-                        <Button type="button" variant="secondary" size="sm" @click.exact="retryImage()">
+                        <Button type="button" variant="secondary" size="sm" @click.exact="imageControls.retryImage()">
                             <RotateCcw aria-hidden="true" />
-                                <span class="sr-only">Rotate Left</span>
+                            <span>Rotate Left</span>
                             <span>Retry</span>
                         </Button>
                     </TooltipTrigger>
@@ -227,7 +235,7 @@ onBeforeUnmount(resetBackgroundPointer);
                     <!-- Fit Image -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fit image" :aria-pressed="state?.fitMode === 'contain'" @click.exact="setFit('contain')">
+                            <Button type="button" :variant="state?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fit image" :aria-pressed="state?.fitMode === 'contain'" @click.exact="imageControls.setFit('contain')">
                                 <Minimize aria-hidden="true" />
                                 <span class="sr-only">Fit Image</span>
                             </Button>
@@ -239,7 +247,7 @@ onBeforeUnmount(resetBackgroundPointer);
                     <!-- Fill Viewport -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fill viewport" :aria-pressed="state?.fitMode === 'cover'" @click.exact="setFit('cover')">
+                            <Button type="button" :variant="state?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fill viewport" :aria-pressed="state?.fitMode === 'cover'" @click.exact="imageControls.setFit('cover')">
                                 <Expand aria-hidden="true" />
                                 <span class="sr-only">Fill Viewport</span>
                             </Button>
@@ -251,7 +259,7 @@ onBeforeUnmount(resetBackgroundPointer);
                     <!-- Actual Size (1:1) -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Actual size (1:1)" :aria-pressed="state?.fitMode === 'actual'" @click.exact="setFit('actual')">
+                            <Button type="button" :variant="state?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Actual size (1:1)" :aria-pressed="state?.fitMode === 'actual'" @click.exact="imageControls.setFit('actual')">
                                 <Scaling aria-hidden="true" />
                                 <span class="sr-only">Actual Size</span>
                             </Button>
@@ -268,6 +276,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Rotate left" @click.exact="engine?.rotateCounterClockwise()">
                                 <RotateCcw aria-hidden="true" />
+                                <span class="sr-only">Rotate Left</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -306,6 +315,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" :variant="state?.flipY ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Flip vertically" :aria-pressed="state?.flipY ?? false" @click.exact="engine?.toggleFlipVertical()">
                                 <FlipVertical aria-hidden="true" />
+                                <span class="sr-only">Flip Vertically</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -325,6 +335,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded || !state.canZoomOut" aria-label="Zoom out" @click.exact="engine?.zoomOut()">
                                 <Minus aria-hidden="true" />
+                                <span class="sr-only">Zoom Out</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -339,6 +350,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded || !state.canZoomIn" aria-label="Zoom in" @click.exact="engine?.zoomIn()">
                                 <Plus aria-hidden="true" />
+                                <span class="sr-only">Zoom In</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -353,6 +365,7 @@ onBeforeUnmount(resetBackgroundPointer);
                         <TooltipTrigger as-child>
                             <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Reset image view" @click.exact="engine?.reset()">
                                 <Undo2 aria-hidden="true" />
+                                <span class="sr-only">Reset Image View</span>
                             </Button>
                         </TooltipTrigger>
 
@@ -365,6 +378,7 @@ onBeforeUnmount(resetBackgroundPointer);
                             <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.fullscreenSupported" :aria-label="state?.isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'" @click.exact="engine?.toggleFullscreen()">
                                 <Minimize v-if="state?.isFullscreen" aria-hidden="true" />
                                 <Maximize v-else aria-hidden="true" />
+                                <span class="sr-only">Toggle Fullscreen</span>
                             </Button>
                         </TooltipTrigger>
 

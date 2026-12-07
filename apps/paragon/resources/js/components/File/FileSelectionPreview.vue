@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CardFan } from "workspace-packages/ui/card-fan";
+import { reactive } from "vue";
 import FilePreview from "@/components/File/FilePreview.vue";
 import type { SpaceItem } from "@/types/space";
 
@@ -10,9 +11,11 @@ const props = defineProps<{
     cover?: boolean
 }>();
 
-function itemKey(item: SpaceItem): string {
-    return item.uid;
-}
+const selectionPreview = reactive({
+    itemKey(item: SpaceItem): string {
+        return item.uid;
+    },
+});
 </script>
 
 <template>
@@ -21,7 +24,7 @@ function itemKey(item: SpaceItem): string {
     <CardFan
         v-slot="{ item }"
         :items="props.items"
-        :item-key="itemKey"
+        :item-key="selectionPreview.itemKey"
         :visible-previews="props.visiblePreviews"
         :show-item-count="props.showItemCount">
         <FilePreview

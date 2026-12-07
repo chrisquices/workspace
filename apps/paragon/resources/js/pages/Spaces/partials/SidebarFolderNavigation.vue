@@ -264,6 +264,7 @@ defineExpose({
 </script>
 
 <template>
+
     <!-- Navigation sidebar -->
     <Sidebar size="default" class="shrink-0" collapsible="none">
         <SidebarHeader class="border-b border-border
@@ -379,6 +380,7 @@ defineExpose({
                 <!-- File context menu -->
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
+
                         <!-- Folder navigation -->
                         <Tree
                             class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:rounded-none"

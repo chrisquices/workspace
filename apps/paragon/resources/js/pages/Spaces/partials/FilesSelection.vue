@@ -12,9 +12,11 @@ const props = defineProps<{
     grid: InstanceType<typeof FilesGridView> | null
 }>();
 
-function collectGridIndicesInRect(rect: SelectionRect): number[] {
-    return props.grid?.getIndicesInRect(rect) ?? [];
-}
+const gridSelection = reactive({
+    collectGridIndicesInRect(rect: SelectionRect): number[] {
+        return props.grid?.getIndicesInRect(rect) ?? [];
+    },
+});
 
 const selectionEngine = useSelection<string>({
     element: toRef(props, "element"),
@@ -53,7 +55,7 @@ const selectionEngine = useSelection<string>({
 
         marquee: {
             get collectIndicesInRect() {
-                return props.viewMode === "grid" ? collectGridIndicesInRect : null;
+                return props.viewMode === "grid" ? gridSelection.collectGridIndicesInRect : null;
             },
         },
 
@@ -86,81 +88,84 @@ const selectionEngine = useSelection<string>({
         },
     }),
 });
-let initialFocusHandled = false;
 
-function focusItem(uid: string): boolean {
-    const element = props.element;
-    const index = props.items.findIndex(function (item) { return item.uid === uid; });
-    const engine = selectionEngine.engine.value;
+const selectionActions = reactive({
+    initialFocusHandled: false,
 
-    if (!element || index < 0 || !engine) return false;
+    focusItem(uid: string): boolean {
+        const element = props.element;
+        const index = props.items.findIndex(function (item) { return item.uid === uid; });
+        const engine = selectionEngine.engine.value;
 
-    engine.setFocused(index);
+        if (!element || index < 0 || !engine) return false;
 
-    if (props.viewMode === "grid" && !element.querySelector(`[data-space-index="${index}"]`)) {
-        props.grid?.scrollToIndex(index);
-    }
+        engine.setFocused(index);
 
-    requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-            if (props.element !== element || engine.getState().focused !== index) {
-                return;
-            }
-
-            element
-                .querySelector<HTMLElement>(`[data-space-index="${index}"]`)
-                ?.focus();
-        });
-    });
-
-    return true;
-}
-
-function toggle(index: number, previouslyFocusedUid?: string | null): void {
-    const engine = selectionEngine.engine.value;
-
-    if (!engine || !props.items[index]) return;
-
-    if (previouslyFocusedUid && selectionEngine.selected.value.length === 0) {
-        const focusedIndex = props.items.findIndex(function (item) {
-            return item.uid === previouslyFocusedUid;
-        });
-
-        if (focusedIndex >= 0 && focusedIndex !== index) {
-            engine.select(focusedIndex);
+        if (props.viewMode === "grid" && !element.querySelector(`[data-space-index="${index}"]`)) {
+            props.grid?.scrollToIndex(index);
         }
-    }
 
-    engine.toggle(index);
-}
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                if (props.element !== element || engine.getState().focused !== index) {
+                    return;
+                }
 
-function selectRange(index: number): void {
-    const engine = selectionEngine.engine.value;
-    const item = props.items[index];
-
-    if (!engine || !item) return;
-
-    const state = engine.getState();
-
-    if (state.anchor === null && state.focused !== null) {
-        engine.selectRange(state.focused, index);
-    } else {
-        engine.select(index, {
-            shift: true,
+                element
+                    .querySelector<HTMLElement>(`[data-space-index="${index}"]`)
+                    ?.focus();
+            });
         });
-    }
 
-    focusItem(item.uid);
-}
+        return true;
+    },
+
+    toggle(index: number, previouslyFocusedUid?: string | null): void {
+        const engine = selectionEngine.engine.value;
+
+        if (!engine || !props.items[index]) return;
+
+        if (previouslyFocusedUid && selectionEngine.selected.value.length === 0) {
+            const focusedIndex = props.items.findIndex(function (item) {
+                return item.uid === previouslyFocusedUid;
+            });
+
+            if (focusedIndex >= 0 && focusedIndex !== index) {
+                engine.select(focusedIndex);
+            }
+        }
+
+        engine.toggle(index);
+    },
+
+    selectRange(index: number): void {
+        const engine = selectionEngine.engine.value;
+        const item = props.items[index];
+
+        if (!engine || !item) return;
+
+        const state = engine.getState();
+
+        if (state.anchor === null && state.focused !== null) {
+            engine.selectRange(state.focused, index);
+        } else {
+            engine.select(index, {
+                shift: true,
+            });
+        }
+
+        selectionActions.focusItem(item.uid);
+    },
+});
 
 watch(
     function () {
         return props.element;
     },
     function (element) {
-        if (!element || initialFocusHandled) return;
+        if (!element || selectionActions.initialFocusHandled) return;
 
-        initialFocusHandled = true;
+        selectionActions.initialFocusHandled = true;
         const document = element.ownerDocument;
 
         if (document.activeElement === document.body && !document.querySelector("[role=\"dialog\"][data-state=\"open\"], [role=\"alertdialog\"][data-state=\"open\"]")) {
@@ -178,9 +183,9 @@ watch(
 defineExpose({
     engine: selectionEngine.engine,
     selected: selectionEngine.selected,
-    focusItem: focusItem,
-    toggle: toggle,
-    selectRange: selectRange,
+    focusItem: selectionActions.focusItem,
+    toggle: selectionActions.toggle,
+    selectRange: selectionActions.selectRange,
 });
 </script>
 

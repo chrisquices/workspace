@@ -45,7 +45,7 @@ const searchItems = useInertiaHelperForm({
 
             this.searchQuery = searchQuery.trim();
 
-            search.delay.stop();
+            searchControl.delay.stop();
 
             if (this.searchQuery === props.search) return;
 
@@ -75,10 +75,10 @@ const searchItems = useInertiaHelperForm({
         },
     },
 });
-const search = reactive({
+const searchControl = reactive({
     delay: useTimeoutFn(
         function () {
-            search.submit();
+            searchControl.submit();
         },
         300,
         {
@@ -87,17 +87,17 @@ const search = reactive({
     ),
 
     cancel(): void {
-        search.delay.stop();
+        searchControl.delay.stop();
         searchItems.cancel();
     },
 
     submit(query: string = searchItems.searchQuery): void {
         searchItems.searchQuery = query;
 
-        search.delay.stop();
+        searchControl.delay.stop();
 
         if (searchItems.processing) {
-            search.delay.start();
+            searchControl.delay.start();
 
             return;
         }
@@ -111,10 +111,10 @@ watch(
         return searchItems.searchQuery;
     },
     function (query) {
-        search.delay.stop();
+        searchControl.delay.stop();
 
         if (query.trim() !== props.search || searchItems.processing) {
-            search.delay.start();
+            searchControl.delay.start();
         }
 
         searchItems.cancel();
@@ -132,7 +132,7 @@ watch(
     function () {
         searchItems.searchQuery = props.search;
 
-        search.delay.stop();
+        searchControl.delay.stop();
     },
 );
 
@@ -146,26 +146,27 @@ onBeforeUnmount(router.on(
             return;
         }
 
-        search.cancel();
+        searchControl.cancel();
     },
 ));
-onBeforeUnmount(router.on("clientVisit", search.cancel));
-useEventListener("popstate", search.cancel);
-useEventListener("pagehide", search.cancel);
-onBeforeUnmount(search.cancel);
+onBeforeUnmount(router.on("clientVisit", searchControl.cancel));
+useEventListener("popstate", searchControl.cancel);
+useEventListener("pagehide", searchControl.cancel);
+onBeforeUnmount(searchControl.cancel);
 
 defineExpose({
     focus: focusSearch,
     loading: computed(function () {
-        return search.delay.isPending || searchItems.processing;
+        return searchControl.delay.isPending || searchItems.processing;
     }),
-    submit: search.submit,
+    submit: searchControl.submit,
 });
 </script>
 
 <template>
+
     <!-- File search -->
-    <Form class="ml-auto w-64" @submit.prevent="search.submit()">
+    <Form class="ml-auto w-64" @submit.prevent="searchControl.submit()">
         <InputGroup class="border-none">
             <InputGroupAddon>
                 <Search />
@@ -179,12 +180,12 @@ defineExpose({
                 v-model="searchItems.searchQuery"
                 placeholder="Search items..."
                 aria-label="Search items"
-                @keydown.esc.prevent="search.submit('')" />
+                @keydown.esc.prevent="searchControl.submit('')" />
 
             <InputGroupAddon v-if="searchItems.searchQuery || props.search" align="inline-end">
 
                 <!-- Clear search -->
-                <InputGroupButton type="button" size="icon-xs" title="Clear search" aria-label="Clear search" @click.exact="search.submit('')">
+                <InputGroupButton type="button" size="icon-xs" title="Clear search" aria-label="Clear search" @click.exact="searchControl.submit('')">
                     <X />
                     <span class="sr-only">Clear search</span>
                 </InputGroupButton>

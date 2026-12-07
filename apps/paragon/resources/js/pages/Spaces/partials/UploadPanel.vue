@@ -433,6 +433,7 @@ defineExpose({
 
         <!-- Upload status -->
         <Card v-if="uploadEngine.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
+
             <!-- Upload details -->
             <Collapsible v-model:open="uploads.expanded">
                 <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">
@@ -441,11 +442,12 @@ defineExpose({
 
                         <!-- Toggle uploads -->
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
+
                             <!-- Loading indicator -->
                             <Spinner v-if="uploads.isBusy" />
                             <X v-else-if="uploads.failedCount" class="text-destructive" />
-                            <span class="sr-only">Toggle uploads</span>
                             <Check v-else class="text-foreground" />
+                            <span class="sr-only">Toggle uploads</span>
                             <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
                                 <span>{{ uploadEngine.state.value?.statusFormatted }}</span>
                                 <span class="text-xs tabular-nums text-foreground-muted">
@@ -464,6 +466,7 @@ defineExpose({
 
                 <CollapsibleContent>
                     <CardContent class="min-w-0 p-0">
+
                         <!-- Upload list -->
                         <ScrollArea class="h-[min(18rem,50dvh)] min-w-0 w-full [&_[data-slot=scroll-area-viewport]>div]:w-full [&_[data-slot=scroll-area-viewport]>div]:min-w-0!">
                             <ul class="w-full min-w-0 divide-y divide-border-faint">
@@ -472,6 +475,7 @@ defineExpose({
                                     :style="{'--upload-progress': `${item.status === 'uploading' && item.progress.ratio !== null ? item.progress.ratio * 100 : 0}%`}">
                                     <component :is="uploads.icon(item.entry)" />
                                     <div class="min-w-0 flex-1 space-y-1">
+
                                         <!-- File name -->
                                         <TruncateMiddle as="p" class="w-full text-sm" :title="item.entry.path">{{ item.entry.path }}</TruncateMiddle>
 
@@ -487,6 +491,7 @@ defineExpose({
 
                                     <!-- Cancel or remove upload -->
                                     <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadEngine.engine.value?.remove(item.id)">
+
                                         <!-- Loading indicator -->
                                         <Spinner v-if="item.status === 'uploading'" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" aria-hidden="true" />
                                         <Check v-else-if="item.status === 'succeeded'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />

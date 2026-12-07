@@ -8,6 +8,7 @@ const props = defineProps<{
 
 <template>
     <div class="flex items-center gap-3">
+
         <!-- Section heading -->
         <Caption as="h2">{{ props.label }}</Caption>
 

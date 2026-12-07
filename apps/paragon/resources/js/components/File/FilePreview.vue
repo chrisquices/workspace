@@ -113,6 +113,7 @@ watch(
 
 <template>
     <div class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted" :aria-busy="!thumbnail.settled">
+
         <!-- Loading indicator -->
         <DotLoader v-if="props.item.thumbnailPending" label="Generating thumbnail" />
 

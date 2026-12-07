@@ -1,20 +1,5 @@
 import { useStorage } from "@vueuse/core";
-
-interface LocalPreferences {
-    "space.view-mode": "grid" | "table"
-    "space.grid-size": number[]
-    "space.table-size": number[]
-    "spaces.sidebar-details.is-open": boolean
-    "file-viewer.sidebar-details.is-open": boolean
-    "spaces.sidebar-details.collapsed-sections": string[]
-    "file-viewer.sidebar-details.collapsed-sections": string[]
-    "space.expanded-folder-uids": string[]
-}
-
-interface PreferenceDefinition<T> {
-    defaultValue: T
-    validate(value: unknown): value is T
-}
+import type { LocalPreferences, PreferenceDefinition } from "@/types/local-preferences";
 
 const sidebarDetailsPreference: PreferenceDefinition<boolean> = {
     defaultValue: false,

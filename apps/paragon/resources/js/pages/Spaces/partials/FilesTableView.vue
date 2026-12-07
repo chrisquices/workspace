@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reactive } from "vue";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
@@ -27,7 +28,7 @@ const emit = defineEmits<{
     "open-file-viewer": [uid: string]
 }>();
 
-const columns = {
+const columns = reactive({
     labels: {
         name: "Name",
         type: "Type",
@@ -40,57 +41,63 @@ const columns = {
             ? "text-foreground hover:text-foreground"
             : "text-foreground-muted hover:text-foreground-muted";
     },
-};
+});
 
-function focusItem(event: MouseEvent, uid: string): void {
-    emit("focus", uid);
+const tableItems = reactive({
+    focusItem(event: MouseEvent, uid: string): void {
+        emit("focus", uid);
 
-    if (event.currentTarget instanceof HTMLElement) {
-        event.currentTarget.focus();
-    }
-}
+        if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus();
+        }
+    },
 
-function focusItemFromCheckbox(event: MouseEvent): void {
-    if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
-        return;
-    }
+    focusItemFromCheckbox(event: MouseEvent): void {
+        if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
+            return;
+        }
 
-    event.currentTarget
-        .closest<HTMLElement>("[data-space-item]")
-        ?.focus({
-            preventScroll: true,
-        });
-}
+        event.currentTarget
+            .closest<HTMLElement>("[data-space-item]")
+            ?.focus({
+                preventScroll: true,
+            });
+    },
 
-function toggleWithMeta(event: MouseEvent, index: number): void {
-    if (event.detail > 1) return;
+    toggleWithMeta(event: MouseEvent, index: number): void {
+        if (event.detail > 1) return;
 
-    emit("toggle", index);
-}
+        emit("toggle", index);
+    },
 
-function selectWithShift(event: MouseEvent, index: number): void {
-    if (event.detail > 1) return;
+    selectWithShift(event: MouseEvent, index: number): void {
+        if (event.detail > 1) return;
 
-    emit("select-range", index);
-}
+        emit("select-range", index);
+    },
 
-function preserveRangeAnchor(event: PointerEvent): void {
-    if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
-        return;
-    }
+    preserveRangeAnchor(event: PointerEvent): void {
+        if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
+            return;
+        }
 
-    event.preventDefault();
-}
+        event.preventDefault();
+    },
+});
+
 </script>
 
 <template>
     <div class="relative flex-1 focus:outline-none" tabindex="0">
+
         <!-- File table -->
         <Table class="text-foreground-muted">
             <TableHeader>
                 <TableRow>
+
                     <!-- Selection column -->
                     <TableHead :size="props.size" class="w-10">
+
                         <!-- Select files -->
                         <Checkbox :model-value="props.selectedUids.length === props.items.length"
                                   @update:model-value="emit('toggle-all')" />
@@ -115,6 +122,7 @@ function preserveRangeAnchor(event: PointerEvent): void {
             </TableHeader>
 
             <TableBody>
+
                 <!-- File context menu -->
                 <ContextMenu v-for="(item, index) in props.items" :key="item.uid">
                     <ContextMenuTrigger as-child @contextmenu.stop>
@@ -123,14 +131,15 @@ function preserveRangeAnchor(event: PointerEvent): void {
                                   }"
                                   :data-state="props.selectedUids.includes(item.uid) || props.focusedUid === item.uid ? 'selected' : undefined"
                                   :data-space-index="index" data-space-item :data-space-file="item.uid"
-                                  :data-space-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="focusItem($event, item.uid)" @dblclick="emit('open', item)"
-                                  @click.meta.exact.stop="toggleWithMeta($event, index)"
-                                  @pointerdown.shift.exact="preserveRangeAnchor($event)" @click.shift.exact.stop="selectWithShift($event, index)"
+                                  :data-space-folder="item.type === 'folder' ? item.uid : undefined" tabindex="0" @click.exact="tableItems.focusItem($event, item.uid)" @dblclick="emit('open', item)"
+                                  @click.meta.exact.stop="tableItems.toggleWithMeta($event, index)"
+                                  @pointerdown.shift.exact="tableItems.preserveRangeAnchor($event)" @click.shift.exact.stop="tableItems.selectWithShift($event, index)"
                                   @focusin="emit('focus', item.uid)"
                                   @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)">
                             <TableCell :size="props.size">
+
                                 <!-- Select files -->
-                                <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
+                                <Checkbox :model-value="props.selectedUids.includes(item.uid)" @click.stop="tableItems.focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', index)" />
                             </TableCell>
 
                             <!-- Name -->

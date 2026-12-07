@@ -176,6 +176,7 @@ function handleKeydown(event: KeyboardEvent): void {
                             <TooltipTrigger as-child>
                                 <Button type="button" variant="ghost" size="icon" :aria-label="detailsToggleLabel" :aria-controls="detailsId" :aria-expanded="detailsOpen" @click.exact="toggleDetails()">
                                     <Info />
+                                    <span class="sr-only">Toggle File Details</span>
                                 </Button>
                             </TooltipTrigger>
 

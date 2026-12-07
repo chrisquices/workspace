@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from "@lucide/vue";
+import { reactive } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 
@@ -11,13 +12,15 @@ const index = defineModel<number>({
     required: true,
 });
 
-function navigate(direction: -1 | 1): void {
-    const nextIndex = index.value + direction;
+const pagination = reactive({
+    navigate(direction: -1 | 1): void {
+        const nextIndex = index.value + direction;
 
-    if (nextIndex >= 0 && nextIndex < props.count) {
-        index.value = nextIndex;
-    }
-}
+        if (nextIndex >= 0 && nextIndex < props.count) {
+            index.value = nextIndex;
+        }
+    },
+});
 </script>
 
 <template>
@@ -26,7 +29,7 @@ function navigate(direction: -1 | 1): void {
         <!-- Previous -->
         <Tooltip>
             <TooltipTrigger as-child>
-                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" :disabled="index <= 0" aria-label="Previous" @click.exact="navigate(-1)">
+                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" :disabled="index <= 0" aria-label="Previous" @click.exact="pagination.navigate(-1)">
                     <ChevronLeft aria-hidden="true" />
                     <span class="sr-only">Previous</span>
                 </Button>
@@ -40,7 +43,7 @@ function navigate(direction: -1 | 1): void {
         <!-- Next -->
         <Tooltip>
             <TooltipTrigger as-child>
-                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" :disabled="index >= props.count - 1" aria-label="Next" @click.exact="navigate(1)">
+                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" :disabled="index >= props.count - 1" aria-label="Next" @click.exact="pagination.navigate(1)">
                     <ChevronRight aria-hidden="true" />
                     <span class="sr-only">Next</span>
                 </Button>

@@ -592,6 +592,7 @@ watch(
             <!-- Space -->
             <ContextMenu>
                 <ContextMenuTrigger as-child>
+
                     <!-- File views -->
                     <Tabs :as="PageSection" class="gap-0" :model-value="preferences.viewMode" @update:model-value="preferences.setViewMode">
 
@@ -654,6 +655,7 @@ watch(
 
                                             <div class="grid gap-2 px-2 py-1">
                                                 <span id="spaces-sort-direction" class="text-xs font-medium text-foreground-muted">Direction</span>
+
                                                 <!-- Sort direction -->
                                                 <ToggleGroup type="single" variant="outline" size="sm" class="w-full" :model-value="props.filters.sortDirection" aria-labelledby="spaces-sort-direction" @update:model-value="sorting.setDirection">
 
@@ -676,6 +678,7 @@ watch(
 
                                             <div class="flex items-center justify-between gap-2 px-2 py-1 text-sm">
                                                 <span id="spaces-show-all-files" class="text-foreground-muted">Show All Files</span>
+
                                                 <!-- Show all files -->
                                                 <Switch disabled aria-labelledby="spaces-show-all-files" />
                                             </div>
@@ -687,6 +690,7 @@ watch(
                                         <TooltipTrigger as-child>
                                             <Button type="button" variant="secondary" size="icon" :disabled="!uploadPanel?.canPick" aria-label="Upload Files" @click.exact="uploadPanel?.showPicker()">
                                                 <Upload aria-hidden="true" />
+                                                <span class="sr-only">Upload Files</span>
                                             </Button>
                                         </TooltipTrigger>
 
@@ -698,6 +702,7 @@ watch(
                                         <TooltipTrigger as-child>
                                             <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash || !props.selectedCollection" aria-label="New Folder" @click.exact="newFolderDialog?.show()">
                                                 <FolderPlus aria-hidden="true" />
+                                                <span class="sr-only">New Folder</span>
                                             </Button>
                                         </TooltipTrigger>
 
@@ -837,6 +842,7 @@ watch(
                         </PageSectionContent>
 
                         <FilesStatusBar :item-count="items.loadedItems.length">
+
                             <!-- Item size -->
                             <Slider
                                 v-if="preferences.viewMode === 'grid'"

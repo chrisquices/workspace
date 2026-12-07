@@ -25,6 +25,7 @@ provideFileViewer();
     <Toast position="top-center" />
     <FileViewerProvider />
     <SidebarProvider class="relative isolate h-svh overflow-hidden ambient-background app-ambient-glow">
+
         <!-- Navigation sidebar -->
         <Sidebar size="icon" class="bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
             <SidebarContent>
@@ -48,6 +49,7 @@ provideFileViewer();
             </SidebarContent>
 
             <SidebarFooter class="justify-center px-0">
+
                 <!-- Log out -->
                 <Button as-child variant="link" size="icon-sm">
                     <Link as="button" :href="logout()" aria-label="Log Out">

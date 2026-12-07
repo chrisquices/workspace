@@ -13,11 +13,9 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle } f
 import { Input } from "workspace-packages/ui/input";
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "workspace-packages/ui/table";
 import { deleteMethod, store, update } from "@/routes/roles";
+import type { Permission, Role } from "@/types/administration";
 
 // region --- Role State -----------------------------------------------------------------------------------------------
-type Permission = { id: number, name: string, module: string, label: string };
-type Role = { id: number, name: string, permissions: Permission[] };
-
 const props = defineProps<{
     roles: Role[]
     permissions: Permission[]

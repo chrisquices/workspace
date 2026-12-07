@@ -39,73 +39,75 @@ const columns = computed(function () {
     })?.state?.columns ?? 1;
 });
 
-function getIndicesInRect(rect: VirtualizerRect): number[] {
-    const root = gridRoot.value;
+const gridNavigation = reactive({
+    getIndicesInRect(rect: VirtualizerRect): number[] {
+        const root = gridRoot.value;
 
-    if (!root) return [];
+        if (!root) return [];
 
-    const rootRect = root.getBoundingClientRect();
+        const rootRect = root.getBoundingClientRect();
 
-    return sectionViews.value?.flatMap(function (section) {
-        if (!section.element || !section.engine) return [];
+        return sectionViews.value?.flatMap(function (section) {
+            if (!section.element || !section.engine) return [];
 
-        const sectionRect = section.element.getBoundingClientRect();
-        const x = rect.x - (sectionRect.left - rootRect.left - root.clientLeft + root.scrollLeft);
-        const y = rect.y - (sectionRect.top - rootRect.top - root.clientTop + root.scrollTop);
+            const sectionRect = section.element.getBoundingClientRect();
+            const x = rect.x - (sectionRect.left - rootRect.left - root.clientLeft + root.scrollLeft);
+            const y = rect.y - (sectionRect.top - rootRect.top - root.clientTop + root.scrollTop);
 
-        return section.engine
-            .getIndicesInRect({
-                x: x,
-                y: y,
-                width: rect.width,
-                height: rect.height,
-            })
-            .map(function (index) {
-                return section.offset + index;
-            });
-    }) ?? [];
-}
+            return section.engine
+                .getIndicesInRect({
+                    x: x,
+                    y: y,
+                    width: rect.width,
+                    height: rect.height,
+                })
+                .map(function (index) {
+                    return section.offset + index;
+                });
+        }) ?? [];
+    },
 
-function scrollToIndex(index: number): void {
-    const section = sectionViews.value?.find(function (view) {
-        return view.state && index >= view.offset && index < view.offset + view.state.count;
-    });
+    scrollToIndex(index: number): void {
+        const section = sectionViews.value?.find(function (view) {
+            return view.state && index >= view.offset && index < view.offset + view.state.count;
+        });
 
-    section?.engine?.scrollToIndex(index - section.offset);
-}
+        section?.engine?.scrollToIndex(index - section.offset);
+    },
 
-function getVerticalTarget(index: number, direction: -1 | 1, columns: number): number | undefined {
-    if (props.sections.length < 2) return undefined;
+    getVerticalTarget(index: number, direction: -1 | 1, columns: number): number | undefined {
+        if (props.sections.length < 2) return undefined;
 
-    const sectionIndex = props.sections.findIndex(function (section) {
-        return index >= section.offset && index < section.offset + section.items.length;
-    });
-    const section = props.sections[sectionIndex];
+        const sectionIndex = props.sections.findIndex(function (section) {
+            return index >= section.offset && index < section.offset + section.items.length;
+        });
+        const section = props.sections[sectionIndex];
 
-    if (!section) return undefined;
+        if (!section) return undefined;
 
-    const localIndex = index - section.offset;
-    const column = localIndex % columns;
-    const rowStart = (Math.floor(localIndex / columns) + direction) * columns;
+        const localIndex = index - section.offset;
+        const column = localIndex % columns;
+        const rowStart = (Math.floor(localIndex / columns) + direction) * columns;
 
-    if (rowStart >= 0 && rowStart < section.items.length) {
-        return section.offset + Math.min(rowStart + column, section.items.length - 1);
-    }
+        if (rowStart >= 0 && rowStart < section.items.length) {
+            return section.offset + Math.min(rowStart + column, section.items.length - 1);
+        }
 
-    const adjacent = props.sections[sectionIndex + direction];
+        const adjacent = props.sections[sectionIndex + direction];
 
-    if (!adjacent) return index;
+        if (!adjacent) return index;
 
-    const adjacentRow = direction === 1 ? 0 : Math.floor((adjacent.items.length - 1) / columns) * columns;
+        const adjacentRow = direction === 1 ? 0 : Math.floor((adjacent.items.length - 1) / columns) * columns;
 
-    return adjacent.offset + Math.min(adjacentRow + column, adjacent.items.length - 1);
-}
+        return adjacent.offset + Math.min(adjacentRow + column, adjacent.items.length - 1);
+    },
+});
 
 defineExpose({
     columns: columns,
-    getIndicesInRect: getIndicesInRect,
-    scrollToIndex: scrollToIndex,
-    getVerticalTarget: getVerticalTarget,
+    getIndicesInRect: gridNavigation.getIndicesInRect,
+    scrollToIndex: gridNavigation.scrollToIndex,
+    getVerticalTarget: gridNavigation.getVerticalTarget,
 });
 
 const emptyArea = reactive({
@@ -129,48 +131,51 @@ const emptyArea = reactive({
     },
 });
 
-function focusItem(event: MouseEvent, uid: string): void {
-    emit("focus", uid);
+const gridItems = reactive({
+    focusItem(event: MouseEvent, uid: string): void {
+        emit("focus", uid);
 
-    if (event.currentTarget instanceof HTMLElement) {
-        event.currentTarget.focus({
-            preventScroll: true,
-        });
-    }
-}
+        if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus({
+                preventScroll: true,
+            });
+        }
+    },
 
-function focusItemFromCheckbox(event: MouseEvent): void {
-    if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
-        return;
-    }
+    focusItemFromCheckbox(event: MouseEvent): void {
+        if (!event.detail || !(event.currentTarget instanceof HTMLElement)) {
+            return;
+        }
 
-    event.currentTarget
-        .closest<HTMLElement>("[data-space-item]")
-        ?.focus({
-            preventScroll: true,
-        });
-}
+        event.currentTarget
+            .closest<HTMLElement>("[data-space-item]")
+            ?.focus({
+                preventScroll: true,
+            });
+    },
 
-function toggleWithMeta(event: MouseEvent, index: number, uid: string): void {
-    if (event.detail > 1) return;
+    toggleWithMeta(event: MouseEvent, index: number, uid: string): void {
+        if (event.detail > 1) return;
 
-    emit("toggle", index, props.focusedUid);
-    focusItem(event, uid);
-}
+        emit("toggle", index, props.focusedUid);
+        gridItems.focusItem(event, uid);
+    },
 
-function selectWithShift(event: MouseEvent, index: number): void {
-    if (event.detail > 1) return;
+    selectWithShift(event: MouseEvent, index: number): void {
+        if (event.detail > 1) return;
 
-    emit("select-range", index);
-}
+        emit("select-range", index);
+    },
 
-function preserveItemFocus(event: PointerEvent): void {
-    if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
-        return;
-    }
+    preserveItemFocus(event: PointerEvent): void {
+        if (event.target instanceof Element && event.target.closest("button, input, [role=\"checkbox\"]")) {
+            return;
+        }
 
-    event.preventDefault();
-}
+        event.preventDefault();
+    },
+});
+
 </script>
 
 <template>
@@ -188,6 +193,7 @@ function preserveItemFocus(event: PointerEvent): void {
             :items="section.items">
             <template #default="{state, setElement}">
                 <FilesSectionHeading :label="section.label" />
+
                 <!-- File grid -->
                 <Grid
                     :ref="setElement"
@@ -197,6 +203,7 @@ function preserveItemFocus(event: PointerEvent): void {
                     :style="state?.containerStyle"
                     @click.self.exact="emptyArea.click($event)"
                     @pointerdown.self="emptyArea.start($event)">
+
                     <!-- File context menu -->
                     <ContextMenu v-for="{item, index, style} in state?.items ?? []" :key="item.uid">
                         <ContextMenuTrigger as-child @contextmenu.stop>
@@ -217,17 +224,18 @@ function preserveItemFocus(event: PointerEvent): void {
                                 :data-space-folder="item.type === 'folder' ? item.uid : undefined"
                                 role="button"
                                 tabindex="0"
-                                @click.exact="focusItem($event, item.uid)"
-                                @pointerdown.meta.exact="preserveItemFocus($event)"
-                                @click.meta.exact.stop="toggleWithMeta($event, section.offset + index, item.uid)"
-                                @pointerdown.shift.exact="preserveItemFocus($event)"
-                                @click.shift.exact.stop="selectWithShift($event, section.offset + index)"
+                                @click.exact="gridItems.focusItem($event, item.uid)"
+                                @pointerdown.meta.exact="gridItems.preserveItemFocus($event)"
+                                @click.meta.exact.stop="gridItems.toggleWithMeta($event, section.offset + index, item.uid)"
+                                @pointerdown.shift.exact="gridItems.preserveItemFocus($event)"
+                                @click.shift.exact.stop="gridItems.selectWithShift($event, section.offset + index)"
                                 @dblclick="emit('open', item)"
                                 @focusin="emit('focus', item.uid)"
                                 @keydown.enter.self="emit('open', item)"
                                 @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)"
                                 @pointerenter="emit('hover', item, $event)"
                                 @pointerleave="emit('hover-end')">
+
                                 <!-- File preview -->
                                 <GridItemContent>
                                     <FilePreview :animated="props.animatedUid === item.uid" :item="item" />
@@ -236,13 +244,14 @@ function preserveItemFocus(event: PointerEvent): void {
                                 <!-- File selection -->
                                 <GridItemOverlay
                                     class="etched-surface pointer-events-none rounded-lg group-hover/grid-item:bg-transparent group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
+
                                     <!-- Select files -->
                                     <Checkbox :class="[
                                         'pointer-events-auto absolute top-3 right-3 size-5 rounded-full',
                                         'data-[state=checked]:bg-accent data-[state=checked]:border-accent data-[state=checked]:text-accent-foreground',
                                         {'opacity-75': props.selectedUids.length > 0},
                                         {'opacity-0 group-hover/grid-item:opacity-75': !props.selectedUids.length},
-                                    ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', section.offset + index)" />
+                                    ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop="gridItems.focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', section.offset + index)" />
 
                                     <div v-if="item.extension || item.sizeFormatted || item.dimensions || item.durationFormatted" class="pointer-events-none absolute inset-x-2 top-2 z-10 flex aspect-square flex-col items-end justify-end gap-1 p-2">
                                         <div v-if="item.extension || item.sizeFormatted || item.dimensions" class="flex flex-col items-end gap-1 opacity-0 transition-opacity duration-100 group-hover/grid-item:opacity-100 motion-reduce:transition-none">
