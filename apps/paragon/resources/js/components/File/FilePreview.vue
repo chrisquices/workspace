@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { usePage } from "@inertiajs/vue3";
 import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
 import { DotLoader } from "workspace-packages/ui/dot-loader";
+import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
 import type { SpaceItem } from "@/types/space";
 
@@ -15,12 +15,11 @@ const props = withDefaults(defineProps<{
     iconClass: "size-10",
 });
 
-const page = usePage<{
-    config?: { filePlaceholderColors?: { bg: string; accent: string }[] }
-}>();
-
 const thumbnail = reactive({
     image: useTemplateRef<HTMLImageElement>("image"),
+    placeholder: useFilePlaceholderColor(function () {
+        return props.item.uid;
+    }),
     ready: false,
     settled: false,
     failed: false,
@@ -43,19 +42,12 @@ const previewFiles = computed(function () {
 });
 
 const placeholderStyle = computed(function () {
-    if (thumbnailSrc.value || previewFiles.value.length) return;
-
-    const palette = page.props.config?.filePlaceholderColors;
-    if (!palette?.length) return;
-
-    const uid = props.item.uid;
-    let hash = 2166136261;
-    for (let index = 0; index < uid.length; index++) {
-        hash ^= uid.charCodeAt(index);
-        hash = Math.imul(hash, 16777619);
+    if (thumbnailSrc.value || previewFiles.value.length) {
+        return;
     }
 
-    const swatch = palette[(hash >>> 0) % palette.length];
+    const swatch = thumbnail.placeholder;
+
     return swatch ? { backgroundColor: swatch.bg, color: swatch.accent } : undefined;
 });
 

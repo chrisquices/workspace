@@ -1,39 +1,526 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { MusicPlayer } from "workspace-packages/ui/music-player";
-import type { AudioConfig } from "workspace-packages/ui-engines/audio";
+import { Music, Pause, Play, Repeat, Volume2, VolumeX } from "@lucide/vue";
+import { usePreferredReducedMotion, useRafFn } from "@vueuse/core";
+import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
+import { Button } from "workspace-packages/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
+import { Slider } from "workspace-packages/ui/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+import { AUDIO_WAVEFORM_SIZE, createAudio, type AudioEngine, type AudioState } from "workspace-packages/ui-engines/audio";
+import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 
-const props = withDefaults(defineProps<{
-    name: string;
-    source: string;
-    playerId: string;
-    thumbnailUrl?: string | null;
-    interactive?: boolean;
-    autoplay?: boolean;
-}>(), { interactive: true, autoplay: true });
+const { interactive = true, autoplay = true, ...props } = defineProps<{
+    uid?: string
+    name: string
+    source: string
+    playerId: string
+    thumbnailUrl?: string | null
+    interactive?: boolean
+    autoplay?: boolean
+}>();
 
-const sources = computed(function () {
-    return [{ src: props.source }];
+// region --- Artwork --------------------------------------------------------------------------------------------------
+const cover = reactive({
+    loadedUrl: null as string | null,
+
+    placeholder: useFilePlaceholderColor(function () {
+        return props.uid;
+    }),
+
+    get ready(): boolean {
+        return Boolean(props.thumbnailUrl && this.loadedUrl === props.thumbnailUrl);
+    },
+
+    load(event: Event): void {
+        const image = event.currentTarget;
+
+        if (image instanceof HTMLImageElement && image.naturalWidth > 0) {
+            this.loadedUrl = image.getAttribute("src");
+        }
+    },
 });
 
-const config = computed<Partial<AudioConfig>>(function () {
+// endregion
+
+// region --- Audio engine lifecycle -----------------------------------------------------------------------------------
+const player = useTemplateRef<HTMLDivElement>("player");
+const audio = useTemplateRef<HTMLAudioElement>("audio");
+const playback = reactive({
+    engine: shallowRef<AudioEngine | null>(null),
+    state: shallowRef<AudioState | null>(null),
+    error: null as string | null,
+});
+
+const mediaSession = computed(function () {
     return {
-        audioId: props.playerId,
-        playback: { autoplay: { enabled: props.autoplay } },
-        persistSettings: { enabled: true },
-        shortcuts: { enabled: props.interactive },
+        title: props.name,
+        artwork: props.thumbnailUrl && cover.ready ? [ { src: props.thumbnailUrl } ] : [],
     };
 });
+
+watch(
+    [player, audio],
+    function ([container, element], _previous, onCleanup) {
+        if (!container || !element) return;
+
+        const engine = createAudio({
+            element: element,
+            config: {
+                audioId: props.playerId,
+                playerContainer: container,
+                sources: [
+                    {
+                        src: props.source,
+                    },
+                ],
+                playback: {
+                    autoplay: {
+                        enabled: autoplay,
+                    },
+                },
+                shortcuts: {
+                    enabled: interactive,
+                },
+                mediaSession: mediaSession.value,
+                pitch: {
+                    enabled: true,
+                },
+                watchProgress: {
+                    enabled: true,
+                },
+                persistSettings: {
+                    enabled: true,
+                },
+                events: {
+                    onChange(nextState) {
+                        playback.state = nextState;
+                    },
+
+                    onError(error) {
+                        if (error.id !== "playback-blocked" && !error.id.startsWith("waveform-")) {
+                            playback.error = error.message;
+                        }
+                    },
+                },
+                waveform: {
+                    enabled: true,
+                },
+            },
+        });
+
+        playback.engine = engine;
+        playback.state = engine.getState();
+
+        onCleanup(function () {
+            engine.pause();
+            engine.destroy();
+
+            playback.engine = null;
+            playback.state = null;
+        });
+    },
+    {
+        flush: "post",
+    },
+);
+
+watch(
+    function () { return props.source; },
+    function (source) {
+        playback.error = null;
+
+        if (playback.engine) {
+            playback.engine.config.sources = [
+                {
+                    src: source,
+                },
+            ];
+        }
+    },
+);
+
+watch(
+    mediaSession,
+    function (metadata) {
+        if (playback.engine) {
+            playback.engine.config.mediaSession = metadata;
+        }
+    },
+);
+
+watch(
+    function () { return interactive; },
+    function (enabled) {
+        if (playback.engine) {
+            playback.engine.config.shortcuts.enabled = enabled;
+        }
+    },
+);
+
+watch(
+    function () { return autoplay; },
+    function (enabled) {
+        if (playback.engine) {
+            playback.engine.config.playback.autoplay.enabled = enabled;
+        }
+    },
+);
+
+// endregion
+
+// region --- Circular waveform ----------------------------------------------------------------------------------------
+const waveform = reactive({
+    path: useTemplateRef<SVGPathElement>("waveformPath"),
+    reducedMotion: usePreferredReducedMotion(),
+    samples: new Float32Array(AUDIO_WAVEFORM_SIZE),
+    levels: new Float32Array(64),
+
+    directions: Array.from(
+        {
+            length: 64,
+        },
+        function (_bar, index) {
+            const angle = 2 * Math.PI * index / 64;
+
+            return {
+                x: Math.sin(angle),
+                y: -Math.cos(angle),
+            };
+        },
+    ),
+
+    frame: useRafFn(
+        function () {
+            const { path, samples, levels, directions } = waveform;
+
+            if (!path) return;
+
+            if (!playback.engine?.readWaveform(samples)) {
+                levels.fill(0);
+                path.removeAttribute("d");
+
+                return;
+            }
+
+            const samplesPerBar = samples.length / levels.length;
+            let bars = "";
+
+            for (let index = 0; index < levels.length; index++) {
+                const start = index * samplesPerBar;
+                let peak = 0;
+
+                for (let sample = start; sample < start + samplesPerBar; sample++) {
+                    peak = Math.max(peak, Math.abs(samples[sample]));
+                }
+
+                const length = Math.min(peak * 60, 32);
+
+                levels[index] = Math.max(length, levels[index] * 0.72);
+                if (levels[index] < 0.4) continue;
+
+                const { x, y } = directions[index];
+
+                bars += `M${(130 + x * 92).toFixed(1)} ${(130 + y * 92).toFixed(1)}l${(x * levels[index]).toFixed(1)} ${(y * levels[index]).toFixed(1)}`;
+            }
+
+            path.setAttribute("d", bars);
+        },
+        {
+            immediate: false,
+            fpsLimit: 30,
+        },
+    ),
+});
+
+watch(
+    function () {
+        const state = playback.state;
+
+        return waveform.reducedMotion !== "reduce" && state?.playing === true && !state.seeking && !state.buffering;
+    },
+    function (active) {
+        if (active) {
+            waveform.frame.resume();
+
+            return;
+        }
+
+        waveform.frame.pause();
+        waveform.levels.fill(0);
+        waveform.path?.removeAttribute("d");
+    },
+);
+
+// endregion
+
+// region --- Transport and seeking ------------------------------------------------------------------------------------
+const transport = reactive({
+    get playLabel(): string { return playback.state?.playing ? "Pause" : "Play"; },
+
+    get abPhase() { return playback.state?.abLoopPhase ?? "idle"; },
+
+    get abLabel(): string {
+        return {
+            idle: "Set Loop Start (A)",
+            pending: "Set Loop End (B)",
+            looping: "Clear A–B Loop",
+        }[this.abPhase];
+    },
+
+    get duration(): number { return playback.state?.duration ?? 0; },
+
+    get elapsed(): string { return playback.state?.currentTimeFormatted ?? "0:00"; },
+
+    get totalTime(): string { return playback.state?.durationFormatted ?? "0:00"; },
+
+    toggle(): void {
+        playback.error = null;
+
+        playback.engine?.togglePlayback();
+    },
+
+    cycleAb(): void {
+        playback.engine?.cycleAbLoop();
+    },
+
+    repeat(): void {
+        playback.engine?.toggleLoop();
+    },
+
+    seek(values: number[] | undefined): void {
+        if (values?.length) {
+            playback.engine?.seek(values[0]);
+        }
+    },
+});
+
+// endregion
+
+// region --- Volume, speed, and pitch ---------------------------------------------------------------------------------
+const settings = reactive({
+    get volume(): number {
+        return playback.state?.muted ? 0 : Math.round((playback.state?.volume ?? 1) * 100);
+    },
+
+    volumeLevels: [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+    speedLevels: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2],
+
+    pitchLevels: Array.from({
+        length: 25,
+    }, function (_level, index) { return index - 12; }),
+
+    get tuning() {
+        return [
+            {
+                label: "Speed",
+                value: playback.state?.playbackRate ?? 1,
+                levels: this.speedLevels,
+                format: this.formatSpeed,
+                set: this.setSpeed,
+                disabled: false,
+            },
+            {
+                label: "Pitch",
+                value: playback.state?.pitchShift.semitones ?? 0,
+                levels: this.pitchLevels,
+                format: this.formatPitch,
+                set: this.setPitch,
+                disabled: playback.state?.pitchShift.supported === false,
+            },
+        ];
+    },
+
+    withCurrentLevel(levels: number[], current: number): number[] {
+        if (levels.includes(current)) return levels;
+
+        return [...levels, current].sort(function (first, second) { return first - second; });
+    },
+
+    formatSpeed(value: number): string {
+        return `${value
+            .toFixed(2)
+            .replace(/0$/, "")}×`;
+    },
+
+    formatPitch(value: number): string {
+        return `${value > 0 ? "+" : ""}${value} st`;
+    },
+
+    setVolume(value: unknown): void {
+        if (playback.engine && typeof value === "number") {
+            playback.engine.config.playback.volume = value / 100;
+        }
+    },
+
+    setSpeed(value: unknown): void {
+        if (playback.engine && typeof value === "number") {
+            playback.engine.config.playback.rate = value;
+        }
+    },
+
+    setPitch(value: unknown): void {
+        if (playback.engine && typeof value === "number") {
+            playback.error = null;
+            playback.engine.config.pitch.semitones = value;
+        }
+    },
+});
+// endregion
+
 </script>
 
 <template>
-    <div data-slot="file-viewer-renderer-audio" data-file-viewer-keyboard class="max-h-full max-w-full overflow-auto">
-        <MusicPlayer
-            :size="props.interactive ? 'square' : 'compact'"
-            :title="props.name"
-            :config="config"
-            :sources="sources"
-            :artwork="props.thumbnailUrl ? [{src: props.thumbnailUrl, type: 'image/webp'}] : []" />
+    <div ref="player" data-slot="file-viewer-renderer-audio" data-file-viewer-keyboard class="relative isolate size-full min-h-0 min-w-0 overflow-hidden bg-surface-muted" :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg }">
+        <audio ref="audio" class="hidden" preload="metadata" />
+        <img
+            v-if="cover.ready && props.thumbnailUrl"
+            :src="props.thumbnailUrl"
+            alt=""
+            class="pointer-events-none absolute inset-0 size-full scale-110 object-cover opacity-35 blur-2xl"
+            draggable="false">
+
+        <div class="relative size-full overflow-auto">
+            <div class="flex min-h-full flex-col items-center justify-center gap-3 px-2 py-5 sm:px-6">
+
+                <!-- Circular cover and the live audio signal -->
+                <div class="relative grid aspect-square w-[min(64vw,35dvh,17rem)] place-items-center">
+                    <svg class="pointer-events-none absolute inset-0 size-full text-primary" viewBox="0 0 260 260" fill="none" stroke="currentColor" aria-hidden="true">
+                        <circle cx="130" cy="130" r="92" stroke-opacity=".24" />
+                        <path ref="waveformPath" stroke-width="1.8" stroke-linecap="round" />
+                    </svg>
+
+                    <div class="relative grid aspect-square w-[58%] place-items-center overflow-hidden rounded-full bg-surface-muted" :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg, color: cover.placeholder?.accent }">
+                        <Music v-if="!cover.ready" class="size-9" aria-hidden="true" />
+                        <img
+                            v-if="props.thumbnailUrl"
+                            v-show="cover.ready"
+                            :key="props.thumbnailUrl"
+                            :src="props.thumbnailUrl"
+                            alt=""
+                            class="absolute inset-0 size-full object-cover"
+                            draggable="false"
+                            @load="cover.load($event)">
+                    </div>
+                </div>
+
+                <p class="max-w-full wrap-break-word text-center text-lg font-medium">{{ props.name }}</p>
+                <div class="grid w-full max-w-md grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1">
+                    <div class="flex min-w-0 flex-wrap items-center justify-end gap-1">
+
+                        <!-- Volume -->
+                        <DropdownMenu>
+
+                            <!-- Volume -->
+                            <Tooltip>
+                                <TooltipTrigger as-child>
+                                    <DropdownMenuTrigger as-child>
+                                        <Button type="button" variant="secondary" size="icon-sm" :aria-label="`Volume, ${settings.volume}%`">
+                                            <VolumeX v-if="settings.volume === 0" />
+                                            <Volume2 v-else />
+                                            <span class="sr-only">Volume</span>
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                </TooltipTrigger>
+
+                                <TooltipContent>Volume</TooltipContent>
+                            </Tooltip>
+
+                            <DropdownMenuContent side="top" align="center">
+
+                                <DropdownMenuRadioGroup :model-value="settings.volume" @update:model-value="settings.setVolume($event)">
+                                    <DropdownMenuRadioItem v-for="level in settings.withCurrentLevel(settings.volumeLevels, settings.volume)" :key="level" :value="level">{{ level }}%</DropdownMenuRadioItem>
+                                </DropdownMenuRadioGroup>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <!-- A–B loop -->
+                        <Tooltip>
+                            <TooltipTrigger as-child>
+                                <Button type="button" :variant="transport.abPhase === 'idle' ? 'secondary' : 'primary'" size="sm" :aria-label="transport.abLabel" :aria-pressed="transport.abPhase !== 'idle'" @click.exact="transport.cycleAb()">
+                                    <span class="sr-only">A–B Loop</span>
+                                    <span>{{ transport.abPhase === 'pending' ? 'A–?' : 'A–B' }}</span>
+                                </Button>
+                            </TooltipTrigger>
+
+                            <TooltipContent>{{ transport.abLabel }}</TooltipContent>
+                        </Tooltip>
+                    </div>
+
+                    <!-- Play or pause stays at the center of the player -->
+                    <Tooltip>
+                        <TooltipTrigger as-child>
+                            <Button type="button" variant="primary" size="icon-lg" :aria-label="transport.playLabel" @click.exact="transport.toggle()">
+                                <Pause v-if="playback.state?.playing" />
+                                <Play v-else />
+                                <span class="sr-only">Play or Pause</span>
+                            </Button>
+                        </TooltipTrigger>
+
+                        <TooltipContent>{{ transport.playLabel }}</TooltipContent>
+                    </Tooltip>
+
+                    <div class="flex min-w-0 flex-wrap items-center gap-1">
+
+                        <!-- Repeat -->
+                        <Tooltip>
+                            <TooltipTrigger as-child>
+                                <Button type="button" :variant="playback.state?.loop ? 'primary' : 'secondary'" size="icon-sm" aria-label="Repeat" :aria-pressed="playback.state?.loop ?? false" @click.exact="transport.repeat()">
+                                    <Repeat />
+                                    <span class="sr-only">Repeat</span>
+                                </Button>
+                            </TooltipTrigger>
+
+                            <TooltipContent>Repeat</TooltipContent>
+                        </Tooltip>
+
+                        <!-- Playback Setting -->
+                        <DropdownMenu v-for="setting in settings.tuning" :key="setting.label">
+
+                            <!-- Show the speed or pitch control name -->
+                            <Tooltip>
+                                <TooltipTrigger as-child>
+                                    <DropdownMenuTrigger as-child>
+                                        <Button type="button" variant="secondary" size="sm" :disabled="setting.disabled" :aria-label="`${setting.label}, ${setting.format(setting.value)}`">
+                                            <span class="sr-only">Playback Setting</span>
+                                            <span>{{ setting.format(setting.value) }}</span>
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                </TooltipTrigger>
+
+                                <TooltipContent>{{ setting.label }}</TooltipContent>
+                            </Tooltip>
+
+                            <DropdownMenuContent side="top" align="center">
+
+                                <DropdownMenuRadioGroup :model-value="setting.value" @update:model-value="setting.set($event)">
+                                    <DropdownMenuRadioItem v-for="level in settings.withCurrentLevel(setting.levels, setting.value)" :key="level" :value="level">{{ setting.format(level) }}</DropdownMenuRadioItem>
+                                </DropdownMenuRadioGroup>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                </div>
+
+                <!-- Seeker -->
+                <div class="flex w-full max-w-md flex-col gap-1.5">
+
+                    <!-- Seek to a position in the track -->
+                    <Slider
+                        :model-value="[playback.state?.currentTime ?? 0]"
+                        :thumb-attrs="{ 'aria-label': 'Seek', 'aria-valuetext': `${transport.elapsed} of ${transport.totalTime}` }"
+                        :max="transport.duration || 1"
+                        :step="0.1"
+                        :disabled="!transport.duration"
+                        @update:model-value="transport.seek($event)" />
+
+                    <div class="flex justify-between text-xs text-foreground-muted tabular-nums" aria-hidden="true">
+                        <span>{{ transport.elapsed }}</span>
+                        <span>{{ transport.totalTime }}</span>
+                    </div>
+                </div>
+
+                <p v-if="playback.error" class="text-center text-sm text-foreground-muted" role="status">{{ playback.error }}</p>
+            </div>
+        </div>
     </div>
 </template>
 

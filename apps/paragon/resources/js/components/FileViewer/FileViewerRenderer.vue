@@ -42,6 +42,7 @@ const emit = defineEmits<{ backgroundClick: [] }>();
         <FileViewerRendererAudio
             v-else-if="props.file.type === 'audio'"
             :key="props.file.uid"
+            :uid="props.file.uid"
             :name="props.file.name"
             :source="props.source"
             :player-id="props.playerId"

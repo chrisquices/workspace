@@ -8,6 +8,7 @@ import type {AudioConfigFields, AudioConfigValues, AudioSource, AudioMediaSessio
 export type {AudioConfigSnapshot, AudioReactiveConfig, AudioSource, AudioArtwork, AudioMediaSession, AudioError, AudioState, AudioConfig, AudioOptions, AudioEngine} from 'workspace-packages/ui-engines/audio/types';
 
 const SignalsmithStretch = SignalsmithStretchModule as SignalsmithStretchFactory;
+export const AUDIO_WAVEFORM_SIZE = 2048;
 
 export function createAudio(options: AudioOptions): AudioEngine {
 
@@ -39,6 +40,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
         pitch: {
             enabled: pitchShiftEnabled = false,
             semitones: initialPitchSemitones = 0,
+        } = {},
+        waveform: {
+            enabled: waveformEnabled = false,
         } = {},
         watchProgress: {
             enabled: watchProgressEnabled = false,
@@ -102,7 +106,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 throw new TypeError(`playerContainer must be a DOM element.`);
             }
 
-            for (const key of ['autoplayEnabled', 'loopEnabled', 'keyboardShortcutsEnabled', 'pitchShiftEnabled', 'watchProgressEnabled', 'persistSettingsEnabled', 'muted'] as const) {
+            for (const key of ['autoplayEnabled', 'loopEnabled', 'keyboardShortcutsEnabled', 'pitchShiftEnabled', 'waveformEnabled', 'watchProgressEnabled', 'persistSettingsEnabled', 'muted'] as const) {
                 if (typeof values[key] !== 'boolean') {
                     throw new TypeError(`${key} must be a boolean.`);
                 }
@@ -195,6 +199,10 @@ export function createAudio(options: AudioOptions): AudioEngine {
             throw new TypeError(`pitch.enabled must be a boolean.`);
         }
 
+        if (typeof waveformEnabled !== 'boolean') {
+            throw new TypeError(`waveform.enabled must be a boolean.`);
+        }
+
         if (typeof watchProgressEnabled !== 'boolean') {
             throw new TypeError(`watchProgress.enabled must be a boolean.`);
         }
@@ -249,6 +257,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             artwork: mediaSession.artwork?.map(function (item) {return {...item};}),
         } : null,
         pitchShiftEnabled: pitchShiftEnabled,
+        waveformEnabled: waveformEnabled,
         watchProgressEnabled: watchProgressEnabled,
         watchProgressSaveInterval: watchProgressSaveInterval,
         persistSettingsEnabled: persistSettingsEnabled,
@@ -282,6 +291,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         applyPersistedSettings();
         applyMediaSession();
 
+        if (configValues.waveformEnabled && isPlaying()) preparePlaybackAudio();
         if (configValues.autoplayEnabled) void startAutoplay();
 
         if (!hasNotified) {
@@ -316,6 +326,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         // Playback State
         registerEventListener(audio, "play", function () {
+            preparePlaybackAudio();
             notify();
         });
 
@@ -335,45 +346,55 @@ export function createAudio(options: AudioOptions): AudioEngine {
             notify();
         });
         registerEventListener(audio, "seeking", function () {
+            disconnectWaveform();
             notify();
         });
 
         // Watch Progress / State
         registerEventListener(audio, "seeked", function () {
+            syncPlaybackAudio();
             saveWatchProgress(true);
             notify();
         });
         registerEventListener(audio, "pause", function () {
+            disconnectWaveform();
             setBuffering(false);
             saveWatchProgress(true);
             notify();
         });
         registerEventListener(audio, "ended", function () {
+            disconnectWaveform();
             setBuffering(false);
             saveWatchProgress(true);
             notify();
         });
         registerEventListener(audio, "loadedmetadata", function () {
+            syncPlaybackAudio();
             notify();
         });
 
         // State
         registerEventListener(audio, "waiting", function () {
+            disconnectWaveform();
             setBuffering(true);
             notify();
         });
         registerEventListener(audio, "stalled", function () {
+            disconnectWaveform();
             setBuffering(true);
             notify();
         });
         registerEventListener(audio, "playing", function () {
             setBuffering(false);
+            syncPlaybackAudio();
             notify();
         });
         registerEventListener(audio, "canplay", function () {
             setBuffering(false);
+            syncPlaybackAudio();
             notify();
         });
+        registerEventListener(audio, "emptied", resetWaveformSource);
 
         // Persisted Settings — no saves here: persistence rides the setters, so engine/browser-caused
 
@@ -390,12 +411,8 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         // Error Handling
         registerEventListener(audio, "error", function () {
+            disconnectWaveform();
             reportMediaError();
-        });
-
-        // Pitch Shifter — once the element is tapped, a suspended context means silence, so resume on every play gesture
-        registerEventListener(audio, "play", function () {
-            resumeAudioContext();
         });
     }
 
@@ -595,6 +612,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             mediaSession: setMediaSession,
             pitchShiftEnabled: setPitchShiftEnabled,
             pitchSemitones: function (value) {void setPitch(value);},
+            waveformEnabled: setWaveformEnabled,
             watchProgressEnabled: setWatchProgressEnabled,
             persistSettingsEnabled: setPersistSettingsEnabled,
             onChange: function (value) {configValues.onChange = value;},
@@ -780,7 +798,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function getAbLoopStart() {
-        return abLoopStart;
+        return abLoopStart ?? 0;
     }
 
     function getAbLoopEnd() {
@@ -801,7 +819,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function getAbLoopPhase() {
         if (isAbLoopReady()) return "looping";
-        if (getAbLoopStart() > 0) return "pending";
+        if (abLoopStart !== null) return "pending";
 
         return "idle";
     }
@@ -906,11 +924,12 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function load(revision = ++sourceRevision): boolean {
         if (destroyed) return false;
         autoplayAttempt++;
+        resetWaveformSource();
 
         // Clear transient media state
-        stateChanged ||= buffering || abLoopStart !== 0 || abLoopEnd !== 0 || watchProgressRestored;
+        stateChanged ||= buffering || abLoopStart !== null || abLoopEnd !== 0 || watchProgressRestored;
         buffering = false;
-        abLoopStart = 0;
+        abLoopStart = null;
         abLoopEnd = 0;
         watchProgressRestored = false;
         lastWatchProgressSaveTime = 0;
@@ -987,8 +1006,10 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     async function play(): Promise<boolean> {
         if (destroyed) return false;
-        if (isPlaying()) return true;
         const revision = sourceRevision;
+        preparePlaybackAudio();
+        if (destroyed || revision !== sourceRevision) return false;
+        if (isPlaying()) return true;
 
         try {
             await audio.play();
@@ -1005,6 +1026,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         if (destroyed || revision !== sourceRevision) return false;
 
+        syncPlaybackAudio();
         notify();
         return true;
     }
@@ -1255,14 +1277,26 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // endregion
 
     // region ----- AB Loop Controls ---------------------------------------------------------------------------------------
-    let abLoopStart = 0;
+    let abLoopStart: number | null = null;
     let abLoopEnd = 0;
 
     function setAbLoopStart(value: number = getCurrentTime()): boolean {
         if (destroyed) return false;
 
-        const time = parseAbLoopTime(value);
-        if (getAbLoopStart() === time) return true;
+        // The numeric setter historically uses zero to reset A.
+        return updateAbLoopStart(parseAbLoopTime(value) || null);
+    }
+
+    function cycleAbLoop(): boolean {
+        if (destroyed) return false;
+        if (isAbLoopReady()) return clearAbLoop();
+        if (abLoopStart !== null) return setAbLoopEnd();
+
+        return updateAbLoopStart(parseAbLoopTime(getCurrentTime()));
+    }
+
+    function updateAbLoopStart(time: number | null) {
+        if (abLoopStart === time) return true;
 
         abLoopStart = time;
         stateChanged = true;
@@ -1290,9 +1324,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function clearAbLoop(): boolean {
         if (destroyed) return false;
-        if (!getAbLoopStart() && !getAbLoopEnd()) return true;
+        if (abLoopStart === null && !getAbLoopEnd()) return true;
 
-        abLoopStart = 0;
+        abLoopStart = null;
         abLoopEnd = 0;
         stateChanged = true;
         notify();
@@ -1439,6 +1473,8 @@ export function createAudio(options: AudioOptions): AudioEngine {
         notify();
         if (destroyed || attempt !== autoplayAttempt) return false;
 
+        preparePlaybackAudio();
+        if (destroyed || attempt !== autoplayAttempt) return false;
         try {
             await audio.play();
         } catch (error) {
@@ -1456,6 +1492,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         if (destroyed || attempt !== autoplayAttempt) return false;
 
+        syncPlaybackAudio();
         notify();
         return true;
     }
@@ -1963,18 +2000,225 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
+    // region ----- Web Audio Routing --------------------------------------------------------------------------------------
+    let audioContext: AudioContext | null = null;
+    let mediaElementSource: MediaElementAudioSourceNode | null = null;
+    let playbackOutput: AudioNode | null = null;
+
+    function createAudioContext() {
+        if (audioContext) return audioContext;
+
+        const view = ownerDocument.defaultView as AudioWindow;
+        const Context = view?.AudioContext || view?.webkitAudioContext;
+        if (!Context) return null;
+
+        try {
+            audioContext = new Context();
+            audioContext.onstatechange = syncPlaybackAudio;
+        } catch {
+            return null;
+        }
+
+        return audioContext;
+    }
+
+    function resumeAudioContext() {
+        if (audioContext?.state === 'suspended' || audioContext?.state === 'interrupted') {
+            // Browsers can defer this until the next play gesture.
+            void audioContext.resume().catch(function () {});
+        }
+    }
+
+    function preparePlaybackAudio() {
+        if (configValues.waveformEnabled && !createAudioContext()) {
+            reportWaveformError('waveform-unavailable', 'Waveform analysis is unavailable in this browser.');
+            return;
+        }
+
+        // Run inside the play action so the context receives the same user activation as the element.
+        resumeAudioContext();
+        syncPlaybackAudio();
+    }
+
+    function syncPlaybackAudio() {
+        if (destroyed || audioContext?.state !== 'running') return;
+        syncPitchOutput();
+        connectWaveform();
+    }
+
+    function isSourceCrossOrigin() {
+        const source = getSource();
+        if (!source) return false;
+
+        try {
+            const sourceUrl = new URL(source, ownerDocument.baseURI);
+            if (sourceUrl.protocol === 'data:') return false;
+
+            const documentOrigin = ownerDocument.defaultView?.location?.origin ?? new URL(ownerDocument.baseURI).origin;
+            return sourceUrl.origin !== documentOrigin;
+        } catch {
+            return true;
+        }
+    }
+
+    function canRouteSource() {
+        return Boolean(audio.crossOrigin || audio.hasAttribute?.('crossorigin')) || !isSourceCrossOrigin();
+    }
+
+    // A browser allows one source node for the lifetime of the element. Install an audible route immediately.
+    function ensurePlaybackOutput(context: AudioContext) {
+        if (playbackOutput) return playbackOutput;
+
+        try {
+            mediaElementSource ??= context.createMediaElementSource(audio);
+            mediaElementSource.connect(context.destination);
+            playbackOutput = mediaElementSource;
+        } catch {
+            return null;
+        }
+
+        return playbackOutput;
+    }
+
+    function routePitchOutput(node: StretchNode | null) {
+        const source = mediaElementSource;
+        const context = audioContext;
+        if (!source || !context || playbackOutput === (node ?? source)) return true;
+
+        source.disconnect();
+        if (playbackOutput !== source) playbackOutput?.disconnect();
+
+        if (node) {
+            try {
+                node.connect(context.destination);
+                if (waveformAnalyser) node.connect(waveformAnalyser);
+                source.connect(node);
+                playbackOutput = node;
+                return true;
+            } catch {
+                node.disconnect();
+            }
+        }
+
+        source.connect(context.destination);
+        if (waveformAnalyser) source.connect(waveformAnalyser);
+        playbackOutput = source;
+        return node === null;
+    }
+
+    function clearAudioGraph() {
+        disconnectWaveform();
+        if (mediaElementSource) mediaElementSource.disconnect();
+        if (pendingPitchShiftNode) disposePitchNode(pendingPitchShiftNode);
+        if (pitchShiftNode) disposePitchNode(pitchShiftNode);
+
+        if (audioContext) {
+            audioContext.onstatechange = null;
+            if (audioContext.state !== 'closed') void audioContext.close().catch(function () {});
+        }
+
+        audioContext = null;
+        mediaElementSource = null;
+        playbackOutput = null;
+        pitchShiftNode = null;
+        pendingPitchShiftNode = null;
+        pitchShiftGraphPromise = null;
+    }
+
+    // endregion
+
+    // region ----- Waveform -----------------------------------------------------------------------------------------------
+    let waveformAnalyser: AnalyserNode | null = null;
+    let waveformError: string | null = null;
+
+    function setWaveformEnabled(enabled: boolean) {
+        if (configValues.waveformEnabled === enabled) return;
+        configValues.waveformEnabled = enabled;
+        if (enabled && isPlaying()) preparePlaybackAudio();
+        if (!enabled) resetWaveformSource();
+    }
+
+    function reportWaveformError(id: string, message: string) {
+        if (waveformError === id) return;
+        waveformError = id;
+        reportError(id, message);
+    }
+
+    function resetWaveformSource() {
+        disconnectWaveform();
+        waveformError = null;
+    }
+
+    function disconnectWaveform() {
+        if (!waveformAnalyser) return;
+        playbackOutput?.disconnect(waveformAnalyser);
+        waveformAnalyser = null;
+    }
+
+    function canReadWaveform() {
+        if (audio.readyState < audio.HAVE_CURRENT_DATA) return false;
+        return !destroyed && configValues.waveformEnabled && audioContext?.state === 'running'
+            && isPlaying() && !isSeeking() && !isBuffering() && !audio.error;
+    }
+
+    function connectWaveform() {
+        const context = audioContext;
+        if (!context || waveformAnalyser || !canReadWaveform() || (!getSource() && !audio.srcObject)) return;
+
+        if (!canRouteSource()) {
+            reportWaveformError('waveform-cross-origin', 'Waveform analysis requires CORS access to this audio source.');
+            return;
+        }
+
+        try {
+            // Check analyser support before committing the element to Web Audio.
+            const analyser = context.createAnalyser();
+            if (typeof analyser.getFloatTimeDomainData !== 'function') {
+                reportWaveformError('waveform-unavailable', 'The browser cannot read waveform samples.');
+                return;
+            }
+            analyser.fftSize = AUDIO_WAVEFORM_SIZE;
+            const output = ensurePlaybackOutput(context);
+            if (!output) {
+                reportWaveformError('waveform-source-tap-failed', 'The audio could not be connected to the waveform analyser.');
+                return;
+            }
+
+            // A terminal analyser reads the same output as the speakers without adding a second audible route.
+            output.connect(analyser);
+            waveformAnalyser = analyser;
+            waveformError = null;
+        } catch {
+            reportWaveformError('waveform-unavailable', 'The waveform analyser could not be started.');
+        }
+    }
+
+    function readWaveform(samples: Float32Array<ArrayBuffer>): boolean {
+        if (!ArrayBuffer.isView(samples) || samples[Symbol.toStringTag] !== 'Float32Array') {
+            throw new TypeError('createAudio: waveform samples must be a Float32Array.');
+        }
+
+        if (!waveformAnalyser || !canReadWaveform() || samples.length === 0) {
+            samples.fill(0);
+            return false;
+        }
+
+        waveformAnalyser.getFloatTimeDomainData(samples);
+        if (samples.length > AUDIO_WAVEFORM_SIZE) samples.fill(0, AUDIO_WAVEFORM_SIZE);
+        return true;
+    }
+
+    // endregion
+
     // region ----- Pitch Shifter ------------------------------------------------------------------------------------------
     const minimumPitchSemitones = -12; // clamp floor — deeper than this is rarely musical
     const maximumPitchSemitones = 12; // clamp ceiling — higher than this is rarely musical
     let pitchSemitones = 0; // the requested shift in semitones (0 = no shift)
-    let audioContext: AudioContext | null = null; // created lazily on the first real shift
-    let mediaElementSource: MediaElementAudioSourceNode | null = null; // the once-only element tap, cached because a second tap on the same element throws
     let pitchShiftNode: StretchNode | null = null; // the Signalsmith Stretch node, once built
+    let pendingPitchShiftNode: StretchNode | null = null;
     let pitchShiftGraphPromise: Promise<boolean> | null = null; // the in-flight graph build, shared so overlapping setPitch calls build only once
 
-    // Shift the pitch by a number of semitones (0 = no shift) without touching the playback speed. The first real
-
-    // shift irreversibly reroutes the element's audio through a Web Audio graph; until then playback stays native.
+    // Pitch processing is independent of playback speed and waveform sampling.
     async function setPitch(semitones: number): Promise<boolean> {
         if (destroyed) return false;
 
@@ -2041,10 +2285,11 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
                 return false;
             }
+        } else {
+            resumeAudioContext();
         }
 
         applyPitchSemitones();
-        resumeAudioContext(); // once tapped, a suspended context is total silence — even at zero shift
         savePersistedSettings();
         notify();
         return true;
@@ -2091,20 +2336,6 @@ export function createAudio(options: AudioOptions): AudioEngine {
         return isPitchShiftEnabled() && Boolean(pitchShiftNode) && getPitchSemitones() !== 0;
     }
 
-    function isSourceCrossOrigin() {
-        const source = getSource();
-        if (!source) return false;
-
-        try {
-            const sourceUrl = new URL(source, ownerDocument.baseURI);
-            if (sourceUrl.protocol === "data:") return false; // data: audio is origin-less and can't taint the graph
-
-            return sourceUrl.origin !== new URL(ownerDocument.baseURI).origin;
-        } catch {
-            return false; // an unparsable source URL is the media element's problem, not the tap's
-        }
-    }
-
     // Keep native speed changes pitch-neutral, so the element's playbackRate and the pitch shifter stay orthogonal.
     function applyPreservesPitch() {
         audio.preservesPitch = true;
@@ -2118,9 +2349,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
     }
 
-    // Push the current shift into the live Signalsmith node. It stays active from creation, so this only updates the
-
-    // semitones of the ongoing pass-through; scheduling with no output time applies it immediately.
+    // An omitted schedule time applies the requested shift immediately.
     function applyPitchSemitones() {
         if (!pitchShiftNode) return false;
         const node = pitchShiftNode;
@@ -2133,11 +2362,12 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 return;
             }
 
-            reportError('pitch-shift-update-failed', 'The pitch shift could not be applied.');
+            failPitchNode(node, 'pitch-shift-update-failed', 'The pitch shift could not be applied.');
         }
 
         try {
             node.schedule({semitones: semitones}).catch(reportScheduleFailure);
+            syncPitchOutput();
         } catch {
             reportScheduleFailure();
             return false;
@@ -2146,133 +2376,88 @@ export function createAudio(options: AudioOptions): AudioEngine {
         return true;
     }
 
-    function resumeAudioContext() {
-        if (!audioContext || audioContext.state !== "suspended") {
-            return false;
-        }
-
-        audioContext.resume().then(null, function () {}); // a blocked resume just means no user gesture yet — the next play gesture retries
-        return true;
+    function disposePitchNode(node: StretchNode) {
+        node.onprocessorerror = null;
+        node.disconnect();
+        node.port.close?.();
     }
 
-    function createAudioContext() {
-        if (audioContext) return audioContext;
+    function failPitchNode(node: StretchNode, id: string, message: string) {
+        if (destroyed || (node !== pitchShiftNode && node !== pendingPitchShiftNode)) return;
 
-        const view = ownerDocument.defaultView as AudioWindow;
-        const contextConstructor = view!.AudioContext || view!.webkitAudioContext!; // older WebKit only ships the prefixed constructor
-
-        try {
-            audioContext = new contextConstructor();
-        } catch {
-            reportError("pitch-shift-unavailable", "Pitch shifting is not available in this browser.");
-            return null;
-        }
-
-        return audioContext;
+        routePitchOutput(null);
+        pitchShiftNode = null;
+        pendingPitchShiftNode = null;
+        pitchShiftGraphPromise = null;
+        disposePitchNode(node);
+        reportError(id, message);
+        notify();
     }
 
-    // The one and only element tap: createMediaElementSource works once per element for its whole lifetime, so this
+    function syncPitchOutput() {
+        const context = audioContext;
+        const node = pitchShiftNode;
+        if (!node || !context || context.state !== 'running') return;
 
-    // cached node is the single source every future graph consumer (a visualizer, a waveform) must share. Element
-
-    // volume and muted still shape the tapped signal — modern browsers apply them at the source — so setVolume and
-
-    // setMuted keep working with no graph-side gain node.
-    function createMediaElementSourceTap(context: AudioContext) {
-        if (destroyed) return null;
-        if (mediaElementSource) return mediaElementSource;
-
-        // Without CORS opt-in, a cross-origin source reaches the graph as pure silence, so refuse the tap up front
-
-        // and leave playback native and audible.
-        if (isSourceCrossOrigin() && !audio.crossOrigin) {
-            reportError("pitch-shift-cross-origin", "This audio cannot be pitch shifted because its source comes from another site.");
-            return null;
+        if (!isPitchShiftEnabled() || getPitchSemitones() === 0) {
+            routePitchOutput(null);
+            return;
         }
 
-        try {
-            mediaElementSource = context.createMediaElementSource(audio);
-        } catch {
-            reportError("pitch-shift-source-tap-failed", "The audio could not be routed through the pitch shifter.");
-            return null;
+        if (!getSource() && !audio.srcObject) return;
+        if (!canRouteSource()) {
+            failPitchNode(node, 'pitch-shift-cross-origin', 'This audio cannot be pitch shifted because its source comes from another site.');
+        } else if (!ensurePlaybackOutput(context) || !routePitchOutput(node)) {
+            failPitchNode(node, 'pitch-shift-source-tap-failed', 'The audio could not be routed through the pitch shifter.');
         }
-
-        return mediaElementSource;
     }
 
-    // Build the Signalsmith Stretch node and start it active so live input passes straight through at the current
-
-    // shift. Its creation is async (it registers its own AudioWorklet on first use), so destroy() may land mid-await.
-    async function createPitchShiftNode(context: AudioContext) {
-        try {
-            const node = await SignalsmithStretch(context);
-
-            if (destroyed) {
-                node.disconnect(); // readiness may arrive after teardown closed the context
-                return null;
-            }
-
-            pitchShiftNode = node;
-            await node.schedule({active: true, semitones: isPitchShiftEnabled() ? getPitchSemitones() : 0});
-            if (destroyed) return null;
-        } catch {
-            if (destroyed || !configValues.pitchShiftEnabled) {
-                return null;
-            }
-
-            pitchShiftNode = null;
-            reportError("pitch-shift-worklet-failed", "The pitch shifter could not be started.");
-            return null;
-        }
-
-        return pitchShiftNode;
-    }
-
-    // Build the whole shifting chain — context, element tap, Signalsmith node — on the first real shift.
     async function createPitchShiftGraph() {
         const context = createAudioContext();
-        if (!context) return false;
+        if (!context) {
+            reportError('pitch-shift-unavailable', 'Pitch shifting is not available in this browser.');
+            return false;
+        }
 
-        const sourceTap = createMediaElementSourceTap(context);
-        if (!sourceTap) return false;
+        if (!canRouteSource()) {
+            reportError('pitch-shift-cross-origin', 'This audio cannot be pitch shifted because its source comes from another site.');
+            return false;
+        }
 
-        const node = await createPitchShiftNode(context);
-        if (destroyed) return false; // destroy() can land during node creation and close the context
+        resumeAudioContext();
+        if (context.state === 'running' && (getSource() || audio.srcObject) && !ensurePlaybackOutput(context)) {
+            reportError('pitch-shift-source-tap-failed', 'The audio could not be routed through the pitch shifter.');
+            return false;
+        }
 
-        if (!node) {
+        const node = await SignalsmithStretch(context);
+        if (destroyed) {
+            disposePitchNode(node);
+            return false;
+        }
 
-            // The element is already irreversibly tapped — route it straight to the speakers rather than leaving it silent.
-            try {
-                sourceTap.connect(context.destination);
-            } catch {
+        pendingPitchShiftNode = node;
+        node.onprocessorerror = function () {
+            failPitchNode(node, 'pitch-shift-worklet-failed', 'The pitch processor stopped.');
+        };
+
+        try {
+            await node.schedule({active: true, semitones: isPitchShiftEnabled() ? getPitchSemitones() : 0});
+        } catch {
+            if (pendingPitchShiftNode === node) {
+                pendingPitchShiftNode = null;
+                disposePitchNode(node);
+                if (!destroyed && isPitchShiftEnabled()) reportError('pitch-shift-worklet-failed', 'The pitch shifter could not be started.');
             }
 
             return false;
         }
 
-        sourceTap.disconnect(); // a previous failed worklet build may have installed a direct fallback route
-        sourceTap.connect(node);
-        node.connect(context.destination);
-        return true;
-    }
-
-    function clearPitchShiftGraph() {
-        if (pitchShiftNode) {
-            pitchShiftNode.disconnect();
-            pitchShiftNode = null;
-        }
-
-        if (mediaElementSource) {
-            mediaElementSource.disconnect();
-            mediaElementSource = null;
-        }
-
-        if (audioContext && audioContext.state !== "closed") {
-            audioContext.close().then(null, function () {}); // an already-closing context rejecting here is harmless
-        }
-
-        audioContext = null;
-        pitchShiftGraphPromise = null;
+        if (destroyed || pendingPitchShiftNode !== node) return false;
+        pendingPitchShiftNode = null;
+        pitchShiftNode = node;
+        syncPitchOutput();
+        return pitchShiftNode === node;
     }
 
     // endregion
@@ -2287,7 +2472,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         clearMediaSessionState();
 
-        clearPitchShiftGraph();
+        clearAudioGraph();
 
         cleanups.forEach(function (cleanup) {
             cleanup();
@@ -2304,6 +2489,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
+        readWaveform: readWaveform,
         load: load,
         play: play,
         togglePlayback: togglePlayback,
@@ -2320,6 +2506,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         decreaseVolume: decreaseVolume,
         toggleMuted: toggleMuted,
         toggleLoop: toggleLoop,
+        cycleAbLoop: cycleAbLoop,
         setAbLoopStart: setAbLoopStart,
         setAbLoopEnd: setAbLoopEnd,
         clearAbLoop: clearAbLoop,
@@ -2421,6 +2608,7 @@ const configurationLayout = {
     mediaSession: {path: ["mediaSession"], keys: ["title", "artist", "album", "artwork"], optionalKeys: ["title", "artist", "album", "artwork"]},
     pitchShiftEnabled: {path: ["pitch","enabled"]},
     pitchSemitones: {path: ["pitch","semitones"]},
+    waveformEnabled: {path: ["waveform","enabled"]},
     watchProgressEnabled: {path: ["watchProgress","enabled"]},
     watchProgressSaveInterval: {path: ["watchProgress","saveInterval"]},
     persistSettingsEnabled: {path: ["persistSettings","enabled"]},

@@ -85,6 +85,7 @@ export type AudioConfigInputFields = {
     mediaSession?: AudioMediaSession;
     pitchShiftEnabled?: boolean;
     pitchSemitones?: number;
+    waveformEnabled?: boolean;
     watchProgressEnabled?: boolean;
     watchProgressSaveInterval?: number;
     persistSettingsEnabled?: boolean;
@@ -109,6 +110,8 @@ export type AudioEngine = {
     readonly config: AudioReactiveConfig;
     getState: () => AudioState;
     subscribe: (listener: (state: AudioState) => void) => () => void;
+    /** Copies up to AUDIO_WAVEFORM_SIZE signed time-domain samples into a reusable buffer. Unavailable frames clear it and return false. */
+    readWaveform: (samples: Float32Array<ArrayBuffer>) => boolean;
     load: () => boolean;
     play: () => Promise<boolean>;
     togglePlayback: () => void;
@@ -137,6 +140,8 @@ export type AudioEngine = {
     decreaseVolume: (step?: number) => boolean;
     toggleMuted: () => boolean;
     toggleLoop: () => boolean;
+    /** Marks A, marks a later B, then clears the loop on successive calls. */
+    cycleAbLoop: () => boolean;
     setAbLoopStart: (time?: number) => boolean;
     setAbLoopEnd: (time?: number) => boolean;
     clearAbLoop: () => boolean;
@@ -182,6 +187,10 @@ export type AudioConfig = {
     pitch?: {
         enabled?: AudioConfigInputFields['pitchShiftEnabled'];
         semitones?: AudioConfigInputFields['pitchSemitones'];
+    };
+    waveform?: {
+        /** Analysis requires same-origin or CORS-authorized audio. Use a fresh media element for opaque sources after routing through Web Audio. */
+        enabled?: AudioConfigInputFields['waveformEnabled'];
     };
     watchProgress?: {
         enabled?: AudioConfigInputFields['watchProgressEnabled'];
@@ -229,6 +238,10 @@ export interface AudioReactiveConfigPitch {
     semitones: AudioConfigFields['pitchSemitones'];
 }
 
+export interface AudioReactiveConfigWaveform {
+    enabled: AudioConfigFields['waveformEnabled'];
+}
+
 export interface AudioReactiveConfigWatchProgress {
     enabled: AudioConfigFields['watchProgressEnabled'];
     saveInterval: AudioConfigFields['watchProgressSaveInterval'];
@@ -270,6 +283,10 @@ export interface AudioReactiveConfig {
     set pitch(value: {
         enabled?: AudioConfigInputFields['pitchShiftEnabled'];
         semitones?: AudioConfigInputFields['pitchSemitones'];
+    });
+    get waveform(): AudioReactiveConfigWaveform;
+    set waveform(value: {
+        enabled?: AudioConfigInputFields['waveformEnabled'];
     });
     get watchProgress(): AudioReactiveConfigWatchProgress;
     set watchProgress(value: {
