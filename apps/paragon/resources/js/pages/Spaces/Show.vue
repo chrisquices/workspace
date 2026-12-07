@@ -803,7 +803,7 @@ watch(
                     @new-folder="newFolderDialog?.show()"
                     @upload-files="uploadPanel?.showPicker()" />
             </ContextMenu>
-      <TransitionGroup
+            <TransitionGroup
                 tag="div"
                 name="floating-bars"
                 class="pointer-events-none absolute bottom-topbar-height-xs inset-x-2 z-20 mb-2 flex flex-col items-center gap-2">
@@ -819,7 +819,7 @@ watch(
                     @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
                     @clear="clipboard.clear()" />
 
-        <FloatingActionBar
+                <FloatingActionBar
                     v-if="selection?.selected.length"
                     key="selection"
                     class="pointer-events-auto"
@@ -843,7 +843,7 @@ watch(
                     @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})" />
             </TransitionGroup>
         </PageMain>
-    <!-- File Details -->
+        <!-- File Details -->
         <PageAside>
             <SidebarFileDetails
                 :key="props.selectedSpace.uid"
@@ -857,9 +857,9 @@ watch(
                 @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
                 @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : deleteFileAlertDialog?.show($event)" />
         </PageAside>
-    <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :space-uid="props.selectedSpace.uid" :collection="props.selectedCollection" :collections="props.collections" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
+        <MoveFiles :key="`MoveFiles-${props.selectedSpace.uid}`" :space-uid="props.selectedSpace.uid" :collection="props.selectedCollection" :collections="props.collections" :element="spacePage?.$el ?? null" :items="items.loadedItems" :folders="props.folders" :selected-folder="props.selectedFolder"
                    :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" @open-folder="folderSidebar?.open($event, true)" @open-collection="folderSidebar?.openCollection($event, true)" />
-    <DeleteFileAlertDialog ref="deleteFileAlertDialog" :key="`DeleteFileAlertDialog-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />
+        <DeleteFileAlertDialog ref="deleteFileAlertDialog" :key="`DeleteFileAlertDialog-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />
         <DeleteFilesAlertDialog ref="deleteFilesAlertDialog" :key="`DeleteFilesAlertDialog-${props.selectedSpace.uid}`" />
         <PurgeFileAlertDialog ref="purgeFileAlertDialog" :key="`PurgeFileAlertDialog-${props.selectedSpace.uid}`" />
         <PurgeFilesAlertDialog ref="purgeFilesAlertDialog" :key="`PurgeFilesAlertDialog-${props.selectedSpace.uid}`" />

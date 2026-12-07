@@ -87,25 +87,25 @@ watch(
     async function ([isOpen, container], _previous, onCleanup) {
         if (!isOpen) return;
 
-    mediaReady.value = false;
+        mediaReady.value = false;
         const element: unknown = container?.$el;
-    if (!(element instanceof HTMLElement)) return;
+        if (!(element instanceof HTMLElement)) return;
 
-    let cancelled = false;
-    onCleanup(function () {
+        let cancelled = false;
+        onCleanup(function () {
             cancelled = true;
         });
         await nextTick();
-    if (cancelled) return;
+        if (cancelled) return;
 
-    const dialog = element.closest("[data-slot=\"dialog-content\"]");
+        const dialog = element.closest("[data-slot=\"dialog-content\"]");
         const animations = dialog?.getAnimations() ?? [];
 
-    await Promise.allSettled(animations.map(function (animation) {
+        await Promise.allSettled(animations.map(function (animation) {
             return animation.finished;
         }));
 
-    if (!cancelled) mediaReady.value = true;
+        if (!cancelled) mediaReady.value = true;
     },
     {
         flush: "sync",

@@ -66,7 +66,7 @@ function togglePasswordVisibility(): void {
                             <img :src="paragonLogo" alt="" class="size-8 object-contain">
                         </span>
 
-                    <span class="text-2xl font-medium tracking-[0.1em] text-foreground pt-3 [font-family:'Space_Grotesk',sans-serif]">ARAGON</span>
+                        <span class="text-2xl font-medium tracking-[0.1em] text-foreground pt-3 [font-family:'Space_Grotesk',sans-serif]">ARAGON</span>
                     </Link>
                 </header>
 

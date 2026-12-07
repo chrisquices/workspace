@@ -34,7 +34,7 @@ watch(
     function ([imageViewport, element, source, interactive], _, onCleanup) {
         if (!imageViewport || !element) return;
 
-    const mountedEngine = createImage({
+        const mountedEngine = createImage({
             element: element,
             config: {
                 src: source,
@@ -68,10 +68,10 @@ watch(
             },
         });
 
-    engine.value = mountedEngine;
-    onCleanup(function () {
+        engine.value = mountedEngine;
+        onCleanup(function () {
             mountedEngine.destroy();
-        engine.value = null;
+            engine.value = null;
         });
     },
     {

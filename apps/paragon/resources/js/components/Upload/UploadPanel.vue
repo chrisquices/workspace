@@ -53,9 +53,9 @@ const filterCounts = computed(function () {
         completed: 0,
     };
 
-  for (const file of props.files) counts[file.state]++;
+    for (const file of props.files) counts[file.state]++;
 
-  return counts;
+    return counts;
 });
 const filterLabel = computed(function () {
     return filters.find(function (option) {
@@ -96,13 +96,13 @@ const statusText = computed(function () {
         return props.remainingTime || "Uploading your files…";
     }
 
-  if (hasFailedUploads.value) {
+    if (hasFailedUploads.value) {
         const count = filterCounts.value.failed;
 
-    return `${count} file${count === 1 ? "" : "s"} failed to upload`;
+        return `${count} file${count === 1 ? "" : "s"} failed to upload`;
     }
 
-  return totalCount.value ? "All files uploaded successfully" : "No uploads to show";
+    return totalCount.value ? "All files uploaded successfully" : "No uploads to show";
 });
 
 function closePanel(): void {
@@ -113,22 +113,22 @@ function closePanel(): void {
 
 <template>
 
-  <!-- Uploads -->
+    <!-- Uploads -->
     <Card class="fixed inset-x-10 bottom-2 z-overlay gap-0 overflow-hidden bg-popover solid-surface noise-texture py-0 shadow-xl rounded-b-none rounded-t-3xl sm:left-auto sm:w-96" data-slot="upload-panel" role="region">
         <CardHeader class="sr-only">
             <CardTitle>Uploads</CardTitle>
         </CardHeader>
 
-    <CardContent class="p-0">
+        <CardContent class="p-0">
 
-      <!-- Upload queue visibility -->
+            <!-- Upload queue visibility -->
             <Collapsible class="flex flex-col" v-model:open="expanded">
                 <CollapsibleTrigger as-child>
 
-          <!-- Upload status -->
+                    <!-- Upload status -->
                     <Button type="button" variant="secondary" size="lg" class="order-2 border-0 rounded-none bg-popover! solid-surface noise-texture">
 
-            <!-- Loading -->
+                        <!-- Loading -->
                         <Spinner v-if="hasPendingUploads" class="text-primary motion-reduce:animate-none" />
                         <Info v-else-if="hasFailedUploads" class="text-primary" />
                         <Check v-else class="text-primary" />
@@ -144,37 +144,37 @@ function closePanel(): void {
                     </Button>
                 </CollapsibleTrigger>
 
-        <CollapsibleContent class="motion-reduce:animate-none">
+                <CollapsibleContent class="motion-reduce:animate-none">
                     <div class="flex h-[min(60dvh,32rem)] flex-col">
                         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-faint h-header-height px-4">
 
-              <!-- Filter By Status Dropdown -->
+                            <!-- Filter By Status Dropdown -->
                             <DropdownMenu>
                                 <DropdownMenuTrigger as-child>
 
-                  <!-- Filter uploads -->
+                                    <!-- Filter uploads -->
                                     <Button type="button" variant="ghost" size="default" class="min-w-32 justify-between">
                                         {{ filterLabel }}
                                         <ChevronsUpDown />
                                     </Button>
                                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent align="start">
+                                <DropdownMenuContent align="start">
 
-                  <!-- Filter by upload status -->
+                                    <!-- Filter by upload status -->
                                     <DropdownMenuRadioGroup v-model="filter">
                                         <DropdownMenuRadioItem v-for="option in filters" :key="option.value" :value="option.value">{{ option.label }} ({{ filterCounts[option.value] }})</DropdownMenuRadioItem>
                                     </DropdownMenuRadioGroup>
                                 </DropdownMenuContent>
                             </DropdownMenu>
 
-              <!-- Close upload panel -->
+                            <!-- Close upload panel -->
                             <Button type="button" variant="ghost" size="icon" @click="closePanel">
                                 <X />
                                 <span class="sr-only">Close upload panel</span>
                             </Button>
                         </div>
-            <UploadQueue :files="filteredFiles" @cancel="emit('cancel', $event)" @retry="emit('retry', $event)" />
+                        <UploadQueue :files="filteredFiles" @cancel="emit('cancel', $event)" @retry="emit('retry', $event)" />
                     </div>
                 </CollapsibleContent>
             </Collapsible>

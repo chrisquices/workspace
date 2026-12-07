@@ -35,7 +35,7 @@ const states = {
 
 function handleFileAction(file: UploadFile): void {
     if (file.state === "completed") return;
-  if (file.state === "failed") {
+    if (file.state === "failed") {
         emit("retry", file.id);
     } else {
         emit("cancel", file.id);
@@ -46,17 +46,17 @@ function handleFileAction(file: UploadFile): void {
 </script>
 <template>
     <div class="flex min-h-0 flex-1 flex-col">
-    <!-- No uploads to show -->
+        <!-- No uploads to show -->
         <Empty v-if="!props.files.length" role="status">
             <EmptyHeader>
                 <EmptyTitle>No uploads to show</EmptyTitle>
                 <EmptyDescription>Files matching this filter will appear here.</EmptyDescription>
             </EmptyHeader>
         </Empty>
-    <!-- Upload queue -->
+        <!-- Upload queue -->
         <ScrollArea v-else class="h-0 min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]]:overscroll-contain">
             <AttachmentGroup class="flex-col gap-0 overflow-x-hidden p-0" role="list">
-        <!-- Uploaded file -->
+                <!-- Uploaded file -->
                 <Attachment
                     v-for="file in props.files"
                     :key="file.id"
@@ -68,29 +68,29 @@ function handleFileAction(file: UploadFile): void {
                         <img v-if="file.thumbnailUrl" :src="file.thumbnailUrl" alt="">
                         <component v-else :is="file.icon" />
                     </AttachmentMedia>
-          <AttachmentContent>
+                    <AttachmentContent>
                         <AttachmentTitle :title="file.name">
 
-              <!-- File name -->
+                            <!-- File name -->
                             <TruncateMiddle class="w-full">{{ file.name }}</TruncateMiddle>
                         </AttachmentTitle>
 
-            <AttachmentDescription class="mt-1 text-xs tabular-nums">{{ file.sizeFormatted }} · {{ file.state === 'uploading' && file.progress !== undefined ? `${file.progress}%` : states[file.state].label }}</AttachmentDescription>
+                        <AttachmentDescription class="mt-1 text-xs tabular-nums">{{ file.sizeFormatted }} · {{ file.state === 'uploading' && file.progress !== undefined ? `${file.progress}%` : states[file.state].label }}</AttachmentDescription>
                     </AttachmentContent>
-          <AttachmentActions class="self-center gap-2 pr-0">
-            <!-- Upload action -->
+                    <AttachmentActions class="self-center gap-2 pr-0">
+                        <!-- Upload action -->
                         <AttachmentAction class="size-8 shrink-0" :title="file.error ?? (file.state === 'completed' ? 'Completed' : file.state === 'failed' ? 'Retry upload' : 'Cancel upload')" @click="handleFileAction(file)">
-              <!-- Upload status -->
+                            <!-- Upload status -->
                             <Tooltip>
                                 <TooltipTrigger as-child>
                                     <span class="flex items-center justify-center">
-                  <!-- Upload action icon -->
+                                        <!-- Upload action icon -->
                                         <RotateCw v-if="file.state === 'failed'" />
                                         <Check v-else-if="file.state === 'completed'" class="text-success" />
                                         <X v-else />
                                     </span>
                                 </TooltipTrigger>
-              <TooltipContent>
+                                <TooltipContent>
                                     {{ file.state === 'completed' ? 'Completed' : file.state === 'failed' ? 'Retry upload' : 'Cancel upload' }}
                                     <span v-if="file.state === 'failed' && file.error" class="mt-1 block max-w-64 font-normal">{{ file.error }}</span>
                                 </TooltipContent>

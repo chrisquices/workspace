@@ -98,7 +98,7 @@ const mediaSession = computed(function () {
     return {
         title: props.name,
         artist: props.artist ?? undefined,
-        artwork: props.thumbnailUrl && cover.ready ? [ { src: props.thumbnailUrl } ] : [],
+        artwork: props.thumbnailUrl && cover.ready ? [{ src: props.thumbnailUrl }] : [],
     };
 });
 

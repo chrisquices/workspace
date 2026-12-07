@@ -29,7 +29,7 @@ const actions = computed(function () {
         {
             label: "Rename",
             icon: Pencil,
-        run: function () { return (emit("rename", file)); },
+            run: function () { return (emit("rename", file)); },
         },
         {
             label: "Share",
@@ -44,7 +44,7 @@ const actions = computed(function () {
         {
             label: props.isTrash ? "Delete Permanently" : "Delete",
             icon: Trash2,
-        run: function () { return (emit("delete-file", file)); },
+            run: function () { return (emit("delete-file", file)); },
         },
     ];
 });

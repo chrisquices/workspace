@@ -17,26 +17,26 @@ const props = defineProps<{
 }>();
 const breadcrumbs = computed(function (): BreadcrumbItemData[] {
     const entries: BreadcrumbItemData[] = [];
-  if (props.isTrash) {
+    if (props.isTrash) {
         entries.push({
             title: "Trash",
             href: spaceTrash.url(`sp-${props.selectedSpace.uid}`),
         });
-    return entries;
+        return entries;
     }
-  if (props.selectedCollection) {
+    if (props.selectedCollection) {
         entries.push({
             title: props.selectedCollection.name,
             href: spaceShow.url(`co-${props.selectedCollection.uid}`),
         });
     }
-  for (const folder of getFolderPath(props.folders, props.selectedFolder?.uid ?? null)) {
+    for (const folder of getFolderPath(props.folders, props.selectedFolder?.uid ?? null)) {
         entries.push({
             title: folder.name,
             href: spaceShow.url(`fo-${folder.uid}`),
         });
     }
-  return entries;
+    return entries;
 }); </script>
 <template>
     <Breadcrumb class="flex min-w-0 flex-1 items-center gap-2 text-foreground-muted">

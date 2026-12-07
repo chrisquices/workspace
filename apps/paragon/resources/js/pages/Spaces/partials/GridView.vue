@@ -41,18 +41,18 @@ const columns = computed(function () {
 
 function getIndicesInRect(rect: VirtualizerRect): number[] {
     const root = gridRoot.value;
-  if (!root) return [];
+    if (!root) return [];
 
-  const rootRect = root.getBoundingClientRect();
+    const rootRect = root.getBoundingClientRect();
 
-  return sectionViews.value?.flatMap(function (section) {
+    return sectionViews.value?.flatMap(function (section) {
         if (!section.element || !section.engine) return [];
 
-    const sectionRect = section.element.getBoundingClientRect();
+        const sectionRect = section.element.getBoundingClientRect();
         const x = rect.x - (sectionRect.left - rootRect.left - root.clientLeft + root.scrollLeft);
         const y = rect.y - (sectionRect.top - rootRect.top - root.clientTop + root.scrollTop);
 
-    return section.engine
+        return section.engine
             .getIndicesInRect({
                 x: x,
                 y: y,
@@ -70,32 +70,32 @@ function scrollToIndex(index: number): void {
         return view.state && index >= view.offset && index < view.offset + view.state.count;
     });
 
-  section?.engine?.scrollToIndex(index - section.offset);
+    section?.engine?.scrollToIndex(index - section.offset);
 }
 
 function getVerticalTarget(index: number, direction: -1 | 1, columns: number): number | undefined {
     if (props.sections.length < 2) return undefined;
 
-  const sectionIndex = props.sections.findIndex(function (section) {
+    const sectionIndex = props.sections.findIndex(function (section) {
         return index >= section.offset && index < section.offset + section.items.length;
     });
     const section = props.sections[sectionIndex];
-  if (!section) return undefined;
+    if (!section) return undefined;
 
-  const localIndex = index - section.offset;
+    const localIndex = index - section.offset;
     const column = localIndex % columns;
     const rowStart = (Math.floor(localIndex / columns) + direction) * columns;
 
-  if (rowStart >= 0 && rowStart < section.items.length) {
+    if (rowStart >= 0 && rowStart < section.items.length) {
         return section.offset + Math.min(rowStart + column, section.items.length - 1);
     }
 
-  const adjacent = props.sections[sectionIndex + direction];
-  if (!adjacent) return index;
+    const adjacent = props.sections[sectionIndex + direction];
+    if (!adjacent) return index;
 
-  const adjacentRow = direction === 1 ? 0 : Math.floor((adjacent.items.length - 1) / columns) * columns;
+    const adjacentRow = direction === 1 ? 0 : Math.floor((adjacent.items.length - 1) / columns) * columns;
 
-  return adjacent.offset + Math.min(adjacentRow + column, adjacent.items.length - 1);
+    return adjacent.offset + Math.min(adjacentRow + column, adjacent.items.length - 1);
 }
 
 defineExpose({
@@ -109,17 +109,17 @@ const emptyArea = reactive({
     startX: 0,
     startY: 0,
 
-  start(event: PointerEvent): void {
+    start(event: PointerEvent): void {
         this.startX = event.clientX;
         this.startY = event.clientY;
     },
 
-  click(event: MouseEvent): void {
+    click(event: MouseEvent): void {
         if (event.detail === 0 || Math.abs(event.clientX - this.startX) >= 4 || Math.abs(event.clientY - this.startY) >= 4) {
             return;
         }
 
-    emit("clear-focus");
+        emit("clear-focus");
         gridRoot.value?.focus({
             preventScroll: true,
         });
@@ -129,7 +129,7 @@ const emptyArea = reactive({
 function focusItem(event: MouseEvent, uid: string): void {
     emit("focus", uid);
 
-  if (event.currentTarget instanceof HTMLElement) {
+    if (event.currentTarget instanceof HTMLElement) {
         event.currentTarget.focus({
             preventScroll: true,
         });
@@ -141,7 +141,7 @@ function focusItemFromCheckbox(event: MouseEvent): void {
         return;
     }
 
-  event.currentTarget
+    event.currentTarget
         .closest<HTMLElement>("[data-space-item]")
         ?.focus({
             preventScroll: true,
@@ -151,14 +151,14 @@ function focusItemFromCheckbox(event: MouseEvent): void {
 function toggleWithMeta(event: MouseEvent, index: number, uid: string): void {
     if (event.detail > 1) return;
 
-  emit("toggle", index, props.focusedUid);
+    emit("toggle", index, props.focusedUid);
     focusItem(event, uid);
 }
 
 function selectWithShift(event: MouseEvent, index: number): void {
     if (event.detail > 1) return;
 
-  emit("select-range", index);
+    emit("select-range", index);
 }
 
 function preserveItemFocus(event: PointerEvent): void {
@@ -166,7 +166,7 @@ function preserveItemFocus(event: PointerEvent): void {
         return;
     }
 
-  event.preventDefault();
+    event.preventDefault();
 }
 </script>
 
@@ -227,7 +227,7 @@ function preserveItemFocus(event: PointerEvent): void {
                                     <FilePreview :item="item" :animated="props.animatedUid === item.uid" />
                                 </GridItemContent>
 
-                <GridItemOverlay
+                                <GridItemOverlay
                                     class="etched-surface pointer-events-none rounded-lg group-hover/grid-item:bg-transparent group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
                                     <Checkbox :class="[
                                         'pointer-events-auto absolute top-3 right-3 size-5 rounded-full',
@@ -236,29 +236,29 @@ function preserveItemFocus(event: PointerEvent): void {
                                         {'opacity-0 group-hover/grid-item:opacity-75': !props.selectedUids.length},
                                     ]" :model-value="props.selectedUids.includes(item.uid)" @click.stop="focusItemFromCheckbox($event)" @dblclick.stop @update:model-value="emit('toggle', section.offset + index)" />
 
-                  <div v-if="item.extension || item.sizeFormatted || item.dimensions || item.durationFormatted" class="pointer-events-none absolute inset-x-2 top-2 z-10 flex aspect-square flex-col items-end justify-end gap-1 p-2">
+                                    <div v-if="item.extension || item.sizeFormatted || item.dimensions || item.durationFormatted" class="pointer-events-none absolute inset-x-2 top-2 z-10 flex aspect-square flex-col items-end justify-end gap-1 p-2">
                                         <div v-if="item.extension || item.sizeFormatted || item.dimensions" class="flex flex-col items-end gap-1 opacity-0 transition-opacity duration-100 group-hover/grid-item:opacity-100 motion-reduce:transition-none">
                                             <span v-if="item.extension" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.extension.toUpperCase() }}</span>
                                             <span v-if="item.sizeFormatted" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.sizeFormatted }}</span>
                                             <span v-if="item.dimensions" class="text-2xs text-shadow-[1px_1px_1px_#000c]">{{ item.dimensions }}</span>
                                         </div>
 
-                    <span v-if="item.durationFormatted" class="text-2xs tabular-nums text-shadow-[1px_1px_1px_#000c]">{{ item.durationFormatted }}</span>
+                                        <span v-if="item.durationFormatted" class="text-2xs tabular-nums text-shadow-[1px_1px_1px_#000c]">{{ item.durationFormatted }}</span>
                                     </div>
                                 </GridItemOverlay>
 
-                <GridItemLabel variant="below" class="flex items-center gap-2 w-full" truncate>
+                                <GridItemLabel variant="below" class="flex items-center gap-2 w-full" truncate>
                                     <Folder v-if="item.type === 'folder'" class="size-3" />
                                     <Image v-if="item.type === 'image'" class="size-3" />
                                     <Video v-if="item.type === 'video'" class="size-3" />
                                     <Music v-if="item.type === 'audio'" class="size-3" />
-                  <!-- File name -->
+                                    <!-- File name -->
                                     <TruncateMiddle class="w-full" optimize>{{ item.name }}</TruncateMiddle>
                                 </GridItemLabel>
                             </GridItem>
                         </ContextMenuTrigger>
 
-            <slot name="context-menu" :item="item" />
+                        <slot name="context-menu" :item="item" />
                     </ContextMenu>
                 </Grid>
             </template>
