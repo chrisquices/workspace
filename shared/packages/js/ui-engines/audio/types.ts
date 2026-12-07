@@ -112,6 +112,8 @@ export type AudioEngine = {
     subscribe: (listener: (state: AudioState) => void) => () => void;
     /** Copies up to AUDIO_WAVEFORM_SIZE signed time-domain samples into a reusable buffer. Unavailable frames clear it and return false. */
     readWaveform: (samples: Float32Array<ArrayBuffer>) => boolean;
+    /** Returns linear RMS in the 35–160 Hz band, clamped to 0–1. Levels below −60 dBFS and unavailable frames return zero. */
+    readBassLevel: () => number;
     load: () => boolean;
     play: () => Promise<boolean>;
     togglePlayback: () => void;

@@ -174,6 +174,9 @@ const waveform = reactive({
     reducedMotion: usePreferredReducedMotion(),
     samples: new Float32Array(AUDIO_WAVEFORM_SIZE),
     levels: new Float32Array(64),
+    barStartRadius: 92,
+    previousBass: 0,
+    pulse: 0,
 
     directions: Array.from(
         {
@@ -190,18 +193,19 @@ const waveform = reactive({
     ),
 
     frame: useRafFn(
-        function () {
-            const { path, samples, levels, directions } = waveform;
+        function ({ delta }) {
+            const { path, samples, levels, directions, barStartRadius } = waveform;
+            const engine = playback.engine;
 
             if (!path) return;
 
-            if (!playback.engine?.readWaveform(samples)) {
-                levels.fill(0);
-                path.removeAttribute("d");
+            if (!engine?.readWaveform(samples)) {
+                waveform.reset();
 
                 return;
             }
 
+            const bassExtension = waveform.updateBassExtension(engine.readBassLevel(), delta);
             const samplesPerBar = samples.length / levels.length;
             let bars = "";
 
@@ -213,23 +217,41 @@ const waveform = reactive({
                     peak = Math.max(peak, Math.abs(samples[sample]));
                 }
 
-                const length = Math.min(peak * 60, 32);
+                const length = Math.min(peak * 72, 38);
 
                 levels[index] = Math.max(length, levels[index] * 0.72);
                 if (levels[index] < 0.4) continue;
 
                 const { x, y } = directions[index];
+                const barLength = levels[index] + bassExtension;
 
-                bars += `M${(130 + x * 92).toFixed(1)} ${(130 + y * 92).toFixed(1)}l${(x * levels[index]).toFixed(1)} ${(y * levels[index]).toFixed(1)}`;
+                bars += `M${(130 + x * barStartRadius).toFixed(1)} ${(130 + y * barStartRadius).toFixed(1)}l${(x * barLength).toFixed(1)} ${(y * barLength).toFixed(1)}`;
             }
 
             path.setAttribute("d", bars);
         },
         {
             immediate: false,
-            fpsLimit: 30,
+            fpsLimit: 60,
         },
     ),
+
+    updateBassExtension(bass: number, delta: number): number {
+        // Respond to the rise of a hit. A held bass note lets the bars settle.
+        const hit = Math.min(1, Math.max(0, (bass - this.previousBass - 0.015) * 8));
+
+        this.previousBass = bass;
+        this.pulse = Math.max(hit, this.pulse * Math.exp(-delta / 50));
+
+        return 15 * this.pulse;
+    },
+
+    reset(): void {
+        this.previousBass = 0;
+        this.pulse = 0;
+        this.levels.fill(0);
+        waveform.path?.removeAttribute("d");
+    },
 });
 
 watch(
@@ -246,8 +268,7 @@ watch(
         }
 
         waveform.frame.pause();
-        waveform.levels.fill(0);
-        waveform.path?.removeAttribute("d");
+        waveform.reset();
     },
 );
 
@@ -380,16 +401,15 @@ const settings = reactive({
             draggable="false">
 
         <div class="relative size-full overflow-auto">
-            <div class="flex min-h-full flex-col items-center justify-center gap-3 px-2 py-5 sm:px-6">
+            <div class="flex min-h-full flex-col items-center justify-center gap-6 px-2 py-5 sm:px-6">
 
                 <!-- Circular cover and the live audio signal -->
                 <div class="relative grid aspect-square w-[min(64vw,35dvh,17rem)] place-items-center">
-                    <svg class="pointer-events-none absolute inset-0 size-full text-primary" viewBox="0 0 260 260" fill="none" stroke="currentColor" aria-hidden="true">
-                        <circle cx="130" cy="130" r="92" stroke-opacity=".24" />
+                    <svg class="pointer-events-none absolute inset-0 size-full overflow-visible text-primary" viewBox="0 0 260 260" fill="none" stroke="currentColor" aria-hidden="true">
                         <path ref="waveformPath" stroke-width="1.8" stroke-linecap="round" />
                     </svg>
 
-                    <div class="relative grid aspect-square w-[58%] place-items-center overflow-hidden rounded-full bg-surface-muted" :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg, color: cover.placeholder?.accent }">
+                    <div class="relative grid aspect-square w-[71%] place-items-center overflow-hidden rounded-full bg-surface-muted" :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg, color: cover.placeholder?.accent }">
                         <Music v-if="!cover.ready" class="size-9" aria-hidden="true" />
                         <img
                             v-if="props.thumbnailUrl"

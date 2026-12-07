@@ -2123,6 +2123,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         pitchShiftNode = null;
         pendingPitchShiftNode = null;
         pitchShiftGraphPromise = null;
+        bassSpectrum = null;
     }
 
     // endregion
@@ -2130,6 +2131,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // region ----- Waveform -----------------------------------------------------------------------------------------------
     let waveformAnalyser: AnalyserNode | null = null;
     let waveformError: string | null = null;
+    let bassSpectrum: Float32Array<ArrayBuffer> | null = null;
 
     function setWaveformEnabled(enabled: boolean) {
         if (configValues.waveformEnabled === enabled) return;
@@ -2178,6 +2180,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 return;
             }
             analyser.fftSize = AUDIO_WAVEFORM_SIZE;
+            analyser.smoothingTimeConstant = 0;
             const output = ensurePlaybackOutput(context);
             if (!output) {
                 reportWaveformError('waveform-source-tap-failed', 'The audio could not be connected to the waveform analyser.');
@@ -2206,6 +2209,33 @@ export function createAudio(options: AudioOptions): AudioEngine {
         waveformAnalyser.getFloatTimeDomainData(samples);
         if (samples.length > AUDIO_WAVEFORM_SIZE) samples.fill(0, AUDIO_WAVEFORM_SIZE);
         return true;
+    }
+
+    function readBassLevel(): number {
+        const analyser = waveformAnalyser;
+        if (!analyser || !audioContext || !canReadWaveform() || typeof analyser.getFloatFrequencyData !== "function") {
+            return 0;
+        }
+
+        const binsPerHz = analyser.fftSize / audioContext.sampleRate;
+        const lowerBin = 35 * binsPerHz;
+        const upperBin = 160 * binsPerHz;
+        const firstBin = Math.max(1, Math.round(lowerBin));
+        const binCount = Math.min(analyser.frequencyBinCount, Math.round(upperBin) + 1);
+        bassSpectrum ??= new Float32Array(binCount);
+        analyser.getFloatFrequencyData(bassSpectrum);
+
+        let power = 0;
+
+        for (let bin = firstBin; bin < binCount; bin++) {
+            const overlap = Math.min(upperBin, bin + 0.5) - Math.max(lowerBin, bin - 0.5);
+            power += overlap * 10 ** (bassSpectrum[bin] / 10);
+        }
+
+        // Account for the negative-frequency half and the Web Audio Blackman window's mean square.
+        const rms = Math.sqrt(2 * power / 0.3046);
+
+        return rms >= 0.001 ? Math.min(1, rms) : 0;
     }
 
     // endregion
@@ -2490,6 +2520,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         getState: getState,
         subscribe: subscribe,
         readWaveform: readWaveform,
+        readBassLevel: readBassLevel,
         load: load,
         play: play,
         togglePlayback: togglePlayback,
