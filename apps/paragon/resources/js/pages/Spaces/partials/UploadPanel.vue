@@ -2,7 +2,7 @@
 import { router, usePage } from "@inertiajs/vue3";
 import { http, HttpResponseError, objectToFormData } from "@inertiajs/core";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { Check, ChevronDown, CircleAlert, Clock9, CloudUpload, RotateCcw, X } from "@lucide/vue";
+import { Check, CircleAlert, Clock9, CloudUpload, RotateCcw, X } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, watch } from "vue";
 import { toast } from "workspace-packages/ui/toast";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
@@ -441,8 +441,8 @@ defineExpose({
                         <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
                             <Spinner v-if="uploads.isBusy" />
                             <X v-else-if="uploads.failedCount" class="text-destructive" />
-                            <span class="sr-only">Toggle uploads</span>
                             <Check v-else class="text-foreground" />
+                            <span class="sr-only">Toggle uploads</span>
                             <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
                                 <span>{{ uploadEngine.state.value?.statusFormatted }}</span>
                                 <span class="text-xs tabular-nums text-foreground-muted">

@@ -7,7 +7,7 @@ import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-m
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview } from "@/components/File";
-import ItemsSectionHeading from "@/components/ItemsSectionHeading.vue";
+import FilesSectionHeading from "@/components/FilesSectionHeading.vue";
 import Virtualizer from "@/pages/Spaces/partials/Virtualizer.vue";
 import type { SpaceItem, SpaceItemSection } from "@/types/space";
 
@@ -187,7 +187,7 @@ function preserveItemFocus(event: PointerEvent): void {
             :items="section.items"
             :offset="section.offset">
             <template #default="{state, setElement}">
-                <ItemsSectionHeading :label="section.label" />
+                <FilesSectionHeading :label="section.label" />
                 <Grid
                     :ref="setElement"
                     as="ul"

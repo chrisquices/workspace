@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Info, X } from "@lucide/vue";
+import { Info } from "@lucide/vue";
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "workspace-packages/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { show } from "@/actions/App/Http/Controllers/FileController";
 import type { FileViewerItem, FileViewerItemSlot } from "@/components/FileViewer/types";
@@ -14,11 +14,9 @@ import FileViewerFooter from "@/components/FileViewer/FileViewerFooter.vue";
 import FileViewerHeader from "@/components/FileViewer/FileViewerHeader.vue";
 import FileViewerHeaderActions from "@/components/FileViewer/FileViewerHeaderActions.vue";
 import FileViewerHeaderTitle from "@/components/FileViewer/FileViewerHeaderTitle.vue";
-import FileViewerHeaderTitleIcon from "@/components/FileViewer/FileViewerHeaderTitleIcon.vue";
 import FileViewerPaginator from "@/components/FileViewer/FileViewerPaginator.vue";
 import FileViewerRenderer from "@/components/FileViewer/FileViewerRenderer.vue";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { mediaIcons } from "@/lib/media";
 
 const props = defineProps<{
     files: readonly FileViewerItem[]

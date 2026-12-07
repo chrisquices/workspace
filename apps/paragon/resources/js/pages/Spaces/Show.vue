@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router, usePage } from "@inertiajs/vue3";
-import { ArrowDown, ArrowUp, Folder, FolderPlus, Grid2X2, List, SlidersHorizontal, Upload } from "@lucide/vue";
+import { ArrowDown, ArrowUp, FolderPlus, Grid2X2, List, SlidersHorizontal, Upload } from "@lucide/vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { computed, nextTick, reactive, toRef, useTemplateRef, watch } from "vue";
 import type { tableSizes } from "workspace-packages/ui/table";
@@ -25,7 +25,7 @@ import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
 import AlertDialogPurgeFile from "@/pages/Spaces/partials/AlertDialogPurgeFile.vue";
 import AlertDialogPurgeFiles from "@/pages/Spaces/partials/AlertDialogPurgeFiles.vue";
-import ItemsStatusBar from "@/pages/Spaces/partials/ItemsStatusBar.vue";
+import FilesStatusBar from "@/pages/Spaces/partials/FilesStatusBar.vue";
 import { Button } from "workspace-packages/ui/button";
 import { Field, FieldContent, FieldLabel } from "workspace-packages/ui/field";
 import { Popover, PopoverContent, PopoverTrigger } from "workspace-packages/ui/popover";
@@ -38,7 +38,7 @@ import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
-import ItemsSearch from "@/pages/Spaces/partials/ItemsSearch.vue";
+import FilesSearch from "@/pages/Spaces/partials/FilesSearch.vue";
 import Breadcrumbs from "@/pages/Spaces/partials/Breadcrumbs.vue";
 import FloatingActionBar from "@/pages/Spaces/partials/FloatingActionBar.vue";
 import FloatingClipboardBar from "@/pages/Spaces/partials/FloatingClipboardBar.vue";
@@ -49,9 +49,9 @@ import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import Thumbnail from "@/pages/Spaces/partials/Thumbnail.vue";
 import LoadingContent from "@/pages/Spaces/partials/LoadingContent.vue";
-import ItemsGridView from "@/pages/Spaces/partials/ItemsGridView.vue";
-import ItemsTableView from "@/pages/Spaces/partials/ItemsTableView.vue";
-import ItemsSelection from "@/pages/Spaces/partials/ItemsSelection.vue";
+import FilesGridView from "@/pages/Spaces/partials/FilesGridView.vue";
+import FilesTableView from "@/pages/Spaces/partials/FilesTableView.vue";
+import FilesSelection from "@/pages/Spaces/partials/FilesSelection.vue";
 import MoveFiles from "@/pages/Spaces/partials/MoveFiles.vue";
 
 const props = defineProps<{
@@ -221,8 +221,8 @@ const items = reactive({
         });
     }),
 
-    gridElement: useTemplateRef<InstanceType<typeof ItemsGridView>>("spaceGrid"),
-    tableElement: useTemplateRef<InstanceType<typeof ItemsTableView>>("spaceTable"),
+    gridElement: useTemplateRef<InstanceType<typeof FilesGridView>>("spaceGrid"),
+    tableElement: useTemplateRef<InstanceType<typeof FilesTableView>>("spaceTable"),
 });
 
 // region --- Recent Items ---------------------------------------------------------------------------------------------
@@ -270,8 +270,8 @@ watch(
 // endregion
 
 const spacePage = useTemplateRef<InstanceType<typeof Page>>("spacePage");
-const selection = useTemplateRef<InstanceType<typeof ItemsSelection>>("selection");
-const search = useTemplateRef<InstanceType<typeof ItemsSearch>>("search");
+const selection = useTemplateRef<InstanceType<typeof FilesSelection>>("selection");
+const search = useTemplateRef<InstanceType<typeof FilesSearch>>("search");
 const thumbnail = useTemplateRef<InstanceType<typeof Thumbnail>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
@@ -701,7 +701,7 @@ watch(
                                     </Tooltip>
                                 </div>
 
-                                <ItemsSearch ref="search" :url="currentUrl" class="min-w-24" :search="props.filters.search" />
+                                <FilesSearch ref="search" :url="currentUrl" class="min-w-24" :search="props.filters.search" />
 
                                 <!-- File Details Trigger -->
                                 <SidebarFileDetailsTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()" />
@@ -734,7 +734,7 @@ watch(
 
                                     <!-- Space files -->
                                     <TabsContent v-if="items.loadedItems.length && preferences.viewMode === 'grid'" key="grid" as-child class="flex gap-4" value="grid" force-mount>
-                                        <ItemsGridView
+                                        <FilesGridView
                                             ref="spaceGrid"
                                             :item-size="preferences.gridSize[0]"
                                             :recently-copied-or-moved-item-uids="recentItems.uids"
@@ -774,12 +774,12 @@ watch(
                                                     @purge-file="purgeFileAlertDialog?.show($event)"
                                                     @purge-files="purgeFilesAlertDialog?.show($event)" />
                                             </template>
-                                        </ItemsGridView>
+                                        </FilesGridView>
                                     </TabsContent>
 
                                     <!-- Space table -->
                                     <TabsContent v-else-if="items.loadedItems.length && preferences.viewMode === 'table'" key="table" as-child class="block" value="table" force-mount>
-                                        <ItemsTableView
+                                        <FilesTableView
                                             ref="spaceTable"
                                             :size="preferences.tableControlSize"
                                             :items="items.loadedItems"
@@ -819,11 +819,11 @@ watch(
                                                     @purge-file="purgeFileAlertDialog?.show($event)"
                                                     @purge-files="purgeFilesAlertDialog?.show($event)" />
                                             </template>
-                                        </ItemsTableView>
+                                        </FilesTableView>
                                     </TabsContent>
                                 </Transition>
 
-                                <ItemsSelection
+                                <FilesSelection
                                     ref="selection"
                                     :element="preferences.viewMode === 'grid' ? items.gridElement?.$el ?? null : items.tableElement?.$el ?? null"
                                     :view-mode="preferences.viewMode"
@@ -832,7 +832,7 @@ watch(
                             </LoadingContent>
                         </PageSectionContent>
 
-                        <ItemsStatusBar :item-count="items.loadedItems.length">
+                        <FilesStatusBar :item-count="items.loadedItems.length">
                             <Slider
                                 v-if="preferences.viewMode === 'grid'"
                                 size="sm"
@@ -854,7 +854,7 @@ watch(
                                 :max="6"
                                 :step="1"
                                 @update:model-value="preferences.tableSize = $event ?? preferences.tableSize" />
-                        </ItemsStatusBar>
+                        </FilesStatusBar>
                     </Tabs>
                 </ContextMenuTrigger>
 

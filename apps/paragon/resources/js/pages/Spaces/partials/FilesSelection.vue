@@ -2,14 +2,14 @@
 import { computed, nextTick, reactive, toRef, watch } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
-import type ItemsGridView from "@/pages/Spaces/partials/ItemsGridView.vue";
+import type FilesGridView from "@/pages/Spaces/partials/FilesGridView.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     element: HTMLElement | null
     items: SpaceItem[]
     viewMode: "grid" | "table"
-    grid: InstanceType<typeof ItemsGridView> | null
+    grid: InstanceType<typeof FilesGridView> | null
 }>();
 
 function collectGridIndicesInRect(rect: SelectionRect): number[] {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from "@inertiajs/vue3";
-import { ArrowRight, Eye, EyeOff, ShieldCheck, Sparkles } from "@lucide/vue";
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from "@lucide/vue";
 import { ref } from "vue";
 import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
