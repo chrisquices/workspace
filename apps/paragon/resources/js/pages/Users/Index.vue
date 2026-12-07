@@ -6,7 +6,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Button } from "workspace-packages/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
-import { Checkbox } from "workspace-packages/ui/checkbox";
+import FieldCheckboxOption from "@/components/FieldCheckboxOption.vue";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel, FieldTitle } from "workspace-packages/ui/field";
@@ -108,9 +108,10 @@ const newUserDialog = useInertiaHelperForm({
 
             this.transform(function (data) {
                 return {
-                    ...data,
                     name: data.name.trim(),
                     email: data.email.trim(),
+                    password: data.password,
+                    roleIds: data.roleIds,
                 };
             });
             this.submit();
@@ -193,7 +194,7 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                 <h1 class="text-3xl font-semibold tracking-tight text-foreground">Users</h1>
 
                 <!-- Add user -->
-                <Button type="button" variant="primary" size="default" @click="newUserDialog.show()">
+                <Button type="button" variant="primary" size="default" @click.exact="newUserDialog.show()">
                     <Plus />
                     <span>Add user</span>
                 </Button>
@@ -224,17 +225,17 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                             <TableRow>
 
                                 <!-- Name -->
-                                <TableHead sortable :sorted="userList.sortColumn === 'name'" tabindex="0" @click="userList.sort('name')" @keydown.enter.prevent="userList.sort('name')" @keydown.space.prevent="userList.sort('name')">
+                                <TableHead sortable :sorted="userList.sortColumn === 'name'" tabindex="0" @click.exact="userList.sort('name')" @keydown.enter.prevent="userList.sort('name')" @keydown.space.prevent="userList.sort('name')">
                                     Name
                                 </TableHead>
 
                                 <!-- Email -->
-                                <TableHead sortable :sorted="userList.sortColumn === 'email'" tabindex="0" @click="userList.sort('email')" @keydown.enter.prevent="userList.sort('email')" @keydown.space.prevent="userList.sort('email')">
+                                <TableHead sortable :sorted="userList.sortColumn === 'email'" tabindex="0" @click.exact="userList.sort('email')" @keydown.enter.prevent="userList.sort('email')" @keydown.space.prevent="userList.sort('email')">
                                     Email
                                 </TableHead>
 
                                 <!-- Roles -->
-                                <TableHead sortable :sorted="userList.sortColumn === 'roles'" tabindex="0" @click="userList.sort('roles')" @keydown.enter.prevent="userList.sort('roles')" @keydown.space.prevent="userList.sort('roles')">
+                                <TableHead sortable :sorted="userList.sortColumn === 'roles'" tabindex="0" @click.exact="userList.sort('roles')" @keydown.enter.prevent="userList.sort('roles')" @keydown.space.prevent="userList.sort('roles')">
                                     Roles
                                 </TableHead>
                             </TableRow>
@@ -385,15 +386,13 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                                 <div>
 
                                     <!-- Role -->
-                                    <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
-
-                                        <!-- Role -->
-                                        <Checkbox :id="`new-user-dialog-form-role-${role.id}`" :model-value="newUserDialog.roleIds.includes(role.id)" @update:model-value="newUserDialog.roleIds = userActions.updateRoles(newUserDialog.roleIds, role.id, $event === true)" />
-
-                                        <FieldContent>
-                                            <FieldLabel :for="`new-user-dialog-form-role-${role.id}`">{{ role.name }}</FieldLabel>
-                                        </FieldContent>
-                                    </Field>
+                                    <FieldCheckboxOption
+                                        v-for="role in props.roles"
+                                        :key="role.id"
+                                        :id="`new-user-dialog-form-role-${role.id}`"
+                                        :model-value="newUserDialog.roleIds.includes(role.id)"
+                                        :label="role.name"
+                                        @update:model-value="newUserDialog.roleIds = userActions.updateRoles(newUserDialog.roleIds, role.id, $event)" />
 
                                     <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
                                 </div>
@@ -477,15 +476,13 @@ const deleteUserAlertDialog = useInertiaHelperForm({
                                 <div>
 
                                     <!-- Role -->
-                                    <Field v-for="role in props.roles" :key="role.id" orientation="horizontal" :data-invalid="false">
-
-                                        <!-- Role -->
-                                        <Checkbox :id="`edit-user-dialog-form-role-${role.id}`" :model-value="editUserDialog.roleIds.includes(role.id)" @update:model-value="editUserDialog.roleIds = userActions.updateRoles(editUserDialog.roleIds, role.id, $event === true)" />
-
-                                        <FieldContent>
-                                            <FieldLabel :for="`edit-user-dialog-form-role-${role.id}`">{{ role.name }}</FieldLabel>
-                                        </FieldContent>
-                                    </Field>
+                                    <FieldCheckboxOption
+                                        v-for="role in props.roles"
+                                        :key="role.id"
+                                        :id="`edit-user-dialog-form-role-${role.id}`"
+                                        :model-value="editUserDialog.roleIds.includes(role.id)"
+                                        :label="role.name"
+                                        @update:model-value="editUserDialog.roleIds = userActions.updateRoles(editUserDialog.roleIds, role.id, $event)" />
 
                                     <p v-if="props.roles.length === 0" class="text-sm text-foreground-muted">No roles available.</p>
                                 </div>

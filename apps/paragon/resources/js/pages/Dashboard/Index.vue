@@ -3,9 +3,9 @@ import { Head } from "@inertiajs/vue3";
 </script>
 
 <template>
-    <div>
-        <Head title="Dashboard" />
+    <Head title="Dashboard" />
 
+    <div>
         <h1>Dashboard</h1>
     </div>
 </template>

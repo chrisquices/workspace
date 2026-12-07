@@ -5,18 +5,15 @@ import FileViewerRendererImage from "@/components/FileViewer/FileViewerRendererI
 import FileViewerRendererUnsupportedFile from "@/components/FileViewer/FileViewerRendererUnsupportedFile.vue";
 import FileViewerRendererVideo from "@/components/FileViewer/FileViewerRendererVideo.vue";
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
     file: FileViewerItem
     source: string
     playerId: string
-    interactive?: boolean
-    autoplay?: boolean
+    interactive: boolean
+    autoplay: boolean
     beforeControlsTarget?: HTMLElement | null
     afterControlsTarget?: HTMLElement | null
-}>(), {
-    interactive: true,
-    autoplay: true,
-});
+}>();
 
 const emit = defineEmits<{ backgroundClick: [] }>();
 </script>

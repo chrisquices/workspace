@@ -18,15 +18,11 @@ export function useUpdatePreferences() {
                     return;
                 }
 
-                this.preferences = {
-                    ...preferences,
-                };
+                this.preferences = Object.assign({}, preferences);
 
                 this.clearErrors();
                 this.transform(function (data) {
-                    return {
-                        ...data.preferences,
-                    };
+                    return Object.assign({}, data.preferences);
                 });
                 this.submit();
             },
@@ -37,7 +33,10 @@ export function useUpdatePreferences() {
                     preserveState: true,
                     preserveScroll: true,
                     showProgress: false,
-                    onError: toastFirstValidationError,
+
+                    onError: function (errors) {
+                        toastFirstValidationError(errors);
+                    },
                 });
             },
         },

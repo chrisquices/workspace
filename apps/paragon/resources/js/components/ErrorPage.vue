@@ -35,12 +35,10 @@ const props = defineProps<{
                 {{ props.description }}
             </p>
 
-            <!-- Return home -->
-            <Button as-child type="button" variant="primary" size="lg" class="mt-8">
-                <Link :href="home()">
-                    Back to Home
-                    <ArrowRight />
-                </Link>
+            <!-- Back to Home -->
+            <Button :as="Link" type="button" :href="home()" variant="primary" size="lg" class="mt-8">
+                <ArrowRight class="order-last" />
+                <span>Back to Home</span>
             </Button>
         </div>
     </section>

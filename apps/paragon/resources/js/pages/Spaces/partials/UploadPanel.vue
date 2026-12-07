@@ -3,15 +3,14 @@ import { router, usePage } from "@inertiajs/vue3";
 import { http, HttpResponseError, objectToFormData } from "@inertiajs/core";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { Check, CircleAlert, Clock9, CloudUpload, RotateCcw, X } from "@lucide/vue";
-import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, useId, watch } from "vue";
 import { toast } from "workspace-packages/ui/toast";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import type { DropzoneError, DropzoneState } from "workspace-packages/ui-engines/dropzone";
 import { useUpload } from "workspace-packages/ui-engines/upload/vue";
 import type { UploadContext, UploadEntry, UploadError } from "workspace-packages/ui-engines/upload";
 import { Button } from "workspace-packages/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { ScrollArea } from "workspace-packages/ui/scroll-area";
 import { Spinner } from "workspace-packages/ui/spinner";
@@ -30,12 +29,18 @@ const props = defineProps<{
     disabled: boolean
 }>();
 
-const page = usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space }>();
 const dropTarget = shallowRef<HTMLElement | null>(null);
 const destinationUid = computed(function () {
     return props.selectedFolder?.uid ?? null;
 });
 const uploads = reactive({
+    page: usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space }>(),
+    queueId: useId(),
+
+    toggleExpanded(): void {
+        uploads.expanded = !uploads.expanded;
+    },
+
     collecting: false,
     pickerOpen: false,
     intake: null as SpaceUploadIntake | null,
@@ -63,22 +68,22 @@ const uploads = reactive({
     },
 
     canAdd: computed(function (): boolean {
-        return !uploads.collecting && !props.disabled && props.collection !== null && (!uploadEngine.state.value?.items.length || (uploads.parentUid === destinationUid.value && uploads.spaceUid === props.space.uid && uploads.collectionUid === props.collection.uid));
+        return !uploads.collecting && !props.disabled && props.collection !== null && (!uploadQueue.bindings.state.value?.items.length || (uploads.parentUid === destinationUid.value && uploads.spaceUid === props.space.uid && uploads.collectionUid === props.collection.uid));
     }),
 
     isBusy: computed(function (): boolean {
-        return Boolean(uploads.collecting || uploadEngine.state.value?.activeCount || uploadEngine.state.value?.items.some(function (item) {
+        return Boolean(uploads.collecting || uploadQueue.bindings.state.value?.activeCount || uploadQueue.bindings.state.value?.items.some(function (item) {
             return item.status === "queued" || item.status === "uploading";
         }));
     }),
 
     failedCount: computed(function (): number {
-        return uploadEngine.state.value?.items.filter(function (item) { return item.status === "failed"; }).length ?? 0;
+        return uploadQueue.bindings.state.value?.items.filter(function (item) { return item.status === "failed"; }).length ?? 0;
     }),
 
     summary: computed(function (): string {
         if (uploads.isBusy) {
-            return uploadEngine.state.value?.progress.remainingFormatted ?? "Processing";
+            return uploadQueue.bindings.state.value?.progress.remainingFormatted ?? "Processing";
         }
 
         if (uploads.failedCount) {
@@ -87,6 +92,17 @@ const uploads = reactive({
 
         return "Upload Complete";
     }),
+
+    statusIcon(status: keyof typeof uploads.labels) {
+        switch (status) {
+            case "uploading": return Spinner;
+            case "succeeded": return Check;
+            case "queued":
+            case "blocked": return Clock9;
+            case "failed": return CircleAlert;
+            case "cancelled": return X;
+        }
+    },
 
     icon(entry: UploadEntry) {
         if (entry.kind === "directory") {
@@ -97,7 +113,7 @@ const uploads = reactive({
         const extension = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
 
         for (const type of ["image", "audio", "video"] as const) {
-            if (page.props.config.supportedFileFormats[type]?.includes(extension)) {
+            if (uploads.page.props.config.supportedFileFormats[type]?.includes(extension)) {
                 return mediaIcons[type];
             }
         }
@@ -122,7 +138,7 @@ const uploads = reactive({
                 }
 
                 const names = failure.metadata.files.map(function (file) {
-                    const path = dropzone.engine.value?.getFolderPath(file) ?? [];
+                    const path = uploadIntake.bindings.engine.value?.getFolderPath(file) ?? [];
 
                     return [...path, file.name].join("/");
                 });
@@ -158,8 +174,8 @@ const uploads = reactive({
         }
 
         const target = uploads.intake;
-        const engine = uploadEngine.engine.value;
-        const intake = dropzone.engine.value;
+        const engine = uploadQueue.bindings.engine.value;
+        const intake = uploadIntake.bindings.engine.value;
 
         if (!target) {
             intake?.clearFiles();
@@ -237,7 +253,7 @@ const uploads = reactive({
     clear(): void {
         if (uploads.isBusy) return;
 
-        uploadEngine.engine.value?.clear();
+        uploadQueue.bindings.engine.value?.clear();
         uploads.targets.clear();
     },
 
@@ -300,10 +316,10 @@ const uploads = reactive({
 
         router.flushByCacheTags(["space"]);
 
-        if (page.props.selectedSpace?.uid === target.spaceUid) {
+        if (uploads.page.props.selectedSpace?.uid === target.spaceUid) {
             uploads.cancelRefresh?.();
 
-            uploads.refreshUrl = page.url;
+            uploads.refreshUrl = uploads.page.url;
 
             router.reload({
                 onCancelToken: function (token) {
@@ -326,51 +342,57 @@ const uploadStatusIcon = computed(function () {
 
     return uploads.failedCount ? X : Check;
 });
-const uploadEngine = useUpload<void>({
-    transport: uploads.transport,
-    config: reactive({
-        queue: {
-            concurrency: 1,
-        },
-
-        get files() {
-            return {
-                accept: uploads.constraints.accept,
-                maxSize: uploads.constraints.limits.maxSize,
-            };
-        },
-
-        events: {
-            onError: function (error: UploadError) {
-                toast.error(error.message);
+const uploadQueue = reactive({
+    bindings: shallowRef(useUpload<void>({
+        transport: uploads.transport,
+        config: reactive({
+            queue: {
+                concurrency: 1,
             },
-        },
-    }),
+
+            get files() {
+                return {
+                    accept: uploads.constraints.accept,
+                    maxSize: uploads.constraints.limits.maxSize,
+                };
+            },
+
+            events: {
+                onError: function (error: UploadError) {
+                    toast.error(error.message);
+                },
+            },
+        }),
+    })),
 });
-const dropzone = useDropzone({
-    element: dropTarget,
-    config: reactive({
-        get enabled() { return uploads.intake !== null || uploads.canAdd; },
 
-        get files() { return uploads.constraints; },
+const uploadIntake = reactive({
+    bindings: shallowRef(useDropzone({
+        element: dropTarget,
+        config: reactive({
+            get enabled() { return uploads.intake !== null || uploads.canAdd; },
 
-        picker: {
-            openOnClick: {
-                enabled: false,
+            get files() { return uploads.constraints; },
+
+            picker: {
+                openOnClick: {
+                    enabled: false,
+                },
             },
-        },
 
-        events: {
-            onChange: uploads.add,
+            events: {
+                onChange: uploads.add,
 
-            onError: function (error: DropzoneError) {
-                uploads.validationError(error);
+                onError: function (error: DropzoneError) {
+                    uploads.validationError(error);
+                },
             },
-        },
-    }),
+        }),
+    })),
 });
+
 const canPick = computed(function () {
-    return uploads.canAdd && dropzone.engine.value !== null;
+    return uploads.canAdd && uploadIntake.bindings.engine.value !== null;
 });
 
 onMounted(function () {
@@ -378,7 +400,7 @@ onMounted(function () {
 });
 
 watch(
-    function () { return page.url; },
+    function () { return uploads.page.url; },
     function (url) {
         if (url !== uploads.refreshUrl) {
             uploads.cancelRefresh?.();
@@ -405,76 +427,47 @@ defineExpose({
 <template>
     <Teleport v-if="dropTarget" to="body">
         <AlertDialogUploadErrorDetails v-model:open="uploads.validationDialogOpen" :description="uploads.validationDescription" :errors="uploads.validationDialogErrors" />
-
-        <!-- Upload Files Dialog -->
-        <Dialog
-            v-model:open="uploads.pickerOpen">
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Upload Files</DialogTitle>
-                    <DialogDescription>{{ destinationUid === null ? "Choose a folder or drag folders here. Open a folder to upload individual files." : "Choose files or a folder, or drag files and folders here." }}</DialogDescription>
-                </DialogHeader>
-
-                <DialogFooter>
-
-                    <!-- Choose Folder -->
-                    <Button type="button" variant="secondary" size="default" :disabled="!canPick" @click.exact="dropzone.openFolderPicker()">
-                        <span>Choose Folder</span>
-                    </Button>
-
-                    <!-- Choose Files -->
-                    <Button v-if="destinationUid !== null" type="button" variant="primary" size="default" :disabled="!canPick" @click.exact="dropzone.openFilePicker()">
-                        <span>Choose Files</span>
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-
-        <div v-if="dropzone.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
+        <div v-if="uploadIntake.bindings.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />
                 <p>{{ destinationUid === null ? "Drop folders to upload" : "Drop files or folders to upload" }}</p>
             </div>
         </div>
 
-        <!-- Upload status -->
-        <Card v-if="uploadEngine.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
+        <!-- Uploads -->
+        <Card v-if="uploadQueue.bindings.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
+            <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">
+                <CardTitle class="sr-only">Uploads</CardTitle>
+                <CardAction class="flex min-w-0 flex-1 items-center gap-2 self-center">
 
-            <!-- Upload details -->
-            <Collapsible v-model:open="uploads.expanded">
-                <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">
-                    <CardTitle class="sr-only">Uploads</CardTitle>
-                    <CollapsibleTrigger as-child>
-
-                        <!-- Toggle uploads -->
-                        <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!">
-
-                            <!-- Loading indicator -->
-                            <component :is="uploadStatusIcon" :class="{'text-destructive': !uploads.isBusy && uploads.failedCount, 'text-foreground': !uploads.isBusy && !uploads.failedCount}" />
-                            <span class="sr-only">Toggle uploads</span>
-                            <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
-                                <span>{{ uploadEngine.state.value?.statusFormatted }}</span>
-                                <span class="text-xs tabular-nums text-foreground-muted">
-                                    {{ uploadEngine.state.value?.progress.remainingFormatted ?? uploadEngine.state.value?.statusSummaryFormatted }}
-                                </span>
+                    <!-- Toggle uploads -->
+                    <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!" :aria-controls="uploads.queueId" :aria-expanded="uploads.expanded" @click.exact="uploads.toggleExpanded">
+                        <span class="sr-only">Toggle uploads</span>
+                        <component :is="uploadStatusIcon" :class="{'text-destructive': !uploads.isBusy && uploads.failedCount, 'text-foreground': !uploads.isBusy && !uploads.failedCount}" />
+                        <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
+                            <span>{{ uploadQueue.bindings.state.value?.statusFormatted }}</span>
+                            <span class="text-xs tabular-nums text-foreground-muted">
+                                {{ uploadQueue.bindings.state.value?.progress.remainingFormatted ?? uploadQueue.bindings.state.value?.statusSummaryFormatted }}
                             </span>
-                        </Button>
-                    </CollapsibleTrigger>
+                        </span>
+                    </Button>
 
                     <!-- Clear uploads -->
                     <Button type="button" variant="ghost" size="icon-sm" :disabled="uploads.isBusy" @click.exact="uploads.clear()">
                         <X />
                         <span class="sr-only">Clear uploads</span>
                     </Button>
-                </CardHeader>
+                </CardAction>
+            </CardHeader>
 
-                <CollapsibleContent>
-                    <CardContent class="min-w-0 p-0">
+            <CardContent class="min-w-0 p-0">
+                <div :id="uploads.queueId" class="grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none" :class="uploads.expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'" :inert="!uploads.expanded">
+                    <div class="min-h-0 overflow-hidden">
 
                         <!-- Upload list -->
                         <ScrollArea class="h-[min(18rem,50dvh)] min-w-0 w-full [&_[data-slot=scroll-area-viewport]>div]:w-full [&_[data-slot=scroll-area-viewport]>div]:min-w-0!">
                             <ul class="w-full min-w-0 divide-y divide-border-faint">
-                                <li v-for="item in uploadEngine.state.value.items" :key="item.id"
+                                <li v-for="item in uploadQueue.bindings.state.value.items" :key="item.id"
                                     class="relative isolate flex items-center gap-3 overflow-hidden h-topbar-height pl-4 pr-3 py-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-z-10 before:w-(--upload-progress) before:bg-accent/10 after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-(--upload-progress) after:bg-accent"
                                     :style="{'--upload-progress': `${item.status === 'uploading' && item.progress.ratio !== null ? item.progress.ratio * 100 : 0}%`}">
                                     <component :is="uploads.icon(item.entry)" />
@@ -488,30 +481,50 @@ defineExpose({
                                     </div>
 
                                     <!-- Retry upload -->
-                                    <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click.exact="uploadEngine.engine.value?.retry(item.id)">
+                                    <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click.exact="uploadQueue.bindings.engine.value?.retry(item.id)">
                                         <RotateCcw class="text-foreground-muted" />
                                         <span class="sr-only">Retry upload</span>
                                     </Button>
 
                                     <!-- Cancel or remove upload -->
-                                    <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadEngine.engine.value?.remove(item.id)">
-
-                                        <!-- Loading indicator -->
-                                        <Spinner v-if="item.status === 'uploading'" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" aria-hidden="true" />
-                                        <Check v-else-if="item.status === 'succeeded'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
-                                        <Clock9 v-else-if="item.status === 'queued' || item.status === 'blocked'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
-                                        <CircleAlert v-else-if="item.status === 'failed'" class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
-                                        <X v-else class="text-foreground-muted group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" />
-                                        <X class="hidden group-hover/upload-action:block group-focus-visible/upload-action:block" />
+                                    <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadQueue.bindings.engine.value?.remove(item.id)">
+                                        <component :is="uploads.statusIcon(item.status)" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" :class="{'text-foreground-muted': item.status !== 'uploading'}" aria-hidden="true" />
+                                        <X class="hidden group-hover/upload-action:block group-focus-visible/upload-action:block" aria-hidden="true" />
+                                        <span class="sr-only">Cancel or remove upload</span>
                                     </Button>
                                 </li>
                             </ul>
                         </ScrollArea>
-                    </CardContent>
-                </CollapsibleContent>
-            </Collapsible>
+                    </div>
+                </div>
+            </CardContent>
         </Card>
     </Teleport>
+
+    <!-- Upload Files Dialog -->
+    <Dialog
+        v-if="dropTarget"
+        v-model:open="uploads.pickerOpen">
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Upload Files</DialogTitle>
+                <DialogDescription>{{ destinationUid === null ? "Choose a folder or drag folders here. Open a folder to upload individual files." : "Choose files or a folder, or drag files and folders here." }}</DialogDescription>
+            </DialogHeader>
+
+            <DialogFooter>
+
+                <!-- Choose Folder -->
+                <Button type="button" variant="secondary" size="default" :disabled="!canPick" @click.exact="uploadIntake.bindings.openFolderPicker()">
+                    <span>Choose Folder</span>
+                </Button>
+
+                <!-- Choose Files -->
+                <Button v-if="destinationUid !== null" type="button" variant="primary" size="default" :disabled="!canPick" @click.exact="uploadIntake.bindings.openFilePicker()">
+                    <span>Choose Files</span>
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    </Dialog>
 </template>
 
 <style></style>

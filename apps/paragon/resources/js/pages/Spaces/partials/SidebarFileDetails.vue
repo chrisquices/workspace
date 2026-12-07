@@ -3,7 +3,7 @@ import { Files, Info, X } from "@lucide/vue";
 import { computed, reactive, toRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
-import { GridItem, GridItemOverlay } from "workspace-packages/ui/grid";
+import { Grid, GridItem, GridItemContent, GridItemOverlay } from "workspace-packages/ui/grid";
 import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
@@ -154,10 +154,21 @@ defineExpose({
                     </template>
 
                     <template v-else-if="detailsSidebar.file">
-                        <GridItem class="pointer-events-none">
-                            <FilePreview :item="detailsSidebar.file" />
-                            <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
-                        </GridItem>
+
+                        <!-- File preview -->
+                        <Grid>
+                            <GridItem
+                                class="pointer-events-none">
+
+                                <!-- File preview -->
+                                <GridItemContent>
+                                    <FilePreview animated :item="detailsSidebar.file" />
+                                </GridItemContent>
+
+                                <!-- Etched surface -->
+                                <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
+                            </GridItem>
+                        </Grid>
 
                         <FileDetails
                             v-model:collapsed-sections="detailsSidebar.collapsedSections"

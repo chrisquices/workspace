@@ -5,7 +5,7 @@ import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "workspace-packages/ui/card";
-import { Checkbox } from "workspace-packages/ui/checkbox";
+import FieldCheckboxOption from "@/components/FieldCheckboxOption.vue";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
@@ -174,7 +174,7 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                 <h1 class="text-3xl font-semibold tracking-tight text-foreground">Roles</h1>
 
                 <!-- Add role -->
-                <Button type="button" variant="primary" size="default" @click="newRoleDialog.show()">
+                <Button type="button" variant="primary" size="default" @click.exact="newRoleDialog.show()">
                     <Plus />
                     <span>Add role</span>
                 </Button>
@@ -205,12 +205,12 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                             <TableRow>
 
                                 <!-- Name -->
-                                <TableHead sortable :sorted="roleList.sortColumn === 'name'" tabindex="0" @click="roleList.sort('name')" @keydown.enter.prevent="roleList.sort('name')" @keydown.space.prevent="roleList.sort('name')">
+                                <TableHead sortable :sorted="roleList.sortColumn === 'name'" tabindex="0" @click.exact="roleList.sort('name')" @keydown.enter.prevent="roleList.sort('name')" @keydown.space.prevent="roleList.sort('name')">
                                     Name
                                 </TableHead>
 
                                 <!-- Permissions -->
-                                <TableHead sortable :sorted="roleList.sortColumn === 'permissions'" tabindex="0" @click="roleList.sort('permissions')" @keydown.enter.prevent="roleList.sort('permissions')" @keydown.space.prevent="roleList.sort('permissions')">
+                                <TableHead sortable :sorted="roleList.sortColumn === 'permissions'" tabindex="0" @click.exact="roleList.sort('permissions')" @keydown.enter.prevent="roleList.sort('permissions')" @keydown.space.prevent="roleList.sort('permissions')">
                                     Permissions
                                 </TableHead>
                             </TableRow>
@@ -320,19 +320,19 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                         </Field>
 
                         <!-- Permission group -->
-                        <Field v-for="(permissions, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(newRoleDialog.errors.permissionIds)">
+                        <Field v-for="(entries, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(newRoleDialog.errors.permissionIds)">
                             <FieldTitle class="capitalize">{{ module }}</FieldTitle>
                             <FieldContent class="gap-2">
                                 <div class="flex flex-col gap-2">
 
                                     <!-- Permission -->
-                                    <Field v-for="permission in permissions" :key="permission.id" orientation="horizontal" :data-invalid="false">
-                                        <Checkbox :id="`new-role-dialog-form-permission-${permission.id}`" :model-value="newRoleDialog.permissionIds.includes(permission.id)" @update:model-value="newRoleDialog.permissionIds = roleActions.setPermission(newRoleDialog.permissionIds, permission.id, $event === true)" />
-
-                                        <FieldContent>
-                                            <FieldLabel :for="`new-role-dialog-form-permission-${permission.id}`">{{ permission.label }}</FieldLabel>
-                                        </FieldContent>
-                                    </Field>
+                                    <FieldCheckboxOption
+                                        v-for="permission in entries"
+                                        :key="permission.id"
+                                        :id="`new-role-dialog-form-permission-${permission.id}`"
+                                        :model-value="newRoleDialog.permissionIds.includes(permission.id)"
+                                        :label="permission.label"
+                                        @update:model-value="newRoleDialog.permissionIds = roleActions.setPermission(newRoleDialog.permissionIds, permission.id, $event)" />
                                 </div>
 
                                 <FieldError v-if="newRoleDialog.errors.permissionIds" :errors="[newRoleDialog.errors.permissionIds]" />
@@ -395,19 +395,19 @@ const deleteRoleAlertDialog = useInertiaHelperForm({
                         </Field>
 
                         <!-- Permission group -->
-                        <Field v-for="(permissions, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(editRoleDialog.errors.permissionIds)">
+                        <Field v-for="(entries, module) in permissionGroups" :key="module" orientation="vertical" :data-invalid="Boolean(editRoleDialog.errors.permissionIds)">
                             <FieldTitle class="capitalize">{{ module }}</FieldTitle>
                             <FieldContent class="gap-4!">
                                 <div class="flex flex-col gap-4">
 
                                     <!-- Permission -->
-                                    <Field v-for="permission in permissions" :key="permission.id" orientation="horizontal" :data-invalid="false">
-                                        <Checkbox :id="`edit-role-dialog-form-permission-${permission.id}`" :model-value="editRoleDialog.permissionIds.includes(permission.id)" @update:model-value="editRoleDialog.permissionIds = roleActions.setPermission(editRoleDialog.permissionIds, permission.id, $event === true)" />
-
-                                        <FieldContent>
-                                            <FieldLabel :for="`edit-role-dialog-form-permission-${permission.id}`">{{ permission.label }}</FieldLabel>
-                                        </FieldContent>
-                                    </Field>
+                                    <FieldCheckboxOption
+                                        v-for="permission in entries"
+                                        :key="permission.id"
+                                        :id="`edit-role-dialog-form-permission-${permission.id}`"
+                                        :model-value="editRoleDialog.permissionIds.includes(permission.id)"
+                                        :label="permission.label"
+                                        @update:model-value="editRoleDialog.permissionIds = roleActions.setPermission(editRoleDialog.permissionIds, permission.id, $event)" />
                                 </div>
 
                                 <FieldError v-if="editRoleDialog.errors.permissionIds" :errors="[editRoleDialog.errors.permissionIds]" />

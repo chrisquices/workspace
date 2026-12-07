@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, reactive, toRef, watch } from "vue";
+import { nextTick, reactive, shallowRef, toRef, watch } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import type FilesGridView from "@/pages/Spaces/partials/FilesGridView.vue";
@@ -18,85 +18,88 @@ const gridSelection = reactive({
     },
 });
 
-const selectionEngine = useSelection<string>({
-    element: toRef(props, "element"),
-    config: reactive({
-        items: {
-            get count() {
-                return props.items.length;
+const fileSelection = reactive({
+    bindings: shallowRef(useSelection<string>({
+        element: toRef(props, "element"),
+        config: reactive({
+            items: {
+                get count() {
+                    return props.items.length;
+                },
+
+                get getItemKey() {
+                    const loadedItems = props.items;
+
+                    return function (index: number) {
+                        return loadedItems[index].uid;
+                    };
+                },
+
+                selector: "[data-space-item]",
+
+                getItemIndex: function (element: Element) {
+                    return Number((element as HTMLElement).dataset.spaceIndex);
+                },
+
+                calculateColumnCount: function () {
+                    return props.grid?.columns ?? 1;
+                },
+
+                getVerticalTarget: function (index, direction, columns) {
+                    return props.grid?.getVerticalTarget(index, direction, columns);
+                },
             },
 
-            get getItemKey() {
-                const loadedItems = props.items;
+            mode: "multi" as const,
 
-                return function (index: number) {
-                    return loadedItems[index].uid;
-                };
+            click: {
+                delegate: true,
             },
 
-            selector: "[data-space-item]",
-
-            getItemIndex: function (element: Element) {
-                return Number((element as HTMLElement).dataset.spaceIndex);
+            marquee: {
+                get collectIndicesInRect() {
+                    return props.viewMode === "grid" ? gridSelection.collectGridIndicesInRect : null;
+                },
             },
 
-            calculateColumnCount: function () {
-                return props.grid?.columns ?? 1;
-            },
+            events: {
+                async onFocusRequest({ index }): Promise<void> {
+                    const element = props.element;
 
-            getVerticalTarget: function (index, direction, columns) {
-                return props.grid?.getVerticalTarget(index, direction, columns);
-            },
-        },
+                    if (props.viewMode !== "grid" || !element || element.querySelector(`[data-space-index="${index}"]`)) {
+                        return;
+                    }
 
-        mode: "multi" as const,
+                    props.grid?.scrollToIndex(index);
 
-        click: {
-            delegate: true,
-        },
-
-        marquee: {
-            get collectIndicesInRect() {
-                return props.viewMode === "grid" ? gridSelection.collectGridIndicesInRect : null;
-            },
-        },
-
-        events: {
-            async onFocusRequest({ index }: { index: number }): Promise<void> {
-                const element = props.element;
-
-                if (props.viewMode !== "grid" || !element || element.querySelector(`[data-space-index="${index}"]`)) {
-                    return;
-                }
-
-                props.grid?.scrollToIndex(index);
-
-                await new Promise<void>(function (resolve) {
-                    requestAnimationFrame(function () {
-                        requestAnimationFrame(function () { resolve(); });
+                    await new Promise<void>(function (resolve) {
+                        requestAnimationFrame(function () {
+                            requestAnimationFrame(function () { resolve(); });
+                        });
                     });
-                });
 
-                await nextTick();
+                    await nextTick();
 
-                if (props.element !== element || selectionEngine.engine.value?.getState().focused !== index) {
-                    return;
-                }
+                    if (props.element !== element || fileSelection.bindings.engine.value?.getState().focused !== index) {
+                        return;
+                    }
 
-                element
-                    .querySelector<HTMLElement>(`[data-space-index="${index}"]`)
-                    ?.focus();
+                    element
+                        .querySelector<HTMLElement>(`[data-space-index="${index}"]`)
+                        ?.focus();
+                },
             },
-        },
-    }),
+        }),
+    })),
 });
+
 const selectionActions = reactive({
     initialFocusHandled: false,
 
     focusItem(uid: string): boolean {
         const element = props.element;
         const index = props.items.findIndex(function (item) { return item.uid === uid; });
-        const engine = selectionEngine.engine.value;
+        const engine = fileSelection.bindings.engine.value;
 
         if (!element || index < 0 || !engine) return false;
 
@@ -122,11 +125,11 @@ const selectionActions = reactive({
     },
 
     toggle(index: number, previouslyFocusedUid?: string | null): void {
-        const engine = selectionEngine.engine.value;
+        const engine = fileSelection.bindings.engine.value;
 
         if (!engine || !props.items[index]) return;
 
-        if (previouslyFocusedUid && selectionEngine.selected.value.length === 0) {
+        if (previouslyFocusedUid && fileSelection.bindings.selected.value.length === 0) {
             const focusedIndex = props.items.findIndex(function (item) {
                 return item.uid === previouslyFocusedUid;
             });
@@ -140,7 +143,7 @@ const selectionActions = reactive({
     },
 
     selectRange(index: number): void {
-        const engine = selectionEngine.engine.value;
+        const engine = fileSelection.bindings.engine.value;
         const item = props.items[index];
 
         if (!engine || !item) return;
@@ -184,8 +187,8 @@ watch(
 );
 
 defineExpose({
-    engine: selectionEngine.engine,
-    selected: selectionEngine.selected,
+    engine: fileSelection.bindings.engine,
+    selected: fileSelection.bindings.selected,
     focusItem: selectionActions.focusItem,
     toggle: selectionActions.toggle,
     selectRange: selectionActions.selectRange,
@@ -193,8 +196,8 @@ defineExpose({
 </script>
 
 <template>
-    <Teleport v-if="props.element && selectionEngine.marquee.value" :to="props.element">
-        <div class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5" :style="{left: `${selectionEngine.marquee.value.x}px`, top: `${selectionEngine.marquee.value.y}px`, width: `${selectionEngine.marquee.value.width}px`, height: `${selectionEngine.marquee.value.height}px`}" aria-hidden="true" />
+    <Teleport v-if="props.element && fileSelection.bindings.marquee.value" :to="props.element">
+        <div class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5" :style="{left: `${fileSelection.bindings.marquee.value.x}px`, top: `${fileSelection.bindings.marquee.value.y}px`, width: `${fileSelection.bindings.marquee.value.width}px`, height: `${fileSelection.bindings.marquee.value.height}px`}" aria-hidden="true" />
     </Teleport>
 </template>
 

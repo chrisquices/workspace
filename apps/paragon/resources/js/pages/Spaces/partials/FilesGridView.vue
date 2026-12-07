@@ -8,10 +8,12 @@ import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from 
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview } from "@/components/File";
 import FilesSectionHeading from "@/components/FilesSectionHeading.vue";
-import Virtualizer from "@/pages/Spaces/partials/Virtualizer.vue";
+import FilesGridVirtualizer from "@/pages/Spaces/partials/FilesGridVirtualizer.vue";
 import type { SpaceItem, SpaceItemSection } from "@/types/space";
+import ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
 
 const props = defineProps<{
+    config: Omit<InstanceType<typeof ContextMenuFileItems>["$props"], "item">
     sections: SpaceItemSection[]
     itemSize: number
     selectedUids: string[]
@@ -32,13 +34,14 @@ const emit = defineEmits<{
 }>();
 
 const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
-const sectionViews = useTemplateRef<InstanceType<typeof Virtualizer>[]>("sectionViews");
 const columns = computed(function () {
-    return sectionViews.value?.find(function (section) {
+    return gridNavigation.sections?.find(function (section) {
         return section.state !== null;
     })?.state?.columns ?? 1;
 });
 const gridNavigation = reactive({
+    sections: useTemplateRef<InstanceType<typeof FilesGridVirtualizer>[]>("sectionViews"),
+
     getIndicesInRect(rect: VirtualizerRect): number[] {
         const root = gridRoot.value;
 
@@ -46,7 +49,7 @@ const gridNavigation = reactive({
 
         const rootRect = root.getBoundingClientRect();
 
-        return sectionViews.value?.flatMap(function (section) {
+        return gridNavigation.sections?.flatMap(function (section) {
             if (!section.element || !section.engine) {
                 return [];
             }
@@ -69,7 +72,7 @@ const gridNavigation = reactive({
     },
 
     scrollToIndex(index: number): void {
-        const section = sectionViews.value?.find(function (view) {
+        const section = gridNavigation.sections?.find(function (view) {
             return view.state && index >= view.offset && index < view.offset + view.state.count;
         });
 
@@ -185,7 +188,7 @@ const gridItems = reactive({
         tabindex="0"
         @click.self.exact="emptyArea.click($event)"
         @pointerdown.self="emptyArea.start($event)">
-        <Virtualizer
+        <FilesGridVirtualizer
             v-for="section in props.sections"
             ref="sectionViews"
             :key="section.label"
@@ -277,11 +280,11 @@ const gridItems = reactive({
                             </GridItem>
                         </ContextMenuTrigger>
 
-                        <slot name="context-menu" :item="item" />
+                        <ContextMenuFileItems v-bind="props.config" @close-auto-focus.prevent :item="item" />
                     </ContextMenu>
                 </Grid>
             </template>
-        </Virtualizer>
+        </FilesGridVirtualizer>
     </div>
 </template>
 

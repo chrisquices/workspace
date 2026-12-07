@@ -7,8 +7,10 @@ import type { tableSizes } from "workspace-packages/ui/table";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview } from "@/components/File";
 import type { SpaceItem } from "@/types/space";
+import ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
 
 const props = defineProps<{
+    config: Omit<InstanceType<typeof ContextMenuFileItems>["$props"], "item">
     items: SpaceItem[]
     size: keyof typeof tableSizes
     selectedUids: string[]
@@ -29,13 +31,6 @@ const emit = defineEmits<{
 }>();
 
 const columns = reactive({
-    labels: {
-        name: "Name",
-        type: "Type",
-        size: "Size",
-        created_at: "Created",
-    },
-
     textClass(column: typeof props.sortBy): string {
         return props.sortBy === column
             ? "text-foreground hover:text-foreground"
@@ -102,20 +97,60 @@ const tableItems = reactive({
                                   @update:model-value="emit('toggle-all')" />
                     </TableHead>
 
-                    <!-- Sortable column -->
+                    <!-- Name -->
                     <TableHead
-                        v-for="(label, column) in columns.labels"
-                        :key="column"
                         :size="props.size"
-                        :class="columns.textClass(column)"
+                        :class="columns.textClass('name')"
                         sortable
-                        :sorted="props.sortBy === column"
+                        :sorted="props.sortBy === 'name'"
                         :sort-direction="props.sortDirection"
                         tabindex="0"
-                        @click.exact="emit('sort', column)"
-                        @keydown.enter.prevent="emit('sort', column)"
-                        @keydown.space.prevent="emit('sort', column)">
-                        {{ label }}
+                        @click.exact="emit('sort', 'name')"
+                        @keydown.enter.prevent="emit('sort', 'name')"
+                        @keydown.space.prevent="emit('sort', 'name')">
+                        Name
+                    </TableHead>
+
+                    <!-- Type -->
+                    <TableHead
+                        :size="props.size"
+                        :class="columns.textClass('type')"
+                        sortable
+                        :sorted="props.sortBy === 'type'"
+                        :sort-direction="props.sortDirection"
+                        tabindex="0"
+                        @click.exact="emit('sort', 'type')"
+                        @keydown.enter.prevent="emit('sort', 'type')"
+                        @keydown.space.prevent="emit('sort', 'type')">
+                        Type
+                    </TableHead>
+
+                    <!-- Size -->
+                    <TableHead
+                        :size="props.size"
+                        :class="columns.textClass('size')"
+                        sortable
+                        :sorted="props.sortBy === 'size'"
+                        :sort-direction="props.sortDirection"
+                        tabindex="0"
+                        @click.exact="emit('sort', 'size')"
+                        @keydown.enter.prevent="emit('sort', 'size')"
+                        @keydown.space.prevent="emit('sort', 'size')">
+                        Size
+                    </TableHead>
+
+                    <!-- Created -->
+                    <TableHead
+                        :size="props.size"
+                        :class="columns.textClass('created_at')"
+                        sortable
+                        :sorted="props.sortBy === 'created_at'"
+                        :sort-direction="props.sortDirection"
+                        tabindex="0"
+                        @click.exact="emit('sort', 'created_at')"
+                        @keydown.enter.prevent="emit('sort', 'created_at')"
+                        @keydown.space.prevent="emit('sort', 'created_at')">
+                        Created
                     </TableHead>
                 </TableRow>
             </TableHeader>
@@ -136,6 +171,8 @@ const tableItems = reactive({
                                   @focusin="emit('focus', item.uid)"
                                   @keydown.enter.self="emit('open', item)" @keydown.space.self.prevent.stop="emit('open-file-viewer', item.uid)"
                                   @pointerdown.shift.exact="tableItems.preserveRangeAnchor($event)">
+
+                            <!-- Selection column -->
                             <TableCell :size="props.size">
 
                                 <!-- Select files -->
@@ -169,7 +206,7 @@ const tableItems = reactive({
                         </TableRow>
                     </ContextMenuTrigger>
 
-                    <slot name="context-menu" :item="item" />
+                    <ContextMenuFileItems v-bind="props.config" @close-auto-focus.prevent :item="item" />
                 </ContextMenu>
             </TableBody>
         </Table>

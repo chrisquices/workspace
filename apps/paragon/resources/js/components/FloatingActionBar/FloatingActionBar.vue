@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { cn } from "workspace-packages/ui/utils";
-import type { FloatingActionBarProps } from "@/components/FloatingActionBar/types";
+import type { HTMLAttributes } from "vue";
 
 // region --- Floating Action Bar --------------------------------------------------------------------------------------
-const props = defineProps<FloatingActionBarProps>();
+const props = defineProps<{
+    class?: HTMLAttributes["class"]
+}>();
 
 defineSlots<{
     default?: () => unknown

@@ -100,7 +100,7 @@ const queue = reactive({
                     <AttachmentActions class="self-center gap-2 pr-0">
 
                         <!-- Upload action -->
-                        <AttachmentAction class="size-8 shrink-0" :title="file.error ?? queue.actionLabel(file)" @click="queue.handleFileAction(file)">
+                        <AttachmentAction class="size-8 shrink-0" :title="file.error ?? queue.actionLabel(file)" @click.exact="queue.handleFileAction(file)">
 
                             <!-- Upload status -->
                             <Tooltip>

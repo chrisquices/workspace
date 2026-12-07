@@ -114,6 +114,11 @@ const statusText = computed(function () {
 });
 // endregion
 
+const statusIcon = computed(function () {
+    if (hasPendingUploads.value) return Spinner;
+
+    return hasFailedUploads.value ? Info : Check;
+});
 </script>
 
 <template>
@@ -126,17 +131,14 @@ const statusText = computed(function () {
 
         <CardContent class="p-0">
 
-            <!-- Upload queue visibility -->
+            <!-- Upload status -->
             <Collapsible class="flex flex-col" v-model:open="panel.expanded">
                 <CollapsibleTrigger as-child>
 
                     <!-- Upload status -->
                     <Button type="button" variant="secondary" size="lg" class="order-2 border-0 rounded-none bg-popover! solid-surface noise-texture">
-
-                        <!-- Loading -->
-                        <Spinner v-if="hasPendingUploads" class="text-primary motion-reduce:animate-none" />
-                        <Info v-else-if="hasFailedUploads" class="text-primary" />
-                        <Check v-else class="text-primary" />
+                        <span class="sr-only">Upload status</span>
+                        <component :is="statusIcon" class="text-primary motion-reduce:animate-none" />
                         <span class="min-w-0 flex-1 text-left flex gap-3 items-center">
                             <span class="block truncate text-sm font-medium">{{ summary }}</span>
                             <span :class="[
@@ -153,14 +155,15 @@ const statusText = computed(function () {
                     <div class="flex h-[min(60dvh,32rem)] flex-col">
                         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-faint h-header-height px-4">
 
-                            <!-- Filter By Status Dropdown -->
+                            <!-- Filter uploads -->
                             <DropdownMenu>
                                 <DropdownMenuTrigger as-child>
 
                                     <!-- Filter uploads -->
                                     <Button type="button" variant="ghost" size="default" class="min-w-32 justify-between">
-                                        {{ filterLabel }}
-                                        <ChevronsUpDown />
+                                        <ChevronsUpDown class="order-last" />
+                                        <span class="sr-only">Filter uploads</span>
+                                        <span>{{ filterLabel }}</span>
                                     </Button>
                                 </DropdownMenuTrigger>
 
@@ -174,7 +177,7 @@ const statusText = computed(function () {
                             </DropdownMenu>
 
                             <!-- Close upload panel -->
-                            <Button type="button" variant="ghost" size="icon" @click="panel.close">
+                            <Button type="button" variant="ghost" size="icon" @click.exact="panel.close">
                                 <X />
                                 <span class="sr-only">Close upload panel</span>
                             </Button>

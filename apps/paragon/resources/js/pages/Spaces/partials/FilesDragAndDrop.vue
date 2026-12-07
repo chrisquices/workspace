@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from "vue";
+import { computed, reactive, shallowRef, watch } from "vue";
 import { toast } from "workspace-packages/ui/toast";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
@@ -147,29 +147,31 @@ const moveFiles = reactive({
     },
 });
 
-const droppable = useDroppable<string[], string>({
-    element: computed(function () { return props.element; }),
-    config: {
-        getPayload: moveFiles.getPayload,
-        canDrop: moveFiles.canDrop,
-        drag: {
-            suppressClick: true,
-            autoScroll: true,
-        },
-        events: {
-            onDrop: function (uids, targetUid) {
-                moveFilesForm.handleSubmit(uids, targetUid);
+const dragAndDrop = reactive({
+    bindings: shallowRef(useDroppable<string[], string>({
+        element: computed(function () { return props.element; }),
+        config: {
+            getPayload: moveFiles.getPayload,
+            canDrop: moveFiles.canDrop,
+            drag: {
+                suppressClick: true,
+                autoScroll: true,
             },
+            events: {
+                onDrop: function (uids, targetUid) {
+                    moveFilesForm.handleSubmit(uids, targetUid);
+                },
 
-            onError: function (error) {
-                toast.error(error.message);
+                onError: function (error) {
+                    toast.error(error.message);
+                },
             },
         },
-    },
+    })),
 });
 
 watch(
-    droppable.engine,
+    dragAndDrop.bindings.engine,
     function (engine, _previous, onCleanup) {
         if (!engine) return;
 
@@ -192,7 +194,7 @@ watch(
 
 watch(
     function () {
-        const state = droppable.state.value;
+        const state = dragAndDrop.bindings.state.value;
 
         if (!state?.dragging || props.isTrash || state.activeTarget === (props.selectedFolder?.uid ?? `collection:${props.collection?.uid}`)) {
             return null;
@@ -240,7 +242,7 @@ const dragPreview = reactive({
 });
 
 watch(
-    function () { return droppable.state.value?.point; },
+    function () { return dragAndDrop.bindings.state.value?.point; },
     function (point) {
         if (point) dragPreview.point = point;
     },
@@ -250,7 +252,7 @@ watch(
 );
 
 watch(
-    function () { return droppable.state.value?.payload; },
+    function () { return dragAndDrop.bindings.state.value?.payload; },
     function (payload) {
         if (!payload) return;
 
@@ -270,7 +272,7 @@ watch(
     <Teleport to="body">
         <Transition enter-active-class="transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0 scale-95"
                     leave-active-class="transition-[opacity,scale] duration-200 ease-in motion-reduce:transition-none" leave-to-class="opacity-0 scale-95">
-            <div v-if="droppable.state.value?.dragging && dragPreview.point" class="pointer-events-none fixed left-0 top-0 z-overlay w-32" :style="{transform: `translate(${dragPreview.point.x + 12}px, ${dragPreview.point.y + 12}px)`}">
+            <div v-if="dragAndDrop.bindings.state.value?.dragging && dragPreview.point" class="pointer-events-none fixed left-0 top-0 z-overlay w-32" :style="{transform: `translate(${dragPreview.point.x + 12}px, ${dragPreview.point.y + 12}px)`}">
                 <FileSelectionPreview :items="dragPreview.items" :show-item-count="true" cover />
                 <div v-if="dragPreview.items.length === 1" class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">
 

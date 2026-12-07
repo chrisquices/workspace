@@ -5,15 +5,12 @@ import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
 import type { SpaceItem } from "@/types/space";
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
     item: SpaceItem
-    animated?: boolean
+    animated: boolean
     cover?: boolean
     iconClass?: string
-}>(), {
-    animated: true,
-    iconClass: "size-10",
-});
+}>();
 
 const thumbnail = reactive({
     image: useTemplateRef<HTMLImageElement>("image"),
@@ -160,7 +157,7 @@ watch(
                         aria-hidden="true">
                 </div>
 
-                <component v-else :is="mediaIcons[props.item.type]" :class="props.iconClass" aria-hidden="true" />
+                <component v-else :is="mediaIcons[props.item.type]" :class="props.iconClass ?? 'size-10'" aria-hidden="true" />
             </div>
         </Transition>
 

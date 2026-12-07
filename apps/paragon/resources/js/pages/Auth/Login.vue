@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { Head, Link } from "@inertiajs/vue3";
+import { Head, Link, useForm } from "@inertiajs/vue3";
 import { ArrowRight, Eye, EyeOff, ShieldCheck } from "@lucide/vue";
 import { reactive } from "vue";
-import { useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
@@ -27,29 +26,21 @@ const passwordVisibility = reactive({
     },
 });
 
-const loginForm = useInertiaHelperForm({
-    config: {
-        openable: false,
-        minimumLoading: false,
-    },
-    form: {
+const login = reactive({
+    form: useForm({
         email: import.meta.env.DEV ? "user@email.com" : "",
         password: import.meta.env.DEV ? "password" : "",
         remember: false,
+    }),
 
-        handleSubmit(): void {
-            if (this.processing) return;
+    submit(): void {
+        if (login.form.processing) return;
 
-            this.submit();
-        },
-
-        submit(): void {
-            this.post(store.url(), {
-                onSuccess: function () {
-                    loginForm.password = "";
-                },
-            });
-        },
+        login.form.post(store.url(), {
+            onSuccess: function () {
+                login.form.password = "";
+            },
+        });
     },
 });
 // endregion
@@ -57,8 +48,9 @@ const loginForm = useInertiaHelperForm({
 </script>
 
 <template>
+    <Head title="Login" />
+
     <div class="relative flex min-h-0 w-full flex-1 overflow-hidden text-foreground">
-        <Head title="Login" />
 
         <!-- Authentication Panel -->
         <section class="relative flex min-h-0 flex-1 flex-col items-center justify-center px-5 pt-10 pb-24 sm:px-8 lg:px-12">
@@ -87,11 +79,11 @@ const loginForm = useInertiaHelperForm({
                 </header>
 
                 <!-- Login Form -->
-                <Form id="login-form" class="block space-y-6" @submit.prevent="loginForm.handleSubmit()">
+                <Form id="login-form" class="block space-y-6" @submit.prevent="login.submit()">
                     <FieldGroup class="gap-5">
 
                         <!-- Email address -->
-                        <Field orientation="vertical" :data-invalid="Boolean(loginForm.errors.email)">
+                        <Field orientation="vertical" :data-invalid="Boolean(login.form.errors.email)">
                             <FieldLabel for="login-form-email">Email address</FieldLabel>
                             <FieldContent>
 
@@ -101,18 +93,18 @@ const loginForm = useInertiaHelperForm({
                                     type="email"
                                     name="email"
                                     class="h-11 bg-surface/60 px-3.5"
-                                    v-model="loginForm.email"
+                                    v-model="login.form.email"
                                     placeholder="you@example.com"
                                     required
                                     autofocus
                                     autocomplete="email" />
 
-                                <FieldError v-if="loginForm.errors.email" id="email-error" :errors="[loginForm.errors.email]" />
+                                <FieldError v-if="login.form.errors.email" id="email-error" :errors="[login.form.errors.email]" />
                             </FieldContent>
                         </Field>
 
                         <!-- Password -->
-                        <Field orientation="vertical" :data-invalid="Boolean(loginForm.errors.password)">
+                        <Field orientation="vertical" :data-invalid="Boolean(login.form.errors.password)">
                             <FieldLabel for="login-form-password">Password</FieldLabel>
                             <FieldContent>
                                 <div class="relative">
@@ -123,19 +115,20 @@ const loginForm = useInertiaHelperForm({
                                         :type="passwordVisibility.isVisible ? 'text' : 'password'"
                                         name="password"
                                         class="h-11 bg-surface/60 px-3.5 pr-11"
-                                        v-model="loginForm.password"
+                                        v-model="login.form.password"
                                         placeholder="Enter your password"
                                         required
                                         autocomplete="current-password" />
 
                                     <!-- Toggle password visibility -->
-                                    <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click="passwordVisibility.toggle">
+                                    <Button type="button" variant="ghost" size="icon-sm" class="absolute top-1/2 right-1.5 -translate-y-1/2 text-foreground-muted" @click.exact="passwordVisibility.toggle">
                                         <EyeOff v-if="passwordVisibility.isVisible" />
                                         <Eye v-else />
+                                        <span class="sr-only">Toggle password visibility</span>
                                     </Button>
                                 </div>
 
-                                <FieldError v-if="loginForm.errors.password" id="password-error" :errors="[loginForm.errors.password]" />
+                                <FieldError v-if="login.form.errors.password" id="password-error" :errors="[login.form.errors.password]" />
                             </FieldContent>
                         </Field>
 
@@ -143,7 +136,7 @@ const loginForm = useInertiaHelperForm({
                         <Field orientation="horizontal" class="gap-2.5" :data-invalid="false">
 
                             <!-- Keep me signed in -->
-                            <Checkbox id="login-form-remember" name="remember" v-model:checked="loginForm.remember" />
+                            <Checkbox id="login-form-remember" name="remember" v-model="login.form.remember" />
 
                             <FieldLabel for="login-form-remember" class="cursor-pointer text-sm text-foreground-muted">Keep me signed in</FieldLabel>
                             <FieldContent class="items-end">
@@ -156,12 +149,11 @@ const loginForm = useInertiaHelperForm({
                         </Field>
                     </FieldGroup>
 
-                    <!-- Submit Button -->
-                    <Button type="submit" variant="primary" size="lg" class="group w-full" :disabled="loginForm.processing" data-test="login-button">
-                        <span>
-                            {{ loginForm.processing ? 'Signing in…' : 'Sign in' }}
-                        </span>
-                        <ArrowRight class="transition-transform group-hover:translate-x-0.5" />
+                    <!-- Sign in -->
+                    <Button type="submit" variant="primary" size="lg" class="group w-full" :disabled="login.form.processing" data-test="login-button">
+                        <ArrowRight class="order-last transition-transform group-hover:translate-x-0.5" />
+                        <span class="sr-only">Sign in</span>
+                        <span>{{ login.form.processing ? 'Signing in…' : 'Sign in' }}</span>
                     </Button>
                 </Form>
             </div>

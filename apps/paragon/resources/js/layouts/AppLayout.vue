@@ -53,11 +53,10 @@ provideFileViewer();
 
             <SidebarFooter class="justify-center px-0">
 
-                <!-- Log out -->
-                <Button as-child variant="link" size="icon-sm">
-                    <Link as="button" :href="logout()" aria-label="Log Out">
-                        <LogOut aria-hidden="true" />
-                    </Link>
+                <!-- Log Out -->
+                <Button :as="Link" type="button" :href="logout()" variant="link" size="icon-sm">
+                    <LogOut aria-hidden="true" />
+                    <span class="sr-only">Log Out</span>
                 </Button>
             </SidebarFooter>
         </Sidebar>

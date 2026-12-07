@@ -3,7 +3,7 @@ import { computed, toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
-import { Field, FieldContent, FieldError, FieldLabel } from "workspace-packages/ui/field";
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "workspace-packages/ui/field";
 import { Form } from "workspace-packages/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "workspace-packages/ui/select";
 import FileController from "@/actions/App/Http/Controllers/FileController";
@@ -113,7 +113,7 @@ defineExpose({
                     <FieldContent>
 
                         <!-- Destination folder -->
-                        <Select v-model="restoreFilesDialog.destinationFolderUid" :disabled="restoreFilesDialog.processing || !restoreFolders.length">
+                        <Select id="restore-files-dialog-form-destination-folder-uid" v-model="restoreFilesDialog.destinationFolderUid" :disabled="restoreFilesDialog.processing || !restoreFolders.length">
                             <SelectTrigger id="restore-files-dialog-form-destination-folder-uid" class="w-full">
                                 <SelectValue placeholder="Choose a folder" />
                             </SelectTrigger>
@@ -123,7 +123,7 @@ defineExpose({
                             </SelectContent>
                         </Select>
 
-                        <p v-if="!restoreFolders.length" class="text-sm text-foreground-muted">Create a folder in a collection, then return to Trash to restore these files.</p>
+                        <FieldDescription v-if="!restoreFolders.length" class="text-sm text-foreground-muted">Create a folder in a collection, then return to Trash to restore these files.</FieldDescription>
                         <FieldError v-if="restoreFilesDialog.errors.destinationFolderUid" :errors="[restoreFilesDialog.errors.destinationFolderUid]" />
                     </FieldContent>
                 </Field>

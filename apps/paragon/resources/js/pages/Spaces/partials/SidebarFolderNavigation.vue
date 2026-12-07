@@ -4,7 +4,7 @@ import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { ArrowDown, ArrowUp, Folder, FolderOpen, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2 } from "@lucide/vue";
-import { reactive, useTemplateRef, watch } from "vue";
+import { reactive, shallowRef, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
@@ -20,8 +20,10 @@ import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import type { Space, SpaceCollection, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
+import ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
 
 const props = defineProps<{
+    config: Omit<InstanceType<typeof ContextMenuFileItems>["$props"], "item">
     space: Space
     collections: SpaceCollection[]
     collection: SpaceCollection | null
@@ -213,7 +215,7 @@ const folderNavigation = reactive({
         }
 
         if (event.type === "pointerout") {
-            folderPrefetch.stop();
+            prefetching.timer.stop();
 
             return;
         }
@@ -224,7 +226,7 @@ const folderNavigation = reactive({
 
         const uid = folder.dataset.treeId ?? (props.isTrash ? undefined : folder.dataset.spaceFolder);
 
-        if (uid) folderPrefetch.start(uid);
+        if (uid) prefetching.timer.start(uid);
     },
 });
 
@@ -250,21 +252,23 @@ watch(
     },
 );
 
-const folderPrefetch = useTimeoutFn(
-    function (uid: string) {
-        const url = folderNavigation.url(uid);
+const prefetching = reactive({
+    timer: shallowRef(useTimeoutFn(
+        function (uid: string) {
+            const url = folderNavigation.url(uid);
 
-        if (url) {
-            router.prefetch(url, {}, {
-                cacheTags: ["space"],
-            });
-        }
-    },
-    75,
-    {
-        immediate: false,
-    },
-);
+            if (url) {
+                router.prefetch(url, {}, {
+                    cacheTags: ["space"],
+                });
+            }
+        },
+        75,
+        {
+            immediate: false,
+        },
+    )),
+});
 
 defineExpose({
     open: folderNavigation.open,
@@ -332,13 +336,14 @@ defineExpose({
                 </DropdownMenu>
             </section>
 
-            <section v-for="(collection, index) in props.collections" :key="collection.uid" class="min-w-0">
+            <section v-for="(entry, index) in props.collections" :key="entry.uid" class="min-w-0">
                 <div class="flex items-center px-4 gap-1">
 
-                    <!-- Open Collection -->
-                    <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground" :data-space-collection="collection.uid">
-                        <Link :href="spaceShow.url(`co-${collection.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
-                            <span class="truncate">{{ collection.name }}</span>
+                    <!-- Collection -->
+                    <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground" :data-space-collection="entry.uid">
+                        <Link :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
+                            <span class="sr-only" aria-hidden="true">Collection</span>
+                            <span class="truncate">{{ entry.name }}</span>
                         </Link>
                     </Caption>
 
@@ -356,31 +361,31 @@ defineExpose({
                         <DropdownMenuContent align="start">
 
                             <!-- New Folder -->
-                            <DropdownMenuItem @select="emit('new-folder', collection.uid)">
+                            <DropdownMenuItem @select="emit('new-folder', entry.uid)">
                                 <FolderPlus />
                                 <span>New Folder</span>
                             </DropdownMenuItem>
 
                             <!-- Rename Collection -->
-                            <DropdownMenuItem @select="renameCollectionDialog?.show({uid: collection.uid, name: collection.name})">
+                            <DropdownMenuItem @select="renameCollectionDialog?.show({uid: entry.uid, name: entry.name})">
                                 <Pencil />
                                 <span>Rename Collection</span>
                             </DropdownMenuItem>
 
                             <!-- Move Up -->
-                            <DropdownMenuItem :disabled="index === 0 || moveCollection.processing" @select="moveCollection.handleSubmit(collection.uid, 'up')">
+                            <DropdownMenuItem :disabled="index === 0 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'up')">
                                 <ArrowUp />
                                 <span>Move Up</span>
                             </DropdownMenuItem>
 
                             <!-- Move Down -->
-                            <DropdownMenuItem :disabled="index === props.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(collection.uid, 'down')">
+                            <DropdownMenuItem :disabled="index === props.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'down')">
                                 <ArrowDown />
                                 <span>Move Down</span>
                             </DropdownMenuItem>
 
                             <!-- Delete Collection -->
-                            <DropdownMenuItem :disabled="!collection.empty" @select="deleteCollectionAlertDialog?.show({uid: collection.uid, name: collection.name})">
+                            <DropdownMenuItem :disabled="!entry.empty" @select="deleteCollectionAlertDialog?.show({uid: entry.uid, name: entry.name})">
                                 <Trash2 />
                                 <span>Delete Collection</span>
                             </DropdownMenuItem>
@@ -396,26 +401,23 @@ defineExpose({
                         <Tree
                             class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:rounded-none"
                             v-model:expanded-ids="folderNavigation.expandedNodeUids"
-                            :nodes="folderNavigation.nodes(collection.uid)"
+                            :nodes="folderNavigation.nodes(entry.uid)"
                             :selected-node-id="props.selectedFolder?.uid"
                             @contextmenu.capture="folderNavigation.contextmenu($event)"
                             @activate="folderNavigation.open($event.id)">
                         </Tree>
                     </ContextMenuTrigger>
 
-                    <slot v-if="folderNavigation.contextItem" name="context-menu" :item="folderNavigation.contextItem" />
+                    <ContextMenuFileItems v-if="folderNavigation.contextItem" v-bind="props.config" @close-auto-focus.prevent :item="folderNavigation.contextItem" />
                 </ContextMenu>
             </section>
         </SidebarContent>
-
-        <DialogEditSpace ref="editSpaceDialog" />
-
-        <DialogNewCollection ref="newCollectionDialog" :space-uid="props.space.uid" />
-
-        <DialogRenameCollection ref="renameCollectionDialog" :space-uid="props.space.uid" />
-
-        <AlertDialogDeleteCollection ref="deleteCollectionAlertDialog" :space-uid="props.space.uid" />
     </Sidebar>
+
+    <DialogEditSpace ref="editSpaceDialog" />
+    <DialogNewCollection ref="newCollectionDialog" :space-uid="props.space.uid" />
+    <DialogRenameCollection ref="renameCollectionDialog" :space-uid="props.space.uid" />
+    <AlertDialogDeleteCollection ref="deleteCollectionAlertDialog" :space-uid="props.space.uid" />
 </template>
 
 <style></style>

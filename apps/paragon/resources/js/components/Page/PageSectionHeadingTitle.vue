@@ -5,19 +5,20 @@ import { reactiveOmit } from "@vueuse/core";
 import { Primitive } from "reka-ui";
 import { cn } from "workspace-packages/ui/utils";
 
-const props = withDefaults(defineProps<PrimitiveProps & {
+const props = defineProps<{
+    as?: PrimitiveProps["as"]
+    asChild?: boolean
     class?: HTMLAttributes["class"]
-}>(), {
-    as: "h2",
-});
+}>();
 
 const heading = reactive({
-    delegatedProps: reactiveOmit(props, "class"),
+    delegatedProps: reactiveOmit(props, "as", "class"),
 });
 </script>
 
 <template>
     <Primitive
+        :as="props.as ?? 'h2'"
         :class="cn('flex min-w-0 items-center gap-2', props.class)"
         v-bind="heading.delegatedProps"
         data-slot="page-section-heading-title">

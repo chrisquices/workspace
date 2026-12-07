@@ -6,17 +6,17 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/t
 
 const props = defineProps<{
     count: number
+    modelValue: number
 }>();
 
-const index = defineModel<number>({
-    required: true,
-});
+const emit = defineEmits<{ "update:modelValue": [value: number] }>();
+
 const pagination = reactive({
     navigate(direction: -1 | 1): void {
-        const nextIndex = index.value + direction;
+        const nextIndex = props.modelValue + direction;
 
         if (nextIndex >= 0 && nextIndex < props.count) {
-            index.value = nextIndex;
+            emit("update:modelValue", nextIndex);
         }
     },
 });
@@ -28,7 +28,7 @@ const pagination = reactive({
         <!-- Previous -->
         <Tooltip>
             <TooltipTrigger as-child>
-                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" :disabled="index <= 0" aria-label="Previous" @click.exact="pagination.navigate(-1)">
+                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" :disabled="props.modelValue <= 0" aria-label="Previous" @click.exact="pagination.navigate(-1)">
                     <ChevronLeft aria-hidden="true" />
                     <span class="sr-only">Previous</span>
                 </Button>
@@ -37,12 +37,12 @@ const pagination = reactive({
             <TooltipContent side="top">Previous</TooltipContent>
         </Tooltip>
 
-        <span class="min-w-10 text-center text-xs tabular-nums text-foreground-muted sm:min-w-12" role="status">{{ index + 1 }} / {{ props.count }}</span>
+        <span class="min-w-10 text-center text-xs tabular-nums text-foreground-muted sm:min-w-12" role="status">{{ props.modelValue + 1 }} / {{ props.count }}</span>
 
         <!-- Next -->
         <Tooltip>
             <TooltipTrigger as-child>
-                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" :disabled="index >= props.count - 1" aria-label="Next" @click.exact="pagination.navigate(1)">
+                <Button type="button" variant="ghost" size="icon" class="text-foreground-muted" :disabled="props.modelValue >= props.count - 1" aria-label="Next" @click.exact="pagination.navigate(1)">
                     <ChevronRight aria-hidden="true" />
                     <span class="sr-only">Next</span>
                 </Button>

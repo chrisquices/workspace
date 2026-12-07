@@ -3,16 +3,13 @@ import { computed } from "vue";
 import { VideoPlayer } from "workspace-packages/ui/video-player";
 import type { VideoConfig } from "workspace-packages/ui-engines/video";
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
     source: string
     playerId: string
     thumbnailUrl?: string | null
-    interactive?: boolean
-    autoplay?: boolean
-}>(), {
-    interactive: true,
-    autoplay: true,
-});
+    interactive: boolean
+    autoplay: boolean
+}>();
 
 const sources = computed(function () {
     return [

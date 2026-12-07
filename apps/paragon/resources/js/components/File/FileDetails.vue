@@ -13,13 +13,11 @@ const props = defineProps<{
     file: Pick<SpaceItem, "uid" | "name"> & Partial<Pick<SpaceItem, "type" | "metadata">>
     isTrash: boolean
     tags: readonly string[]
+    collapsedSections: string[]
 }>();
 
-const collapsedSections = defineModel<string[]>("collapsedSections", {
-    required: true,
-});
-
 const emit = defineEmits<{
+    "update:collapsedSections": [value: string[]]
     "open-file-viewer": [uid: string]
     "rename": [uid: string]
     "download": [uid: string]
@@ -48,11 +46,11 @@ const detailsSections = reactive({
 
     setOpen(sectionId: string, open: boolean): void {
         if (open) {
-            collapsedSections.value = collapsedSections.value.filter(function (id) {
+            emit("update:collapsedSections", props.collapsedSections.filter(function (id) {
                 return id !== sectionId;
-            });
-        } else if (!collapsedSections.value.includes(sectionId)) {
-            collapsedSections.value = [...collapsedSections.value, sectionId];
+            }));
+        } else if (!props.collapsedSections.includes(sectionId)) {
+            emit("update:collapsedSections", [...props.collapsedSections, sectionId]);
         }
     },
 });
@@ -61,18 +59,19 @@ const detailsSections = reactive({
 <template>
     <div class="flex flex-col gap-4">
 
-        <!-- File details section -->
-        <Collapsible v-for="section in detailsSections.entries" :key="section.id" :open="!collapsedSections.includes(section.id)" @update:open="detailsSections.setOpen(section.id, $event)">
-            <h2>
-                <CollapsibleTrigger class="group flex w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
+        <!-- Section heading -->
+        <Collapsible v-for="section in detailsSections.entries" :key="section.id" :open="!props.collapsedSections.includes(section.id)" @update:open="detailsSections.setOpen(section.id, $event)">
+            <CollapsibleTrigger class="group flex w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
 
-                    <!-- Section heading -->
-                    <Caption>{{ section.label }}</Caption>
+                <!-- Section heading -->
+                <Caption>
+                    <span class="sr-only" aria-hidden="true">Section heading</span>
+                    <span>{{ section.label }}</span>
+                </Caption>
 
-                    <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
-                    <ChevronDown class="text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-                </CollapsibleTrigger>
-            </h2>
+                <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+                <ChevronDown class="text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </CollapsibleTrigger>
 
             <CollapsibleContent class="*:pt-4 motion-reduce:animate-none">
                 <FileActions

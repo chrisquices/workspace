@@ -9,15 +9,15 @@ import { AUDIO_WAVEFORM_SIZE, createAudio, type AudioEngine, type AudioState } f
 import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
 
-const { interactive = true, autoplay = true, ...props } = defineProps<{
+const props = defineProps<{
     uid?: string
     name: string
     artist?: string | null
     source: string
     playerId: string
     thumbnailUrl?: string | null
-    interactive?: boolean
-    autoplay?: boolean
+    interactive: boolean
+    autoplay: boolean
 }>();
 
 // region --- Artwork --------------------------------------------------------------------------------------------------
@@ -99,10 +99,18 @@ const playback = reactive({
 });
 
 const mediaSession = computed(function () {
+    const artwork = [];
+
+    if (props.thumbnailUrl && cover.ready) {
+        artwork.push({
+            src: props.thumbnailUrl,
+        });
+    }
+
     return {
         title: props.name,
         artist: props.artist ?? undefined,
-        artwork: props.thumbnailUrl && cover.ready ? [{ src: props.thumbnailUrl } ] : [],
+        artwork: artwork,
     };
 });
 
@@ -123,11 +131,11 @@ watch(
                 ],
                 playback: {
                     autoplay: {
-                        enabled: autoplay,
+                        enabled: props.autoplay,
                     },
                 },
                 shortcuts: {
-                    enabled: interactive,
+                    enabled: props.interactive,
                 },
                 mediaSession: mediaSession.value,
                 pitch: {
@@ -150,12 +158,10 @@ watch(
                         }
                     },
                 },
-                waveform: {
-                    enabled: true,
-                },
             },
         });
 
+        engine.config.waveform.enabled = true;
         playback.engine = engine;
         playback.state = engine.getState();
 
@@ -197,7 +203,7 @@ watch(
 );
 
 watch(
-    function () { return interactive; },
+    function () { return props.interactive; },
     function (enabled) {
         if (playback.engine) {
             playback.engine.config.shortcuts.enabled = enabled;
@@ -206,7 +212,7 @@ watch(
 );
 
 watch(
-    function () { return autoplay; },
+    function () { return props.autoplay; },
     function (enabled) {
         if (playback.engine) {
             playback.engine.config.playback.autoplay.enabled = enabled;

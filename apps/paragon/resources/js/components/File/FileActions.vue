@@ -60,6 +60,7 @@ const actions = computed(function () {
             <Tooltip v-for="action in actions" :key="action.label">
                 <TooltipTrigger as-child>
                     <Button type="button" variant="secondary" size="default" class="aria-disabled:cursor-default aria-disabled:opacity-50" :aria-label="action.label" :aria-disabled="!action.run" @click.exact="action.run?.()">
+                        <span>File action</span>
                         <component :is="action.icon" aria-hidden="true" />
                     </Button>
                 </TooltipTrigger>
