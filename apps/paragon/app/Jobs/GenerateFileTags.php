@@ -13,7 +13,7 @@ class GenerateFileTags implements ShouldQueue
 
     public int $tries = 2;
 
-    public int $timeout = 65;
+    public int $timeout = 180;
 
     public int $backoff = 5;
 

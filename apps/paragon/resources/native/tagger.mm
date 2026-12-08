@@ -12,6 +12,7 @@
 #include <memory>
 #include <numeric>
 #include <stdexcept>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -293,7 +294,7 @@ static void clipTags(ModelSessions& sessions, NSString* models, CGImageRef image
     }
 }
 
-static std::string tagImage(const char* modelPath, const char* imagePath) {
+static std::string tagImage(const char* modelPath, const char* imagePath, TaggerModels selectedModels) {
     @autoreleasepool {
         static ModelSessions sessions;
         NSString* models = [NSString stringWithUTF8String:modelPath];
@@ -305,9 +306,9 @@ static std::string tagImage(const char* modelPath, const char* imagePath) {
             @"dog", @"cat", @"bird", @"food", @"flower", @"tree", @"mountain", @"ocean", @"book", @"text", @"screenshot",
             @"illustration", @"dress", @"hat", @"sitting", @"standing", @"daytime", @"night",
         ]];
-        wdTags(sessions, models, image.get(), results, candidates);
-        pixaiTags(sessions, models, image.get(), results, candidates);
-        clipTags(sessions, models, image.get(), results, candidates);
+        if (selectedModels != TaggerModels::PixAI) wdTags(sessions, models, image.get(), results, candidates);
+        if (selectedModels != TaggerModels::WdAndClip) pixaiTags(sessions, models, image.get(), results, candidates);
+        if (selectedModels != TaggerModels::PixAI) clipTags(sessions, models, image.get(), results, candidates);
         NSData* json = [NSJSONSerialization dataWithJSONObject:results options:0 error:nil];
         if (!json) throw std::runtime_error("Cannot serialize tags");
         return {static_cast<const char*>(json.bytes), json.length};
@@ -316,8 +317,15 @@ static std::string tagImage(const char* modelPath, const char* imagePath) {
 
 int main(int argc, char** argv) {
     try {
-        if (argc != 3) throw std::runtime_error("Usage: tagger MODEL_DIRECTORY IMAGE_FILE");
-        return runTaggerWorker(argv[1], argv[2], tagImage);
+        if (argc < 3 || argc > 4) throw std::runtime_error("Usage: tagger MODEL_DIRECTORY IMAGE_FILE [--wd-and-clip|--pixai]");
+        auto selectedModels = TaggerModels::All;
+        if (argc == 4) {
+            const std::string_view selection(argv[3]);
+            if (selection == "--wd-and-clip") selectedModels = TaggerModels::WdAndClip;
+            else if (selection == "--pixai") selectedModels = TaggerModels::PixAI;
+            else throw std::runtime_error("Unknown tagger model selection");
+        }
+        return runTaggerWorker(argv[1], argv[2], selectedModels, tagImage);
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

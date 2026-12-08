@@ -9,7 +9,6 @@ use App\Models\Tag;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
@@ -75,8 +74,6 @@ class FileTagService
             return;
         }
 
-        $videoFrame = null;
-
         try {
             $file = File::query()
                 ->withTrashed()
@@ -95,35 +92,15 @@ class FileTagService
             SpaceItemUpdateService::publish($file->user_id, $file->space_id);
 
             $source = Storage::disk($file->disk)->path($file->path);
-            $image = $source;
-
-            if (! str_starts_with($file->mime_type, 'image/')) {
-                $videoFrame = tempnam(sys_get_temp_dir(), 'paragon-tags-');
-
-                if ($videoFrame === false) {
-                    throw new RuntimeException('Could not create the tagging frame.');
-                }
-
-                Process::timeout(15)->run([config('media.ffmpeg'), '-nostdin', '-v', 'error', '-y', '-ss', (string) min(5, ($file->duration ?? 0) / 2), '-i', $source, '-map', '0:v:0', '-frames:v', '1', '-c:v', 'png', '-f', 'image2', '-update', '1', $videoFrame])->throw();
-                $image = $videoFrame;
-            }
-
-            $result = Process::timeout(40)->run([config('media.tagger'), storage_path('app/private/models'), $image])->throw();
-            $suggestions = json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR);
-
-            if (! is_array($suggestions) || ! array_is_list($suggestions)) {
-                throw new RuntimeException('The tagging program returned an invalid result.');
-            }
+            $suggestions = str_starts_with($file->mime_type, 'image/')
+                ? TaggerService::suggestForImage($source)
+                : TaggerService::suggestForVideo($source, $file->duration);
 
             $this->storeSuggestions($fileId, $suggestions);
         } catch (Throwable $exception) {
             $this->updateJobStatus($fileId, 'queued', ['generating']);
 
             throw $exception;
-        } finally {
-            if (is_string($videoFrame)) {
-                unlink($videoFrame);
-            }
         }
     }
 

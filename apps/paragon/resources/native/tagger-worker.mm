@@ -53,7 +53,7 @@ public:
         char key[25];
         for (std::size_t i = 0; i < 12; ++i) std::snprintf(key + i * 2, 3, "%02x", static_cast<unsigned>(digest[i]));
         const auto directory = std::filesystem::path(NSTemporaryDirectory().fileSystemRepresentation);
-        const auto name = (directory / (std::string("paragon-tagger-v1-") + key)).string();
+        const auto name = (directory / (std::string("paragon-tagger-v2-") + key)).string();
         lock = name + ".lock";
         const auto filename = name + ".sock";
         if (filename.size() >= sizeof(socket.sun_path)) throw std::runtime_error("Tagger socket path is too long");
@@ -125,7 +125,7 @@ void connectWorker(int client, const WorkerAddress& address, const std::string& 
     checked(connect(client, address.address(), address.socket.sun_len), "Connect to new tagger worker");
 }
 
-void handleRequest(int client, const std::string& models, std::string (*tagImage)(const char*, const char*)) {
+void handleRequest(int client, const std::string& models, TagImage tagImage) {
     uid_t uid;
     gid_t gid;
     if (getpeereid(client, &uid, &gid) == -1 || uid != geteuid()) return;
@@ -136,12 +136,16 @@ void handleRequest(int client, const std::string& models, std::string (*tagImage
     checked(setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout)), "Set tagger response write timeout");
     std::string response;
     try {
-        const auto image = receive(client, PATH_MAX);
-        if (image.empty() || image.front() != '/' || image.find('\0') != std::string::npos) {
+        const auto request = receive(client, PATH_MAX + 1);
+        if (request.size() < 2 || request[1] != '/' || request.find('\0') != std::string::npos) {
             throw std::runtime_error("Invalid tagger image path");
         }
+        const auto selectedModels = static_cast<TaggerModels>(request.front());
+        if (selectedModels != TaggerModels::All && selectedModels != TaggerModels::WdAndClip && selectedModels != TaggerModels::PixAI) {
+            throw std::runtime_error("Invalid tagger model selection");
+        }
         alarm(requestTimeoutSeconds);
-        response = '0' + tagImage(models.c_str(), image.c_str());
+        response = '0' + tagImage(models.c_str(), request.c_str() + 1, selectedModels);
     } catch (const std::exception& error) {
         response = std::string("1") + error.what();
     }
@@ -149,7 +153,7 @@ void handleRequest(int client, const std::string& models, std::string (*tagImage
     transmit(client, response);
 }
 
-void serve(const WorkerAddress& address, const std::string& models, std::string (*tagImage)(const char*, const char*)) {
+void serve(const WorkerAddress& address, const std::string& models, TagImage tagImage) {
     int signalSockets[2];
     checked(socketpair(AF_UNIX, SOCK_DGRAM, 0, signalSockets), "Create tagger memory pressure signal");
     const Descriptor pressureRead(signalSockets[0]);
@@ -193,7 +197,7 @@ void serve(const WorkerAddress& address, const std::string& models, std::string 
 }
 }
 
-int runTaggerWorker(const char* mode, const char* requestedPath, std::string (*tagImage)(const char*, const char*)) {
+int runTaggerWorker(const char* mode, const char* requestedPath, TaggerModels selectedModels, TagImage tagImage) {
     @autoreleasepool {
         const bool worker = std::string_view(mode) == "--worker";
         const auto models = std::filesystem::canonical(worker ? requestedPath : mode).string();
@@ -209,7 +213,7 @@ int runTaggerWorker(const char* mode, const char* requestedPath, std::string (*t
         checked(fcntl(client.get(), F_SETFD, FD_CLOEXEC), "Configure tagger client");
         ignoreBrokenPipe(client.get());
         connectWorker(client.get(), address, models);
-        transmit(client.get(), image);
+        transmit(client.get(), static_cast<char>(selectedModels) + image);
         checked(shutdown(client.get(), SHUT_WR), "End tagger request");
         const auto response = receive(client.get(), 8 * 1024 * 1024);
         if (response.empty()) throw std::runtime_error("Tagger worker stopped before returning a result");
