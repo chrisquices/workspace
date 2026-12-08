@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Info } from "@lucide/vue";
 import { computed, nextTick, reactive, useId, useTemplateRef, watch } from "vue";
+import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
@@ -85,6 +86,11 @@ const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
 
 // region --- Dialog lifecycle and keyboard navigation -----------------------------------------------------------------
 const viewerContainer = useTemplateRef<InstanceType<typeof FileViewerContainer>>("viewerContainer");
+const viewerDialog = computed(function () {
+    const element: unknown = viewerContainer.value?.$el;
+
+    return element instanceof HTMLElement ? element.closest<HTMLElement>("[data-slot=\"dialog-content\"]") : null;
+});
 const open = computed({
     get: function () { return props.open; },
 
@@ -95,14 +101,13 @@ const viewerLoad = reactive({
 });
 
 watch(
-    [open, viewerContainer],
-    async function ([isOpen, container], _previous, onCleanup) {
+    [open, viewerDialog],
+    async function ([isOpen, dialog], _previous, onCleanup) {
         if (!isOpen) return;
 
         viewerLoad.mediaReady = false;
-        const element: unknown = container?.$el;
 
-        if (!(element instanceof HTMLElement)) return;
+        if (!dialog) return;
 
         let cancelled = false;
 
@@ -113,8 +118,7 @@ watch(
 
         if (cancelled) return;
 
-        const dialog = element.closest("[data-slot=\"dialog-content\"]");
-        const animations = dialog?.getAnimations() ?? [];
+        const animations = dialog.getAnimations();
 
         await Promise.allSettled(animations.map(function (animation) {
             return animation.finished;
@@ -126,6 +130,25 @@ watch(
         flush: "sync",
     },
 );
+
+useHotkeys({
+    config: function () {
+        return {
+            input: {
+                target: open.value && file.value ? viewerDialog.value : null,
+            },
+        };
+    },
+
+    bindings: [
+        {
+            id: "toggle-file-viewer-details",
+            keys: "i",
+            allowInControls: true,
+            handler: fileDetails.toggle,
+        },
+    ],
+});
 
 const viewerActions = reactive({
     closeFileViewer(): void {
@@ -190,7 +213,7 @@ const viewerActions = reactive({
                             <!-- File details -->
                             <Tooltip v-if="file">
                                 <TooltipTrigger as-child>
-                                    <Button type="button" variant="ghost" size="icon" :aria-label="detailsToggleLabel" :aria-controls="fileDetails.id" :aria-expanded="fileDetails.open" @click.exact="fileDetails.toggle()">
+                                    <Button type="button" variant="ghost" size="icon" :aria-label="detailsToggleLabel" :aria-controls="fileDetails.id" :aria-expanded="fileDetails.open" aria-keyshortcuts="I" @click.exact="fileDetails.toggle()">
                                         <Info />
                                         <span class="sr-only">Toggle File Details</span>
                                     </Button>

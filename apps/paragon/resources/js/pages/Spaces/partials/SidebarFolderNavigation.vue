@@ -283,11 +283,10 @@ defineExpose({
 
     <!-- Navigation sidebar -->
     <Sidebar size="default" class="shrink-0 border-r border-border" collapsible="none">
-        <SidebarHeader class="border-b border-border
-    ">
+        <SidebarHeader>
             <div class="flex items-center gap-2">
                 <LibraryBig />
-                <h1 :title="props.space.name">
+                <h1 class="text-sm" :title="props.space.name">
                     <Link :href="spaceShow.url(`sp-${props.space.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.space.name }}</Link>
                 </h1>
             </div>

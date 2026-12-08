@@ -356,7 +356,7 @@ const searchToolbar = useTemplateRef<InstanceType<typeof FilesToolbar>>("searchT
 const searchShortcuts = [
     { scope: "folder", keys: ["ctrl+f", "meta+f"] },
     { scope: "collection", keys: ["ctrl+shift+f", "meta+shift+f"] },
-    { scope: "space", keys: ["ctrl+alt+shift+code:KeyF"] },
+    { scope: "space", keys: ["ctrl+alt+shift+f", "meta+alt+shift+f"] },
 ] as const;
 const searchMode = reactive({
     isEnabled: Boolean(props.filters.search),
@@ -826,7 +826,7 @@ watch(
                         <PageSection>
 
                             <!-- Space Header -->
-                            <PageSectionHeading class="border-b border-border pr-3">
+                            <PageSectionHeading class="pr-3">
                                 <PageSectionHeadingTitle as="h1" class="min-w-16 flex-1">
                                     <FilesBreadcrumbs
                                         :folders="props.folders"

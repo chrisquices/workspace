@@ -14,6 +14,7 @@ const props = defineProps<{
 
 defineSlots<{
   link(props: { item: T }): unknown;
+  current?(props: { item: T, measuring: boolean }): unknown;
   trailing?(): unknown;
 }>();
 
@@ -103,7 +104,8 @@ watch(function () { return props.items; }, overflow.measure, { deep: true, flush
         </BreadcrumbItem>
 
         <BreadcrumbItem v-else class="min-w-0">
-          <Tooltip>
+          <slot v-if="index === props.items.length - 1 && $slots.current" name="current" :item="props.items[index]" :measuring="false" />
+          <Tooltip v-else>
             <TooltipTrigger as-child>
               <BreadcrumbPage v-if="index === props.items.length - 1" class="truncate" tabindex="0">
                 {{ props.items[index].title }}
@@ -128,7 +130,11 @@ watch(function () { return props.items; }, overflow.measure, { deep: true, flush
       <div ref="measurements" class="w-max">
         <BreadcrumbList class="flex-nowrap whitespace-nowrap text-[length:inherit]">
           <BreadcrumbItem v-for="(item, index) in props.items" :key="index" data-measure-item>
-            <BreadcrumbPage v-if="index === props.items.length - 1">{{ item.title }}</BreadcrumbPage>
+            <template v-if="index === props.items.length - 1">
+              <slot name="current" :item="item" :measuring="true">
+                <BreadcrumbPage>{{ item.title }}</BreadcrumbPage>
+              </slot>
+            </template>
             <BreadcrumbLink v-else as="span" class="font-normal">{{ item.title }}</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator data-measure-separator />

@@ -184,7 +184,7 @@ const gridItems = reactive({
 <template>
     <div
         ref="gridRoot"
-        class="relative m-4 flex flex-1 flex-col gap-3 outline-none select-none"
+        class="relative mt-2 mx-4 mb-4 flex flex-1 flex-col gap-3 outline-none select-none"
         tabindex="0"
         @click.self.exact="emptyArea.click($event)"
         @pointerdown.self="emptyArea.start($event)">

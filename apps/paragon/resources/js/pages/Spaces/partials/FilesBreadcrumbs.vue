@@ -1,6 +1,6 @@
 <script setup lang="ts">import { Link } from "@inertiajs/vue3";
 import { computed } from "vue";
-import { Folder, FolderPlus, FolderUp, MoreHorizontal, Search, Upload } from "@lucide/vue";
+import { ChevronDown, Folder, FolderPlus, FolderUp, Search, Upload } from "@lucide/vue";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { getFolderPath } from "@/lib/paragon";
 import type { Space, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/space";
@@ -61,22 +61,27 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
     <Breadcrumb class="flex min-w-0 flex-1 items-center gap-2 text-foreground-muted">
         <Search v-if="props.searchTitle" aria-hidden="true" />
         <Folder v-else />
-        <BreadcrumbList v-if="props.searchTitle" class="min-w-0 text-base">
+        <BreadcrumbList v-if="props.searchTitle" class="min-w-0">
             <BreadcrumbItem class="min-w-0">
                 <BreadcrumbPage class="truncate">{{ props.searchTitle }}</BreadcrumbPage>
             </BreadcrumbItem>
         </BreadcrumbList>
-        <BreadcrumbResponsive v-else class="text-base" :items="breadcrumbs">
+        <BreadcrumbResponsive v-else :items="breadcrumbs">
             <template #link="{ item }">
                 <Link :href="item.href" preserve-state view-transition prefetch cache-tags="space" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ item.title }}</Link>
             </template>
 
-            <template v-if="props.selectedCollection && !props.isTrash" #trailing>
-                <DropdownMenu>
+            <template v-if="props.selectedCollection && !props.isTrash" #current="{ item, measuring }">
+                <Button v-if="measuring" as="span" variant="ghost" variant-on-hover="ghost" size="sm" class="rounded-full text-sm">
+                    <span>{{ item.title }}</span>
+                    <ChevronDown aria-hidden="true" />
+                </Button>
+
+                <DropdownMenu v-else>
                     <DropdownMenuTrigger as-child>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="rounded-full">
-                            <MoreHorizontal aria-hidden="true" />
-                            <span class="sr-only">Folder Actions</span>
+                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 rounded-full text-sm" :title="item.title" aria-current="page">
+                            <span class="truncate">{{ item.title }}</span>
+                            <ChevronDown aria-hidden="true" />
                         </Button>
                     </DropdownMenuTrigger>
 
