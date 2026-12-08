@@ -89,14 +89,14 @@ class NoMixedControllersInGroups implements Rule
             return [];
         }
 
-        $controller = $this->controllerAction($call, $scope);
+        $action = $this->controllerAction($call, $scope);
 
         // Invalid actions already belong to enforceControllerAction().
-        if ($controller === null) {
+        if ($action === null) {
             return [];
         }
 
-        $class = $scope->resolveName($controller);
+        $class = $scope->resolveName($action['controller']);
 
         // Only the nearest group owns this route. Nested groups are independent.
         $group = $groups[0]['call'];

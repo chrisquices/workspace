@@ -12,8 +12,6 @@ use PHPStan\Node\FileNode;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
-use PHPStan\Type\Constant\ConstantStringType;
-use PHPStan\Type\MixedType;
 
 /**
  * @implements Rule<Node>
@@ -77,49 +75,23 @@ class RequireRouteName implements Rule
      */
     private function enforceRouteName(Expr $call, Scope $scope): array
     {
-        $name = $this->fluentAttributes($call, $scope)['values']['as'] ?? null;
-        $cursor = $call;
+        $parts = $this->endpointNameParts($call, $scope);
 
-        // Inspect only the receiver spine of this registration's chain. Names
-        // inside arguments, callbacks or another route can never satisfy it.
-        while (($parent = $this->fileNodes->parent($cursor)) !== null) {
-            
-            if ((! $parent instanceof MethodCall && ! $parent instanceof NullsafeMethodCall)
-                || $parent->var !== $cursor || $parent->isFirstClassCallable()) {
-                break;
-            }
+        foreach ($parts as $part) {
+            if ($part->isNonEmptyString()->yes()) {
+                $expected = $this->expectedEndpointName($call, $scope);
 
-            $method = $this->methodName($parent, $scope);
-
-            if (! in_array($method, [
-                'name', 'middleware', 'withoutmiddleware', 'prefix', 'domain', 'where', 'wherenumber',
-                'wherealpha', 'wherealphanumeric', 'whereuuid', 'whereulid', 'wherein', 'setwheres',
-                'defaults', 'setdefaults', 'fallback', 'setfallback', 'withtrashed', 'scopebindings',
-                'withoutscopedbindings', 'can', 'missing', 'block', 'withoutblocking', 'metadata',
-                'setmetadata', 'seturi', 'setbindingfields', 'setrouter', 'setcontainer',
-            ], true)) {
-                // A different object cannot lend its name to this route.
-                break;
-            }
-
-            if ($method === 'name') {
-                $expression = $this->argument($parent, 0, ['name']);
-                $part = $expression !== null ? $scope->getType($expression) : new MixedType;
-
-                // Route::name appends; a later empty suffix does not erase a
-                // previously explicit nonempty name (registrars overwrite).
-                if (($name !== null && count($name->getConstantStrings()) === 1 && $name->isConstantScalarValue()->yes()) && (count($part->getConstantStrings()) === 1 && $part->isConstantScalarValue()->yes())) {
-                    $name = new ConstantStringType($name->getConstantStrings()[0]->getValue() . $part->getConstantStrings()[0]->getValue());
-                } elseif ($name === null || ! $name->isNonEmptyString()->yes()) {
-                    $name = $part;
+                if ($expected === null || $this->literalEndpointName($parts) === $expected) {
+                    return [];
                 }
+
+                return [
+                    RuleErrorBuilder::message(sprintf('The local route name must be "%s", the controller method in kebab case.', $expected))
+                        ->identifier('workspace.route.requireNameMatchingControllerMethod')
+                        ->line($call->getStartLine())
+                        ->build(),
+                ];
             }
-
-            $cursor = $parent;
-        }
-
-        if ($name !== null && $name->isNonEmptyString()->yes()) {
-            return [];
         }
 
         return [

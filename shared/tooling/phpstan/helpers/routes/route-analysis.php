@@ -5,6 +5,7 @@ namespace Workspace\PHPStan\Routes;
 use Illuminate\Routing\RouteRegistrar;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route as RouteFacade;
+use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -131,6 +132,76 @@ trait RouteAnalysis
         }
 
         return null;
+    }
+
+    /** @return iterable<string, MethodCall|NullsafeMethodCall> */
+    private function endpointModifiers(Expr $call, Scope $scope): iterable
+    {
+        $cursor = $call;
+        $modifiers = ['name', 'middleware', 'withoutmiddleware', 'prefix', 'domain', 'where', 'wherenumber', 'wherealpha', 'wherealphanumeric', 'whereuuid', 'whereulid', 'wherein', 'setwheres', 'defaults', 'setdefaults', 'fallback', 'setfallback', 'withtrashed', 'scopebindings', 'withoutscopedbindings', 'can', 'missing', 'block', 'withoutblocking', 'metadata', 'setmetadata', 'seturi', 'setbindingfields', 'setrouter', 'setcontainer'];
+
+        // Follow the receiver chain so another route or a callback cannot supply modifiers.
+        while (($parent = $this->fileNodes->parent($cursor)) !== null) {
+            if ((! $parent instanceof MethodCall && ! $parent instanceof NullsafeMethodCall)
+                || $parent->var !== $cursor || $parent->isFirstClassCallable()) {
+                break;
+            }
+
+            $method = $this->methodName($parent, $scope);
+
+            if ($method === null || ! in_array($method, $modifiers, true)) {
+                break;
+            }
+
+            yield $method => $parent;
+
+            $cursor = $parent;
+        }
+    }
+
+    /**
+     * @param StaticCall|MethodCall|NullsafeMethodCall $call
+     * @return list<Type>
+     */
+    private function endpointNameParts(Expr $call, Scope $scope): array
+    {
+        $attributes = $this->fluentAttributes($call, $scope);
+        $name = $attributes['values']['as'] ?? ($attributes['unknown'] ? new MixedType : null);
+        $parts = $name === null ? [] : [$name];
+
+        foreach ($this->endpointModifiers($call, $scope) as $method => $modifier) {
+            if ($method === 'name') {
+                $expression = $this->argument($modifier, 0, ['name']);
+                $parts[] = $expression !== null ? $scope->getType($expression) : new MixedType;
+            }
+        }
+
+        return $parts;
+    }
+
+    /** @param list<Type> $parts */
+    private function literalEndpointName(array $parts): ?string
+    {
+        $name = '';
+
+        foreach ($parts as $part) {
+            $value = $this->constantString($part);
+
+            if ($value === null) {
+                return null;
+            }
+
+            $name .= $value;
+        }
+
+        return $name !== '' ? $name : null;
+    }
+
+    private function constantString(Type $type): ?string
+    {
+        $strings = $type->getConstantStrings();
+
+        return count($strings) === 1 && $type->isConstantScalarValue()->yes() ? $strings[0]->getValue() : null;
     }
 
     /**
@@ -303,8 +374,11 @@ trait RouteAnalysis
         return $groups;
     }
 
-    /** @param StaticCall|MethodCall|NullsafeMethodCall $call */
-    private function controllerAction(Expr $call, Scope $scope): ?Name
+    /**
+     * @param StaticCall|MethodCall|NullsafeMethodCall $call
+     * @return array{controller: Name, method: string}|null
+     */
+    private function controllerAction(Expr $call, Scope $scope): ?array
     {
         $position = match ($this->methodName($call, $scope)) {
             'get', 'head', 'post', 'put', 'patch', 'delete', 'options', 'any' => 1,
@@ -325,10 +399,21 @@ trait RouteAnalysis
                 && $controller->value->name instanceof Identifier
                 && strtolower($controller->value->name->toString()) === 'class'
                 && $methodName->value instanceof String_ && $methodName->value->value !== '') {
-                return $controller->value->class;
+                return [
+                    'controller' => $controller->value->class,
+                    'method' => $methodName->value->value,
+                ];
             }
         }
 
         return null;
+    }
+
+    /** @param StaticCall|MethodCall|NullsafeMethodCall $call */
+    private function expectedEndpointName(Expr $call, Scope $scope): ?string
+    {
+        $action = $this->controllerAction($call, $scope);
+
+        return $action === null ? null : Str::kebab($action['method']);
     }
 }
