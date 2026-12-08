@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\ResetPassword\SubmitResetPasswordRequest;
+use App\Http\Requests\Auth\ResetPasswords\SubmitResetPasswordRequest;
 use App\Http\Resources\Auth\ResetPassword\ResetPasswordResource;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;

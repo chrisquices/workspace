@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Preference\UpdatePreferenceRequest;
+use App\Http\Requests\Preferences\UpdatePreferenceRequest;
 use App\Services\PreferenceService;
 use Illuminate\Http\RedirectResponse;
 

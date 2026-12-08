@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Upload\StoreUploadRequest;
+use App\Http\Requests\Uploads\StoreUploadRequest;
 use App\Services\FileService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;

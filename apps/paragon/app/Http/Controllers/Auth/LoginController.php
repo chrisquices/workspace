@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\Login\SubmitLoginRequest;
+use App\Http\Requests\Auth\Logins\SubmitLoginRequest;
 use App\Http\Resources\Auth\Status\StatusResource;
 use App\Services\LoginService;
 use Illuminate\Http\Request;

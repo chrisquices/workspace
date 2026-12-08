@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Space\DeleteSpaceRequest;
-use App\Http\Requests\Space\ShowSpaceRequest;
-use App\Http\Requests\Space\StoreSpaceRequest;
-use App\Http\Requests\Space\UpdateSpaceRequest;
+use App\Http\Requests\Spaces\DeleteSpaceRequest;
+use App\Http\Requests\Spaces\ShowSpaceRequest;
+use App\Http\Requests\Spaces\StoreSpaceRequest;
+use App\Http\Requests\Spaces\UpdateSpaceRequest;
 use App\Http\Resources\File\FileResource;
 use App\Http\Resources\Spaces\CollectionResource;
 use App\Http\Resources\Spaces\FolderResource;

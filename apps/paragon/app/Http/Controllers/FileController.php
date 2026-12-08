@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\File\CopyFileRequest;
-use App\Http\Requests\File\DeleteMultipleFileRequest;
-use App\Http\Requests\File\DownloadFileRequest;
-use App\Http\Requests\File\DownloadMultipleFileRequest;
-use App\Http\Requests\File\MoveFileRequest;
-use App\Http\Requests\File\RestoreFileRequest;
-use App\Http\Requests\File\RestoreMultipleFileRequest;
-use App\Http\Requests\File\StoreFileRequest;
-use App\Http\Requests\File\UpdateFileRequest;
+use App\Http\Requests\Files\CopyFileRequest;
+use App\Http\Requests\Files\DeleteMultipleFileRequest;
+use App\Http\Requests\Files\DownloadFileRequest;
+use App\Http\Requests\Files\DownloadMultipleFileRequest;
+use App\Http\Requests\Files\MoveFileRequest;
+use App\Http\Requests\Files\RestoreFileRequest;
+use App\Http\Requests\Files\RestoreMultipleFileRequest;
+use App\Http\Requests\Files\StoreFileRequest;
+use App\Http\Requests\Files\UpdateFileRequest;
 use App\Services\FileService;
 use App\Services\FileTagService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;

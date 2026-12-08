@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\Collection\DeleteCollectionRequest;
-use App\Http\Requests\Collection\ReorderCollectionRequest;
-use App\Http\Requests\Collection\StoreCollectionRequest;
-use App\Http\Requests\Collection\UpdateCollectionRequest;
+use App\Http\Requests\Collections\DeleteCollectionRequest;
+use App\Http\Requests\Collections\ReorderCollectionRequest;
+use App\Http\Requests\Collections\StoreCollectionRequest;
+use App\Http\Requests\Collections\UpdateCollectionRequest;
 use App\Services\CollectionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
