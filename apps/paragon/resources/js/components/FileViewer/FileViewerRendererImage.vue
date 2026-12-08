@@ -87,10 +87,6 @@ watch(
 );
 
 const imageControls = reactive({
-    retryImage(): void {
-        imageViewport.engine?.retry();
-    },
-
     setFit(mode: ImageFitMode): void {
         if (imageViewport.engine) {
             imageViewport.engine.config.viewport.fit = mode;
@@ -212,21 +208,8 @@ onBeforeUnmount(background.resetBackgroundPointer);
                 <span class="sr-only">Loading image</span>
             </div>
 
-            <div v-if="state?.error" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface-muted p-4 text-center" role="alert" @pointerdown.stop>
+            <div v-if="state?.error" class="absolute inset-0 flex flex-col items-center justify-center bg-surface-muted p-4 text-center" role="alert" @pointerdown.stop>
                 <p>{{ state.error }}</p>
-
-                <!-- Retry Image -->
-                <Tooltip>
-                    <TooltipTrigger as-child>
-                        <Button type="button" variant="secondary" size="sm" @click.exact="imageControls.retryImage()">
-                            <RotateCcw aria-hidden="true" />
-                            <span>Rotate Left</span>
-                            <span>Retry</span>
-                        </Button>
-                    </TooltipTrigger>
-
-                    <TooltipContent side="top">Retry Image</TooltipContent>
-                </Tooltip>
             </div>
         </div>
 
