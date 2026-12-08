@@ -14,7 +14,7 @@ const newSpaceDialog = useInertiaHelperForm({
     },
     form: {
         name: "",
-        allowed_extensions: "",
+        allowedExtensions: "",
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -24,7 +24,7 @@ const newSpaceDialog = useInertiaHelperForm({
             this.transform(function (data) {
                 return {
                     name: data.name,
-                    allowed_extensions: Array.from(new Set(data.allowed_extensions
+                    allowedExtensions: Array.from(new Set(data.allowedExtensions
                         .toLowerCase()
                         .split(/[,\s]+/)
                         .map(function (extension) {
@@ -91,18 +91,18 @@ defineExpose({
                     </Field>
 
                     <!-- Allowed extensions -->
-                    <Field orientation="vertical" :data-invalid="Boolean(newSpaceDialog.errors.allowed_extensions)">
+                    <Field orientation="vertical" :data-invalid="Boolean(newSpaceDialog.errors.allowedExtensions)">
                         <FieldLabel for="new-space-dialog-form-allowed-extensions">Allowed extensions</FieldLabel>
                         <FieldContent>
                             <Input
                                 id="new-space-dialog-form-allowed-extensions"
                                 type="text"
-                                v-model="newSpaceDialog.allowed_extensions"
+                                v-model="newSpaceDialog.allowedExtensions"
                                 placeholder="jpg, png, pdf"
                                 :disabled="newSpaceDialog.processing" />
 
                             <FieldDescription>Separate extensions with commas. Leave empty to allow all supported extensions.</FieldDescription>
-                            <FieldError v-if="newSpaceDialog.errors.allowed_extensions" :errors="[newSpaceDialog.errors.allowed_extensions]" />
+                            <FieldError v-if="newSpaceDialog.errors.allowedExtensions" :errors="[newSpaceDialog.errors.allowedExtensions]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Spaces;
+namespace App\Http\Requests\Space;
 
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -35,13 +35,16 @@ class ShowSpaceRequest extends FormRequest
         $sortBy = ['sometimes', 'required', 'string', 'in:name,type,size,created_at'];
         $sortDirection = ['sometimes', 'required', 'string', 'in:asc,desc'];
 
+        $types = ['sometimes', 'array', 'list'];
+        $typesItemRules = ['required', 'string', 'distinct', 'regex:/\A(?:folder|extension:[a-z0-9]+)\z/'];
+
         return [
             'uid' => $uid,
             'search' => $search,
             'sortBy' => $sortBy,
             'sortDirection' => $sortDirection,
-            'types' => ['sometimes', 'array', 'list'],
-            'types.*' => ['required', 'string', 'distinct', 'regex:/\A(?:folder|extension:[a-z0-9]+)\z/'],
+            'types' => $types,
+            'types.*' => $typesItemRules,
         ];
     }
 

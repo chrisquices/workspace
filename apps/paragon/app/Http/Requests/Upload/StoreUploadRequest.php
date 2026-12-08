@@ -27,9 +27,12 @@ class StoreUploadRequest extends FormRequest
         $clientId = ['bail', 'required', 'string', 'regex:/\A[0-9a-f]{32}\z/'];
         $file = ['bail', 'required_without:folderPath', 'nullable', 'file', 'extensions:'.implode(',', $extensions), 'mimetypes:'.implode(',', array_unique($mimeTypes)), 'max:'.$maxSize];
 
+        $spaceUid = ['required', 'uuid'];
+        $collectionUid = ['required', 'uuid'];
+
         return [
-            'spaceUid' => ['required', 'uuid'],
-            'collectionUid' => ['required', 'uuid'],
+            'spaceUid' => $spaceUid,
+            'collectionUid' => $collectionUid,
             'clientId' => $clientId,
             'parentUid' => $parentUid,
             'folderPath' => $folderPath,

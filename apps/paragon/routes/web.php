@@ -12,6 +12,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\AuthorizeSpace;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
@@ -21,26 +22,26 @@ use Laravel\Fortify\Http\Controllers\ConfirmedPasswordStatusController;
 Route::middleware('guest')->group(function () {
 
     // Home routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/', [HomeController::class, 'index'])->name('home.index');
+    Route::prefix('home')->name('home.')->group(function () {
+        Route::get('/index', [HomeController::class, 'index'])->name('index');
     });
 
     // Login routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/login', [LoginController::class, 'index'])->name('login');
-        Route::post('/login', [LoginController::class, 'submit'])->middleware('throttle:login')->name('login.store');
+    Route::prefix('login')->name('login.')->group(function () {
+        Route::get('/index', [LoginController::class, 'index'])->name('index');
+        Route::post('/submit', [LoginController::class, 'submit'])->middleware('throttle:login')->name('submit');
     });
 
     // Password reset request routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/forgot-password', [ForgotPasswordController::class, 'index'])->name('password.request');
-        Route::post('/forgot-password', [ForgotPasswordController::class, 'submit'])->name('password.email');
+    Route::prefix('forgot-password')->name('forgot-password.')->group(function () {
+        Route::get('/index', [ForgotPasswordController::class, 'index'])->name('index');
+        Route::post('/submit', [ForgotPasswordController::class, 'submit'])->name('submit');
     });
 
     // Password reset routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/reset-password/{token}', [ResetPasswordController::class, 'index'])->name('password.reset');
-        Route::post('/reset-password', [ResetPasswordController::class, 'submit'])->name('password.update');
+    Route::prefix('reset-password')->name('reset-password.')->group(function () {
+        Route::get('/{token}/index', [ResetPasswordController::class, 'index'])->name('index');
+        Route::post('/submit', [ResetPasswordController::class, 'submit'])->name('submit');
     });
 });
 
@@ -48,19 +49,19 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
 
     // Logout routes
-    Route::prefix('')->name('')->group(function () {
-        Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::prefix('logout')->name('logout.')->group(function () {
+        Route::post('/destroy', [AuthenticatedSessionController::class, 'destroy'])->name('destroy');
     });
 
     // Password confirmation routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/user/confirm-password', [ConfirmablePasswordController::class, 'show'])->name('password.confirm');
-        Route::post('/user/confirm-password', [ConfirmablePasswordController::class, 'store'])->name('password.confirm.store');
+    Route::prefix('confirm-password')->name('confirm-password.')->group(function () {
+        Route::get('/', [ConfirmablePasswordController::class, 'show'])->name('show');
+        Route::post('/store', [ConfirmablePasswordController::class, 'store'])->name('store');
     });
 
     // Password confirmation status routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('/user/confirmed-password-status', [ConfirmedPasswordStatusController::class, 'show'])->name('password.confirmation');
+    Route::prefix('confirmed-password-status')->name('confirmed-password-status.')->group(function () {
+        Route::get('/', [ConfirmedPasswordStatusController::class, 'show'])->name('show');
     });
 });
 
@@ -68,26 +69,26 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
 
     // Dashboard routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    Route::prefix('dashboard')->name('dashboard.')->group(function () {
+        Route::get('/index', [DashboardController::class, 'index'])->name('index');
     });
 
     // Space routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('spaces', [SpaceController::class, 'index'])->name('spaces.index');
-        Route::get('spaces/{uid}', [SpaceController::class, 'show'])->name('spaces.show');
-        Route::get('spaces/{uid}/trash', [SpaceController::class, 'show'])->name('spaces.trash');
-        Route::post('spaces', [SpaceController::class, 'store'])->name('spaces.store');
-        Route::patch('spaces/{uid}', [SpaceController::class, 'update'])->whereUuid('uid')->name('spaces.update');
-        Route::delete('spaces/{uid}', [SpaceController::class, 'delete'])->whereUuid('uid')->name('spaces.delete');
+    Route::prefix('spaces')->name('spaces.')->group(function () {
+        Route::get('/index', [SpaceController::class, 'index'])->name('index');
+        Route::get('/{uid}', [SpaceController::class, 'show'])->name('show');
+        Route::get('/{uid}/trash', [SpaceController::class, 'trash'])->name('trash');
+        Route::post('/store', [SpaceController::class, 'store'])->name('store');
+        Route::patch('/{uid}/update', [SpaceController::class, 'update'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,update')->name('update');
+        Route::delete('/{uid}/delete', [SpaceController::class, 'delete'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,delete')->name('delete');
     });
 
     // Collections
-    Route::prefix('spaces/{spaceUid}/collections')->name('collections.')->whereUuid('spaceUid')->group(function () {
-        Route::post('/', [CollectionController::class, 'store'])->name('store');
-        Route::patch('/reorder', [CollectionController::class, 'reorder'])->name('reorder');
-        Route::patch('/{uid}', [CollectionController::class, 'update'])->whereUuid('uid')->name('update');
-        Route::delete('/{uid}', [CollectionController::class, 'delete'])->whereUuid('uid')->name('delete');
+    Route::prefix('collections')->name('collections.')->whereUuid('spaceUid')->group(function () {
+        Route::post('/{spaceUid}/store', [CollectionController::class, 'store'])->middleware(AuthorizeSpace::class.':spaceUid,update')->name('store');
+        Route::patch('/{spaceUid}/reorder', [CollectionController::class, 'reorder'])->middleware(AuthorizeSpace::class.':spaceUid,update')->name('reorder');
+        Route::patch('/{spaceUid}/{uid}/update', [CollectionController::class, 'update'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':spaceUid,update')->name('update');
+        Route::delete('/{spaceUid}/{uid}/delete', [CollectionController::class, 'delete'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':spaceUid,update')->name('delete');
     });
 
     // Files
@@ -99,40 +100,40 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/delete-multiple', [FileController::class, 'deleteMultiple'])->name('delete-multiple');
         Route::delete('/purge-multiple', [FileController::class, 'purgeMultiple'])->name('purge-multiple');
         Route::get('/download-multiple', [FileController::class, 'downloadMultiple'])->name('download-multiple');
-        Route::patch('/{uid}', [FileController::class, 'update'])->name('update');
+        Route::patch('/{uid}/update', [FileController::class, 'update'])->name('update');
         Route::get('/{uid}', [FileController::class, 'show'])->name('show');
-        Route::post('/{uid}/tags', [FileController::class, 'generateTags'])->name('generate-tags');
+        Route::post('/{uid}/generate-tags', [FileController::class, 'generateTags'])->name('generate-tags');
         Route::get('/{uid}/download', [FileController::class, 'download'])->name('download');
         Route::delete('/{uid}/delete', [FileController::class, 'delete'])->name('delete');
         Route::patch('/{uid}/restore', [FileController::class, 'restore'])->name('restore');
         Route::delete('/{uid}/purge', [FileController::class, 'purge'])->name('purge');
         Route::get('/{uid}/thumbnail', [FileController::class, 'thumbnail'])->name('thumbnail');
-        Route::get('/{uid}/thumbnail/animated', [FileController::class, 'thumbnail'])->defaults('animated', true)->name('thumbnail.animated');
+        Route::get('/{uid}/thumbnail-animated', [FileController::class, 'thumbnailAnimated'])->name('thumbnail-animated');
     });
 
     // Uploads
     Route::prefix('uploads')->name('uploads.')->group(function () {
-        Route::post('/', [UploadController::class, 'store'])->name('store');
+        Route::post('/store', [UploadController::class, 'store'])->name('store');
     });
 
     // Preference routes
-    Route::prefix('')->name('')->group(function () {
-        Route::put('preferences/update', [PreferenceController::class, 'update'])->name('preferences.update');
+    Route::prefix('preferences')->name('preferences.')->group(function () {
+        Route::put('/update', [PreferenceController::class, 'update'])->name('update');
     });
 
     // Role routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('roles', [RoleController::class, 'index'])->name('roles.index');
-        Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
-        Route::put('roles/{id}', [RoleController::class, 'update'])->whereNumber('id')->name('roles.update');
-        Route::delete('roles/{id}', [RoleController::class, 'delete'])->whereNumber('id')->name('roles.delete');
+    Route::prefix('roles')->name('roles.')->group(function () {
+        Route::get('/index', [RoleController::class, 'index'])->name('index');
+        Route::post('/store', [RoleController::class, 'store'])->name('store');
+        Route::put('/{id}/update', [RoleController::class, 'update'])->whereNumber('id')->name('update');
+        Route::delete('/{id}/delete', [RoleController::class, 'delete'])->whereNumber('id')->name('delete');
     });
 
     // User routes
-    Route::prefix('')->name('')->group(function () {
-        Route::get('users', [UserController::class, 'index'])->name('users.index');
-        Route::post('users', [UserController::class, 'store'])->name('users.store');
-        Route::put('users/{id}', [UserController::class, 'update'])->whereNumber('id')->name('users.update');
-        Route::delete('users/{id}', [UserController::class, 'delete'])->whereNumber('id')->name('users.delete');
+    Route::prefix('users')->name('users.')->group(function () {
+        Route::get('/index', [UserController::class, 'index'])->name('index');
+        Route::post('/store', [UserController::class, 'store'])->name('store');
+        Route::put('/{id}/update', [UserController::class, 'update'])->whereNumber('id')->name('update');
+        Route::delete('/{id}/delete', [UserController::class, 'delete'])->whereNumber('id')->name('delete');
     });
 });

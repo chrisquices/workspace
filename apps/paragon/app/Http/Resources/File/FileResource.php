@@ -3,7 +3,6 @@
 namespace App\Http\Resources\File;
 
 use App\Helpers\FileHelper;
-use App\Models\File;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,6 +16,7 @@ class FileResource extends JsonResource
 
         // UID
         $uid = $file->uid;
+        $collectionUid = $file->collection->uid;
 
         // Name
         $name = $file->name;
@@ -49,15 +49,17 @@ class FileResource extends JsonResource
             : null;
 
         // Folder preview thumbnails
-        $previewFiles = $this->whenLoaded('previewFiles', fn ($previews): array => $previews
-            ->map(fn (File $preview): string => route('files.thumbnail', [
-                'uid' => $preview->uid,
-            ]))
-            ->all(), []);
+        $previewFiles = $this->whenLoaded('previewFiles', function ($previews): array {
+            return $previews->map(function ($preview): string {
+                return route('files.thumbnail', [
+                    'uid' => $preview->uid,
+                ]);
+            })->all();
+        }, []);
 
         // Thumbnail Animated URL
         $thumbnailAnimatedUrl = $type === 'video' && $file->thumbnail_animated_path
-            ? route('files.thumbnail.animated', [
+            ? route('files.thumbnail-animated', [
                 'uid' => $uid,
             ])
             : null;
@@ -75,6 +77,7 @@ class FileResource extends JsonResource
         // Duration
         $duration = $file->duration;
         $durationFormatted = $duration !== null ? FileHelper::formatDuration($duration) : null;
+        $artist = $file->artist;
 
         // Dimensions
         $width = $file->width;
@@ -98,11 +101,27 @@ class FileResource extends JsonResource
         $tagStatus = $file->tag_status;
         $tagStatusFormatted = $tagStatus !== null ? ucfirst($tagStatus) : null;
 
+        // Metadata
+        $metadata = [
+            'type' => ucfirst($type),
+            ...($type !== 'folder' ? [
+                'format' => strtoupper($extension) ?: $mimeType,
+            ] : []),
+            'size' => $sizeFormatted,
+            ...($dimensions !== null ? [
+                'dimensions' => $dimensions,
+            ] : []),
+            ...($durationFormatted !== null ? [
+                'duration' => $durationFormatted,
+            ] : []),
+            'created' => $createdAtFormatted,
+        ];
+
         return [
 
             // UID
             'uid' => $uid,
-            'collectionUid' => $file->collection->uid,
+            'collectionUid' => $collectionUid,
 
             // Name
             'name' => $name,
@@ -143,7 +162,7 @@ class FileResource extends JsonResource
             'durationFormatted' => $durationFormatted,
 
             // Artist
-            'artist' => $file->artist,
+            'artist' => $artist,
 
             // Dimensions
             'width' => $width,
@@ -166,20 +185,7 @@ class FileResource extends JsonResource
             'tagStatusFormatted' => $tagStatusFormatted,
 
             // Metadata
-            'metadata' => [
-                'Type' => ucfirst($type),
-                ...($type !== 'folder' ? [
-                    'Format' => strtoupper($extension) ?: $mimeType,
-                ] : []),
-                'Size' => $sizeFormatted,
-                ...($dimensions !== null ? [
-                    'Dimensions' => $dimensions,
-                ] : []),
-                ...($durationFormatted !== null ? [
-                    'Duration' => $durationFormatted,
-                ] : []),
-                'Created' => $createdAtFormatted,
-            ],
+            'metadata' => $metadata,
         ];
     }
 }

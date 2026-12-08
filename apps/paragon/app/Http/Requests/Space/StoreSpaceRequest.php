@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Spaces;
+namespace App\Http\Requests\Space;
 
 use App\Models\Space;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -21,10 +21,14 @@ class StoreSpaceRequest extends FormRequest
     {
         $extensions = array_merge(...array_values(config('paragon.supported_file_formats')));
 
+        $name = ['required', 'string', 'max:255'];
+        $allowedExtensions = ['present', 'array', 'list', 'max:200'];
+        $allowedExtensionsItemRules = ['required', 'string', 'max:20', 'distinct', 'regex:/\A[a-z0-9]+\z/', Rule::in($extensions)];
+
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'allowed_extensions' => ['present', 'array', 'list', 'max:200'],
-            'allowed_extensions.*' => ['required', 'string', 'max:20', 'distinct', 'regex:/\A[a-z0-9]+\z/', Rule::in($extensions)],
+            'name' => $name,
+            'allowedExtensions' => $allowedExtensions,
+            'allowedExtensions.*' => $allowedExtensionsItemRules,
         ];
     }
 }

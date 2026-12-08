@@ -5,9 +5,11 @@ namespace App\Services;
 use App\Models\Space;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use RuntimeException;
 
 class SpaceService
 {
@@ -22,6 +24,15 @@ class SpaceService
             ->get();
     }
 
+    public function getFirstSpaceUid(int $userId): ?string
+    {
+        return Space::query()
+            ->where('user_id', $userId)
+            ->orderBy('name')
+            ->orderBy('id')
+            ->value('uid');
+    }
+
     public function getSpace(int $userId, string $uid): Space
     {
         $uidWithoutPrefix = str_starts_with($uid, 'sp-') ? substr($uid, 3) : $uid;
@@ -32,12 +43,35 @@ class SpaceService
             ->firstOrFail();
     }
 
-    /** @param list<string> $allowedExtensions */
-    public function store(int $userId, string $name, array $allowedExtensions): Space
+    /** @return array{sourceSpace: Space, destinationSpace: Space} */
+    public function getTransferSpaces(int $userId, string $sourceUid, string $destinationUid): array
     {
-        return Space::query()
+        $sourceUid = str_starts_with($sourceUid, 'sp-') ? substr($sourceUid, 3) : $sourceUid;
+        $destinationUid = str_starts_with($destinationUid, 'sp-') ? substr($destinationUid, 3) : $destinationUid;
+        $spaces = Space::query()
+            ->where('user_id', $userId)
+            ->whereIn('uid', [$sourceUid, $destinationUid])
+            ->get()
+            ->keyBy('uid');
+        $sourceSpace = $spaces->get($sourceUid);
+        $destinationSpace = $spaces->get($destinationUid);
+
+        if ($sourceSpace === null || $destinationSpace === null) {
+            throw (new ModelNotFoundException)->setModel(Space::class);
+        }
+
+        return [
+            'sourceSpace' => $sourceSpace,
+            'destinationSpace' => $destinationSpace,
+        ];
+    }
+
+    /** @param list<string> $allowedExtensions */
+    public function store(int $userId, string $name, array $allowedExtensions, string $uid): void
+    {
+        Space::query()
             ->create([
-                'uid' => (string) Str::uuid(),
+                'uid' => $uid,
                 'user_id' => $userId,
                 'name' => $name,
                 'allowed_extensions' => $allowedExtensions,
@@ -52,8 +86,8 @@ class SpaceService
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $space = $this->getSpace($userId, $uid);
-            $space->update([
+            $spaceRaw = $this->getSpace($userId, $uid);
+            $spaceRaw->update([
                 'name' => $name,
                 'allowed_extensions' => $allowedExtensions,
             ]);
@@ -67,19 +101,29 @@ class SpaceService
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $space = $this->getSpace($userId, $uid);
+            $spaceRaw = $this->getSpace($userId, $uid);
 
-            if ($space->collections()->exists()) {
+            if ($spaceRaw->collections()->exists()) {
                 throw new InvalidArgumentException('Delete all collections in this space before deleting it.');
             }
 
-            $space->delete();
+            $spaceRaw->delete();
         }, attempts: 3);
     }
 
-    /** @param list<string> $allowedExtensions */
+    /** @param array<array-key, mixed> $allowedExtensions */
     public function ensureExtensionAllowed(array $allowedExtensions, string $filename): void
     {
+        if (! array_is_list($allowedExtensions)) {
+            throw new RuntimeException('The allowed file extensions are invalid.');
+        }
+
+        foreach ($allowedExtensions as $allowedExtension) {
+            if (! is_string($allowedExtension)) {
+                throw new RuntimeException('The allowed file extensions are invalid.');
+            }
+        }
+
         $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
         if ($allowedExtensions !== [] && ! in_array($extension, $allowedExtensions, true)) {
@@ -95,7 +139,7 @@ class SpaceService
             if (! Space::query()
                 ->where('user_id', $user->id)
                 ->exists()) {
-                $this->store($user->id, 'Space', []);
+                $this->store($user->id, 'Space', [], (string) Str::uuid());
             }
         }
     }

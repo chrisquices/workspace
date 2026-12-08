@@ -4,6 +4,7 @@ namespace Workspace\PHPStan\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\IntersectionType;
 use PhpParser\Node\Name;
@@ -107,10 +108,11 @@ class RequireMatchingControllerModule implements Rule
         }
 
         $module = substr($controllerName, 0, -strlen('Controller'));
+        $requestFolder = Str::pluralStudly($module);
         $controllerNamespace = 'App\\Http\\Controllers';
         $group = str_starts_with($namespace, $controllerNamespace.'\\') ? substr($namespace, strlen($controllerNamespace) + 1).'\\' : '';
-        $modulePath = str_replace('\\', '/', $group.$module);
-        $expectedNamespace = 'App\\Http\\Requests\\'.$group.$module;
+        $modulePath = str_replace('\\', '/', $group.$requestFolder);
+        $expectedNamespace = 'App\\Http\\Requests\\'.$group.$requestFolder;
         $errors = [];
 
         foreach ($node->params as $parameter) {
@@ -139,7 +141,7 @@ class RequireMatchingControllerModule implements Rule
                             continue;
                         }
 
-                        $errors[] = $this->error($parameter, __FUNCTION__, sprintf('Form Request %s used by %s must belong to module %s. Place it in app/Http/Requests/%s/ with namespace %s and an <Action>%sRequest class and matching filename.', $request->getName(), $controllerName, $module, $modulePath, $expectedNamespace, $module));
+                        $errors[] = $this->error($parameter, __FUNCTION__, sprintf('Form Request %s used by %s belongs in app/Http/Requests/%s/ with namespace %s. Use an <Action>%sRequest class and matching filename.', $request->getName(), $controllerName, $modulePath, $expectedNamespace, $module));
                     }
                 }
             }

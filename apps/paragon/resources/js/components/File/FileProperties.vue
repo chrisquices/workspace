@@ -9,7 +9,7 @@ const props = defineProps<{
 <template>
 
     <!-- File properties -->
-    <KeyValueList :entries="props.entries" />
+    <KeyValueList class="[&_dt]:first-letter:uppercase" :entries="props.entries" />
 </template>
 
 <style></style>

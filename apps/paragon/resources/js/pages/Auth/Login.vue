@@ -8,8 +8,8 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { index as home } from "@/routes/home";
-import { store } from "@/routes/login";
-import { request } from "@/routes/password";
+import { submit } from "@/routes/login";
+import { index as request } from "@/routes/forgot-password";
 import paragonLogo from "@/../img/paragon.png";
 
 const props = defineProps<{
@@ -36,7 +36,7 @@ const login = reactive({
     submit(): void {
         if (login.form.processing) return;
 
-        login.form.post(store.url(), {
+        login.form.post(submit.url(), {
             onSuccess: function () {
                 login.form.password = "";
             },

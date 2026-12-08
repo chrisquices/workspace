@@ -10,8 +10,10 @@ class RestoreFileRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
+        $destinationFolderUid = ['nullable', 'uuid'];
+
         return [
-            'destinationFolderUid' => ['nullable', 'uuid'],
+            'destinationFolderUid' => $destinationFolderUid,
         ];
     }
 }

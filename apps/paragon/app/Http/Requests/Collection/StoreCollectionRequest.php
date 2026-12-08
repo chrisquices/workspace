@@ -2,23 +2,18 @@
 
 namespace App\Http\Requests\Collection;
 
-use App\Services\SpaceService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCollectionRequest extends FormRequest
 {
-    public function authorize(SpaceService $spaceService): bool
-    {
-        $user = $this->user();
-
-        return $user !== null && $user->can('update', $spaceService->getSpace($user->id, (string) $this->route('spaceUid')));
-    }
 
     /** @return array<string, list<string>> */
     public function rules(): array
     {
+        $name = ['required', 'string', 'max:255'];
+
         return [
-            'name' => ['required', 'string', 'max:255'],
+            'name' => $name,
         ];
     }
 }

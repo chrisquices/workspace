@@ -2,26 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Helpers\SpaceHelper;
-use App\Http\Requests\Spaces\DeleteSpaceRequest;
-use App\Http\Requests\Spaces\ShowSpaceRequest;
-use App\Http\Requests\Spaces\StoreSpaceRequest;
-use App\Http\Requests\Spaces\UpdateSpaceRequest;
+use App\Http\Requests\Space\DeleteSpaceRequest;
+use App\Http\Requests\Space\ShowSpaceRequest;
+use App\Http\Requests\Space\StoreSpaceRequest;
+use App\Http\Requests\Space\UpdateSpaceRequest;
 use App\Http\Resources\File\FileResource;
 use App\Http\Resources\Spaces\CollectionResource;
 use App\Http\Resources\Spaces\FolderResource;
 use App\Http\Resources\Spaces\SpaceResource;
-use App\Services\CollectionService;
-use App\Services\FileService;
+use App\Services\SpacePageService;
 use App\Services\SpaceService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
 
 class SpaceController extends Controller
 {
-    public function __construct(private readonly FileService $fileService, private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
+    public function __construct(private readonly SpaceService $spaceService, private readonly SpacePageService $spacePageService) {}
 
     public function index(): never
     {
@@ -31,46 +30,51 @@ class SpaceController extends Controller
     public function store(StoreSpaceRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $space = $this->spaceService->store(userId: $request->user()->id, name: $data['name'], allowedExtensions: $data['allowed_extensions']);
+        $user = $request->user();
+        $uid = (string) Str::uuid();
+        $this->spaceService->store(userId: $user->id, name: $data['name'], allowedExtensions: $data['allowedExtensions'], uid: $uid);
 
         return to_route('spaces.show', [
-            'uid' => 'sp-'.$space->uid,
+            'uid' => 'sp-'.$uid,
         ]);
     }
 
     public function update(UpdateSpaceRequest $request, string $uid): RedirectResponse
     {
         $data = $request->validated();
-        $this->spaceService->update(userId: $request->user()->id, uid: $uid, name: $data['name'], allowedExtensions: $data['allowed_extensions']);
+        $user = $request->user();
+        $this->spaceService->update(userId: $user->id, uid: $uid, name: $data['name'], allowedExtensions: $data['allowedExtensions']);
 
         return back();
     }
 
     public function delete(DeleteSpaceRequest $request, string $uid): RedirectResponse
     {
+        $user = $request->user();
+
         try {
-            $this->spaceService->delete(userId: $request->user()->id, uid: $uid);
+            $this->spaceService->delete(userId: $user->id, uid: $uid);
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors([
+            return back()->withErrors(provider: [
                 'space' => $exception->getMessage(),
             ]);
         }
 
-        $spaceRaw = $this->spaceService->getSpaces(userId: $request->user()->id)->first();
+        $firstSpaceUidRaw = $this->spaceService->getFirstSpaceUid(userId: $user->id);
 
-        if ($spaceRaw === null) {
+        if ($firstSpaceUidRaw === null) {
             return to_route('dashboard.index');
         }
 
         return to_route('spaces.show', [
-            'uid' => 'sp-'.$spaceRaw->uid,
+            'uid' => 'sp-'.$firstSpaceUidRaw,
         ]);
     }
 
     public function show(ShowSpaceRequest $request, string $uid): Response
     {
         $user = $request->user();
-        $isTrash = $request->routeIs('spaces.trash');
+        $isTrash = $request->routeIs(patterns: 'spaces.trash');
 
         $filters = [
             'search' => $request->validated(key: 'search') ?? '',
@@ -79,82 +83,14 @@ class SpaceController extends Controller
             'types' => $request->validated(key: 'types', default: []),
         ];
 
-        switch (SpaceHelper::getPrefix(uid: $uid)) {
-            case 'sp':
-                $selectedFolderRaw = null;
-                $selectedFolder = null;
-
-                $selectedCollectionRaw = null;
-                $selectedCollection = null;
-
-                $selectedSpaceRaw = $this->spaceService->getSpace(userId: $user->id, uid: $uid);
-                $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
-
-                $spacesRaw = $this->spaceService->getSpaces(userId: $user->id);
-                $spaces = SpaceResource::collection($spacesRaw)->resolve();
-
-                $collectionsRaw = $this->collectionService->getCollections(userId: $user->id, spaceId: $selectedSpaceRaw->id);
-                $collections = CollectionResource::collection($collectionsRaw)->resolve();
-
-                $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
-                $folders = FolderResource::collection($foldersRaw)->resolve();
-
-                $itemsRaw = $isTrash
-                    ? $this->fileService->getTrash(userId: $user->id, spaceId: $selectedSpaceRaw->id, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection'])
-                    : [];
-                $items = FileResource::collection($itemsRaw)->resolve();
-
-                break;
-
-            case 'co':
-                $selectedFolderRaw = null;
-                $selectedFolder = null;
-
-                $selectedCollectionRaw = $this->collectionService->getCollection(userId: $user->id, uid: $uid);
-                $selectedCollection = CollectionResource::make($selectedCollectionRaw)->resolve();
-
-                $selectedSpaceRaw = $selectedCollectionRaw->space;
-                $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
-
-                $spacesRaw = $this->spaceService->getSpaces(userId: $user->id);
-                $spaces = SpaceResource::collection($spacesRaw)->resolve();
-
-                $collectionsRaw = $this->collectionService->getCollections(userId: $user->id, spaceId: $selectedSpaceRaw->id);
-                $collections = CollectionResource::collection($collectionsRaw)->resolve();
-
-                $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
-                $folders = FolderResource::collection($foldersRaw)->resolve();
-
-                $itemsRaw = $this->fileService->getFiles(userId: $user->id, spaceId: $selectedSpaceRaw->id, collectionId: $selectedCollectionRaw->id, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
-                $items = FileResource::collection($itemsRaw)->resolve();
-
-                break;
-
-            case 'fo':
-
-                $selectedFolderRaw = $this->fileService->getFolder(userId: $user->id, uid: $uid);
-                $selectedFolder = FileResource::make($selectedFolderRaw)->resolve();
-
-                $selectedCollectionRaw = $selectedFolderRaw->collection;
-                $selectedCollection = CollectionResource::make($selectedCollectionRaw)->resolve();
-
-                $selectedSpaceRaw = $selectedCollectionRaw->space;
-                $selectedSpace = SpaceResource::make($selectedSpaceRaw)->resolve();
-
-                $spacesRaw = $this->spaceService->getSpaces(userId: $user->id);
-                $spaces = SpaceResource::collection($spacesRaw)->resolve();
-
-                $collectionsRaw = $this->collectionService->getCollections(userId: $user->id, spaceId: $selectedSpaceRaw->id);
-                $collections = CollectionResource::collection($collectionsRaw)->resolve();
-
-                $foldersRaw = $this->fileService->getFolders(userId: $user->id, spaceId: $selectedSpaceRaw->id);
-                $folders = FolderResource::collection($foldersRaw)->resolve();
-
-                $itemsRaw = $this->fileService->getFiles(userId: $user->id, spaceId: $selectedSpaceRaw->id, collectionId: $selectedCollectionRaw->id, parentUid: $selectedFolderRaw->uid, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
-                $items = FileResource::collection($itemsRaw)->resolve();
-
-                break;
-        }
+        $pageDataRaw = $this->spacePageService->getPageData(userId: $user->id, uid: $uid, isTrash: $isTrash, filters: $filters);
+        $selectedSpace = SpaceResource::make(resource: $pageDataRaw['spaceRaw'])->resolve();
+        $selectedCollection = $pageDataRaw['collectionRaw'] === null ? null : CollectionResource::make(resource: $pageDataRaw['collectionRaw'])->resolve();
+        $selectedFolder = $pageDataRaw['folderRaw'] === null ? null : FileResource::make(resource: $pageDataRaw['folderRaw'])->resolve();
+        $spaces = SpaceResource::collection(resource: $pageDataRaw['spacesRaw'])->resolve();
+        $collections = CollectionResource::collection(resource: $pageDataRaw['collectionsRaw'])->resolve();
+        $folders = FolderResource::collection(resource: $pageDataRaw['foldersRaw'])->resolve();
+        $items = FileResource::collection(resource: $pageDataRaw['itemsRaw'])->resolve();
 
         return Inertia::render(component: 'Spaces/Show', props: [
             'isTrash' => $isTrash,
@@ -167,5 +103,10 @@ class SpaceController extends Controller
             'selectedFolder' => $selectedFolder,
             'items' => $items,
         ]);
+    }
+
+    public function trash(ShowSpaceRequest $request, string $uid): Response
+    {
+        return $this->show(request: $request, uid: $uid);
     }
 }

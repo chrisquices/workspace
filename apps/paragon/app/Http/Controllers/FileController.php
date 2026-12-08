@@ -144,6 +144,11 @@ class FileController extends Controller
         ])->setPrivate();
     }
 
+    public function thumbnailAnimated(Request $request, string $uid): BinaryFileResponse
+    {
+        return $this->thumbnail(request: $request, uid: $uid, animated: true);
+    }
+
     public function show(Request $request, string $uid): BinaryFileResponse
     {
         $user = $request->user();
@@ -223,7 +228,8 @@ class FileController extends Controller
         $user = $request->user();
 
         try {
-            $destination = $this->fileService->deleteFile(userId: $user->id, uid: $uid);
+            $fileDestinationRaw = $this->fileService->getFileDestination(userId: $user->id, uid: $uid);
+            $this->fileService->deleteMultiple(userId: $user->id, uids: [$uid]);
         } catch (ModelNotFoundException) {
             abort(404);
         } catch (Throwable $exception) {
@@ -234,8 +240,8 @@ class FileController extends Controller
             ]);
         }
 
-        return $request->header('X-Space-Return-Collection') === '1' ? to_route('spaces.show', [
-            'uid' => 'co-'.$destination['collectionUid'],
+        return $request->header(key: 'X-Space-Return-Collection') === '1' ? to_route('spaces.show', [
+            'uid' => 'co-'.$fileDestinationRaw['collectionUid'],
         ]) : back();
     }
 
@@ -265,9 +271,9 @@ class FileController extends Controller
         $user = $request->user();
 
         try {
-            $this->fileService->restore(userId: $user->id, uid: $uid, destinationFolderUid: $request->validated('destinationFolderUid'));
+            $this->fileService->restore(userId: $user->id, uid: $uid, destinationFolderUid: $request->validated(key: 'destinationFolderUid'));
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors([
+            return back()->withErrors(provider: [
                 'destinationFolderUid' => $exception->getMessage(),
             ]);
         } catch (ModelNotFoundException) {
@@ -290,9 +296,9 @@ class FileController extends Controller
         $user = $request->user();
 
         try {
-            $this->fileService->restoreMultiple(userId: $user->id, uids: $request->validated(key: 'uids'), destinationFolderUid: $request->validated('destinationFolderUid'));
+            $this->fileService->restoreMultiple(userId: $user->id, uids: $request->validated(key: 'uids'), destinationFolderUid: $request->validated(key: 'destinationFolderUid'));
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors([
+            return back()->withErrors(provider: [
                 'destinationFolderUid' => $exception->getMessage(),
             ]);
         } catch (ModelNotFoundException) {

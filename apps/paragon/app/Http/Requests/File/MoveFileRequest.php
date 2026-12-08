@@ -20,10 +20,14 @@ class MoveFileRequest extends FormRequest
         $uid = ['bail', 'required', 'string', 'uuid', 'distinct'];
         $destinationFolderUid = ['present', 'nullable', 'uuid'];
 
+        $sourceSpaceUid = ['required', 'uuid'];
+        $destinationSpaceUid = ['required', 'uuid'];
+        $destinationCollectionUid = ['required', 'uuid'];
+
         return [
-            'sourceSpaceUid' => ['required', 'uuid'],
-            'destinationSpaceUid' => ['required', 'uuid'],
-            'destinationCollectionUid' => ['required', 'uuid'],
+            'sourceSpaceUid' => $sourceSpaceUid,
+            'destinationSpaceUid' => $destinationSpaceUid,
+            'destinationCollectionUid' => $destinationCollectionUid,
             'uids' => $uids,
             'uids.*' => $uid,
             'destinationFolderUid' => $destinationFolderUid,

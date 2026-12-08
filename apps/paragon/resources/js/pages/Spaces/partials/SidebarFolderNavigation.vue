@@ -44,7 +44,7 @@ const spaceEditing = reactive({
         editSpaceDialog.value?.show({
             uid: props.space.uid,
             name: props.space.name,
-            allowed_extensions: props.space.allowedExtensions.join(", "),
+            allowedExtensions: props.space.allowedExtensions.join(", "),
         });
     },
 });

@@ -50,7 +50,7 @@ class RequireAllowedTraits implements Rule
                     continue;
                 }
 
-                $errors[] = RuleErrorBuilder::message('Model trait '.$name.' is not supported by the model rules. Keep this trait and add support for it in require-allowed-traits.php, including any required dedicated rules. Do not remove the trait to silence this violation.')
+                $errors[] = RuleErrorBuilder::message('Model trait '.$name.' is not supported by the model rules. Keep this trait and add support for it in consumer.laravel.models.require-allowed-traits.p1.php, including any required dedicated rules. Do not remove the trait to silence this violation.')
                     ->identifier('workspace.model.requireTraitsToBeAllowed')
                     ->line($trait->getStartLine())
                     ->build();

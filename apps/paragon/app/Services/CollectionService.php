@@ -6,7 +6,6 @@ use App\Models\Collection;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class CollectionService
@@ -18,9 +17,13 @@ class CollectionService
     {
         return Collection::query()
             ->where('space_id', $spaceId)
-            ->whereHas('space', fn ($query) => $query->where('user_id', $userId))
+            ->whereHas('space', function ($query) use ($userId) {
+                return $query->where('user_id', $userId);
+            })
             ->withCount([
-                'files' => fn ($query) => $query->withTrashed(),
+                'files' => function ($query) {
+                    return $query->withTrashed();
+                },
             ])
             ->orderBy('position')
             ->orderBy('id')
@@ -32,12 +35,16 @@ class CollectionService
         $uidWithoutPrefix = str_starts_with($uid, 'co-') ? substr($uid, 3) : $uid;
 
         $query = Collection::query()
-            ->with('space')
+            ->with('space:id,uid,user_id,name,allowed_extensions,created_at,updated_at')
             ->withCount([
-                'files' => fn ($query) => $query->withTrashed(),
+                'files' => function ($query) {
+                    return $query->withTrashed();
+                },
             ])
             ->where('uid', $uidWithoutPrefix)
-            ->whereHas('space', fn ($query) => $query->where('user_id', $userId));
+            ->whereHas('space', function ($query) use ($userId) {
+                return $query->where('user_id', $userId);
+            });
 
         if ($spaceId !== null) {
             $query->where('space_id', $spaceId);
@@ -46,22 +53,22 @@ class CollectionService
         return $query->firstOrFail();
     }
 
-    public function store(int $userId, string $spaceUid, string $name): Collection
+    public function store(int $userId, string $spaceUid, string $name, string $uid): void
     {
-        return DB::transaction(function () use ($userId, $spaceUid, $name): Collection {
+        DB::transaction(function () use ($userId, $spaceUid, $name, $uid): void {
             User::query()
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $space = $this->spaceService->getSpace($userId, $spaceUid);
+            $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
             $position = (int) Collection::query()
-                ->where('space_id', $space->id)
+                ->where('space_id', $spaceRaw->id)
                 ->max('position') + 1;
 
-            return Collection::query()
+            Collection::query()
                 ->create([
-                    'uid' => (string) Str::uuid(),
-                    'space_id' => $space->id,
+                    'uid' => $uid,
+                    'space_id' => $spaceRaw->id,
                     'name' => $name,
                     'position' => $position,
                 ]);
@@ -75,8 +82,9 @@ class CollectionService
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $space = $this->spaceService->getSpace($userId, $spaceUid);
-            $this->getCollection(userId: $userId, uid: $uid, spaceId: $space->id)->update([
+            $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+            $collectionRaw = $this->getCollection(userId: $userId, uid: $uid, spaceId: $spaceRaw->id);
+            $collectionRaw->update([
                 'name' => $name,
             ]);
         }, attempts: 3);
@@ -90,8 +98,9 @@ class CollectionService
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $space = $this->spaceService->getSpace($userId, $spaceUid);
-            $collections = $this->getCollections($userId, $space->id)->keyBy('uid');
+            $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+            $collectionsRaw = $this->getCollections($userId, $spaceRaw->id);
+            $collections = $collectionsRaw->keyBy('uid');
 
             if ($collections->count() !== count($uids) || array_diff($uids, $collections->keys()->all()) !== []) {
                 throw new InvalidArgumentException('The collection list changed. Refresh and try again.');
@@ -112,14 +121,14 @@ class CollectionService
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
-            $space = $this->spaceService->getSpace($userId, $spaceUid);
-            $collection = $this->getCollection(userId: $userId, uid: $uid, spaceId: $space->id);
+            $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+            $collectionRaw = $this->getCollection(userId: $userId, uid: $uid, spaceId: $spaceRaw->id);
 
-            if ($collection->files()->withTrashed()->exists()) {
+            if ($collectionRaw->files()->withTrashed()->exists()) {
                 throw new InvalidArgumentException('Only empty collections can be deleted. Move or permanently delete their contents, including items in Trash, first.');
             }
 
-            $collection->delete();
+            $collectionRaw->delete();
         }, attempts: 3);
     }
 }

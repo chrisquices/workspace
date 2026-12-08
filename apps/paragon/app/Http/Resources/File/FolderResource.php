@@ -16,6 +16,7 @@ class FolderResource extends JsonResource
 
         // UID
         $uid = $file->uid;
+        $collectionUid = $file->collection->uid;
 
         // Name
         $name = $file->name;
@@ -33,7 +34,7 @@ class FolderResource extends JsonResource
 
             // UID
             'uid' => $uid,
-            'collectionUid' => $file->collection->uid,
+            'collectionUid' => $collectionUid,
 
             // Name
             'name' => $name,

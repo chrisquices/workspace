@@ -13,10 +13,16 @@ class SpaceResource extends JsonResource
     /** @return array{uid: string, name: string, allowedExtensions: list<string>} */
     public function toArray(Request $request): array
     {
+        $space = $this->resource;
+
+        $uid = $space->uid;
+        $name = $space->name;
+        $allowedExtensions = $space->allowed_extensions;
+
         return [
-            'uid' => $this->uid,
-            'name' => $this->name,
-            'allowedExtensions' => $this->allowed_extensions,
+            'uid' => $uid,
+            'name' => $name,
+            'allowedExtensions' => $allowedExtensions,
         ];
     }
 }

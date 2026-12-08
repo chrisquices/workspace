@@ -3,6 +3,7 @@
 namespace Workspace\PHPStan\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
@@ -40,7 +41,7 @@ class RequireActionFirstName implements Rule
         $module = $this->requestModule($scope->getFile());
 
         return $module !== null
-            ? $this->enforceActionFirstName($node, $scope, basename($module), $declaration->name->toString())
+            ? $this->enforceActionFirstName($node, $scope, Str::singular(basename($module)), $declaration->name->toString())
             : [];
     }
 
@@ -85,7 +86,7 @@ class RequireActionFirstName implements Rule
             return [];
         }
 
-        return [$this->error($node, __FUNCTION__, sprintf('Name this Form Request <Action>%sRequest and save it as <Action>%sRequest.php, for example Store%sRequest.php. Put a nonempty PascalCase action before the exact module name %s, followed by Request. The class name must exactly match the filename.', $module, $module, $module, $module))];
+        return [$this->error($node, __FUNCTION__, sprintf('Name this Form Request <Action>%sRequest and save it as <Action>%sRequest.php, for example Store%sRequest.php. Put a nonempty PascalCase action before the singular resource name %s, followed by Request. The class name must exactly match the filename.', $module, $module, $module, $module))];
     }
 
     private function error(Node $node, string $method, string $message): RuleError

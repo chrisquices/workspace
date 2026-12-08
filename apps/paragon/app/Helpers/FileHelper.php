@@ -159,16 +159,20 @@ class FileHelper
 
         foreach ([$formatTags['artist'] ?? null, $streamTags['artist'] ?? null, $formatTags['album_artist'] ?? null, $streamTags['album_artist'] ?? null] as $artist) {
             if (is_string($artist) && trim($artist) !== '') {
+                $artist = mb_substr(trim($artist), 0, 255);
+
                 return [
                     'duration' => $duration,
-                    'artist' => mb_substr(trim($artist), 0, 255),
+                    'artist' => $artist,
                 ];
             }
         }
 
+        $artist = null;
+
         return [
             'duration' => $duration,
-            'artist' => null,
+            'artist' => $artist,
         ];
     }
 

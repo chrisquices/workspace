@@ -15,7 +15,7 @@ const editSpaceDialog = useInertiaHelperForm({
     form: {
         uid: "",
         name: "",
-        allowed_extensions: "",
+        allowedExtensions: "",
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -25,7 +25,7 @@ const editSpaceDialog = useInertiaHelperForm({
             this.transform(function (data) {
                 return {
                     name: data.name,
-                    allowed_extensions: Array.from(new Set(data.allowed_extensions
+                    allowedExtensions: Array.from(new Set(data.allowedExtensions
                         .toLowerCase()
                         .split(/[,\s]+/)
                         .map(function (extension) {
@@ -92,18 +92,18 @@ defineExpose({
                     </Field>
 
                     <!-- Allowed extensions -->
-                    <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.allowed_extensions)">
+                    <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.allowedExtensions)">
                         <FieldLabel for="edit-space-dialog-form-allowed-extensions">Allowed extensions</FieldLabel>
                         <FieldContent>
                             <Input
                                 id="edit-space-dialog-form-allowed-extensions"
                                 type="text"
-                                v-model="editSpaceDialog.allowed_extensions"
+                                v-model="editSpaceDialog.allowedExtensions"
                                 placeholder="jpg, png, pdf"
                                 :disabled="editSpaceDialog.processing" />
 
                             <FieldDescription>Separate extensions with commas. Leave empty to allow all supported extensions.</FieldDescription>
-                            <FieldError v-if="editSpaceDialog.errors.allowed_extensions" :errors="[editSpaceDialog.errors.allowed_extensions]" />
+                            <FieldError v-if="editSpaceDialog.errors.allowedExtensions" :errors="[editSpaceDialog.errors.allowedExtensions]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>

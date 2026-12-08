@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Helpers\SpaceHelper;
 use App\Http\Resources\Preference\PreferenceResource;
 use App\Http\Resources\Spaces\SpaceResource;
 use App\Http\Resources\Spaces\SupportedFileFormatsResource;
@@ -52,7 +51,9 @@ class HandleInertiaRequests extends Middleware
             'user' => $user,
         ];
 
-        $supportedFileFormats = SupportedFileFormatsResource::make(resource: config('paragon.supported_file_formats'))->resolve(request: $request);
+        $fileFormats = SupportedFileFormatsResource::make(resource: config('paragon.supported_file_formats'))->resolve(request: $request);
+        $supportedFileFormats = $fileFormats['supportedFileFormats'];
+        $fileTypeGroups = $fileFormats['fileTypeGroups'];
         $extensions = array_merge(...array_values($supportedFileFormats));
         $maxSize = config('paragon.uploads.max_size');
         $maxFiles = config('paragon.uploads.max_files');
@@ -64,7 +65,7 @@ class HandleInertiaRequests extends Middleware
         $config = [
             'upload' => $upload,
             'supportedFileFormats' => $supportedFileFormats,
-            'fileTypeGroups' => SpaceHelper::fileTypeGroups($supportedFileFormats),
+            'fileTypeGroups' => $fileTypeGroups,
             'filePlaceholderColors' => config('paragon.files.placeholder_colors', []),
         ];
 
@@ -78,13 +79,23 @@ class HandleInertiaRequests extends Middleware
             return PreferenceResource::make(resource: $preferencesRaw)->resolve(request: $request);
         };
 
+        $spaces = function () use ($userRaw): array {
+            if ($userRaw === null) {
+                return [];
+            }
+
+            $spacesRaw = $this->spaceService->getSpaces($userRaw->id);
+
+            return SpaceResource::collection($spacesRaw)->resolve();
+        };
+
         return [
             ...parent::share($request),
             'name' => $name,
             'auth' => $auth,
             'config' => $config,
             'preferences' => $preferences,
-            'spaces' => fn (): array => $userRaw === null ? [] : SpaceResource::collection($this->spaceService->getSpaces($userRaw->id))->resolve(),
+            'spaces' => $spaces,
         ];
     }
 }

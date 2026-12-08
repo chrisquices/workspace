@@ -8,7 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Space extends Model
 {
+    protected $table = 'spaces';
+
     protected $guarded = ['id'];
+
+    protected $fillable = [];
+
+    protected $hidden = [];
 
     protected $casts = [
         'user_id' => 'integer',

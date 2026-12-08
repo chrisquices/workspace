@@ -70,7 +70,7 @@ class RequireAllowedMethods implements Rule
                 continue;
             }
 
-            $errors[] = RuleErrorBuilder::message('Model method '.$name.'() is not supported by the model rules. Use a Relation return type for relationships or declare a local scope. Add explicit support for other legitimate model behavior in require-allowed-methods.php, or move business logic into a service. Preserve required behavior; do not delete it to silence this violation.')
+            $errors[] = RuleErrorBuilder::message('Model method '.$name.'() is not supported by the model rules. Use a Relation return type for relationships or declare a local scope. Add explicit support for other legitimate model behavior in consumer.laravel.models.require-allowed-methods.p1.php, or move business logic into a service. Preserve required behavior; do not delete it to silence this violation.')
                 ->identifier('workspace.model.requireMethodsToBEAllowed')
                 ->line($method->getStartLine())
                 ->build();

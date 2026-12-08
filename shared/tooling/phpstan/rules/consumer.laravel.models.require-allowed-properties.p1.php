@@ -52,7 +52,7 @@ class RequireAllowedProperties implements Rule
                 continue;
             }
 
-            $errors[] = RuleErrorBuilder::message('Model property $'.$declaration['name'].' is not supported by the model rules. Keep this property and add support for it in require-allowed-properties.php, including any required dedicated rules. Do not remove the property to silence this violation.')
+                $errors[] = RuleErrorBuilder::message('Model property $'.$declaration['name'].' is not supported by the model rules. Keep this property and add support for it in consumer.laravel.models.require-allowed-properties.p1.php, including any required dedicated rules. Do not remove the property to silence this violation.')
                 ->identifier('workspace.model.requirePropertiesToBeAllowed')
                 ->line($declaration['line'])
                 ->build();

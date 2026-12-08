@@ -8,6 +8,7 @@ use App\Http\Requests\Collection\StoreCollectionRequest;
 use App\Http\Requests\Collection\UpdateCollectionRequest;
 use App\Services\CollectionService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class CollectionController extends Controller
@@ -16,26 +17,31 @@ class CollectionController extends Controller
 
     public function store(StoreCollectionRequest $request, string $spaceUid): RedirectResponse
     {
-        $collection = $this->collectionService->store($request->user()->id, $spaceUid, $request->validated('name'));
+        $user = $request->user();
+        $uid = (string) Str::uuid();
+        $this->collectionService->store(userId: $user->id, spaceUid: $spaceUid, name: $request->validated(key: 'name'), uid: $uid);
 
         return to_route('spaces.show', [
-            'uid' => 'co-'.$collection->uid,
+            'uid' => 'co-'.$uid,
         ]);
     }
 
     public function update(UpdateCollectionRequest $request, string $spaceUid, string $uid): RedirectResponse
     {
-        $this->collectionService->update($request->user()->id, $spaceUid, $uid, $request->validated('name'));
+        $user = $request->user();
+        $this->collectionService->update(userId: $user->id, spaceUid: $spaceUid, uid: $uid, name: $request->validated(key: 'name'));
 
         return back();
     }
 
     public function reorder(ReorderCollectionRequest $request, string $spaceUid): RedirectResponse
     {
+        $user = $request->user();
+
         try {
-            $this->collectionService->reorder($request->user()->id, $spaceUid, $request->validated('uids'));
+            $this->collectionService->reorder(userId: $user->id, spaceUid: $spaceUid, uids: $request->validated(key: 'uids'));
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors([
+            return back()->withErrors(provider: [
                 'uids' => $exception->getMessage(),
             ]);
         }
@@ -45,10 +51,12 @@ class CollectionController extends Controller
 
     public function delete(DeleteCollectionRequest $request, string $spaceUid, string $uid): RedirectResponse
     {
+        $user = $request->user();
+
         try {
-            $this->collectionService->delete($request->user()->id, $spaceUid, $uid);
+            $this->collectionService->delete(userId: $user->id, spaceUid: $spaceUid, uid: $uid);
         } catch (InvalidArgumentException $exception) {
-            return back()->withErrors([
+            return back()->withErrors(provider: [
                 'collection' => $exception->getMessage(),
             ]);
         }

@@ -6,7 +6,7 @@ import { LayoutDashboard, LibraryBig, LogOut } from "@lucide/vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { FileViewerProvider, provideFileViewer } from "@/components/FileViewer";
-import { logout } from "@/routes";
+import { destroy as logout } from "@/routes/logout";
 import { index as dashboard } from "@/routes/dashboard";
 import { show as space } from "@/routes/spaces";
 import type { Space } from "@/types/space";

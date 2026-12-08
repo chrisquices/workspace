@@ -8,7 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Collection extends Model
 {
+    protected $table = 'collections';
+
     protected $guarded = ['id'];
+
+    protected $fillable = [];
+
+    protected $hidden = [];
 
     protected $casts = [
         'space_id' => 'integer',

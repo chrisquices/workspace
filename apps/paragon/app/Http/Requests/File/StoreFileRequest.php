@@ -20,9 +20,12 @@ class StoreFileRequest extends FormRequest
         $name = ['required', 'string', 'max:255', 'not_in:.,..', 'not_regex:~[\x00-\x1F\x7F/\\\\]~'];
         $parentUid = ['nullable', 'uuid'];
 
+        $spaceUid = ['required', 'uuid'];
+        $collectionUid = ['required', 'uuid'];
+
         return [
-            'spaceUid' => ['required', 'uuid'],
-            'collectionUid' => ['required', 'uuid'],
+            'spaceUid' => $spaceUid,
+            'collectionUid' => $collectionUid,
             'name' => $name,
             'parentUid' => $parentUid,
         ];
