@@ -11,6 +11,7 @@ use App\Http\Requests\Files\RestoreFileRequest;
 use App\Http\Requests\Files\RestoreMultipleFileRequest;
 use App\Http\Requests\Files\StoreFileRequest;
 use App\Http\Requests\Files\UpdateFileRequest;
+use App\Http\Requests\Files\UpdateTagsFileRequest;
 use App\Services\FileService;
 use App\Services\FileTagService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
@@ -47,6 +48,31 @@ class FileController extends Controller
         } catch (InvalidArgumentException $exception) {
             return back()->withErrors(provider: [
                 'name' => $exception->getMessage(),
+            ]);
+        }
+
+        return back();
+    }
+
+    public function updateTags(UpdateTagsFileRequest $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->tagging->remove(userId: $user->id, uid: $uid, tags: $request->validated(key: 'removedTags'));
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'removedTags' => 'This file is no longer available.',
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: [
+                'removedTags' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'removedTags' => 'Unable to update tags. Try again.',
             ]);
         }
 

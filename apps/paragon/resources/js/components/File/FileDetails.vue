@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { router } from "@inertiajs/vue3";
 import { Check, ChevronDown, Pencil } from "@lucide/vue";
-import { reactive, watch } from "vue";
-import { Button } from "workspace-packages/ui/button";
+import { computed, reactive, watch } from "vue";
+import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { Caption } from "workspace-packages/ui/caption";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
+import { toast } from "workspace-packages/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+import { updateTags } from "@/actions/App/Http/Controllers/FileController";
 import FileActions from "@/components/File/FileActions.vue";
 import FileProperties from "@/components/File/FileProperties.vue";
 import FileTags from "@/components/File/FileTags.vue";
@@ -28,14 +31,74 @@ const emit = defineEmits<{
 
 const tagEditing = reactive({
     active: false,
+    saving: false,
+    removedTags: [] as FileTag[],
 
     toggle(): void {
-        tagEditing.active = !tagEditing.active;
+        if (tagEditing.saving) return;
 
-        if (tagEditing.active && props.collapsedSections.includes("tags")) {
-            detailsSections.setOpen("tags", true);
+        if (!tagEditing.active) {
+            tagEditing.active = true;
+            return;
+        }
+
+        if (!tagEditing.removedTags.length) {
+            tagEditing.reset();
+
+            return;
+        }
+
+        router.visit(updateTags(props.file.uid), {
+            data: {
+                removedTags: tagEditing.removedTags.slice(),
+            },
+            only: ["items"],
+            preserveScroll: true,
+            preserveState: true,
+
+            onStart: function () {
+                tagEditing.saving = true;
+            },
+
+            onSuccess: function () {
+                tagEditing.reset();
+                toast.success("Tags updated");
+            },
+
+            onError: function (errors) {
+                toastFirstValidationError(errors);
+            },
+
+            onNetworkError: function () {
+                toast.error("Unable to update tags. Try again.");
+
+                return false;
+            },
+
+            onFinish: function () {
+                tagEditing.saving = false;
+            },
+        });
+    },
+
+    remove(tag: FileTag): void {
+        if (tagEditing.active && !tagEditing.saving) {
+            tagEditing.removedTags.push(tag);
         }
     },
+
+    reset(): void {
+        tagEditing.active = false;
+        tagEditing.removedTags = [];
+    },
+});
+
+const visibleTags = computed(function () {
+    return props.tags.filter(function (tag) {
+        return !tagEditing.removedTags.some(function (removedTag) {
+            return removedTag.name === tag.name && removedTag.category === tag.category;
+        });
+    });
 });
 
 const detailsSections = reactive({
@@ -65,7 +128,7 @@ const detailsSections = reactive({
             }));
         } else if (!props.collapsedSections.includes(sectionId)) {
             if (sectionId === "tags") {
-                tagEditing.active = false;
+                tagEditing.reset();
             }
 
             emit("update:collapsedSections", [...props.collapsedSections, sectionId]);
@@ -83,7 +146,7 @@ watch(
         },
     ],
     function () {
-        tagEditing.active = false;
+        tagEditing.reset();
     },
 );
 </script>
@@ -113,14 +176,14 @@ watch(
                             leave-active-class="pointer-events-none transition-opacity duration-100 ease-in motion-reduce:transition-none"
                             leave-to-class="opacity-0">
                             <TooltipTrigger v-if="!props.collapsedSections.includes(section.id)" as-child>
-                                <Caption @click.exact.stop="tagEditing.toggle">
+                                <span class="flex items-center text-foreground-subtle [&_svg]:size-3.5" :aria-busy="tagEditing.saving" @click.stop.exact="tagEditing.toggle">
                                     <Check v-if="tagEditing.active" class="size-4" aria-hidden="true" />
                                     <Pencil v-else class="size-4" aria-hidden="true" />
-                                </Caption>
+                                </span>
                             </TooltipTrigger>
                         </Transition>
 
-                        <TooltipContent>Remove tags</TooltipContent>
+                        <TooltipContent>{{ tagEditing.active ? "Save tags" : "Remove tags" }}</TooltipContent>
                     </Tooltip>
 
                     <ChevronDown class="size-4 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -137,7 +200,7 @@ watch(
                         @delete-file="emit('delete-file', $event.uid)" />
 
                     <FileProperties v-else-if="section.id === 'properties'" :entries="props.file.metadata ?? { Name: props.file.name }" />
-                    <FileTags v-else-if="section.id === 'tags'" :tags="props.tags" :is-active="tagEditing.active" />
+                    <FileTags v-else-if="section.id === 'tags'" :tags="visibleTags" :is-active="tagEditing.active" :disabled="tagEditing.saving" @select="tagEditing.remove" />
                     <FileTools v-else />
                 </CollapsibleContent>
             </Collapsible>

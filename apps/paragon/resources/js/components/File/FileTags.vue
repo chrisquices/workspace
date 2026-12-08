@@ -7,6 +7,11 @@ import type { FileTag } from "@/types/space";
 const props = defineProps<{
     tags: readonly FileTag[]
     isActive: boolean
+    disabled: boolean
+}>();
+
+const emit = defineEmits<{
+    select: [tag: FileTag]
 }>();
 
 const tagGroups = computed(function () {
@@ -54,12 +59,16 @@ const tagGroups = computed(function () {
             <Badge
                 v-for="tag in group.tags"
                 :key="tag.name"
-                as="span"
+                :as="props.isActive ? 'button' : 'span'"
+                :type="props.isActive ? 'button' : undefined"
                 :variant="group.variant"
                 class="group/tag relative"
-                :class="{ 'editing-tag cursor-pointer': props.isActive }">
+                :class="{ 'editing-tag cursor-pointer': props.isActive }"
+                :disabled="props.isActive && props.disabled"
+                :aria-label="props.isActive ? `Remove ${tag.name}` : undefined"
+                @click.exact="emit('select', tag)">
                 {{ tag.name }}
-                <Trash2 v-if="props.isActive" class="pointer-events-none absolute inset-0 z-10 size-full! bg-black/50 p-1 text-foreground-muted opacity-0 group-hover/tag:opacity-100" aria-hidden="true" />
+                <Trash2 v-if="props.isActive" class="pointer-events-none absolute inset-0 z-10 size-full! bg-black/50 p-1 text-foreground-muted opacity-0 group-hover/tag:opacity-100 group-focus-visible/tag:opacity-100" aria-hidden="true" />
             </Badge>
         </div>
     </div>
