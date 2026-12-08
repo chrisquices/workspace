@@ -1,4 +1,5 @@
 import type { MaybeRefOrGetter } from "vue";
+import type { FileTag } from "@/types/space";
 
 export interface FileViewerItem {
     uid: string
@@ -7,7 +8,7 @@ export interface FileViewerItem {
     type?: "image" | "video" | "audio" | "file"
     thumbnailUrl?: string | null
     metadata?: Record<string, string | number>
-    tags?: readonly string[]
+    tags?: readonly FileTag[]
 }
 
 export interface FileViewerItemSlot {

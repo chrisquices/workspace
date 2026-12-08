@@ -31,7 +31,8 @@
     --secondary: oklch(22% var(--theme-chroma) var(--theme-hue));
     --secondary-foreground: oklch(85% var(--theme-chroma) var(--theme-hue));
     --accent: oklch(90% calc(var(--theme-chroma) * 1.5) var(--theme-hue));
-    --accent-secondary: oklch(86.08534% 0.079640 160.5447);
+    --accent-foreground: oklch(30% var(--theme-chroma) var(--theme-hue));
+    --accent-secondary: oklch(30% var(--theme-chroma) var(--theme-hue));
     --accent-tertiary: oklch(91.14617% 0.009234 258.3370);
     --success: oklch(43.2% 0.095 166.913); /* emerald-800 */
     --info: oklch(44.3% 0.11 240.79); /* sky-800 */

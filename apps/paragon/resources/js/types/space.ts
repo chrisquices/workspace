@@ -66,6 +66,11 @@ export type SpaceSearchScopeOption = {
     name: string | null
 };
 
+export type FileTag = {
+    name: string
+    category: string
+};
+
 export type SpaceItem = {
     uid: string
     collectionUid: string
@@ -92,7 +97,7 @@ export type SpaceItem = {
     durationFormatted: string | null
     artist: string | null
     album?: string[]
-    tags: string[]
+    tags: FileTag[]
     tagStatus: "queued" | "generating" | "completed" | "failed" | null
     tagStatusFormatted: string | null
 };

@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from 'workspace-packages/ui/utils';
-import { controlHoverVariants, filledControlVariants } from '#ui/components/control-hover-variants';
+import { controlHoverVariants, filledControlHoverClasses, filledControlVariants } from '#ui/components/control-hover-variants';
 
 export { default as Badge } from '#ui/components/badge/Badge.vue';
 
@@ -17,11 +17,25 @@ export const badgeVariants = cva(
         info: [filledBadgeClasses, 'bg-info border-info-foreground/7 text-info-foreground'],
         warning: [filledBadgeClasses, 'bg-warning border-warning-foreground/7 text-warning-foreground'],
         destructive: [filledBadgeClasses, 'bg-destructive border-destructive-foreground/7 text-destructive-foreground'],
+        neutral: [filledBadgeClasses, 'bg-neutral border-neutral-foreground/7 text-neutral-foreground'],
+        red: [filledBadgeClasses, 'bg-red border-red-foreground/7 text-red-foreground'],
+        orange: [filledBadgeClasses, 'bg-orange border-orange-foreground/7 text-orange-foreground'],
+        yellow: [filledBadgeClasses, 'bg-yellow border-yellow-foreground/7 text-yellow-foreground'],
+        green: [filledBadgeClasses, 'bg-green border-green-foreground/7 text-green-foreground'],
+        blue: [filledBadgeClasses, 'bg-blue border-blue-foreground/7 text-blue-foreground'],
+        purple: [filledBadgeClasses, 'bg-purple border-purple-foreground/7 text-purple-foreground'],
         ghost: 'border-transparent bg-transparent text-foreground',
         link: 'bg-transparent border-transparent text-foreground'
       },
       variantOnHover: {
         ...controlHoverVariants,
+        neutral: [filledControlHoverClasses, 'hover:bg-neutral hover:border-neutral-foreground/7 hover:text-neutral-foreground'],
+        red: [filledControlHoverClasses, 'hover:bg-red hover:border-red-foreground/7 hover:text-red-foreground'],
+        orange: [filledControlHoverClasses, 'hover:bg-orange hover:border-orange-foreground/7 hover:text-orange-foreground'],
+        yellow: [filledControlHoverClasses, 'hover:bg-yellow hover:border-yellow-foreground/7 hover:text-yellow-foreground'],
+        green: [filledControlHoverClasses, 'hover:bg-green hover:border-green-foreground/7 hover:text-green-foreground'],
+        blue: [filledControlHoverClasses, 'hover:bg-blue hover:border-blue-foreground/7 hover:text-blue-foreground'],
+        purple: [filledControlHoverClasses, 'hover:bg-purple hover:border-purple-foreground/7 hover:text-purple-foreground'],
         link: [controlHoverVariants.link, 'hover:underline']
       },
       size: {
@@ -40,7 +54,10 @@ export const badgeVariants = cva(
       }
     },
     compoundVariants: [
-      ...filledControlVariants.map(variant => ({
+      ...[
+        ...filledControlVariants,
+        ...['neutral', 'red', 'orange', 'yellow', 'green', 'blue', 'purple'] as const
+      ].map(variant => ({
         variant,
         variantOnHover: null,
         class: '[a&]:hover:brightness-90'

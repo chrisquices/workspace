@@ -7,12 +7,12 @@ import FileActions from "@/components/File/FileActions.vue";
 import FileProperties from "@/components/File/FileProperties.vue";
 import FileTags from "@/components/File/FileTags.vue";
 import FileTools from "@/components/File/FileTools.vue";
-import type { SpaceItem } from "@/types/space";
+import type { FileTag, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     file: Pick<SpaceItem, "uid" | "name"> & Partial<Pick<SpaceItem, "type" | "metadata">>
     isTrash: boolean
-    tags: readonly string[]
+    tags: readonly FileTag[]
     collapsedSections: string[]
 }>();
 
@@ -35,12 +35,12 @@ const detailsSections = reactive({
             label: "Properties",
         },
         {
-            id: "tags",
-            label: "Tags",
-        },
-        {
             id: "tools",
             label: "Tools",
+        },
+        {
+            id: "tags",
+            label: "Tags",
         },
     ],
 
@@ -84,7 +84,7 @@ const detailsSections = reactive({
                     @delete-file="emit('delete-file', $event.uid)" />
 
                 <FileProperties v-else-if="section.id === 'properties'" :entries="props.file.metadata ?? { Name: props.file.name }" />
-                <FileTags v-else-if="section.id === 'tags'" :tags="props.tags" />
+                <FileTags v-else-if="section.id === 'tags'" :key="props.file.uid" :tags="props.tags" />
                 <FileTools v-else />
             </CollapsibleContent>
         </Collapsible>

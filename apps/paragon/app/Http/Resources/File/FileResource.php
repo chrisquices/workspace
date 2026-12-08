@@ -96,7 +96,7 @@ class FileResource extends JsonResource
 
         // Tags
         $tags = $this->whenLoaded('tags', function () use ($file): array {
-            return $file->tags->pluck('name')->unique()->values()->all();
+            return $file->tags->map->only(['name', 'category'])->uniqueStrict()->values()->all();
         }, []);
         $tagStatus = $file->tag_status;
         $tagStatusFormatted = $tagStatus !== null ? ucfirst($tagStatus) : null;
