@@ -13,7 +13,7 @@ fi
 binary=$(mktemp "$bin_dir/tagger.XXXXXX")
 trap 'rm -f "$binary"' EXIT
 clang++ -arch arm64 -std=c++20 -O2 -fobjc-arc -mmacosx-version-min=14.0 -I "$sdk" \
-    "$source_dir/tagger.mm" "$runtime_dir/libonnxruntime.1.dylib" \
+    "$source_dir/tagger.mm" "$source_dir/tagger-worker.mm" "$runtime_dir/libonnxruntime.1.dylib" \
     -Wl,-rpath,@executable_path/../../lib/macos-arm64/onnxruntime \
     -framework Foundation -framework CoreGraphics -framework ImageIO -o "$binary"
 chmod 755 "$binary"

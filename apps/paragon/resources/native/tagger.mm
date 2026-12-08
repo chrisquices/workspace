@@ -2,14 +2,17 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
 #include <onnxruntime_cxx_api.h>
+#include "tagger-worker.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <numeric>
 #include <stdexcept>
+#include <type_traits>
 #include <vector>
 
 static NSString* path(NSString* root, NSString* relative) {
@@ -80,9 +83,26 @@ static std::vector<float> infer(Ort::Session& session, std::vector<T>& input, co
     return {values, values + count};
 }
 
-static Ort::Session loadModel(Ort::Env& env, Ort::SessionOptions& options, NSString* models, NSString* file) {
-    return Ort::Session(env, path(models, file).fileSystemRepresentation, options);
-}
+class ModelSessions {
+    Ort::Env env{ORT_LOGGING_LEVEL_ERROR, "tagger"};
+    Ort::SessionOptions options;
+
+public:
+    Ort::Session wd{nullptr};
+    Ort::Session pixai{nullptr};
+    Ort::Session vision{nullptr};
+    Ort::Session text{nullptr};
+
+    ModelSessions() {
+        env.DisableTelemetryEvents();
+        options.SetIntraOpNumThreads(4);
+    }
+
+    Ort::Session& load(Ort::Session& session, NSString* models, NSString* file) {
+        if (!session) session = Ort::Session(env, path(models, file).fileSystemRepresentation, options);
+        return session;
+    }
+};
 
 static void record(NSMutableArray* results, NSString* name, NSString* category) {
     [results addObject:@{@"name": name, @"category": category}];
@@ -116,8 +136,8 @@ static void addCandidates(NSDictionary<NSString*, NSNumber*>* scores, NSMutableO
     [candidates addObjectsFromArray:[ranked subarrayWithRange:NSMakeRange(0, std::min<NSUInteger>(40, ranked.count))]];
 }
 
-static void wdTags(Ort::Env& env, Ort::SessionOptions& options, NSString* models, CGImageRef image, NSMutableArray* results, NSMutableOrderedSet* candidates) {
-    auto session = loadModel(env, options, models, @"wd-tagger/model.onnx");
+static void wdTags(ModelSessions& sessions, NSString* models, CGImageRef image, NSMutableArray* results, NSMutableOrderedSet* candidates) {
+    auto& session = sessions.load(sessions.wd, models, @"wd-tagger/model.onnx");
     constexpr int edge = 448;
     const auto rgba = pixels(image, edge, false, false);
     std::vector<float> input(edge * edge * 3);
@@ -148,8 +168,8 @@ static void wdTags(Ort::Env& env, Ort::SessionOptions& options, NSString* models
     addCandidates(scoresByName, candidates);
 }
 
-static void pixaiTags(Ort::Env& env, Ort::SessionOptions& options, NSString* models, CGImageRef image, NSMutableArray* results, NSMutableOrderedSet* candidates) {
-    auto session = loadModel(env, options, models, @"pixai-tagger/model.onnx");
+static void pixaiTags(ModelSessions& sessions, NSString* models, CGImageRef image, NSMutableArray* results, NSMutableOrderedSet* candidates) {
+    auto& session = sessions.load(sessions.pixai, models, @"pixai-tagger/model.onnx");
     constexpr int edge = 1008;
     constexpr std::size_t area = edge * edge;
     const auto rgba = pixels(image, edge, false, true);
@@ -227,7 +247,7 @@ static std::vector<int64_t> clipTokens(NSString* prompt, NSDictionary* vocabular
     return tokens;
 }
 
-static void clipTags(Ort::Env& env, Ort::SessionOptions& options, NSString* models, CGImageRef image, NSMutableArray* results, NSOrderedSet<NSString*>* candidates) {
+static void clipTags(ModelSessions& sessions, NSString* models, CGImageRef image, NSMutableArray* results, NSOrderedSet<NSString*>* candidates) {
     constexpr int edge = 224;
     constexpr std::size_t area = edge * edge, dimensions = 512;
     constexpr std::array mean{.48145466f, .4578275f, .40821073f}, deviation{.26862954f, .26130258f, .27577711f};
@@ -236,11 +256,8 @@ static void clipTags(Ort::Env& env, Ort::SessionOptions& options, NSString* mode
     for (std::size_t c = 0; c < 3; ++c) {
         for (std::size_t i = 0; i < area; ++i) input[c * area + i] = (rgba[4 * i + c] / 255.f - mean[c]) / deviation[c];
     }
-    std::vector<float> visionFeatures;
-    {
-        auto vision = loadModel(env, options, models, @"clip/vision_model.onnx");
-        visionFeatures = infer(vision, input, std::array<int64_t, 4>{1, 3, edge, edge});
-    }
+    auto& vision = sessions.load(sessions.vision, models, @"clip/vision_model.onnx");
+    const auto visionFeatures = infer(vision, input, std::array<int64_t, 4>{1, 3, edge, edge});
     if (visionFeatures.size() != dimensions) throw std::runtime_error("Unexpected CLIP image embedding size");
     const auto imageNorm = std::sqrt(std::inner_product(visionFeatures.begin(), visionFeatures.end(), visionFeatures.begin(), 0.0));
     NSDictionary* tokenizer = readJSON(path(models, @"clip/tokenizer.json"))[@"model"];
@@ -252,7 +269,7 @@ static void clipTags(Ort::Env& env, Ort::SessionOptions& options, NSString* mode
     }
     const auto alphabet = byteAlphabet();
     auto words = [NSRegularExpression regularExpressionWithPattern:@"'s|'t|'re|'ve|'m|'ll|'d|[\\p{L}]+|[\\p{N}]|[^\\s\\p{L}\\p{N}]+" options:0 error:nil];
-    auto text = loadModel(env, options, models, @"clip/text_model.onnx");
+    auto& text = sessions.load(sessions.text, models, @"clip/text_model.onnx");
     constexpr NSUInteger batchSize = 16;
     for (NSUInteger start = 0; start < candidates.count; start += batchSize) {
         const NSUInteger end = std::min(candidates.count, start + batchSize);
@@ -276,33 +293,33 @@ static void clipTags(Ort::Env& env, Ort::SessionOptions& options, NSString* mode
     }
 }
 
-int main(int argc, char** argv) {
+static std::string tagImage(const char* modelPath, const char* imagePath) {
     @autoreleasepool {
-        try {
-            if (argc != 3) throw std::runtime_error("Usage: tagger MODEL_DIRECTORY IMAGE_FILE");
-            NSString* models = [NSString stringWithUTF8String:argv[1]];
-            CGImageRef image = openImage([NSString stringWithUTF8String:argv[2]]);
-            NSMutableArray* results = [NSMutableArray array];
-            NSMutableOrderedSet* candidates = [NSMutableOrderedSet orderedSetWithArray:@[
-                @"person", @"portrait", @"landscape", @"outdoors", @"indoors", @"building", @"street", @"city", @"car", @"bicycle",
-                @"dog", @"cat", @"bird", @"food", @"flower", @"tree", @"mountain", @"ocean", @"book", @"text", @"screenshot",
-                @"illustration", @"dress", @"hat", @"sitting", @"standing", @"daytime", @"night",
-            ]];
-            Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "tagger");
-            env.DisableTelemetryEvents();
-            Ort::SessionOptions options;
-            options.SetIntraOpNumThreads(4);
-            wdTags(env, options, models, image, results, candidates);
-            pixaiTags(env, options, models, image, results, candidates);
-            clipTags(env, options, models, image, results, candidates);
-            CGImageRelease(image);
-            NSData* json = [NSJSONSerialization dataWithJSONObject:results options:0 error:nil];
-            if (!json) throw std::runtime_error("Cannot serialize tags");
-            std::cout.write(static_cast<const char*>(json.bytes), json.length);
-            std::cout << '\n';
-        } catch (const std::exception& error) {
-            std::cerr << error.what() << '\n';
-            return 1;
-        }
+        static ModelSessions sessions;
+        NSString* models = [NSString stringWithUTF8String:modelPath];
+        const auto image = std::unique_ptr<std::remove_pointer_t<CGImageRef>, decltype(&CGImageRelease)>(
+            openImage([NSString stringWithUTF8String:imagePath]), &CGImageRelease);
+        NSMutableArray* results = [NSMutableArray array];
+        NSMutableOrderedSet* candidates = [NSMutableOrderedSet orderedSetWithArray:@[
+            @"person", @"portrait", @"landscape", @"outdoors", @"indoors", @"building", @"street", @"city", @"car", @"bicycle",
+            @"dog", @"cat", @"bird", @"food", @"flower", @"tree", @"mountain", @"ocean", @"book", @"text", @"screenshot",
+            @"illustration", @"dress", @"hat", @"sitting", @"standing", @"daytime", @"night",
+        ]];
+        wdTags(sessions, models, image.get(), results, candidates);
+        pixaiTags(sessions, models, image.get(), results, candidates);
+        clipTags(sessions, models, image.get(), results, candidates);
+        NSData* json = [NSJSONSerialization dataWithJSONObject:results options:0 error:nil];
+        if (!json) throw std::runtime_error("Cannot serialize tags");
+        return {static_cast<const char*>(json.bytes), json.length};
+    }
+}
+
+int main(int argc, char** argv) {
+    try {
+        if (argc != 3) throw std::runtime_error("Usage: tagger MODEL_DIRECTORY IMAGE_FILE");
+        return runTaggerWorker(argv[1], argv[2], tagImage);
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
     }
 }
