@@ -127,19 +127,6 @@ const tagSuggestions = reactive({
         }));
     },
 
-    escape(event: KeyboardEvent): void {
-        if (event.isComposing) return;
-
-        event.preventDefault();
-
-        if (tagSuggestions.isOpen) {
-            tagSuggestions.isOpen = false;
-
-            return;
-        }
-
-        searchControl.submit("");
-    },
 });
 
 watch(
@@ -234,8 +221,7 @@ defineExpose({
                             class="[&::-webkit-search-cancel-button]:hidden"
                             :model-value="searchItems.searchQuery"
                             placeholder="Search items..."
-                            aria-label="Search items"
-                            @keydown.esc="tagSuggestions.escape" />
+                            aria-label="Search items" />
                     </ComboboxInput>
 
                     <InputGroupAddon v-if="searchItems.searchQuery || props.search" align="inline-end">

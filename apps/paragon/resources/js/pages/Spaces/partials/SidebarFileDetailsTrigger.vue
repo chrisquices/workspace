@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Info } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+
+const props = defineProps<{
+    open: boolean
+}>();
 
 const emit = defineEmits<{
     toggle: []
@@ -10,17 +13,11 @@ const emit = defineEmits<{
 
 <template>
 
-    <!-- File Details -->
-    <Tooltip>
-        <TooltipTrigger as-child>
-            <Button type="button" variant="ghost" size="icon" title="File Details" aria-label="File Details" @click.exact="emit('toggle')">
-                <Info />
-                <span class="sr-only">File Details</span>
-            </Button>
-        </TooltipTrigger>
-
-        <TooltipContent>File Details</TooltipContent>
-    </Tooltip>
+    <!-- Details -->
+    <Button type="button" variant="ghost" variant-on-hover="ghost" size="xs" class="rounded-full text-foreground-subtle" :aria-expanded="props.open" @click.exact="emit('toggle')">
+        <Info aria-hidden="true" />
+        <span>Details</span>
+    </Button>
 </template>
 
 <style></style>

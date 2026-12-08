@@ -5,6 +5,7 @@ type Modifier = "ctrl" | "alt" | "shift" | "meta" | "mod";
 export interface ParsedShortcut {
     readonly value: string
     readonly key: string
+    readonly code?: string
     readonly modifiers: readonly Modifier[]
 }
 
@@ -171,10 +172,12 @@ function parseShortcut(input: unknown): ParsedShortcut {
         .split("+")
         .map(function (part) { return part.trim(); });
     const main = parts.pop()!;
+    const physicalLetter = /^code:key([a-z])$/u.exec(main)?.[1];
+    const code = physicalLetter ? `Key${physicalLetter.toUpperCase()}` : undefined;
     const namedKey = Object.hasOwn(keyNames, main);
-    const key = namedKey ? keyNames[main] : main;
+    const key = physicalLetter ?? (namedKey ? keyNames[main] : main);
 
-    if (!main || Object.hasOwn(modifierNames, main) || (!namedKey && !/^f(?:[1-9]|1\d|2[0-4])$/u.test(main) && Array.from(main).length !== 1)) {
+    if (!main || Object.hasOwn(modifierNames, main) || (!code && !namedKey && !/^f(?:[1-9]|1\d|2[0-4])$/u.test(main) && Array.from(main).length !== 1)) {
         throw new TypeError(`Invalid shortcut '${input}'. Use one key with optional modifiers; use an array for alternatives.`);
     }
 
@@ -197,8 +200,9 @@ function parseShortcut(input: unknown): ParsedShortcut {
     const ordered = (["ctrl", "alt", "shift", "meta", "mod"] as const).filter(function (modifier) { return modifiers.has(modifier); });
 
     return Object.freeze({
-        value: [...ordered, key === "+" ? "plus" : key].join("+"),
+        value: [...ordered, code ? `code:${code}` : key === "+" ? "plus" : key].join("+"),
         key: key,
+        code: code,
         modifiers: Object.freeze(ordered),
     });
 }
@@ -210,8 +214,9 @@ export function matchesShortcut(shortcut: ParsedShortcut, event: KeyboardEvent, 
     const shift = modifiers.includes("shift");
     const symbol = Array.from(shortcut.key).length === 1 && /[^\p{L}\p{N}\s]/u.test(shortcut.key);
     const key = event.key === " " ? "space" : event.key.toLowerCase();
+    const keyMatches = shortcut.code ? event.code === shortcut.code : (Object.hasOwn(keyNames, key) ? keyNames[key] : key) === shortcut.key;
 
-    return (Object.hasOwn(keyNames, key) ? keyNames[key] : key) === shortcut.key && event.ctrlKey === ctrl && event.metaKey === meta
+    return keyMatches && event.ctrlKey === ctrl && event.metaKey === meta
         && event.altKey === modifiers.includes("alt") && (event.shiftKey === shift || (symbol && !shift));
 }
 

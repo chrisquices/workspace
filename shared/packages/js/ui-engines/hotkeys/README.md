@@ -121,7 +121,7 @@ Handlers may ignore their argument or use `{ id, scope, shortcut, event }`. `sho
 
 Supported combinations include `s`, `cmd+s`, `mod+s`, `ctrl+shift+s`, `escape`, `arrowdown`, `f1`, `space`, and `plus`. `mod` means Meta/Command on macOS and Control elsewhere. Common aliases include `control`, `command`, `option`, `esc`, and `return`. Modifier order and shortcut spelling are normalized. An array such as `["mod+k", "/"]` supplies alternatives.
 
-Matching uses `KeyboardEvent.key`, not physical key positions. Letter case is ignored, while an explicit Shift modifier remains significant. Extra modifiers do not match. Printable symbols match their produced character and permit the Shift needed to produce it: `?` matches `?`, including Shift+? input. Use `plus` for the literal plus key. Modifier-only shortcuts, physical key-code syntax, and timed sequences such as `g h` are not supported; invalid combinations throw.
+Matching uses `KeyboardEvent.key` by default. Use `code:KeyA` through `code:KeyZ` for physical letter keys, such as `ctrl+alt+shift+code:KeyF` when Option may change the character reported by the browser. Letter case is ignored, while an explicit Shift modifier remains significant. Extra modifiers do not match. Printable symbols match their produced character and permit the Shift needed to produce it: `?` matches `?`, including Shift+? input. Use `plus` for the literal plus key. Modifier-only shortcuts and timed sequences such as `g h` are not supported; invalid combinations throw.
 
 The engine listens to `keydown` in the bubbling phase. Already prevented events, IME composition, dead/unidentified keys, and AltGraph input are ignored. No pressed-key state or sequence timer is maintained.
 

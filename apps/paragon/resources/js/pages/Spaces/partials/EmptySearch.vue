@@ -3,6 +3,9 @@ import { Search } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 
+const props = defineProps<{
+    isFiltered?: boolean
+}>();
 const emit = defineEmits<{
     clear: []
 }>();
@@ -18,14 +21,14 @@ const emit = defineEmits<{
             </EmptyMedia>
 
             <EmptyTitle>No files found</EmptyTitle>
-            <EmptyDescription>No files match your search.</EmptyDescription>
+            <EmptyDescription>{{ props.isFiltered ? 'No files match the current filters.' : 'No files match your search.' }}</EmptyDescription>
         </EmptyHeader>
 
         <EmptyContent>
 
             <!-- Clear Search -->
             <Button type="button" variant="secondary" size="default" @click.exact="emit('clear')">
-                <span>Clear Search</span>
+                <span>{{ props.isFiltered ? 'Clear Filters' : 'Clear Search' }}</span>
             </Button>
         </EmptyContent>
     </Empty>

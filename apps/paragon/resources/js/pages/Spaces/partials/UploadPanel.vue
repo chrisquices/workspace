@@ -11,7 +11,6 @@ import { useUpload } from "workspace-packages/ui-engines/upload/vue";
 import type { UploadContext, UploadEntry, UploadError } from "workspace-packages/ui-engines/upload";
 import { Button } from "workspace-packages/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { ScrollArea } from "workspace-packages/ui/scroll-area";
 import { Spinner } from "workspace-packages/ui/spinner";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
@@ -42,7 +41,6 @@ const uploads = reactive({
     },
 
     collecting: false,
-    pickerOpen: false,
     intake: null as SpaceUploadIntake | null,
     constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? props.space.allowedExtensions; }),
     targets: new Map<string, SpaceUploadTarget>(),
@@ -243,7 +241,6 @@ const uploads = reactive({
             }
 
             uploads.expanded = true;
-            uploads.pickerOpen = false;
         } finally {
             intake.clearFiles();
             engine.start();
@@ -391,9 +388,27 @@ const uploadIntake = reactive({
     })),
 });
 
-const canPick = computed(function () {
+// region --- Upload Pickers -------------------------------------------------------------------------------------------
+const canPickFolder = computed(function () {
     return uploads.canAdd && uploadIntake.bindings.engine.value !== null;
 });
+const canPickFiles = computed(function () {
+    return canPickFolder.value && destinationUid.value !== null;
+});
+
+defineExpose({
+    canPickFiles,
+    canPickFolder,
+
+    openFilePicker(): void {
+        if (canPickFiles.value) uploadIntake.bindings.openFilePicker();
+    },
+
+    openFolderPicker(): void {
+        if (canPickFolder.value) uploadIntake.bindings.openFolderPicker();
+    },
+});
+// endregion
 
 onMounted(function () {
     dropTarget.value = document.body;
@@ -415,13 +430,6 @@ onBeforeUnmount(function () {
     uploads.cancelRefresh?.();
 });
 
-defineExpose({
-    canPick: canPick,
-
-    showPicker: function (): void {
-        if (canPick.value) uploads.pickerOpen = true;
-    },
-});
 </script>
 
 <template>
@@ -501,30 +509,6 @@ defineExpose({
         </Card>
     </Teleport>
 
-    <!-- Upload Files Dialog -->
-    <Dialog
-        v-if="dropTarget"
-        v-model:open="uploads.pickerOpen">
-        <DialogContent>
-            <DialogHeader>
-                <DialogTitle>Upload Files</DialogTitle>
-                <DialogDescription>{{ destinationUid === null ? "Choose a folder or drag folders here. Open a folder to upload individual files." : "Choose files or a folder, or drag files and folders here." }}</DialogDescription>
-            </DialogHeader>
-
-            <DialogFooter>
-
-                <!-- Choose Folder -->
-                <Button type="button" variant="secondary" size="default" :disabled="!canPick" @click.exact="uploadIntake.bindings.openFolderPicker()">
-                    <span>Choose Folder</span>
-                </Button>
-
-                <!-- Choose Files -->
-                <Button v-if="destinationUid !== null" type="button" variant="primary" size="default" :disabled="!canPick" @click.exact="uploadIntake.bindings.openFilePicker()">
-                    <span>Choose Files</span>
-                </Button>
-            </DialogFooter>
-        </DialogContent>
-    </Dialog>
 </template>
 
 <style></style>
