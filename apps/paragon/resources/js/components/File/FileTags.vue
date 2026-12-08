@@ -1,20 +1,13 @@
 <script setup lang="ts">
-import { Pencil } from "@lucide/vue";
-import { computed, reactive } from "vue";
+import { Trash2 } from "@lucide/vue";
+import { computed } from "vue";
 import { Badge, type BadgeVariants } from "workspace-packages/ui/badge";
 import type { FileTag } from "@/types/space";
 
 const props = defineProps<{
     tags: readonly FileTag[]
+    isActive: boolean
 }>();
-
-const tagEditing = reactive({
-    active: false,
-
-    toggle(): void {
-        tagEditing.active = !tagEditing.active;
-    },
-});
 
 const tagGroups = computed(function () {
     const variants = new Map<string, BadgeVariants["variant"]>([
@@ -55,7 +48,7 @@ const tagGroups = computed(function () {
     <div class="flex flex-col gap-1.5">
         <p v-if="props.tags.length === 0" class="text-sm text-foreground-subtle">No tags</p>
 
-        <div v-for="(group, index) in tagGroups" :key="group.category" class="flex flex-wrap gap-1.5" role="group" :aria-label="group.category">
+        <div v-for="group in tagGroups" :key="group.category" class="flex flex-wrap gap-1.5" role="group" :aria-label="group.category">
 
             <!-- Tag -->
             <Badge
@@ -63,22 +56,10 @@ const tagGroups = computed(function () {
                 :key="tag.name"
                 as="span"
                 :variant="group.variant"
-                :class="{ 'editing-tag cursor-pointer': tagEditing.active }">
+                class="group/tag relative"
+                :class="{ 'editing-tag cursor-pointer': props.isActive }">
                 {{ tag.name }}
-            </Badge>
-
-            <!-- Edit tags -->
-            <Badge
-                v-if="index === tagGroups.length - 1"
-                as="button"
-                type="button"
-                variant="secondary"
-                size="icon-sm"
-                class="rounded-full aria-pressed:ring-1 aria-pressed:ring-ring"
-                aria-label="Edit tags"
-                :aria-pressed="tagEditing.active"
-                @click.exact="tagEditing.toggle">
-                <Pencil aria-hidden="true" />
+                <Trash2 v-if="props.isActive" class="pointer-events-none absolute inset-0 z-10 size-full! bg-black/50 p-1 text-foreground-muted opacity-0 group-hover/tag:opacity-100" aria-hidden="true" />
             </Badge>
         </div>
     </div>
