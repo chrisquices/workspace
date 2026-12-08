@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Pencil, Scan, Share2, Trash2 } from "@lucide/vue";
+import { Bot, Download, Pencil, Scan, Share2, Trash2 } from "@lucide/vue";
 import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
@@ -59,8 +59,8 @@ const actions = computed(function () {
             <!-- File action -->
             <Tooltip v-for="action in actions" :key="action.label">
                 <TooltipTrigger as-child>
-                    <Button type="button" variant="secondary" size="default" class="aria-disabled:cursor-default aria-disabled:opacity-50" :aria-label="action.label" :aria-disabled="!action.run" @click.exact="action.run?.()">
-                        <span>File action</span>
+                    <Button type="button" variant="secondary" size="icon" class="w-full aria-disabled:cursor-default aria-disabled:opacity-50" :aria-label="action.label" :aria-disabled="!action.run" @click.exact="action.run?.()">
+                        <span class="sr-only">File action</span>
                         <component :is="action.icon" aria-hidden="true" />
                     </Button>
                 </TooltipTrigger>
@@ -70,8 +70,9 @@ const actions = computed(function () {
         </div>
 
         <!-- Open in Paragon Agent -->
-        <Button type="button" variant="secondary" size="sm" disabled>
-            <span>Open in Paragon Agent</span>
+        <Button type="button" variant="secondary" size="icon-sm" class="w-full" disabled>
+            <Bot aria-hidden="true" />
+            <span class="sr-only">Open in Paragon Agent</span>
         </Button>
     </div>
 </template>

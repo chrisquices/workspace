@@ -70,7 +70,7 @@ defineExpose({
         } }">
         <AlertDialogContent>
             <AlertDialogHeader class="min-w-0">
-                <AlertDialogTitle class="flex min-w-0 items-center justify-center">
+                <AlertDialogTitle>
                     <span class="shrink-0">Move to Trash&nbsp;</span>
 
                     <!-- File name -->
