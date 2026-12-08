@@ -32,7 +32,8 @@ class RequireBelongsToManyOnBothModels implements Rule
             foreach ($facts as $fact) {
                 if (isset($fact['model'])) {
                     $model = $fact['model'];
-                    $models[$model['table']][] = ['file' => $file] + $model;
+                    $model['file'] = $file;
+                    $models[$model['table']][] = $model;
 
                     continue;
                 }

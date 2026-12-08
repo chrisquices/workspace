@@ -45,7 +45,9 @@ class PivotFactCollector implements Collector
             $file = str_replace('\\', '/', $scope->getFile());
 
             if ($root !== false && str_starts_with($file, str_replace('\\', '/', $root).'/database/migrations/')) {
-                return ['schema' => $this->migration($node, $scope)];
+                return [
+                    'schema' => $this->migration($node, $scope),
+                ];
             }
         }
 
@@ -56,7 +58,9 @@ class PivotFactCollector implements Collector
 
         $model = $this->model($node, $scope);
 
-        return $model === null ? null : ['model' => $model];
+        return $model === null ? null : [
+            'model' => $model,
+        ];
     }
 
     /** @return MigrationFacts */
@@ -95,7 +99,10 @@ class PivotFactCollector implements Collector
         $parameter = $callback instanceof Closure ? ($callback->params[0]->var ?? null) : null;
 
         if (! $callback instanceof Closure || ! $parameter instanceof Variable || ! is_string($parameter->name)) {
-            return ['foreign' => $foreign, 'unique' => $unique];
+            return [
+                'foreign' => [],
+                'unique' => [],
+            ];
         }
 
         foreach ($callback->stmts as $statement) {
@@ -121,7 +128,10 @@ class PivotFactCollector implements Collector
             }
         }
 
-        return ['foreign' => $foreign, 'unique' => $unique];
+        return [
+            'foreign' => $foreign,
+            'unique' => $unique,
+        ];
     }
 
     /** @param array<string, Arguments|null> $chain */
