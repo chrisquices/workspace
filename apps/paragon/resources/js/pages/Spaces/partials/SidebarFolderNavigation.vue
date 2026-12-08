@@ -29,6 +29,7 @@ const props = defineProps<{
     collection: SpaceCollection | null
     folders: SpaceFolder[]
     selectedFolder: SpaceItem | null
+    newFolderDisabled: boolean
     isTrash: boolean
 }>();
 
@@ -281,7 +282,7 @@ defineExpose({
 <template>
 
     <!-- Navigation sidebar -->
-    <Sidebar size="default" class="shrink-0" collapsible="none">
+    <Sidebar size="default" class="shrink-0 border-r border-border" collapsible="none">
         <SidebarHeader class="border-b border-border
     ">
             <div class="flex items-center gap-2">
@@ -361,7 +362,7 @@ defineExpose({
                         <DropdownMenuContent align="start">
 
                             <!-- New Folder -->
-                            <DropdownMenuItem @select="emit('new-folder', entry.uid)">
+                            <DropdownMenuItem :disabled="props.newFolderDisabled" @select="emit('new-folder', entry.uid)">
                                 <FolderPlus />
                                 <span>New Folder</span>
                             </DropdownMenuItem>

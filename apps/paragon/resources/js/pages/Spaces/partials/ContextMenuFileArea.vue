@@ -6,6 +6,7 @@ const props = defineProps<{
     folderName: string
     isTrash: boolean
     uploadDisabled: boolean
+    newFolderDisabled: boolean
     hasCollection: boolean
     clipboardCount: number
     clipboardProcessing: boolean
@@ -47,7 +48,7 @@ const emit = defineEmits<{
         </ContextMenuItem>
 
         <!-- New Folder -->
-        <ContextMenuItem :disabled="props.isTrash || !props.hasCollection" @select="emit('new-folder')">
+        <ContextMenuItem :disabled="props.newFolderDisabled || props.isTrash || !props.hasCollection" @select="emit('new-folder')">
             <FolderPlus />
             <span>New Folder</span>
         </ContextMenuItem>

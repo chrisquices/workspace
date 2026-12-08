@@ -14,22 +14,6 @@ const props = defineProps<{
 }>();
 
 const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
-const searchShortcut = reactive({
-    focus(event: KeyboardEvent): void {
-        if (event.target instanceof Element
-            && event.target.closest("[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"]")) {
-            return;
-        }
-
-        const input = searchInput.value?.$el;
-
-        if (!(input instanceof HTMLInputElement)) return;
-
-        event.preventDefault();
-        input.focus();
-        input.select();
-    },
-});
 
 const searchItems = useInertiaHelperForm({
     config: {
@@ -88,6 +72,15 @@ const searchControl = reactive({
             immediate: false,
         },
     ),
+
+    focus(): void {
+        const input = searchInput.value?.$el;
+
+        if (!(input instanceof HTMLInputElement)) return;
+
+        input.focus();
+        input.select();
+    },
 
     cancel(): void {
         searchControl.delay.stop();
@@ -158,7 +151,7 @@ useEventListener("pagehide", searchControl.cancel);
 onBeforeUnmount(searchControl.cancel);
 
 defineExpose({
-    focus: searchShortcut.focus,
+    focus: searchControl.focus,
     loading: computed(function () {
         return searchControl.delay.isPending || searchItems.processing;
     }),
@@ -169,8 +162,8 @@ defineExpose({
 <template>
 
     <!-- File search -->
-    <Form class="ml-auto w-64" @submit.prevent="searchControl.submit()">
-        <InputGroup class="border-none">
+    <Form class="w-64 max-w-full" @submit.prevent="searchControl.submit()">
+        <InputGroup size="sm" class="border-none">
             <InputGroupAddon>
                 <Search />
             </InputGroupAddon>

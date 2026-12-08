@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router, usePage } from "@inertiajs/vue3";
-import { ArrowDown, ArrowUp, FolderPlus, Grid2X2, List, SlidersHorizontal, Upload } from "@lucide/vue";
+import { ArrowDown, ArrowUp, FolderPlus, Grid2X2, List, Search, SlidersHorizontal, Upload } from "@lucide/vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { computed, nextTick, reactive, shallowRef, toRef, useId, useTemplateRef, watch } from "vue";
 import type { tableSizes } from "workspace-packages/ui/table";
@@ -38,7 +38,7 @@ import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
-import FilesSearch from "@/pages/Spaces/partials/FilesSearch.vue";
+import FilesToolbar from "@/pages/Spaces/partials/FilesToolbar.vue";
 import FilesBreadcrumbs from "@/pages/Spaces/partials/FilesBreadcrumbs.vue";
 import FilesSelectionActionBar from "@/pages/Spaces/partials/FilesSelectionActionBar.vue";
 import FilesClipboardBar from "@/pages/Spaces/partials/FilesClipboardBar.vue";
@@ -280,10 +280,33 @@ const viewTabs = reactive({
 });
 
 const selection = useTemplateRef<InstanceType<typeof FilesSelection>>("selection");
-const search = useTemplateRef<InstanceType<typeof FilesSearch>>("search");
 const thumbnail = useTemplateRef<InstanceType<typeof FilesThumbnailController>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarFolderNavigation>>("folderSidebar");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
+
+// region --- Search Mode ----------------------------------------------------------------------------------------------
+const searchToolbar = useTemplateRef<InstanceType<typeof FilesToolbar>>("searchToolbar");
+const searchMode = reactive({
+    isEnabled: Boolean(props.filters.search),
+
+    async open(): Promise<void> {
+        searchMode.isEnabled = true;
+        await nextTick();
+        searchToolbar.value?.focus();
+    },
+
+    toggle(): void {
+        if (searchMode.isEnabled) {
+            searchMode.isEnabled = false;
+            searchToolbar.value?.submit("");
+
+            return;
+        }
+
+        void searchMode.open();
+    },
+});
+// endregion
 
 // region --- File Viewer ----------------------------------------------------------------------------------------------
 const fileViewing = reactive({
@@ -415,7 +438,7 @@ const folderItemMenu = computed(function () {
     });
 });
 const spaceShortcuts = reactive({
-    allowed(event: KeyboardEvent, allowControls: boolean = false): boolean {
+    allowed(event: KeyboardEvent, options: { allowControls?: boolean, allowEditable?: boolean } = {}): boolean {
         const root = spacePage.value;
         const target = event.target;
 
@@ -428,12 +451,12 @@ const spaceShortcuts = reactive({
         }
 
         if (target.isContentEditable || target.closest("input, textarea, select, [role=\"textbox\"], [role=\"searchbox\"], [role=\"combobox\"], [contenteditable]:not([contenteditable=\"false\"])")) {
-            return false;
+            return options.allowEditable === true;
         }
 
         const control = target.closest("button, a[href], [role=\"checkbox\"], [role=\"slider\"], [role=\"menuitem\"]");
 
-        return allowControls || !control;
+        return options.allowControls === true || !control;
     },
 });
 
@@ -457,15 +480,20 @@ const hotkeys = reactive({
 
         bindings: [
             {
-                id: "focus-space-search",
-                keys: ["ctrl+f", "meta+f", "ctrl+meta+f"],
+                id: "open-space-search",
+                keys: ["ctrl+f", "meta+f"],
                 allowInEditable: true,
                 allowInControls: true,
-                repeat: true,
                 preventDefault: false,
 
                 handler: function ({ event }) {
-                    search.value?.focus(event);
+                    if (!spaceShortcuts.allowed(event, { allowControls: true, allowEditable: true })) {
+                        return;
+                    }
+
+                    event.preventDefault();
+
+                    return searchMode.open();
                 },
             },
             {
@@ -568,7 +596,7 @@ useEventListener(
     },
     "keydown",
     function (event: KeyboardEvent) {
-        if (event.defaultPrevented || event.repeat || event.shiftKey || !spaceShortcuts.allowed(event, true) || props.isTrash || !props.selectedCollection) {
+        if (event.defaultPrevented || event.repeat || event.shiftKey || !spaceShortcuts.allowed(event, { allowControls: true }) || props.isTrash || !props.selectedCollection) {
             return;
         }
 
@@ -635,6 +663,7 @@ watch(
                 :collection="props.selectedCollection"
                 :collections="props.collections"
                 :selected-folder="props.selectedFolder"
+                :new-folder-disabled="searchMode.isEnabled"
                 :config="folderItemMenu"
                 @new-folder="newFolderDialog?.show({collectionUid: $event, parentUid: null})"
                 :is-trash="props.isTrash" />
@@ -661,6 +690,7 @@ watch(
                                         :selected-space="props.selectedSpace"
                                         :selected-collection="props.selectedCollection"
                                         :selected-folder="props.selectedFolder"
+                                        :search-title="searchMode.isEnabled ? `Searching in ${pageTitle}` : undefined"
                                         :sort-by="props.filters.sortBy"
                                         :sort-direction="props.filters.sortDirection"
                                         :is-trash="props.isTrash" />
@@ -805,7 +835,7 @@ watch(
                                         <!-- Upload Files -->
                                         <Tooltip>
                                             <TooltipTrigger as-child>
-                                                <Button type="button" variant="secondary" size="icon" :disabled="!uploadPanel?.canPick" aria-label="Upload Files" @click.exact="uploadPanel?.showPicker()">
+                                                <Button type="button" variant="secondary" size="icon" :disabled="searchMode.isEnabled || !uploadPanel?.canPick" aria-label="Upload Files" @click.exact="uploadPanel?.showPicker()">
                                                     <Upload aria-hidden="true" />
                                                     <span class="sr-only">Upload Files</span>
                                                 </Button>
@@ -817,7 +847,7 @@ watch(
                                         <!-- New Folder -->
                                         <Tooltip>
                                             <TooltipTrigger as-child>
-                                                <Button type="button" variant="secondary" size="icon" :disabled="props.isTrash || !props.selectedCollection" aria-label="New Folder" @click.exact="newFolderDialog?.show()">
+                                                <Button type="button" variant="secondary" size="icon" :disabled="searchMode.isEnabled || props.isTrash || !props.selectedCollection" aria-label="New Folder" @click.exact="newFolderDialog?.show()">
                                                     <FolderPlus aria-hidden="true" />
                                                     <span class="sr-only">New Folder</span>
                                                 </Button>
@@ -825,24 +855,38 @@ watch(
 
                                             <TooltipContent>New Folder</TooltipContent>
                                         </Tooltip>
+
+                                        <!-- Search -->
+                                        <Tooltip>
+                                            <TooltipTrigger as-child>
+                                                <Button type="button" variant="secondary" size="icon" aria-label="Search" aria-controls="spaces-search-toolbar" :aria-expanded="searchMode.isEnabled" aria-keyshortcuts="Control+F Meta+F" @click.exact="searchMode.toggle()">
+                                                    <Search aria-hidden="true" />
+                                                    <span class="sr-only">Search</span>
+                                                </Button>
+                                            </TooltipTrigger>
+
+                                            <TooltipContent>Search</TooltipContent>
+                                        </Tooltip>
                                     </div>
 
-                                    <FilesSearch ref="search" class="min-w-24" :search="props.filters.search" :url="currentUrl" />
+                                    <!-- <FilesSearch ref="search" class="min-w-24" :search="props.filters.search" :url="currentUrl" /> -->
 
                                     <!-- File Details Trigger -->
                                     <SidebarFileDetailsTrigger v-if="detailsSidebar && !detailsSidebar.isOpen && !detailsSidebar.isClosing" @toggle="detailsSidebar.toggle()" />
                                 </PageSectionHeadingActions>
                             </PageSectionHeading>
 
+                            <FilesToolbar id="spaces-search-toolbar" ref="searchToolbar" :is-enabled="searchMode.isEnabled" :search="props.filters.search" :url="currentUrl" />
+
                             <PageSectionContent class="space-view-content"
                                                 :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
                                                 :data-space-collection="!props.isTrash && !props.selectedFolder ? props.selectedCollection?.uid : undefined">
-                                <FilesLoadingContent label="Searching files" :loading="search?.loading ?? false">
+                                <FilesLoadingContent label="Searching files" :loading="searchToolbar?.loading ?? false">
 
                                     <!-- Space empty state -->
                                     <template v-if="!fileList.loadedItems.length">
                                         <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @open-collection="folderSidebar?.openCollection($event)" @new-collection="folderSidebar?.newCollection()" />
-                                        <EmptySearch v-else-if="props.filters.search" @clear="search?.submit('')" />
+                                        <EmptySearch v-else-if="props.filters.search" @clear="searchToolbar?.submit('')" />
                                         <EmptyTrash v-else-if="props.isTrash" />
                                         <EmptyFolder v-else-if="props.selectedFolder" />
                                         <EmptyCollection v-else />
@@ -895,7 +939,8 @@ watch(
                     :clipboard-count="fileClipboard.service.count"
                     :has-collection="Boolean(props.selectedCollection)"
                     :clipboard-processing="fileClipboard.service.processing"
-                    :upload-disabled="!uploadPanel?.canPick"
+                    :upload-disabled="searchMode.isEnabled || !uploadPanel?.canPick"
+                    :new-folder-disabled="searchMode.isEnabled"
                     @new-folder="newFolderDialog?.show()"
                     @move="fileClipboard.service.paste(props.selectedFolder?.uid ?? null, true)"
                     @paste="fileClipboard.service.paste(props.selectedFolder?.uid ?? null)"
