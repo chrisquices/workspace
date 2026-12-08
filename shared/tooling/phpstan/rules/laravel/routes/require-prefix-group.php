@@ -88,7 +88,7 @@ class RequirePrefixGroup implements Rule
         }
 
         return [
-            RuleErrorBuilder::message('Every HTTP endpoint must be inside a group with an explicit prefix, including an empty prefix for root URLs. A per-route prefix does not satisfy this requirement.')
+            RuleErrorBuilder::message('Every HTTP endpoint must be inside a group with an explicit, nonempty prefix. A per-route prefix does not satisfy this requirement.')
                 ->identifier('workspace.route.'.__FUNCTION__)
                 ->line($call->getStartLine())
                 ->build(),

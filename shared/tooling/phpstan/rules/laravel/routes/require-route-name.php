@@ -79,9 +79,20 @@ class RequireRouteName implements Rule
 
         foreach ($parts as $part) {
             if ($part->isNonEmptyString()->yes()) {
+                $name = $this->literalEndpointName($parts);
+
+                if ($name !== null && str_contains($name, '.')) {
+                    return [
+                        RuleErrorBuilder::message(sprintf('The local route name "%s" must be a single segment. Declare the namespace on the enclosing route group.', $name))
+                            ->identifier('workspace.route.requireSingleSegmentRouteName')
+                            ->line($call->getStartLine())
+                            ->build(),
+                    ];
+                }
+
                 $expected = $this->expectedEndpointName($call, $scope);
 
-                if ($expected === null || $this->literalEndpointName($parts) === $expected) {
+                if ($expected === null || $name === $expected) {
                     return [];
                 }
 
