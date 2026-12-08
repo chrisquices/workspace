@@ -17,12 +17,6 @@ class Role extends Model
 
     protected $casts = [];
 
-    /** @return BelongsToMany<User, $this> */
-    public function users(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class);
-    }
-
     /** @return BelongsToMany<Permission, $this> */
     public function permissions(): BelongsToMany
     {
