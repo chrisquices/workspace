@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { Head, router, usePage } from "@inertiajs/vue3";
-import { ArrowDown, ArrowUp, FolderPlus, Grid2X2, List, Search, SlidersHorizontal, Upload } from "@lucide/vue";
+import { ArrowDown, ArrowUp, FolderPlus, Grid2X2, List, SlidersHorizontal, Upload } from "@lucide/vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { computed, nextTick, reactive, shallowRef, toRef, useId, useTemplateRef, watch } from "vue";
 import type { tableSizes } from "workspace-packages/ui/table";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
+import type { HotkeyBinding } from "workspace-packages/ui-engines/hotkeys/types";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
-import type { Space, SpaceCollection, SpaceFolder, SpaceItem, SpaceItemSection } from "@/types/space";
+import type { Space, SpaceCollection, SpaceFolder, SpaceItem, SpaceItemSection, SpaceSearchScope, SpaceSearchScopeOption } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingActions, PageSectionHeadingTitle } from "@/components/Page";
 import ContextMenuFileArea from "@/pages/Spaces/partials/ContextMenuFileArea.vue";
 import type ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
@@ -286,24 +287,59 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
 
 // region --- Search Mode ----------------------------------------------------------------------------------------------
 const searchToolbar = useTemplateRef<InstanceType<typeof FilesToolbar>>("searchToolbar");
+const searchShortcuts = [
+    { scope: "folder", keys: ["ctrl+f", "meta+f"] },
+    { scope: "collection", keys: ["ctrl+shift+f", "meta+shift+f"] },
+    { scope: "space", keys: ["ctrl+k", "meta+k"] },
+] as const;
 const searchMode = reactive({
     isEnabled: Boolean(props.filters.search),
+    scope: null as SpaceSearchScope | null,
+    selectedTags: [] as string[],
+    tagSuggestions: demo.tags.filter(function (tag) { return tag !== "..."; }),
+    scopes: computed(function (): Record<SpaceSearchScope, SpaceSearchScopeOption> {
+        return {
+            folder: { label: "Folder", name: props.selectedFolder?.name ?? null },
+            collection: { label: "Collection", name: props.selectedCollection?.name ?? null },
+            space: { label: "Space", name: props.selectedSpace.name },
+        };
+    }),
+    defaultScope: computed(function (): SpaceSearchScope {
+        if (props.selectedFolder) return "folder";
 
-    async open(): Promise<void> {
+        return props.selectedCollection ? "collection" : "space";
+    }),
+    activeScope: computed(function (): SpaceSearchScope {
+        const scope = searchMode.scope;
+
+        return scope && searchMode.scopes[scope].name !== null ? scope : searchMode.defaultScope;
+    }),
+    title: computed(function (): string | undefined {
+        if (!searchMode.isEnabled) return;
+
+        const { label, name } = searchMode.scopes[searchMode.activeScope];
+
+        return `Searching in ${label} "${name}"`;
+    }),
+
+    async open(scope: SpaceSearchScope): Promise<void> {
+        searchMode.scope = scope;
         searchMode.isEnabled = true;
         await nextTick();
         searchToolbar.value?.focus();
     },
 
-    toggle(): void {
-        if (searchMode.isEnabled) {
+    toggle(scope: SpaceSearchScope): void {
+        if (searchMode.isEnabled && searchMode.activeScope === scope) {
             searchMode.isEnabled = false;
+            searchMode.scope = null;
+            searchMode.selectedTags = [];
             searchToolbar.value?.submit("");
 
             return;
         }
 
-        void searchMode.open();
+        void searchMode.open(scope);
     },
 });
 // endregion
@@ -479,23 +515,28 @@ const hotkeys = reactive({
         },
 
         bindings: [
-            {
-                id: "toggle-space-search",
-                keys: ["ctrl+f", "meta+f"],
-                allowInEditable: true,
-                allowInControls: true,
-                preventDefault: false,
+            ...searchShortcuts.map(function ({ scope, keys }): HotkeyBinding {
+                return {
+                    id: `toggle-${scope}-search`,
+                    keys,
+                    allowInEditable: true,
+                    allowInControls: true,
+                    preventDefault: false,
+                    handler: function ({ event }) {
+                        const targetScope = scope === "folder" ? searchMode.defaultScope : scope;
 
-                handler: function ({ event }) {
-                    if (!spaceShortcuts.allowed(event, { allowControls: true, allowEditable: true })) {
-                        return;
-                    }
+                        if (searchMode.scopes[targetScope].name === null || !spaceShortcuts.allowed(event, {
+                            allowControls: true,
+                            allowEditable: true,
+                        })) {
+                            return;
+                        }
 
-                    event.preventDefault();
-
-                    searchMode.toggle();
-                },
-            },
+                        event.preventDefault();
+                        searchMode.toggle(targetScope);
+                    },
+                };
+            }),
             {
                 id: "toggle-space-file-details",
                 keys: "i",
@@ -698,14 +739,14 @@ watch(
                         <PageSection>
 
                             <!-- Space Header -->
-                            <PageSectionHeading class="border-b border-border pr-1.5">
+                            <PageSectionHeading class="border-b border-border pr-3">
                                 <PageSectionHeadingTitle as="h1" class="min-w-16 flex-1">
                                     <FilesBreadcrumbs
                                         :folders="props.folders"
                                         :selected-space="props.selectedSpace"
                                         :selected-collection="props.selectedCollection"
                                         :selected-folder="props.selectedFolder"
-                                        :search-title="searchMode.isEnabled ? `Searching in &quot;${pageTitle}&quot;` : undefined"
+                                        :search-title="searchMode.title"
                                         :sort-by="props.filters.sortBy"
                                         :sort-direction="props.filters.sortDirection"
                                         :is-trash="props.isTrash" />
@@ -713,79 +754,6 @@ watch(
 
                                 <PageSectionHeadingActions>
                                     <div class="flex min-w-0 items-center gap-2 overflow-x-auto p-1">
-
-                                        <!-- View mode -->
-                                        <!-- Grid -->
-                                        <Tabs class="contents" :model-value="preferences.viewMode" @update:model-value="preferences.setViewMode">
-                                            <TabsList class="h-control-height shrink-0" aria-label="View mode">
-                                                <TabsTrigger :id="`${viewTabs.id}-grid`" class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="grid" :aria-controls="`${viewTabs.id}-panel`">
-                                                    <Grid2X2 aria-hidden="true" />
-                                                    <span class="sr-only">Grid</span>
-                                                </TabsTrigger>
-
-                                                <TabsTrigger :id="`${viewTabs.id}-table`" class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="table" :aria-controls="`${viewTabs.id}-panel`">
-                                                    <List aria-hidden="true" />
-                                                    <span class="sr-only">Table</span>
-                                                </TabsTrigger>
-                                            </TabsList>
-
-                                            <!-- Active file view -->
-                                            <TabsContent class="contents" :value="preferences.viewMode" role="presentation">
-                                                <Teleport v-if="filesPane" :to="filesPane">
-                                                    <div :id="`${viewTabs.id}-panel`" role="tabpanel" :aria-labelledby="`${viewTabs.id}-${preferences.viewMode}`">
-
-                                                        <!-- Space view transition -->
-                                                        <Transition
-                                                            mode="out-in"
-                                                            enter-active-class="transition-opacity duration-50 ease-out motion-reduce:transition-none"
-                                                            enter-from-class="opacity-0"
-                                                            enter-to-class="opacity-100"
-                                                            leave-active-class="pointer-events-none transition-opacity duration-100 ease-in motion-reduce:transition-none"
-                                                            leave-from-class="opacity-100"
-                                                            leave-to-class="opacity-0">
-
-                                                            <!-- Space files -->
-                                                            <FilesGridView v-if="preferences.viewMode === 'grid'" ref="spaceGrid" key="grid"
-                                                                           :item-size="preferences.gridSize[0]"
-                                                                           class="flex gap-4"
-                                                                           :sections="fileList.sections"
-                                                                           :focused-uid="detailsSidebar?.uid"
-                                                                           :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
-                                                                           :recently-copied-or-moved-item-uids="recentItems.uids"
-                                                                           :config="fileItemMenu"
-                                                                           @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : viewerActions.open($event.uid)"
-                                                                           @open-file-viewer="viewerActions.open($event)"
-                                                                           @toggle="selection?.toggle"
-                                                                           @select-range="selection?.selectRange($event)"
-                                                                           @clear-focus="selectionFocus.clear()"
-                                                                           @focus="detailsSidebar?.focus($event)"
-                                                                           @hover="thumbnail?.play"
-                                                                           @hover-end="thumbnail?.stop()"
-                                                                           :selected-uids="selection?.selected ?? []" />
-
-                                                            <!-- Space table -->
-                                                            <FilesTableView v-else ref="spaceTable" key="table"
-                                                                            :size="preferences.tableControlSize"
-                                                                            class="block"
-                                                                            :items="fileList.loadedItems"
-                                                                            :focused-uid="detailsSidebar?.uid"
-                                                                            :recently-copied-or-moved-item-uids="recentItems.uids"
-                                                                            :config="fileItemMenu"
-                                                                            :sort-by="props.filters.sortBy"
-                                                                            :sort-direction="props.filters.sortDirection"
-                                                                            @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : viewerActions.open($event.uid)"
-                                                                            @open-file-viewer="viewerActions.open($event)"
-                                                                            @toggle="selection?.engine?.toggle($event)"
-                                                                            @toggle-all="(selection?.selected.length ?? 0) === fileList.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
-                                                                            @select-range="selection?.selectRange($event)"
-                                                                            @sort="sorting.apply($event)"
-                                                                            @focus="detailsSidebar?.focus($event)"
-                                                                            :selected-uids="selection?.selected ?? []" />
-                                                        </Transition>
-                                                    </div>
-                                                </Teleport>
-                                            </TabsContent>
-                                        </Tabs>
 
                                         <!-- Filters -->
                                         <Popover>
@@ -871,17 +839,6 @@ watch(
                                             <TooltipContent>New Folder</TooltipContent>
                                         </Tooltip>
 
-                                        <!-- Search -->
-                                        <Tooltip>
-                                            <TooltipTrigger as-child>
-                                                <Button type="button" variant="secondary" size="icon" aria-label="Search" aria-controls="spaces-search-toolbar" :aria-expanded="searchMode.isEnabled" aria-keyshortcuts="Control+F Meta+F" @click.exact="searchMode.toggle()">
-                                                    <Search aria-hidden="true" />
-                                                    <span class="sr-only">Search</span>
-                                                </Button>
-                                            </TooltipTrigger>
-
-                                            <TooltipContent>Search</TooltipContent>
-                                        </Tooltip>
                                     </div>
 
                                     <!-- <FilesSearch ref="search" class="min-w-24" :search="props.filters.search" :url="currentUrl" /> -->
@@ -891,7 +848,16 @@ watch(
                                 </PageSectionHeadingActions>
                             </PageSectionHeading>
 
-                            <FilesToolbar id="spaces-search-toolbar" ref="searchToolbar" :is-enabled="searchMode.isEnabled" :search="props.filters.search" :url="currentUrl" />
+                            <FilesToolbar
+                                ref="searchToolbar"
+                                :is-enabled="searchMode.isEnabled"
+                                :scope="searchMode.activeScope"
+                                :scopes="searchMode.scopes"
+                                :tag-suggestions="searchMode.tagSuggestions"
+                                :search="props.filters.search"
+                                :url="currentUrl"
+                                v-model:selected-tags="searchMode.selectedTags"
+                                @update:scope="searchMode.scope = $event" />
 
                             <PageSectionContent class="space-view-content"
                                                 :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
@@ -919,29 +885,101 @@ watch(
                                 <template #footer>
                                     <FilesStatusBar :item-count="fileList.loadedItems.length">
 
-                                        <!-- Item size -->
-                                        <Slider
-                                            v-if="preferences.viewMode === 'grid'"
-                                            size="sm"
-                                            class="w-28 shrink-0"
-                                            :model-value="preferences.gridSize"
-                                            :thumb-attrs="{'aria-label': 'Grid item size'}"
-                                            :min="8"
-                                            :max="20"
-                                            :step="1"
-                                            @update:model-value="preferences.gridSize = $event ?? preferences.gridSize" />
+                                        <!-- View mode -->
+                                        <Tabs class="flex-row items-center" :model-value="preferences.viewMode" @update:model-value="preferences.setViewMode">
+                                            <TabsList size="xs" class="shrink-0" aria-label="View mode">
+                                                <TabsTrigger :id="`${viewTabs.id}-grid`" class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="grid" :aria-controls="`${viewTabs.id}-panel`">
+                                                    <Grid2X2 aria-hidden="true" />
+                                                    <span class="sr-only">Grid</span>
+                                                </TabsTrigger>
 
-                                        <!-- Item size -->
-                                        <Slider
-                                            v-else
-                                            size="sm"
-                                            class="w-28 shrink-0"
-                                            :model-value="preferences.tableSize"
-                                            :thumb-attrs="{'aria-label': 'Table item size'}"
-                                            :min="0"
-                                            :max="6"
-                                            :step="1"
-                                            @update:model-value="preferences.tableSize = $event ?? preferences.tableSize" />
+                                                <TabsTrigger :id="`${viewTabs.id}-table`" class="rounded-sm data-[state=active]:solid-surface data-[state=active]:noise-texture data-[state=active]:not-focus-visible:border-secondary-foreground/7 data-[state=active]:hover:brightness-90" value="table" :aria-controls="`${viewTabs.id}-panel`">
+                                                    <List aria-hidden="true" />
+                                                    <span class="sr-only">Table</span>
+                                                </TabsTrigger>
+                                            </TabsList>
+
+                                            <!-- Active file view -->
+                                            <TabsContent class="contents" :value="preferences.viewMode" role="presentation">
+                                                <Teleport v-if="filesPane" :to="filesPane">
+                                                    <div :id="`${viewTabs.id}-panel`" role="tabpanel" :aria-labelledby="`${viewTabs.id}-${preferences.viewMode}`">
+
+                                                        <!-- Space view transition -->
+                                                        <Transition
+                                                            mode="out-in"
+                                                            enter-active-class="transition-opacity duration-50 ease-out motion-reduce:transition-none"
+                                                            enter-from-class="opacity-0"
+                                                            enter-to-class="opacity-100"
+                                                            leave-active-class="pointer-events-none transition-opacity duration-100 ease-in motion-reduce:transition-none"
+                                                            leave-from-class="opacity-100"
+                                                            leave-to-class="opacity-0">
+
+                                                            <!-- Space files -->
+                                                            <FilesGridView v-if="preferences.viewMode === 'grid'" ref="spaceGrid" key="grid"
+                                                                           :item-size="preferences.gridSize[0]"
+                                                                           class="flex gap-4"
+                                                                           :sections="fileList.sections"
+                                                                           :focused-uid="detailsSidebar?.uid"
+                                                                           :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
+                                                                           :recently-copied-or-moved-item-uids="recentItems.uids"
+                                                                           :config="fileItemMenu"
+                                                                           @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : viewerActions.open($event.uid)"
+                                                                           @open-file-viewer="viewerActions.open($event)"
+                                                                           @toggle="selection?.toggle"
+                                                                           @select-range="selection?.selectRange($event)"
+                                                                           @clear-focus="selectionFocus.clear()"
+                                                                           @focus="detailsSidebar?.focus($event)"
+                                                                           @hover="thumbnail?.play"
+                                                                           @hover-end="thumbnail?.stop()"
+                                                                           :selected-uids="selection?.selected ?? []" />
+
+                                                            <!-- Space table -->
+                                                            <FilesTableView v-else ref="spaceTable" key="table"
+                                                                            :size="preferences.tableControlSize"
+                                                                            class="block"
+                                                                            :items="fileList.loadedItems"
+                                                                            :focused-uid="detailsSidebar?.uid"
+                                                                            :recently-copied-or-moved-item-uids="recentItems.uids"
+                                                                            :config="fileItemMenu"
+                                                                            :sort-by="props.filters.sortBy"
+                                                                            :sort-direction="props.filters.sortDirection"
+                                                                            @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : viewerActions.open($event.uid)"
+                                                                            @open-file-viewer="viewerActions.open($event)"
+                                                                            @toggle="selection?.engine?.toggle($event)"
+                                                                            @toggle-all="(selection?.selected.length ?? 0) === fileList.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
+                                                                            @select-range="selection?.selectRange($event)"
+                                                                            @sort="sorting.apply($event)"
+                                                                            @focus="detailsSidebar?.focus($event)"
+                                                                            :selected-uids="selection?.selected ?? []" />
+                                                        </Transition>
+                                                    </div>
+                                                </Teleport>
+                                            </TabsContent>
+
+                                            <!-- Item size -->
+                                            <Slider
+                                                v-if="preferences.viewMode === 'grid'"
+                                                size="sm"
+                                                class="w-28 shrink-0"
+                                                :model-value="preferences.gridSize"
+                                                :thumb-attrs="{'aria-label': 'Grid item size'}"
+                                                :min="8"
+                                                :max="20"
+                                                :step="1"
+                                                @update:model-value="preferences.gridSize = $event ?? preferences.gridSize" />
+
+                                            <!-- Item size -->
+                                            <Slider
+                                                v-else
+                                                size="sm"
+                                                class="w-28 shrink-0"
+                                                :model-value="preferences.tableSize"
+                                                :thumb-attrs="{'aria-label': 'Table item size'}"
+                                                :min="0"
+                                                :max="6"
+                                                :step="1"
+                                                @update:model-value="preferences.tableSize = $event ?? preferences.tableSize" />
+                                        </Tabs>
                                     </FilesStatusBar>
                                 </template>
                             </PageSectionContent>

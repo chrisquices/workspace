@@ -41,7 +41,7 @@
 
     --border: oklch(25% var(--theme-chroma) var(--theme-hue) / 100%);
     --border-faint: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
-    --ring: oklch(from var(--accent) l c h / 20%);
+    --ring: oklch(100% var(--theme-chroma) var(--theme-hue) / 10%);
     --input: oklch(22% var(--theme-chroma) var(--theme-hue));
     --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
 

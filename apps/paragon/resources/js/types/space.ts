@@ -59,6 +59,13 @@ export type SpaceFilterPage = {
     }
 };
 
+export type SpaceSearchScope = "folder" | "collection" | "space";
+
+export type SpaceSearchScopeOption = {
+    label: string
+    name: string | null
+};
+
 export type SpaceItem = {
     uid: string
     collectionUid: string
