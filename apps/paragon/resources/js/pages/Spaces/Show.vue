@@ -1101,7 +1101,7 @@ watch(
         <DialogNewFolder ref="newFolderDialog" :key="`DialogNewFolder-${props.selectedSpace.uid}`" :collection-uid="props.selectedCollection?.uid ?? null" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" />
         <DialogRestoreFiles ref="restoreFiles" :key="`DialogRestoreFiles-${props.selectedSpace.uid}`" :folders="props.folders" :collections="props.collections" />
         <UploadPanel ref="uploadPanel" :space="props.selectedSpace" :collection="props.selectedCollection" :selected-folder="props.selectedFolder" :disabled="props.isTrash" />
-        <FilesThumbnailController ref="thumbnail" :key="`FilesThumbnailController-${props.selectedSpace.uid}`" :items="props.items" />
+        <FilesThumbnailController ref="thumbnail" :key="`FilesThumbnailController-${props.selectedSpace.uid}`" />
     </div>
 </template>
 

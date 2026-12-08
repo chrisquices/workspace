@@ -1,12 +1,7 @@
 <script setup lang="ts">
-import { usePoll } from "@inertiajs/vue3";
 import { reactive, toRef, watch } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import type { SpaceItem } from "@/types/space";
-
-const props = defineProps<{
-    items?: SpaceItem[]
-}>();
 
 const animatedThumbnail = reactive({
     uid: null as string | null,
@@ -39,16 +34,6 @@ defineExpose({
     stop: animatedThumbnail.stop,
     uid: toRef(animatedThumbnail, "uid"),
     enabled: toRef(animatedThumbnail, "enabled"),
-});
-
-usePoll(2000, {
-    only: ["items"],
-
-    onBefore: function () {
-        return props.items?.some(function (item) {
-            return item.thumbnailPending || item.tagStatus === "queued" || item.tagStatus === "generating";
-        }) ?? false;
-    },
 });
 </script>
 

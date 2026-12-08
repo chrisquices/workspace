@@ -20,9 +20,10 @@ class CollectionController extends Controller
         $user = $request->user();
         $uid = (string) Str::uuid();
         $this->collectionService->store(userId: $user->id, spaceUid: $spaceUid, name: $request->validated(key: 'name'), uid: $uid);
+        $redirectUid = 'co-'.$uid;
 
         return to_route('spaces.show', [
-            'uid' => 'co-'.$uid,
+            'uid' => $redirectUid,
         ]);
     }
 
@@ -61,8 +62,10 @@ class CollectionController extends Controller
             ]);
         }
 
+        $redirectUid = 'sp-'.$spaceUid;
+
         return to_route('spaces.show', [
-            'uid' => 'sp-'.$spaceUid,
+            'uid' => $redirectUid,
         ]);
     }
 }

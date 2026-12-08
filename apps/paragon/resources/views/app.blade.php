@@ -3,6 +3,10 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="reverb" content="{{ config('broadcasting.connections.reverb.key') }}"
+            data-host="{{ config('broadcasting.connections.reverb.options.host') }}"
+            data-port="{{ config('broadcasting.connections.reverb.options.port') }}"
+            data-scheme="{{ config('broadcasting.connections.reverb.options.scheme') }}">
 
         <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

@@ -54,6 +54,8 @@ class FileTagService
 
                 throw $exception;
             }
+
+            SpaceItemUpdateService::publish($fileRaw->user_id, $fileRaw->space_id);
         }
 
         return true;
@@ -90,6 +92,8 @@ class FileTagService
                 return;
             }
 
+            SpaceItemUpdateService::publish($file->user_id, $file->space_id);
+
             $source = Storage::disk($file->disk)->path($file->path);
             $image = $source;
 
@@ -113,13 +117,7 @@ class FileTagService
 
             $this->storeSuggestions($fileId, $suggestions);
         } catch (Throwable $exception) {
-            File::query()
-                ->withTrashed()
-                ->whereKey($fileId)
-                ->where('tag_status', 'generating')
-                ->update([
-                    'tag_status' => 'queued',
-                ]);
+            $this->updateJobStatus($fileId, 'queued', ['generating']);
 
             throw $exception;
         } finally {
@@ -131,13 +129,31 @@ class FileTagService
 
     public function markFailed(int $fileId): void
     {
-        File::query()
+        $this->updateJobStatus($fileId, 'failed', ['queued', 'generating']);
+    }
+
+    /** @param list<string> $from */
+    private function updateJobStatus(int $fileId, string $status, array $from): void
+    {
+        $file = File::query()
+            ->withTrashed()
+            ->find($fileId);
+
+        if ($file === null) {
+            return;
+        }
+
+        $updated = File::query()
             ->withTrashed()
             ->whereKey($fileId)
-            ->whereIn('tag_status', ['queued', 'generating'])
+            ->whereIn('tag_status', $from)
             ->update([
-                'tag_status' => 'failed',
+                'tag_status' => $status,
             ]);
+
+        if ($updated) {
+            SpaceItemUpdateService::publish($file->user_id, $file->space_id);
+        }
     }
 
     /** @param list<mixed> $suggestions */
@@ -199,6 +215,8 @@ class FileTagService
             $file->update([
                 'tag_status' => 'completed',
             ]);
+
+            SpaceItemUpdateService::publish($file->user_id, $file->space_id);
         }, attempts: 3);
     }
 

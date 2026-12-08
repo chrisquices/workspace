@@ -10,8 +10,10 @@ use App\Http\Resources\File\FileResource;
 use App\Http\Resources\Spaces\CollectionResource;
 use App\Http\Resources\Spaces\FolderResource;
 use App\Http\Resources\Spaces\SpaceResource;
+use App\Services\SpaceItemUpdateService;
 use App\Services\SpacePageService;
 use App\Services\SpaceService;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -33,9 +35,10 @@ class SpaceController extends Controller
         $user = $request->user();
         $uid = (string) Str::uuid();
         $this->spaceService->store(userId: $user->id, name: $data['name'], allowedExtensions: $data['allowedExtensions'], uid: $uid);
+        $redirectUid = 'sp-'.$uid;
 
         return to_route('spaces.show', [
-            'uid' => 'sp-'.$uid,
+            'uid' => $redirectUid,
         ]);
     }
 
@@ -66,8 +69,10 @@ class SpaceController extends Controller
             return to_route('dashboard.index');
         }
 
+        $redirectUid = 'sp-'.$firstSpaceUidRaw;
+
         return to_route('spaces.show', [
-            'uid' => 'sp-'.$firstSpaceUidRaw,
+            'uid' => $redirectUid,
         ]);
     }
 
@@ -87,10 +92,28 @@ class SpaceController extends Controller
         $selectedSpace = SpaceResource::make(resource: $pageDataRaw['spaceRaw'])->resolve();
         $selectedCollection = $pageDataRaw['collectionRaw'] === null ? null : CollectionResource::make(resource: $pageDataRaw['collectionRaw'])->resolve();
         $selectedFolder = $pageDataRaw['folderRaw'] === null ? null : FileResource::make(resource: $pageDataRaw['folderRaw'])->resolve();
-        $spaces = SpaceResource::collection(resource: $pageDataRaw['spacesRaw'])->resolve();
-        $collections = CollectionResource::collection(resource: $pageDataRaw['collectionsRaw'])->resolve();
-        $folders = FolderResource::collection(resource: $pageDataRaw['foldersRaw'])->resolve();
-        $items = FileResource::collection(resource: $pageDataRaw['itemsRaw'])->resolve();
+        $spaces = function () use ($pageDataRaw): array {
+            $spacesRaw = $pageDataRaw['spacesRaw']();
+
+            return SpaceResource::collection(resource: $spacesRaw)->resolve();
+        };
+        $collections = function () use ($pageDataRaw): array {
+            $collectionsRaw = $pageDataRaw['collectionsRaw']();
+
+            return CollectionResource::collection(resource: $collectionsRaw)->resolve();
+        };
+        $folders = function () use ($pageDataRaw): array {
+            $foldersRaw = $pageDataRaw['foldersRaw']();
+
+            return FolderResource::collection(resource: $foldersRaw)->resolve();
+        };
+        $channelName = SpaceItemUpdateService::channelName(userId: $user->id, spaceId: $pageDataRaw['spaceId']);
+        $channel = new PrivateChannel(name: $channelName);
+        $items = Inertia::live(value: function () use ($pageDataRaw): array {
+            $itemsRaw = $pageDataRaw['itemsRaw']();
+
+            return FileResource::collection(resource: $itemsRaw)->resolve();
+        }, on: SpaceItemUpdateService::EVENT, channel: $channel);
 
         return Inertia::render(component: 'Spaces/Show', props: [
             'isTrash' => $isTrash,

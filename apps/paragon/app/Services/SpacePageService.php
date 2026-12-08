@@ -6,6 +6,7 @@ use App\Helpers\SpaceHelper;
 use App\Models\Collection as FileCollection;
 use App\Models\File;
 use App\Models\Space;
+use Closure;
 use Illuminate\Database\Eloquent\Collection;
 
 class SpacePageService
@@ -14,7 +15,7 @@ class SpacePageService
 
     /**
      * @param  array{search: string, sortBy: string, sortDirection: string, types: list<string>}  $filters
-     * @return array{spaceRaw: Space, collectionRaw: ?FileCollection, folderRaw: ?File, spacesRaw: Collection<int, Space>, collectionsRaw: Collection<int, FileCollection>, foldersRaw: Collection<int, File>, itemsRaw: Collection<int, File>}
+     * @return array{spaceId: int, spaceRaw: Space, collectionRaw: ?FileCollection, folderRaw: ?File, spacesRaw: Closure(): Collection<int, Space>, collectionsRaw: Closure(): Collection<int, FileCollection>, foldersRaw: Closure(): Collection<int, File>, itemsRaw: Closure(): Collection<int, File>}
      */
     public function getPageData(int $userId, string $uid, bool $isTrash, array $filters): array
     {
@@ -38,20 +39,39 @@ class SpacePageService
                 abort(404);
         }
 
-        $spacesRaw = $this->spaceService->getSpaces($userId);
-        $collectionsRaw = $this->collectionService->getCollections($userId, $spaceRaw->id);
-        $foldersRaw = $this->fileService->getFolders($userId, $spaceRaw->id);
-        $itemsRaw = new Collection;
+        $spaceId = $spaceRaw->id;
+        $collectionId = $collectionRaw?->id;
+        $parentUid = $folderRaw?->uid;
 
-        if ($isTrash) {
-            $trashRaw = $this->fileService->getTrash(userId: $userId, spaceId: $spaceRaw->id, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
-            $itemsRaw = $trashRaw;
-        } elseif ($collectionRaw !== null) {
-            $filesRaw = $this->fileService->getFiles(userId: $userId, spaceId: $spaceRaw->id, collectionId: $collectionRaw->id, parentUid: $folderRaw?->uid, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
-            $itemsRaw = $filesRaw;
-        }
+        $spacesRaw = function () use ($userId): Collection {
+            $spacesRaw = $this->spaceService->getSpaces($userId);
+
+            return $spacesRaw;
+        };
+        $collectionsRaw = function () use ($userId, $spaceId): Collection {
+            $collectionsRaw = $this->collectionService->getCollections($userId, $spaceId);
+
+            return $collectionsRaw;
+        };
+        $foldersRaw = function () use ($userId, $spaceId): Collection {
+            $foldersRaw = $this->fileService->getFolders($userId, $spaceId);
+
+            return $foldersRaw;
+        };
+        $itemsRaw = function () use ($userId, $spaceId, $collectionId, $parentUid, $isTrash, $filters): Collection {
+            if ($isTrash) {
+                $trashRaw = $this->fileService->getTrash(userId: $userId, spaceId: $spaceId, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
+
+                return $trashRaw;
+            }
+
+            $filesRaw = $this->fileService->getFiles(userId: $userId, spaceId: $spaceId, collectionId: $collectionId, parentUid: $parentUid, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
+
+            return $filesRaw;
+        };
 
         return [
+            'spaceId' => $spaceId,
             'spaceRaw' => $spaceRaw,
             'collectionRaw' => $collectionRaw,
             'folderRaw' => $folderRaw,

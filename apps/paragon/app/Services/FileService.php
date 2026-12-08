@@ -1453,11 +1453,24 @@ class FileService
 
     public function completeThumbnail(int $fileId): void
     {
-        File::query()
+        $file = File::query()
+            ->withTrashed()
+            ->find($fileId);
+
+        if ($file === null) {
+            return;
+        }
+
+        $updated = File::query()
             ->withTrashed()
             ->whereKey($fileId)
+            ->where('thumbnail_pending', true)
             ->update([
                 'thumbnail_pending' => false,
             ]);
+
+        if ($updated) {
+            SpaceItemUpdateService::publish($file->user_id, $file->space_id);
+        }
     }
 }

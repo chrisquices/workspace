@@ -32,9 +32,10 @@ class FileController extends Controller
         $user = $request->user();
         $data = $request->validated();
         $this->fileService->store(userId: $user->id, spaceUid: $data['spaceUid'], collectionUid: $data['collectionUid'], name: $data['name'], parentUid: $data['parentUid'] ?? null);
+        $redirectUid = isset($data['parentUid']) ? 'fo-'.$data['parentUid'] : 'co-'.$data['collectionUid'];
 
         return to_route('spaces.show', [
-            'uid' => isset($data['parentUid']) ? 'fo-'.$data['parentUid'] : 'co-'.$data['collectionUid'],
+            'uid' => $redirectUid,
         ]);
     }
 
@@ -240,8 +241,10 @@ class FileController extends Controller
             ]);
         }
 
+        $redirectUid = 'co-'.$fileDestinationRaw['collectionUid'];
+
         return $request->header(key: 'X-Space-Return-Collection') === '1' ? to_route('spaces.show', [
-            'uid' => 'co-'.$fileDestinationRaw['collectionUid'],
+            'uid' => $redirectUid,
         ]) : back();
     }
 
