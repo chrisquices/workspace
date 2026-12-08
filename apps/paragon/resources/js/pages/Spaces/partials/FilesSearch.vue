@@ -19,7 +19,7 @@ const searchItems = useInertiaHelperForm({
     config: {
         openable: false,
         minimumLoading: true,
-        minimumLoadingDuration: 3000,
+        minimumLoadingDuration: 1200,
     },
     form: {
         searchQuery: props.search,

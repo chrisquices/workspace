@@ -25,7 +25,7 @@ defineExpose({
 </script>
 
 <template>
-    <div v-show="props.isEnabled" class="flex shrink-0 items-center border-b border-border p-4">
+    <div v-show="props.isEnabled" class="flex shrink-0 items-center p-4">
         <FilesSearch ref="searchField" :search="props.search" :url="props.url" />
     </div>
 </template>

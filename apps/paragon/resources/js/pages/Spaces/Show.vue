@@ -480,7 +480,7 @@ const hotkeys = reactive({
 
         bindings: [
             {
-                id: "open-space-search",
+                id: "toggle-space-search",
                 keys: ["ctrl+f", "meta+f"],
                 allowInEditable: true,
                 allowInControls: true,
@@ -493,7 +493,22 @@ const hotkeys = reactive({
 
                     event.preventDefault();
 
-                    return searchMode.open();
+                    searchMode.toggle();
+                },
+            },
+            {
+                id: "toggle-space-file-details",
+                keys: "i",
+                allowInControls: true,
+                preventDefault: false,
+                handler: function ({ event }) {
+                    if (!detailsSidebar.value || !spaceShortcuts.allowed(event, {
+                        allowControls: true,
+                    })) {
+                        return;
+                    }
+                    event.preventDefault();
+                    detailsSidebar.value.toggle();
                 },
             },
             {
@@ -683,14 +698,14 @@ watch(
                         <PageSection>
 
                             <!-- Space Header -->
-                            <PageSectionHeading class="border-b border-border">
+                            <PageSectionHeading class="border-b border-border pr-1.5">
                                 <PageSectionHeadingTitle as="h1" class="min-w-16 flex-1">
                                     <FilesBreadcrumbs
                                         :folders="props.folders"
                                         :selected-space="props.selectedSpace"
                                         :selected-collection="props.selectedCollection"
                                         :selected-folder="props.selectedFolder"
-                                        :search-title="searchMode.isEnabled ? `Searching in ${pageTitle}` : undefined"
+                                        :search-title="searchMode.isEnabled ? `Searching in &quot;${pageTitle}&quot;` : undefined"
                                         :sort-by="props.filters.sortBy"
                                         :sort-direction="props.filters.sortDirection"
                                         :is-trash="props.isTrash" />
