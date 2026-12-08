@@ -16,7 +16,6 @@ const props = defineProps<{
     items?: SpaceItem[]
     selectedUids: string[]
     isTrash: boolean
-    tags: readonly string[]
 }>();
 
 const emit = defineEmits<{
@@ -172,7 +171,7 @@ defineExpose({
 
                         <FileDetails
                             v-model:collapsed-sections="detailsSidebar.collapsedSections"
-                            :tags="detailsSidebar.file.tags ?? props.tags"
+                            :tags="detailsSidebar.file.tags"
                             :file="detailsSidebar.file"
                             @open-file-viewer="emit('open-file-viewer', $event)"
                             :is-trash="props.isTrash"

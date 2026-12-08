@@ -92,7 +92,9 @@ export type SpaceItem = {
     durationFormatted: string | null
     artist: string | null
     album?: string[]
-    tags?: string[]
+    tags: string[]
+    tagStatus: "queued" | "generating" | "completed" | "failed" | null
+    tagStatusFormatted: string | null
 };
 
 export type SpaceDropTarget = {

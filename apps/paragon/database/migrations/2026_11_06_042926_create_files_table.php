@@ -33,6 +33,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
             $table->uuid('trash_root_uid')->nullable();
+            $table->string('tag_status', 16)->nullable();
 
             $table->index(['collection_id', 'parent_id', 'created_at']);
             $table->index(['space_id', 'deleted_at', 'trash_root_uid']);

@@ -12,6 +12,7 @@ use App\Http\Requests\File\RestoreMultipleFileRequest;
 use App\Http\Requests\File\StoreFileRequest;
 use App\Http\Requests\File\UpdateFileRequest;
 use App\Services\FileService;
+use App\Services\FileTagService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,7 @@ use Throwable;
 
 class FileController extends Controller
 {
-    public function __construct(private readonly FileService $fileService) {}
+    public function __construct(private readonly FileService $fileService, private readonly FileTagService $tagging) {}
 
     public function store(StoreFileRequest $request): RedirectResponse
     {
@@ -45,6 +46,29 @@ class FileController extends Controller
         } catch (InvalidArgumentException $exception) {
             return back()->withErrors(provider: [
                 'name' => $exception->getMessage(),
+            ]);
+        }
+
+        return back();
+    }
+
+    public function generateTags(Request $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            if (! $this->tagging->enqueue(userId: $user->id, uid: $uid)) {
+                return back()->withErrors(provider: [
+                    'tags' => 'Tag generation is available for images and videos.',
+                ]);
+            }
+        } catch (ModelNotFoundException) {
+            abort(404);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'tags' => 'Could not start generating tags.',
             ]);
         }
 

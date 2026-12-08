@@ -46,7 +46,7 @@ usePoll(2000, {
 
     onBefore: function () {
         return props.items?.some(function (item) {
-            return item.thumbnailPending;
+            return item.thumbnailPending || item.tagStatus === "queued" || item.tagStatus === "generating";
         }) ?? false;
     },
 });

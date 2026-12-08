@@ -19,5 +19,6 @@ class DatabaseSeeder extends Seeder
         $this->call(SpaceSeeder::class);
         $this->call(SystemRoleSeeder::class);
         $this->call(RoleSeeder::class);
+        $this->call(TagSeeder::class);
     }
 }

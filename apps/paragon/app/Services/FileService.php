@@ -42,7 +42,7 @@ class FileService
         }
 
         $files = File::query()
-            ->with('collection')
+            ->with(['collection', 'tags'])
             ->where('user_id', $userId)
             ->where('space_id', $spaceId)
             ->where('collection_id', $collectionId)
@@ -423,7 +423,7 @@ class FileService
                         throw new RuntimeException('Unable to copy items in a circular folder hierarchy.');
                     }
                     $visited[$source->id] = true;
-                    $copy = $source->replicate(['uid', 'client_id', 'path', 'thumbnail_path', 'thumbnail_animated_path', 'trash_root_uid', 'deleted_at']);
+                    $copy = $source->replicate(['uid', 'client_id', 'path', 'thumbnail_path', 'thumbnail_animated_path', 'tag_status', 'trash_root_uid', 'deleted_at']);
                     $copy->uid = (string) Str::uuid();
                     $copy->client_id = Str::random(32);
                     $copy->parent_id = $parentId;
@@ -1143,7 +1143,7 @@ class FileService
     public function getTrash(int $userId, int $spaceId, ?string $search = null, array $types = [], string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
     {
         $files = File::query()
-            ->with('collection')
+            ->with(['collection', 'tags'])
             ->onlyTrashed()
             ->where('user_id', $userId)
             ->where('space_id', $spaceId)

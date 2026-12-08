@@ -10,6 +10,7 @@ import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-m
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
+import { generateTags } from "@/actions/App/Http/Controllers/FileController";
 import type { Space, SpaceCollection, SpaceFilterPage, SpaceFolder, SpaceItem, SpaceItemSection, SpaceSearchScope, SpaceSearchScopeOption } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import ContextMenuFileArea from "@/pages/Spaces/partials/ContextMenuFileArea.vue";
@@ -427,7 +428,7 @@ const fileViewerItems = computed(function () {
             type: item.type,
             thumbnailUrl: item.thumbnailUrl,
             metadata: item.metadata,
-            tags: item.tags ?? demo.tags,
+            tags: item.tags,
         };
     });
 });
@@ -514,6 +515,14 @@ const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$p
         "isTrash": props.isTrash,
         "onOpen-file-viewer": viewerActions.open,
         "onCopy": fileClipboard.service.copy,
+
+        "onGenerate-tags": function (uid) {
+            router.visit(generateTags(uid), {
+                preserveScroll: true,
+                preserveState: true,
+                onError: toastFirstValidationError,
+            });
+        },
 
         "onRename": function (item) { renameFileDialog.value?.show(item); },
 
@@ -1073,7 +1082,6 @@ watch(
                 ref="detailsSidebar"
                 :key="props.selectedSpace.uid"
                 :items="props.items"
-                :tags="demo.tags"
                 @open-file-viewer="viewerActions.open($event)"
                 :selected-uids="selection?.selected ?? []"
                 :is-trash="props.isTrash"

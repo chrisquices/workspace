@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Folder, Image, Music, Video } from "@lucide/vue";
+import { Clock, Folder, Image, Music, Video } from "@lucide/vue";
 import { computed, reactive, useTemplateRef } from "vue";
 import type { VirtualizerRect } from "workspace-packages/ui-engines/virtualize";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { Spinner } from "workspace-packages/ui/spinner";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview } from "@/components/File";
@@ -247,6 +248,10 @@ const gridItems = reactive({
                                 <!-- File selection -->
                                 <GridItemOverlay
                                     class="etched-surface pointer-events-none rounded-lg group-hover/grid-item:bg-transparent group-data-[drop-active]/grid-item:z-30 group-data-[drop-active]/grid-item:ring-2 group-data-[drop-active]/grid-item:ring-accent group-data-[drop-active]/grid-item:ring-inset">
+
+                                    <!-- Generating tags -->
+                                    <Spinner v-if="item.tagStatus === 'generating'" class="absolute top-3 z-20 size-4 text-blue" :class="props.selectedUids.length ? 'right-10' : 'right-3 group-hover/grid-item:right-10'" aria-label="Generating tags" />
+                                    <Clock v-else-if="item.tagStatus === 'queued'" class="absolute top-3 z-20 size-4 text-blue" :class="props.selectedUids.length ? 'right-10' : 'right-3 group-hover/grid-item:right-10'" role="img" aria-label="Queued to generate tags" />
 
                                     <!-- Select files -->
                                     <Checkbox :class="[

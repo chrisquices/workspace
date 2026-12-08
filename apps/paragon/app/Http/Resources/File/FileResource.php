@@ -91,6 +91,13 @@ class FileResource extends JsonResource
         // Source
         $source = 'Upload';
 
+        // Tags
+        $tags = $this->whenLoaded('tags', function () use ($file): array {
+            return $file->tags->pluck('name')->unique()->values()->all();
+        }, []);
+        $tagStatus = $file->tag_status;
+        $tagStatusFormatted = $tagStatus !== null ? ucfirst($tagStatus) : null;
+
         return [
 
             // UID
@@ -152,6 +159,11 @@ class FileResource extends JsonResource
 
             // Source
             'source' => $source,
+
+            // Tags
+            'tags' => $tags,
+            'tagStatus' => $tagStatus,
+            'tagStatusFormatted' => $tagStatusFormatted,
 
             // Metadata
             'metadata' => [
