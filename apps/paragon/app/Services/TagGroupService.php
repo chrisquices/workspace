@@ -149,7 +149,7 @@ class TagGroupService
     /** @return list<array{code: string, name: string, tags: array<array-key, int|null>}> */
     private static function readGroups(): array
     {
-        $contents = file_get_contents(database_path('seeders/tag-groups.json'));
+        $contents = file_get_contents(database_path('seeders/data/tag-groups.json'));
 
         if ($contents === false) {
             throw new RuntimeException('Could not read the tag group catalog.');

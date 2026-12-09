@@ -11,7 +11,7 @@ class TagSeeder extends Seeder
 {
     public function run(): void
     {
-        $contents = file_get_contents(database_path('seeders/pixai-tags.json'));
+        $contents = file_get_contents(database_path('seeders/data/pixai-tags.json'));
 
         if ($contents === false) {
             throw new RuntimeException('Could not read the PixAI tag catalog.');
