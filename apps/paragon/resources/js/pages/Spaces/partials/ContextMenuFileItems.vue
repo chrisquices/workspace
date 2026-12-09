@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, Download, Files, Hash, Image, Pencil, RotateCcw, Scan, Tags, Trash2 } from "@lucide/vue";
+import { Copy, Download, Files, Hash, Image, Pencil, Scan, Tags, Trash2 } from "@lucide/vue";
 import { ContextMenuContent, ContextMenuLabelContainer, ContextMenuLabel, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent } from "workspace-packages/ui/context-menu";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { mediaIcons } from "@/lib/media";
@@ -13,7 +13,6 @@ const props = defineProps<{
     processingRename: boolean
     processingDeleteFile: boolean
     processingDeleteFiles: boolean
-    processingRestore: boolean
     processingPurgeFile: boolean
     processingPurgeFiles: boolean
 }>();
@@ -29,7 +28,6 @@ const emit = defineEmits<{
     "download-zip": [uids: string[]]
     "delete-file": [item: Pick<SpaceItem, "uid" | "name">]
     "delete-files": [files: { uids: string[] }]
-    "restore": [uids: string[]]
     "purge-file": [item: Pick<SpaceItem, "uid" | "name">]
     "purge-files": [files: { uids: string[] }]
 }>();
@@ -72,26 +70,14 @@ const emit = defineEmits<{
             <span>Download ZIP</span>
         </ContextMenuItem>
 
-        <!-- Restore -->
-        <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && props.isTrash" :disabled="props.processingRestore || props.processingPurgeFiles" @select="emit('restore', props.selectedUids)">
-            <RotateCcw />
-            <span>Restore</span>
-        </ContextMenuItem>
-
-        <!-- Restore -->
-        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && props.isTrash" :disabled="props.processingRestore || props.processingPurgeFile" @select="emit('restore', [props.item.uid])">
-            <RotateCcw />
-            <span>Restore</span>
-        </ContextMenuItem>
-
         <!-- Delete permanently -->
-        <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && props.isTrash" :disabled="props.processingRestore || props.processingPurgeFiles" @select="emit('purge-files', {uids: [...props.selectedUids]})">
+        <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && props.isTrash" :disabled="props.processingPurgeFiles" @select="emit('purge-files', {uids: [...props.selectedUids]})">
             <Trash2 />
             <span>Delete permanently</span>
         </ContextMenuItem>
 
         <!-- Delete permanently -->
-        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && props.isTrash" :disabled="props.processingRestore || props.processingPurgeFile" @select="emit('purge-file', {uid: props.item.uid, name: props.item.name})">
+        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && props.isTrash" :disabled="props.processingPurgeFile" @select="emit('purge-file', {uid: props.item.uid, name: props.item.name})">
             <Trash2 />
             <span>Delete permanently</span>
         </ContextMenuItem>

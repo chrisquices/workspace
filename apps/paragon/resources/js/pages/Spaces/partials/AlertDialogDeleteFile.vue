@@ -60,7 +60,7 @@ defineExpose({
 
 <template>
 
-    <!-- You can restore this item from Trash. -->
+    <!-- This item will be removed from its current location. -->
     <AlertDialog
         :open="deleteFileAlertDialog.isOpen"
         :dismissible="!deleteFileAlertDialog.processing"
@@ -77,7 +77,7 @@ defineExpose({
                     <TruncateMiddle class="min-w-0 max-w-56 w-auto" optimize>"{{ deleteFileAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 
-                <AlertDialogDescription>You can restore this item from Trash.</AlertDialogDescription>
+                <AlertDialogDescription>This item will be removed from its current location.</AlertDialogDescription>
             </AlertDialogHeader>
 
             <AlertDialogFooter>

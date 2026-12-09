@@ -20,7 +20,6 @@ import SidebarFileDetailsTrigger from "@/pages/Spaces/partials/SidebarFileDetail
 import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
 import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
-import DialogRestoreFiles from "@/pages/Spaces/partials/DialogRestoreFiles.vue";
 import { useFileViewer } from "@/components/FileViewer";
 import SidebarFolderNavigation from "@/pages/Spaces/partials/SidebarFolderNavigation.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
@@ -445,7 +444,6 @@ watch(
 const detailsSidebar = useTemplateRef<InstanceType<typeof SidebarFileDetails>>("detailsSidebar");
 const newFolderDialog = useTemplateRef<InstanceType<typeof DialogNewFolder>>("newFolderDialog");
 const renameFileDialog = useTemplateRef<InstanceType<typeof DialogRenameFile>>("renameFileDialog");
-const restoreFiles = useTemplateRef<InstanceType<typeof DialogRestoreFiles>>("restoreFiles");
 const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("deleteFileAlertDialog");
 const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("deleteFilesAlertDialog");
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("purgeFileAlertDialog");
@@ -509,7 +507,6 @@ const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$p
         "processingPurgeFile": purgeFileAlertDialog.value?.processing ?? false,
         "processingPurgeFiles": purgeFilesAlertDialog.value?.processing ?? false,
         "processingRename": renameFileDialog.value?.processing ?? false,
-        "processingRestore": restoreFiles.value?.processing ?? false,
         "clipboardProcessing": fileClipboard.service.processing,
         "selectedUids": selection.value?.selected ?? [],
         "isTrash": props.isTrash,
@@ -542,8 +539,6 @@ const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$p
 
         "onDelete-files": function (files) { deleteFilesAlertDialog.value?.show(files); },
 
-        "onRestore": function (uids) { restoreFiles.value?.handleSubmit(uids); },
-
         "onPurge-file": function (file) { purgeFileAlertDialog.value?.show(file); },
 
         "onPurge-files": function (files) { purgeFilesAlertDialog.value?.show(files); },
@@ -556,7 +551,6 @@ const folderItemMenu = computed(function () {
         processingDeleteFiles: false,
         processingPurgeFile: false,
         processingPurgeFiles: false,
-        processingRestore: false,
     });
 });
 const spaceShortcuts = reactive({
@@ -1067,7 +1061,6 @@ watch(
                     :item-count="fileList.loadedItems.length"
                     :selected-count="selection?.selected.length ?? 0"
                     :processing="{
-                        restore: restoreFiles?.processing ?? false,
                         purge: purgeFilesAlertDialog?.processing ?? false,
                         delete: deleteFilesAlertDialog?.processing ?? false,
                     }"
@@ -1079,7 +1072,6 @@ watch(
                     :is-trash="props.isTrash"
                     @download="downloadFiles(selection?.selected ?? [])"
                     @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
-                    @restore="restoreFiles?.handleSubmit(selection?.selected ?? [])"
                     @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})" />
             </TransitionGroup>
         </PageMain>
@@ -1107,7 +1099,6 @@ watch(
         <AlertDialogPurgeFiles ref="purgeFilesAlertDialog" :key="`AlertDialogPurgeFiles-${props.selectedSpace.uid}`" />
         <DialogRenameFile ref="renameFileDialog" :key="`DialogRenameFile-${props.selectedSpace.uid}`" />
         <DialogNewFolder ref="newFolderDialog" :key="`DialogNewFolder-${props.selectedSpace.uid}`" :collection-uid="props.selectedCollection?.uid ?? null" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" />
-        <DialogRestoreFiles ref="restoreFiles" :key="`DialogRestoreFiles-${props.selectedSpace.uid}`" :folders="props.folders" :collections="props.collections" />
         <UploadPanel ref="uploadPanel" :space="props.selectedSpace" :collection="props.selectedCollection" :selected-folder="props.selectedFolder" :disabled="props.isTrash" />
         <FilesThumbnailController ref="thumbnail" :key="`FilesThumbnailController-${props.selectedSpace.uid}`" />
     </div>

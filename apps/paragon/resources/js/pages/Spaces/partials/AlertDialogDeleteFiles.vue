@@ -50,7 +50,7 @@ defineExpose({
 
 <template>
 
-    <!-- You can restore these items from Trash. -->
+    <!-- The selected items will be removed from their current locations. -->
     <AlertDialog
         :open="deleteFilesAlertDialog.isOpen"
         :dismissible="!deleteFilesAlertDialog.processing"
@@ -61,7 +61,7 @@ defineExpose({
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Move {{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }} to Trash?</AlertDialogTitle>
-                <AlertDialogDescription>You can restore these items from Trash.</AlertDialogDescription>
+                <AlertDialogDescription>The selected items will be removed from their current locations.</AlertDialogDescription>
             </AlertDialogHeader>
 
             <AlertDialogFooter>

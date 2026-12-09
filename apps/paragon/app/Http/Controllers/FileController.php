@@ -8,8 +8,6 @@ use App\Http\Requests\Files\DeleteMultipleFileRequest;
 use App\Http\Requests\Files\DownloadFileRequest;
 use App\Http\Requests\Files\DownloadMultipleFileRequest;
 use App\Http\Requests\Files\MoveFileRequest;
-use App\Http\Requests\Files\RestoreFileRequest;
-use App\Http\Requests\Files\RestoreMultipleFileRequest;
 use App\Http\Requests\Files\SearchTagsFileRequest;
 use App\Http\Requests\Files\StoreFileRequest;
 use App\Http\Requests\Files\UpdateFileRequest;
@@ -350,56 +348,6 @@ class FileController extends Controller
 
             return back()->withErrors(provider: [
                 'uids' => 'Unable to delete all selected files. Please try again.',
-            ]);
-        }
-
-        return back();
-    }
-
-    public function restore(RestoreFileRequest $request, string $uid): RedirectResponse
-    {
-        $user = $request->user();
-
-        try {
-            $this->fileService->restore(userId: $user->id, uid: $uid, destinationFolderUid: $request->validated(key: 'destinationFolderUid'));
-        } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(provider: [
-                'destinationFolderUid' => $exception->getMessage(),
-            ]);
-        } catch (ModelNotFoundException) {
-            return back()->withErrors(provider: [
-                'file' => 'This item is no longer in Trash.',
-            ]);
-        } catch (Throwable $exception) {
-            report($exception);
-
-            return back()->withErrors(provider: [
-                'file' => 'Unable to restore this item. Please try again.',
-            ]);
-        }
-
-        return back();
-    }
-
-    public function restoreMultiple(RestoreMultipleFileRequest $request): RedirectResponse
-    {
-        $user = $request->user();
-
-        try {
-            $this->fileService->restoreMultiple(userId: $user->id, uids: $request->validated(key: 'uids'), destinationFolderUid: $request->validated(key: 'destinationFolderUid'));
-        } catch (InvalidArgumentException $exception) {
-            return back()->withErrors(provider: [
-                'destinationFolderUid' => $exception->getMessage(),
-            ]);
-        } catch (ModelNotFoundException) {
-            return back()->withErrors(provider: [
-                'uids' => 'One or more selected items are no longer in Trash.',
-            ]);
-        } catch (Throwable $exception) {
-            report($exception);
-
-            return back()->withErrors(provider: [
-                'uids' => 'Unable to restore the selected items. Please try again.',
             ]);
         }
 

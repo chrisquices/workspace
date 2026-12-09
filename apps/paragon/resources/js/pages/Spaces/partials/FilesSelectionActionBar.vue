@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, Download, RotateCcw, Square, SquareCheck, Trash2, X } from "@lucide/vue";
+import { Copy, Download, Square, SquareCheck, Trash2, X } from "@lucide/vue";
 import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { ButtonGroup } from "workspace-packages/ui/button-group";
@@ -14,7 +14,6 @@ const props = defineProps<{
     items: SpaceItem[]
     isTrash: boolean
     processing: {
-        restore: boolean
         purge: boolean
         delete: boolean
     }
@@ -23,7 +22,6 @@ const props = defineProps<{
 const emit = defineEmits<{
     "select-all": []
     "clear": []
-    "restore": []
     "purge": []
     "delete": []
     "download": []
@@ -77,14 +75,8 @@ const selectedSize = computed(function (): string {
 
         <ButtonGroup v-if="props.isTrash">
 
-            <!-- Restore -->
-            <Button type="button" variant="secondary" size="sm" :disabled="props.processing.restore || props.processing.purge" title="Restore" aria-label="Restore" @click.exact="emit('restore')">
-                <RotateCcw />
-                <span>Restore</span>
-            </Button>
-
             <!-- Delete permanently -->
-            <Button type="button" variant="destructive" size="sm" :disabled="props.processing.restore || props.processing.purge" title="Delete permanently" aria-label="Delete permanently" @click.exact="emit('purge')">
+            <Button type="button" variant="destructive" size="sm" :disabled="props.processing.purge" title="Delete permanently" aria-label="Delete permanently" @click.exact="emit('purge')">
                 <Trash2 />
                 <span>Delete permanently</span>
             </Button>
