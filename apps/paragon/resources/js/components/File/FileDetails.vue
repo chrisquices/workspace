@@ -3,11 +3,13 @@ import { router } from "@inertiajs/vue3";
 import { Check, ChevronDown, Pencil } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
+import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
 import { toast } from "workspace-packages/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { updateTags } from "@/actions/App/Http/Controllers/FileController";
+import DialogAddFileTags from "@/components/File/DialogAddFileTags.vue";
 import FileActions from "@/components/File/FileActions.vue";
 import FileProperties from "@/components/File/FileProperties.vue";
 import FileTags from "@/components/File/FileTags.vue";
@@ -101,6 +103,10 @@ const visibleTags = computed(function () {
     });
 });
 
+const showAddTags = computed(function () {
+    return !props.isTrash && props.file.type !== "folder" && !props.collapsedSections.includes("tags");
+});
+
 const detailsSections = reactive({
     entries: [
         {
@@ -154,42 +160,26 @@ watch(
 <template>
     <div class="flex flex-col gap-4">
 
-        <div v-for="section in detailsSections.entries" :key="section.id" class="relative">
+        <div v-for="section in detailsSections.entries" :key="section.id" class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center">
 
             <!-- Section heading -->
-            <Collapsible :open="!props.collapsedSections.includes(section.id)" @update:open="detailsSections.setOpen(section.id, $event)">
-                <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
+            <Collapsible class="contents" :open="!props.collapsedSections.includes(section.id)" @update:open="detailsSections.setOpen(section.id, $event)">
+                <CollapsibleTrigger class="group col-span-full row-start-1 grid h-4 cursor-pointer grid-cols-subgrid items-center rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
+                    <span class="flex items-center gap-3">
 
-                    <!-- Section heading -->
-                    <Caption>
-                        <span class="sr-only" aria-hidden="true">Section heading</span>
-                        <span>{{ section.label }}</span>
-                    </Caption>
+                        <!-- Section heading -->
+                        <Caption>
+                            <span class="sr-only" aria-hidden="true">Section heading</span>
+                            <span>{{ section.label }}</span>
+                        </Caption>
 
-                    <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+                        <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+                    </span>
 
-                    <!-- Remove tags -->
-                    <Tooltip v-if="section.id === 'tags' && props.tags.length > 0">
-                        <Transition
-                            enter-active-class="transition-opacity duration-100 ease-out motion-reduce:transition-none"
-                            enter-from-class="opacity-0"
-                            leave-active-class="pointer-events-none transition-opacity duration-100 ease-in motion-reduce:transition-none"
-                            leave-to-class="opacity-0">
-                            <TooltipTrigger v-if="!props.collapsedSections.includes(section.id)" as-child>
-                                <span class="flex items-center text-foreground-subtle [&_svg]:size-3.5" :aria-busy="tagEditing.saving" @click.stop.exact="tagEditing.toggle">
-                                    <Check v-if="tagEditing.active" class="size-4" aria-hidden="true" />
-                                    <Pencil v-else class="size-4" aria-hidden="true" />
-                                </span>
-                            </TooltipTrigger>
-                        </Transition>
-
-                        <TooltipContent>{{ tagEditing.active ? "Save tags" : "Remove tags" }}</TooltipContent>
-                    </Tooltip>
-
-                    <ChevronDown class="size-4 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                    <ChevronDown class="col-start-3 ml-3 size-4 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                 </CollapsibleTrigger>
 
-                <CollapsibleContent class="*:pt-4 motion-reduce:animate-none">
+                <CollapsibleContent class="col-span-full row-start-2 *:pt-4 motion-reduce:animate-none">
                     <FileActions
                         v-if="section.id === 'actions'"
                         :file="props.file"
@@ -204,6 +194,31 @@ watch(
                     <FileTools v-else />
                 </CollapsibleContent>
             </Collapsible>
+
+            <div v-if="section.id === 'tags' && (showAddTags || props.tags.length > 0)" class="col-start-2 row-start-1 z-10 flex items-center gap-2 has-[button]:ml-3">
+                <DialogAddFileTags v-if="showAddTags" :key="props.file.uid" :uid="props.file.uid" :disabled="tagEditing.saving" />
+
+                <!-- Remove tags -->
+                <Tooltip v-if="props.tags.length > 0">
+                    <Transition
+                        enter-active-class="transition-opacity duration-100 ease-out motion-reduce:transition-none"
+                        enter-from-class="opacity-0"
+                        leave-active-class="pointer-events-none transition-opacity duration-100 ease-in motion-reduce:transition-none"
+                        leave-to-class="opacity-0">
+                        <TooltipTrigger v-if="!props.collapsedSections.includes(section.id)" as-child>
+
+                            <!-- Remove tags -->
+                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-2xs" class="size-4 rounded-sm text-foreground-subtle" :disabled="tagEditing.saving" :aria-label="tagEditing.active ? 'Save tags' : 'Remove tags'" :aria-busy="tagEditing.saving" @click.exact="tagEditing.toggle">
+                                <Check v-if="tagEditing.active" class="size-3.5" aria-hidden="true" />
+                                <Pencil v-else class="size-3.5" aria-hidden="true" />
+                                <span class="sr-only">Remove tags</span>
+                            </Button>
+                        </TooltipTrigger>
+                    </Transition>
+
+                    <TooltipContent>{{ tagEditing.active ? "Save tags" : "Remove tags" }}</TooltipContent>
+                </Tooltip>
+            </div>
         </div>
     </div>
 </template>

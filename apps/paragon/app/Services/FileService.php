@@ -46,7 +46,7 @@ class FileService
         }
 
         $files = File::query()
-            ->with(['collection:id,uid,space_id,name,position,created_at,updated_at', 'tags:id,name,category,code'])
+            ->with(['collection:id,uid,space_id,name,position,created_at,updated_at', 'tags'])
             ->where('user_id', $userId)
             ->where('space_id', $spaceId)
             ->where('collection_id', $collectionId)
@@ -1185,7 +1185,7 @@ class FileService
         }
 
         $files = File::query()
-            ->with(['collection:id,uid,space_id,name,position,created_at,updated_at', 'tags:id,name,category,code'])
+            ->with(['collection:id,uid,space_id,name,position,created_at,updated_at', 'tags'])
             ->onlyTrashed()
             ->where('user_id', $userId)
             ->where('space_id', $spaceId)

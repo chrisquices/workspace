@@ -7,6 +7,7 @@ use App\Jobs\GenerateFileTags;
 use App\Models\File;
 use App\Models\Tag;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -18,13 +19,73 @@ class FileTagService
 {
     public function __construct(private readonly FileService $fileService) {}
 
-    /** @param list<array<string, mixed>> $tags */
-    public function importCatalog(array $tags): void
+    /** @return Collection<int, Tag> */
+    public function searchAvailable(int $userId, string $uid, ?string $search): Collection
     {
-        DB::transaction(function () use ($tags): void {
-            foreach (array_chunk($tags, 1000) as $batch) {
-                Tag::query()
-                    ->insertOrIgnore($batch);
+        $fileRaw = $this->fileService->getFile(userId: $userId, uid: $uid);
+
+        if ($fileRaw->mime_type === 'inode/directory') {
+            return new Collection;
+        }
+
+        $attached = DB::table('file_tags')->select(['tag_id'])->where('file_id', $fileRaw->id);
+        $query = Tag::query()
+            ->join('tag_groups', 'tag_groups.id', '=', 'tags.tag_group_id')
+            ->whereNotIn('tags.id', $attached);
+        $term = mb_strtolower(trim($search ?? ''));
+
+        if ($term !== '') {
+            $namePattern = strtr($term, [
+                '!' => '!!',
+                '%' => '!%',
+                '_' => '!_',
+            ]);
+
+            $query->whereRaw("LOWER(tags.name) LIKE ? ESCAPE '!'", ['%'.$namePattern.'%'])
+                ->orderByRaw("CASE WHEN LOWER(tags.name) = ? THEN 0 WHEN LOWER(tags.name) LIKE ? ESCAPE '!' THEN 1 ELSE 2 END", [$term, $namePattern.'%']);
+        }
+
+        return $query
+            ->orderBy('tag_groups.sort_order')
+            ->orderByRaw('tags.sort_order IS NULL')
+            ->orderBy('tags.sort_order')
+            ->orderBy('tags.name')
+            ->orderBy('tags.id')
+            ->limit(30)
+            ->get(['tags.id', 'tags.name', 'tag_groups.category']);
+    }
+
+    /** @param list<int|string> $tagIds */
+    public function add(int $userId, string $uid, array $tagIds): void
+    {
+        DB::transaction(function () use ($userId, $uid, $tagIds): void {
+            $file = File::query()
+                ->where('user_id', $userId)
+                ->where('uid', $uid)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($file->mime_type === 'inode/directory') {
+                throw new InvalidArgumentException('Choose a file to add tags.');
+            }
+
+            if (in_array($file->tag_status, ['queued', 'generating'], true)) {
+                throw new InvalidArgumentException('Wait for tag generation to finish before adding tags.');
+            }
+
+            $available = Tag::query()
+                ->whereIntegerInRaw('id', $tagIds)
+                ->pluck('id')
+                ->all();
+
+            if (count($available) !== count($tagIds)) {
+                throw new InvalidArgumentException('One or more selected tags are no longer available.');
+            }
+
+            $changes = $file->tags()->syncWithoutDetaching($available);
+
+            if ($changes['attached'] !== []) {
+                SpaceItemUpdateService::publish($file->user_id, $file->space_id);
             }
         }, attempts: 3);
     }
@@ -81,7 +142,7 @@ class FileTagService
                 throw new InvalidArgumentException('Wait for tag generation to finish before removing tags.');
             }
 
-            $attachedTags = $file->tags()->get(['tags.id', 'tags.name', 'tags.category']);
+            $attachedTags = $file->tags()->get();
             $tagIds = [];
 
             foreach ($attachedTags as $tag) {
@@ -187,7 +248,7 @@ class FileTagService
             }
 
             $category = $tag['category'];
-            $normalized[$category][$code] = [
+            $normalized[$category.':'.$code] = [
                 'name' => TagHelper::formatName($code),
                 'category' => $category,
                 'code' => $code,
@@ -212,20 +273,10 @@ class FileTagService
                 return;
             }
 
-            $tagIds = [];
-
-            foreach ($normalized as $category => $tags) {
-                Tag::query()
-                    ->insertOrIgnore(array_values($tags));
-
-                $tagIds += Tag::query()
-                    ->where('category', $category)
-                    ->whereIn('code', array_column($tags, 'code'))
-                    ->pluck('id', 'code')
-                    ->all();
-            }
-
-            $file->tags()->sync(array_values($tagIds));
+            $tags = array_values($normalized);
+            TagGroupService::storeTags($tags);
+            $tagIds = TagGroupService::tagIds($tags);
+            $file->tags()->sync($tagIds);
             $file->update([
                 'tag_status' => 'completed',
             ]);

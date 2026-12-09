@@ -3,14 +3,12 @@
 namespace Database\Seeders;
 
 use App\Helpers\TagHelper;
-use App\Services\FileTagService;
+use App\Services\TagGroupService;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
 class TagSeeder extends Seeder
 {
-    public function __construct(private readonly FileTagService $tagService) {}
-
     public function run(): void
     {
         $contents = file_get_contents(database_path('seeders/pixai-tags.json'));
@@ -49,6 +47,8 @@ class TagSeeder extends Seeder
             throw new RuntimeException('The PixAI tag catalog is incomplete.');
         }
 
-        $this->tagService->importCatalog(array_values($tags));
+        $this->call(TagGroupSeeder::class);
+
+        TagGroupService::storeTags(array_values($tags));
     }
 }

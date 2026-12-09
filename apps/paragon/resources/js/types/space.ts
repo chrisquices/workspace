@@ -71,6 +71,10 @@ export type FileTag = {
     category: string
 };
 
+export type FileTagOption = FileTag & {
+    id: number
+};
+
 export type SpaceItem = {
     uid: string
     collectionUid: string

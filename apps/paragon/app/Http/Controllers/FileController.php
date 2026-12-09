@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Files\AddTagsFileRequest;
 use App\Http\Requests\Files\CopyFileRequest;
 use App\Http\Requests\Files\DeleteMultipleFileRequest;
 use App\Http\Requests\Files\DownloadFileRequest;
@@ -9,6 +10,7 @@ use App\Http\Requests\Files\DownloadMultipleFileRequest;
 use App\Http\Requests\Files\MoveFileRequest;
 use App\Http\Requests\Files\RestoreFileRequest;
 use App\Http\Requests\Files\RestoreMultipleFileRequest;
+use App\Http\Requests\Files\SearchTagsFileRequest;
 use App\Http\Requests\Files\StoreFileRequest;
 use App\Http\Requests\Files\UpdateFileRequest;
 use App\Http\Requests\Files\UpdateTagsFileRequest;
@@ -16,6 +18,7 @@ use App\Services\FileService;
 use App\Services\FileTagService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -48,6 +51,41 @@ class FileController extends Controller
         } catch (InvalidArgumentException $exception) {
             return back()->withErrors(provider: [
                 'name' => $exception->getMessage(),
+            ]);
+        }
+
+        return back();
+    }
+
+    public function tagOptions(SearchTagsFileRequest $request, string $uid): JsonResponse
+    {
+        $user = $request->user();
+        $tags = $this->tagging->searchAvailable(userId: $user->id, uid: $uid, search: $request->validated(key: 'search'));
+
+        return response()->json(data: [
+            'tags' => $tags,
+        ]);
+    }
+
+    public function addTags(AddTagsFileRequest $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->tagging->add(userId: $user->id, uid: $uid, tagIds: $request->validated(key: 'tagIds'));
+        } catch (ModelNotFoundException) {
+            return back()->withErrors(provider: [
+                'tagIds' => 'This file is no longer available.',
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: [
+                'tagIds' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'tagIds' => 'Unable to add tags. Try again.',
             ]);
         }
 

@@ -68,30 +68,11 @@ const tagGroups = computed(function () {
                 :aria-label="props.isActive ? `Remove ${tag.name}` : undefined"
                 @click.exact="emit('select', tag)">
                 {{ tag.name }}
-                <Trash2 v-if="props.isActive" class="pointer-events-none absolute inset-0 z-10 size-full! bg-black/50 p-1 text-foreground-muted opacity-0 group-hover/tag:opacity-100 group-focus-visible/tag:opacity-100" aria-hidden="true" />
+                <Trash2 v-if="props.isActive" class="pointer-events-none absolute inset-0 z-10 size-full! bg-overlay p-1 text-foreground-muted opacity-0 group-hover/tag:opacity-100 group-focus-visible/tag:opacity-100" aria-hidden="true" />
             </Badge>
         </div>
     </div>
 </template>
 
 <style scoped>
-@media (prefers-reduced-motion: no-preference) {
-    .editing-tag {
-        animation: tag-wiggle 280ms ease-in-out infinite alternate;
-    }
-
-    .editing-tag:nth-child(even) {
-        animation-direction: alternate-reverse;
-    }
-}
-
-@keyframes tag-wiggle {
-    from {
-        transform: rotate(-1.5deg);
-    }
-
-    to {
-        transform: rotate(1.5deg);
-    }
-}
 </style>

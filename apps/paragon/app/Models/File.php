@@ -66,7 +66,14 @@ class File extends Model
     /** @return BelongsToMany<Tag, $this> */
     public function tags(): BelongsToMany
     {
-        return $this->belongsToMany(Tag::class, table: 'file_tags')->orderBy('tags.name');
+        return $this->belongsToMany(Tag::class, table: 'file_tags')
+            ->join('tag_groups', 'tag_groups.id', '=', 'tags.tag_group_id')
+            ->select(['tags.*', 'tag_groups.category as category'])
+            ->orderBy('tag_groups.sort_order')
+            ->orderByRaw('tags.sort_order IS NULL')
+            ->orderBy('tags.sort_order')
+            ->orderBy('tags.name')
+            ->orderBy('tags.id');
     }
 
     /** @return HasMany<File, $this> */

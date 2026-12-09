@@ -116,7 +116,7 @@ defineExpose({
         <div v-if="detailsSidebar.isOpen" id="space-details-sidebar" class="flex min-h-0 w-80 max-w-full shrink-0 overflow-hidden">
 
             <!-- Navigation sidebar -->
-            <Sidebar size="default" side="right" class="relative h-auto min-h-0 w-80 max-w-full shrink-0 border-l border-border" collapsible="none">
+            <Sidebar size="default" side="right" class="relative h-auto min-h-0 w-80 max-w-full bg-transparent solid-surface-none noise-texture-none border-l border-border" collapsible="none">
                 <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
                     <div v-if="detailsSidebar.selectedItems.length > 1" class="flex min-w-0 flex-1 items-center gap-2 w-full whitespace-nowrap">
                         <Info />
@@ -124,8 +124,8 @@ defineExpose({
                     </div>
 
                     <div v-else-if="detailsSidebar.file" class="flex min-w-0 flex-1 items-center gap-2">
-                        <Info />
-                        <h1 class="min-w-0 flex-1 text-base font-semibold tracking-wide">
+                        <Info class="text-foreground-muted"/>
+                        <h1 class="min-w-0 flex-1 text-sm font-semibold tracking-wide">
 
                             <!-- File name -->
                             <TruncateMiddle optimize>{{ detailsSidebar.fileTitle }}</TruncateMiddle>

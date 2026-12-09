@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type {ComboboxContentEmits, ComboboxContentProps} from "reka-ui"
+import type {ComboboxContentEmits, ComboboxContentProps, ComboboxPortalProps} from "reka-ui"
 import type {HTMLAttributes} from "vue"
 import {reactiveOmit} from "@vueuse/core"
 import {ComboboxContent, ComboboxPortal, useForwardPropsEmits} from "reka-ui"
@@ -10,19 +10,19 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<ComboboxContentProps & { class?: HTMLAttributes["class"] }>(), {
+const props = withDefaults(defineProps<ComboboxContentProps & Pick<ComboboxPortalProps, "to"> & { class?: HTMLAttributes["class"] }>(), {
   position: "popper",
   align: "start",
   sideOffset: 4,
 })
 const emits = defineEmits<ComboboxContentEmits>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class", "to")
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
 
 <template>
-  <ComboboxPortal>
+  <ComboboxPortal :to="props.to">
     <ComboboxContent
       data-slot="combobox-list"
       v-bind="{ ...$attrs, ...forwarded }"

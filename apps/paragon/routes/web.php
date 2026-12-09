@@ -102,6 +102,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/download-multiple', [FileController::class, 'downloadMultiple'])->name('download-multiple');
         Route::patch('/{uid}/update', [FileController::class, 'update'])->name('update');
         Route::patch('/{uid}/update-tags', [FileController::class, 'updateTags'])->name('update-tags');
+        Route::get('/{uid}/tag-options', [FileController::class, 'tagOptions'])->name('tag-options');
+        Route::post('/{uid}/add-tags', [FileController::class, 'addTags'])->name('add-tags');
         Route::get('/{uid}', [FileController::class, 'show'])->name('show');
         Route::post('/{uid}/generate-tags', [FileController::class, 'generateTags'])->name('generate-tags');
         Route::get('/{uid}/download', [FileController::class, 'download'])->name('download');

@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import { Link, usePage } from "@inertiajs/vue3";
-import { reactive } from "vue";
-import { Button } from "workspace-packages/ui/button";
-import { LayoutDashboard, LibraryBig, LogOut } from "@lucide/vue";
-import { Toast } from "workspace-packages/ui/toast";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
-import { FileViewerProvider, provideFileViewer } from "@/components/FileViewer";
-import { destroy as logout } from "@/routes/logout";
-import { index as dashboard } from "@/routes/dashboard";
-import { show as space } from "@/routes/spaces";
-import type { Space } from "@/types/space";
+import {Link, usePage} from "@inertiajs/vue3";
+import {reactive} from "vue";
+import {Button} from "workspace-packages/ui/button";
+import {LayoutDashboard, LibraryBig, LogOut} from "@lucide/vue";
+import {Toast} from "workspace-packages/ui/toast";
+import {Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider} from "workspace-packages/ui/sidebar";
+import {FileViewerProvider, provideFileViewer} from "@/components/FileViewer";
+import {destroy as logout} from "@/routes/logout";
+import {index as dashboard} from "@/routes/dashboard";
+import {show as space} from "@/routes/spaces";
+import type {Space} from "@/types/space";
 
 // region --- Space Navigation -----------------------------------------------------------------------------------------
 const navigation = reactive({
-    page: usePage<{ selectedSpace?: Space }>(),
+  page: usePage<{ selectedSpace?: Space }>(),
 });
 
 // endregion
@@ -25,48 +25,48 @@ provideFileViewer();
 </script>
 
 <template>
-    <Toast position="top-center" />
-    <FileViewerProvider />
-    <SidebarProvider class="relative isolate h-svh overflow-hidden ambient-background app-ambient-glow">
+  <Toast position="top-center"/>
+  <FileViewerProvider/>
+  <SidebarProvider class="relative isolate flex-col flex overflow-hidden ambient-background">
 
-        <!-- Navigation sidebar -->
-        <Sidebar size="icon" class="bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
-            <SidebarContent>
-                <SidebarMenu class="gap-4">
-                    <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="icon" tooltip="Dashboard" :is-active="navigation.page.component === 'Dashboard/Index'">
-                            <Link :href="dashboard()" aria-label="Dashboard" :aria-current="navigation.page.component === 'Dashboard/Index' ? 'page' : undefined">
-                                <LayoutDashboard aria-hidden="true" />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
+    <!-- Navigation sidebar -->
+    <Sidebar size="icon" class="h-topbar-height flex px-4 flex-row w-full bg-topbar solid-surface noise-texture shadow-surface" collapsible="none" role="navigation" aria-label="Main navigation">
+      <SidebarContent>
+        <SidebarMenu class="gap-4 flex-row h-full">
+          <SidebarMenuItem>
+            <SidebarMenuButton as-child size="icon" tooltip="Dashboard" :is-active="navigation.page.component === 'Dashboard/Index'">
+              <Link :href="dashboard()" aria-label="Dashboard" :aria-current="navigation.page.component === 'Dashboard/Index' ? 'page' : undefined">
+                <LayoutDashboard aria-hidden="true"/>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
 
-                    <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
-                        <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
-                            <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="navigation.page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
-                                <LibraryBig aria-hidden="true" />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarContent>
+          <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
+            <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
+              <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="navigation.page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
+                <LibraryBig aria-hidden="true"/>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarContent>
 
-            <SidebarFooter class="justify-center px-0">
+      <SidebarFooter class="justify-center px-0">
 
-                <!-- Log Out -->
-                <Button :as="Link" type="button" :href="logout()" variant="link" size="icon-sm">
-                    <LogOut aria-hidden="true" />
-                    <span class="sr-only">Log Out</span>
-                </Button>
-            </SidebarFooter>
-        </Sidebar>
+        <!-- Log Out -->
+        <Button :as="Link" type="button" :href="logout()" variant="link" size="icon-sm">
+          <LogOut aria-hidden="true"/>
+          <span class="sr-only">Log Out</span>
+        </Button>
+      </SidebarFooter>
+    </Sidebar>
 
-        <div class="flex min-h-0 min-w-0 flex-1 py-2 pr-2">
-            <main class="relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden bg-surface solid-surface noise-texture rounded-2xl">
-                <slot />
-            </main>
-        </div>
-    </SidebarProvider>
+    <div class="flex min-h-0 min-w-0 flex-1">
+      <main class="relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl">
+        <slot/>
+      </main>
+    </div>
+  </SidebarProvider>
 </template>
 
 <style></style>
