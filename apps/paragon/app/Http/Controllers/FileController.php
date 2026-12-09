@@ -140,6 +140,29 @@ class FileController extends Controller
         return back();
     }
 
+    public function saveHash(Request $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->tagging->saveHash(userId: $user->id, uid: $uid);
+        } catch (ModelNotFoundException) {
+            abort(404);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(provider: [
+                'hash' => $exception->getMessage(),
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'hash' => 'Could not save the file hash.',
+            ]);
+        }
+
+        return back();
+    }
+
     public function move(MoveFileRequest $request): RedirectResponse
     {
         $user = $request->user();

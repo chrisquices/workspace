@@ -106,6 +106,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{uid}/add-tags', [FileController::class, 'addTags'])->name('add-tags');
         Route::get('/{uid}', [FileController::class, 'show'])->name('show');
         Route::post('/{uid}/generate-tags', [FileController::class, 'generateTags'])->name('generate-tags');
+        Route::post('/{uid}/save-hash', [FileController::class, 'saveHash'])->name('save-hash');
         Route::get('/{uid}/download', [FileController::class, 'download'])->name('download');
         Route::delete('/{uid}/delete', [FileController::class, 'delete'])->name('delete');
         Route::patch('/{uid}/restore', [FileController::class, 'restore'])->name('restore');

@@ -10,7 +10,7 @@ import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-m
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
-import { generateTags } from "@/actions/App/Http/Controllers/FileController";
+import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import type { Space, SpaceCollection, SpaceFilterPage, SpaceFolder, SpaceItem, SpaceItemSection, SpaceSearchScope, SpaceSearchScopeOption } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import ContextMenuFileArea from "@/pages/Spaces/partials/ContextMenuFileArea.vue";
@@ -518,6 +518,14 @@ const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$p
 
         "onGenerate-tags": function (uid) {
             router.visit(generateTags(uid), {
+                preserveScroll: true,
+                preserveState: true,
+                onError: toastFirstValidationError,
+            });
+        },
+
+        "onSave-hash": function (uid) {
+            router.visit(saveHash(uid), {
                 preserveScroll: true,
                 preserveState: true,
                 onError: toastFirstValidationError,

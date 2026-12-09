@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, Download, Files, Image, Pencil, RotateCcw, Scan, Tags, Trash2 } from "@lucide/vue";
+import { Copy, Download, Files, Hash, Image, Pencil, RotateCcw, Scan, Tags, Trash2 } from "@lucide/vue";
 import { ContextMenuContent, ContextMenuLabelContainer, ContextMenuLabel, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent } from "workspace-packages/ui/context-menu";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { mediaIcons } from "@/lib/media";
@@ -21,6 +21,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     "open-file-viewer": [uid: string]
     "generate-tags": [uid: string]
+    "save-hash": [uid: string]
     "copy": [uids: string[]]
     "close-auto-focus": [event: Event]
     "rename": [item: SpaceItem | SpaceFolderMenuItem]
@@ -105,6 +106,12 @@ const emit = defineEmits<{
         <ContextMenuItem v-if="!props.isTrash && 'tagStatus' in props.item && (props.item.type === 'image' || props.item.type === 'video') && !(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid))" :disabled="props.item.tagStatus === 'queued' || props.item.tagStatus === 'generating'" @select="emit('generate-tags', props.item.uid)">
             <Tags />
             <span>Generate Tags</span>
+        </ContextMenuItem>
+
+        <!-- Save Hash -->
+        <ContextMenuItem v-if="!props.isTrash && props.item.type !== 'folder' && !(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid))" @select="emit('save-hash', props.item.uid)">
+            <Hash />
+            <span>Save Hash</span>
         </ContextMenuItem>
 
         <!-- Rename -->

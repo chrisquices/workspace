@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use RuntimeException;
+use stdClass;
 use Throwable;
 
 class FileTagService
@@ -120,6 +121,102 @@ class FileTagService
         }
 
         return true;
+    }
+
+    public function saveHash(int $userId, string $uid): void
+    {
+        $fileRaw = $this->fileService->getFile(userId: $userId, uid: $uid);
+
+        if ($fileRaw->mime_type === 'inode/directory') {
+            throw new InvalidArgumentException('Choose a file to save its hash.');
+        }
+
+        $source = Storage::disk($fileRaw->disk)->readStream($fileRaw->path);
+
+        if (! is_resource($source)) {
+            throw new RuntimeException('Could not open the original file for hashing.');
+        }
+
+        try {
+            $context = hash_init('sha256');
+            hash_update_stream($context, $source);
+
+            if (! feof($source)) {
+                throw new RuntimeException('Could not read the entire original file.');
+            }
+
+            $hash = hash_final($context);
+        } finally {
+            fclose($source);
+        }
+
+        $tagCodes = $fileRaw->tags()->select(['tags.code'])->get()->map(function (Tag $tag): string {
+            return $tag->code;
+        })->all();
+
+        $this->appendHashTags($hash, array_values($tagCodes));
+    }
+
+    /** @param list<string> $tagCodes */
+    private function appendHashTags(string $hash, array $tagCodes): void
+    {
+        $path = database_path('seeders/data/file-hashes.json');
+        $lock = fopen(storage_path('framework/file-hashes.lock'), 'c');
+
+        if ($lock === false) {
+            throw new RuntimeException('Could not open the file hash archive lock.');
+        }
+
+        try {
+            if (! flock($lock, LOCK_EX)) {
+                throw new RuntimeException('Could not lock the file hash archive.');
+            }
+
+            $contents = file_get_contents($path);
+
+            if ($contents === false) {
+                throw new RuntimeException('Could not read the file hash archive.');
+            }
+
+            $hashes = json_decode($contents, flags: JSON_THROW_ON_ERROR);
+
+            if (! $hashes instanceof stdClass) {
+                throw new RuntimeException('The file hash archive must contain a JSON object.');
+            }
+
+            $alreadySaved = property_exists($hashes, $hash);
+            $savedCodes = $alreadySaved ? $hashes->{$hash} : [];
+
+            if (! is_array($savedCodes) || ! array_is_list($savedCodes) || array_filter($savedCodes, is_string(...)) !== $savedCodes) {
+                throw new RuntimeException('The archived tag codes must be a list of strings.');
+            }
+
+            $newCodes = array_diff(array_unique($tagCodes), $savedCodes);
+
+            if ($alreadySaved && $newCodes === []) {
+                return;
+            }
+
+            $hashes->{$hash} = [...$savedCodes, ...array_values($newCodes)];
+            $json = json_encode($hashes, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)."\n";
+            $temporary = tempnam(dirname($path), '.file-hashes-');
+
+            if ($temporary === false) {
+                throw new RuntimeException('Could not create a temporary file for the hash archive.');
+            }
+
+            try {
+                if (file_put_contents($temporary, $json) !== strlen($json) || ! rename($temporary, $path)) {
+                    throw new RuntimeException('Could not save the file hash archive.');
+                }
+            } finally {
+                if (is_file($temporary)) {
+                    unlink($temporary);
+                }
+            }
+        } finally {
+            fclose($lock);
+        }
     }
 
     /** @param list<array{name: string, category: string}> $tags */
