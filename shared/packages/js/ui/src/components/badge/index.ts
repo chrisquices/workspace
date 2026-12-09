@@ -24,6 +24,7 @@ export const badgeVariants = cva(
         green: [filledBadgeClasses, 'bg-green border-green-foreground/7 text-green-foreground'],
         blue: [filledBadgeClasses, 'bg-blue border-blue-foreground/7 text-blue-foreground'],
         purple: [filledBadgeClasses, 'bg-purple border-purple-foreground/7 text-purple-foreground'],
+        outline: 'border-border bg-transparent text-foreground',
         ghost: 'border-transparent bg-transparent text-foreground',
         link: 'bg-transparent border-transparent text-foreground'
       },

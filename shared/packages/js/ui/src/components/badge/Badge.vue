@@ -9,7 +9,7 @@ import { badgeVariants } from "#ui/components/badge/index"
 
 const props = defineProps<PrimitiveProps & {
   variant?: BadgeVariants["variant"]
-  variantOnHover?: BadgeVariants["variant"]
+  variantOnHover?: BadgeVariants["variantOnHover"]
   size?: BadgeVariants["size"]
   class?: HTMLAttributes["class"]
 }>()

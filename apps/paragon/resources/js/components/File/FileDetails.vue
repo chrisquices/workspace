@@ -190,7 +190,7 @@ watch(
                         @delete-file="emit('delete-file', $event.uid)" />
 
                     <FileProperties v-else-if="section.id === 'properties'" :entries="props.file.metadata ?? { Name: props.file.name }" />
-                    <FileTags v-else-if="section.id === 'tags'" :tags="visibleTags" :is-active="tagEditing.active" :disabled="tagEditing.saving" @select="tagEditing.remove" />
+                    <FileTags v-else-if="section.id === 'tags'" :key="props.file.uid" :tags="visibleTags" collapsible :is-active="tagEditing.active" :disabled="tagEditing.saving" @select="tagEditing.remove" />
                     <FileTools v-else />
                 </CollapsibleContent>
             </Collapsible>

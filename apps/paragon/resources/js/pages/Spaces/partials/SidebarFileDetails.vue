@@ -117,7 +117,7 @@ defineExpose({
 
             <!-- Navigation sidebar -->
             <Sidebar size="default" side="right" class="relative h-auto min-h-0 w-80 max-w-full bg-transparent solid-surface-none noise-texture-none border-l border-border" collapsible="none">
-                <SidebarHeader class="h-auto flex-row items-center justify-between gap-4 px-4 py-4">
+                <SidebarHeader class="h-auto shrink-0 flex-row items-center justify-between gap-4 px-4 py-4">
                     <div v-if="detailsSidebar.selectedItems.length > 1" class="flex min-w-0 flex-1 items-center gap-2 w-full whitespace-nowrap">
                         <Info />
                         <h1>{{ detailsSidebar.selectedItems.length }} items selected</h1>
@@ -144,7 +144,7 @@ defineExpose({
                     </Button>
                 </SidebarHeader>
 
-                <SidebarContent class="gap-4 px-4 pb-4">
+                <SidebarContent class="gap-4 overscroll-y-contain px-4 pb-4">
                     <template v-if="detailsSidebar.selectedItems.length > 1">
                         <FileSelectionPreview :items="detailsSidebar.selectedItems" :show-item-count="false" />
 

@@ -27,7 +27,7 @@ provideFileViewer();
 <template>
   <Toast position="top-center"/>
   <FileViewerProvider/>
-  <SidebarProvider class="relative isolate flex-col flex overflow-hidden ambient-background">
+  <SidebarProvider class="relative isolate flex-col flex overflow-hidden ambient-background" :class="{ 'h-dvh': navigation.page.component === 'Spaces/Show' }">
 
     <!-- Navigation sidebar -->
     <Sidebar size="icon" class="h-topbar-height flex px-4 flex-row w-full bg-topbar solid-surface noise-texture shadow-surface" collapsible="none" role="navigation" aria-label="Main navigation">
