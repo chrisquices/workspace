@@ -101,7 +101,7 @@ const moveFiles = reactive({
     },
 
     getPayload(event: PointerEvent): string[] | null {
-        if (props.isTrash || !props.collection || moveFilesForm.processing || event.button !== 0 || !event.isPrimary) {
+        if ((!props.isTrash && !props.collection) || moveFilesForm.processing || event.button !== 0 || !event.isPrimary) {
             return null;
         }
 
@@ -113,7 +113,7 @@ const moveFiles = reactive({
 
         if (!uid) return null;
 
-        moveFiles.sourceTarget = props.selectedFolder?.uid ?? `collection:${props.collection.uid}`;
+        moveFiles.sourceTarget = props.isTrash ? "" : props.selectedFolder?.uid ?? `collection:${props.collection?.uid}`;
         const uids = props.selectedUids.includes(uid) ? [...props.selectedUids] : [uid];
 
         moveFiles.containsFiles = props.items.some(function (item) { return uids.includes(item.uid) && item.type !== "folder"; });
@@ -121,13 +121,13 @@ const moveFiles = reactive({
     },
 
     canDrop(uids: string[], targetUid: string): boolean {
-        if (props.isTrash || moveFilesForm.processing || targetUid === moveFiles.sourceTarget || uids.includes(targetUid)) {
+        if (moveFilesForm.processing || targetUid === moveFiles.sourceTarget || uids.includes(targetUid)) {
             return false;
         }
 
         const destination = moveFiles.target(targetUid);
 
-        if (!destination || (destination.folderUid === null && moveFiles.containsFiles)) {
+        if (!destination || (destination.folderUid === null && (props.isTrash || moveFiles.containsFiles))) {
             return false;
         }
 
@@ -171,12 +171,14 @@ const dragAndDrop = reactive({
 });
 
 watch(
-    dragAndDrop.bindings.engine,
-    function (engine, _previous, onCleanup) {
+    [dragAndDrop.bindings.engine, function () { return props.isTrash; }],
+    function ([engine, isTrash], _previous, onCleanup) {
         if (!engine) return;
 
         const unbind = engine.bindTargets({
-            selector: "[data-space-folder], [data-space-collection], [data-space-folder-tree] [data-tree-id]",
+            selector: isTrash
+                ? "[data-space-folder-tree] [data-tree-id]"
+                : "[data-space-folder], [data-space-collection], [data-space-folder-tree] [data-tree-id]",
             attributes: ["data-space-folder", "data-space-collection", "data-tree-id"],
             activeAttribute: "data-drop-active",
 

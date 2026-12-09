@@ -264,7 +264,7 @@ class FileService
      */
     public function move(int $userId, string $sourceSpaceUid, string $destinationSpaceUid, string $destinationCollectionUid, array $uids, ?string $destinationFolderUid): array
     {
-        return DB::transaction(function () use ($userId, $sourceSpaceUid, $destinationSpaceUid, $destinationCollectionUid, $uids, $destinationFolderUid): array {
+        $move = function () use ($userId, $sourceSpaceUid, $destinationSpaceUid, $destinationCollectionUid, $uids, $destinationFolderUid): array {
             $movedUids = [];
             $this->lockFolderSizes($userId);
             $transferSpacesRaw = $this->spaceService->getTransferSpaces($userId, $sourceSpaceUid, $destinationSpaceUid);
@@ -285,8 +285,10 @@ class FileService
             }
 
             $files = File::query()
+                ->withTrashed()
                 ->where('user_id', $userId)
                 ->where('space_id', $sourceSpace->id)
+                ->whereNull('trash_root_uid')
                 ->whereIn('uid', $uids)
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -296,9 +298,13 @@ class FileService
                 throw (new ModelNotFoundException)->setModel(File::class);
             }
 
-            if ($destinationFolder === null && $files->contains(function (File $file): bool {
+            $trashRootUids = $files->filter(function (File $file): bool {
+                return $file->trashed();
+            })->pluck('uid')->all();
+
+            if ($destinationFolder === null && ($trashRootUids !== [] || $files->contains(function (File $file): bool {
                 return $file->mime_type !== 'inode/directory';
-            })) {
+            }))) {
                 throw new InvalidArgumentException('Choose a folder as the destination for files.');
             }
 
@@ -344,31 +350,64 @@ class FileService
 
             foreach ($ordered as $file) {
                 $current = File::query()
+                    ->withTrashed()
                     ->where('user_id', $userId)
                     ->whereKey($file->id)
                     ->firstOrFail();
-                if ($current->parent_id === $destinationFolder?->id && $current->space_id === $destinationSpace->id && $current->collection_id === $collectionRaw->id) {
+                if (! $current->trashed() && $current->parent_id === $destinationFolder?->id && $current->space_id === $destinationSpace->id && $current->collection_id === $collectionRaw->id) {
                     continue;
                 }
 
-                $this->adjustFolderSizes($userId, $current->parent_id, -$current->size);
+                if ($current->trashed()) {
+                    $current->deleted_at = null;
+                } else {
+                    $this->adjustFolderSizes($userId, $current->parent_id, -$current->size);
+                }
+
                 $this->adjustFolderSizes($userId, $destinationFolder?->id, $current->size);
                 $current->parent_id = $destinationFolder?->id;
-                $current->save();
+
+                if (! $current->save()) {
+                    throw new RuntimeException('Unable to move the file record.');
+                }
+
                 $movedUids[] = $current->uid;
+            }
+
+            $transferIds = $transferFilesRaw->modelKeys();
+
+            if ($trashRootUids !== []) {
+                File::query()
+                    ->onlyTrashed()
+                    ->where('user_id', $userId)
+                    ->whereIn('id', $transferIds)
+                    ->whereIn('trash_root_uid', $trashRootUids)
+                    ->update([
+                        'deleted_at' => null,
+                        'trash_root_uid' => null,
+                    ]);
             }
 
             File::query()
                 ->withTrashed()
                 ->where('user_id', $userId)
-                ->whereIn('id', $transferFilesRaw->modelKeys())
+                ->whereIn('id', $transferIds)
                 ->update([
                     'space_id' => $destinationSpace->id,
                     'collection_id' => $collectionRaw->id,
                 ]);
 
             return $movedUids;
-        }, attempts: 3);
+        };
+
+        $trashLock = Cache::lock('files-trash:'.$userId, 600);
+        $trashLock->block(5);
+
+        try {
+            return DB::transaction($move, attempts: 3);
+        } finally {
+            $trashLock->release();
+        }
     }
 
     /**
