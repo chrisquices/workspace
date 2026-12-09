@@ -18,6 +18,8 @@ use Throwable;
 
 class FileTagService
 {
+    private const HASH_ARCHIVE_PATH = 'seeders/data/file-hashes.json';
+
     public function __construct(private readonly FileService $fileService) {}
 
     /** @return Collection<int, Tag> */
@@ -131,7 +133,87 @@ class FileTagService
             throw new InvalidArgumentException('Choose a file to save its hash.');
         }
 
-        $source = Storage::disk($fileRaw->disk)->readStream($fileRaw->path);
+        $hash = $this->hashOriginal($fileRaw->disk, $fileRaw->path);
+        $tagCodes = $fileRaw->tags()->select(['tags.code'])->get()->map(function (Tag $tag): string {
+            return $tag->code;
+        })->all();
+
+        $this->appendHashTags($hash, array_values($tagCodes));
+    }
+
+    /** @return array{restored: int, errors: list<string>} */
+    public function restoreTags(): array
+    {
+        $hashes = $this->readHashArchive();
+        $restored = 0;
+        $errors = [];
+
+        if ($hashes === []) {
+            return [
+                'restored' => $restored,
+                'errors' => $errors,
+            ];
+        }
+
+        $files = File::query()
+            ->withTrashed()
+            ->where('mime_type', '!=', 'inode/directory')
+            ->lazyById(100);
+
+        foreach ($files as $file) {
+            try {
+                $hash = $this->hashOriginal($file->disk, $file->path);
+
+                if (! isset($hashes[$hash])) {
+                    continue;
+                }
+
+                $codes = $hashes[$hash];
+
+                DB::transaction(function () use ($file, $codes): void {
+                    $fileRaw = File::query()
+                        ->withTrashed()
+                        ->whereKey($file->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    if (in_array($fileRaw->tag_status, ['queued', 'generating'], true)) {
+                        throw new RuntimeException('Tag generation is pending for this file.');
+                    }
+
+                    $tagIdsByCode = Tag::query()
+                        ->join('tag_groups', 'tag_groups.id', '=', 'tags.tag_group_id')
+                        ->whereIn('tags.code', $codes)
+                        ->orderBy('tag_groups.sort_order')
+                        ->orderBy('tags.id')
+                        ->get(['tags.id', 'tags.code'])
+                        ->uniqueStrict('code')
+                        ->pluck('id', 'code')
+                        ->all();
+                    $missingCodes = array_diff($codes, array_keys($tagIdsByCode));
+
+                    if ($missingCodes !== []) {
+                        throw new RuntimeException('Unknown tag codes: '.implode(', ', $missingCodes));
+                    }
+
+                    $fileRaw->tags()->sync(array_values($tagIdsByCode));
+                }, attempts: 3);
+
+                $restored++;
+            } catch (Throwable $exception) {
+                $errors[] = "{$file->uid}: {$exception->getMessage()}";
+            }
+        }
+
+        return [
+            'restored' => $restored,
+            'errors' => $errors,
+        ];
+    }
+
+    private function hashOriginal(string $disk, string $path): string
+    {
+        $source = Storage::disk($disk)->readStream($path);
 
         if (! is_resource($source)) {
             throw new RuntimeException('Could not open the original file for hashing.');
@@ -145,22 +227,50 @@ class FileTagService
                 throw new RuntimeException('Could not read the entire original file.');
             }
 
-            $hash = hash_final($context);
+            return hash_final($context);
         } finally {
             fclose($source);
         }
+    }
 
-        $tagCodes = $fileRaw->tags()->select(['tags.code'])->get()->map(function (Tag $tag): string {
-            return $tag->code;
-        })->all();
+    /** @return array<string, list<string>> */
+    private function readHashArchive(): array
+    {
+        $contents = file_get_contents(database_path(self::HASH_ARCHIVE_PATH));
 
-        $this->appendHashTags($hash, array_values($tagCodes));
+        if ($contents === false) {
+            throw new RuntimeException('Could not read the file hash archive.');
+        }
+
+        $hashes = json_decode($contents, flags: JSON_THROW_ON_ERROR);
+
+        if (! $hashes instanceof stdClass) {
+            throw new RuntimeException('The file hash archive must contain a JSON object.');
+        }
+
+        $archive = [];
+
+        foreach (get_object_vars($hashes) as $hash => $codes) {
+            if (! is_string($hash) || preg_match('/\A[a-f0-9]{64}\z/', $hash) !== 1 || ! is_array($codes) || ! array_is_list($codes)) {
+                throw new RuntimeException('The file hash archive must map SHA-256 hashes to tag code lists.');
+            }
+
+            $tagCodes = array_filter($codes, is_string(...));
+
+            if ($tagCodes !== $codes) {
+                throw new RuntimeException("Invalid tag codes for saved hash {$hash}.");
+            }
+
+            $archive[$hash] = $tagCodes;
+        }
+
+        return $archive;
     }
 
     /** @param list<string> $tagCodes */
     private function appendHashTags(string $hash, array $tagCodes): void
     {
-        $path = database_path('seeders/data/file-hashes.json');
+        $path = database_path(self::HASH_ARCHIVE_PATH);
         $lock = fopen(storage_path('framework/file-hashes.lock'), 'c');
 
         if ($lock === false) {
@@ -172,33 +282,17 @@ class FileTagService
                 throw new RuntimeException('Could not lock the file hash archive.');
             }
 
-            $contents = file_get_contents($path);
-
-            if ($contents === false) {
-                throw new RuntimeException('Could not read the file hash archive.');
-            }
-
-            $hashes = json_decode($contents, flags: JSON_THROW_ON_ERROR);
-
-            if (! $hashes instanceof stdClass) {
-                throw new RuntimeException('The file hash archive must contain a JSON object.');
-            }
-
-            $alreadySaved = property_exists($hashes, $hash);
-            $savedCodes = $alreadySaved ? $hashes->{$hash} : [];
-
-            if (! is_array($savedCodes) || ! array_is_list($savedCodes) || array_filter($savedCodes, is_string(...)) !== $savedCodes) {
-                throw new RuntimeException('The archived tag codes must be a list of strings.');
-            }
+            $hashes = $this->readHashArchive();
+            $savedCodes = $hashes[$hash] ?? [];
 
             $newCodes = array_diff(array_unique($tagCodes), $savedCodes);
 
-            if ($alreadySaved && $newCodes === []) {
+            if (isset($hashes[$hash]) && $newCodes === []) {
                 return;
             }
 
-            $hashes->{$hash} = [...$savedCodes, ...array_values($newCodes)];
-            $json = json_encode($hashes, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)."\n";
+            $hashes[$hash] = [...$savedCodes, ...array_values($newCodes)];
+            $json = json_encode((object) $hashes, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)."\n";
             $temporary = tempnam(dirname($path), '.file-hashes-');
 
             if ($temporary === false) {
