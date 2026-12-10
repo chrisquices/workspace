@@ -8,7 +8,6 @@ const props = defineProps<{
     items: SpaceItem[]
     showItemCount: boolean
     visiblePreviews?: number | string
-    cover?: boolean
 }>();
 
 const selectionPreview = reactive({
@@ -27,10 +26,7 @@ const selectionPreview = reactive({
         :item-key="selectionPreview.itemKey"
         :visible-previews="props.visiblePreviews"
         :show-item-count="props.showItemCount">
-        <FilePreview
-            :cover="props.cover || props.items.length > 1"
-            :animated="props.items.length === 1"
-            :item="item" />
+        <FilePreview :item="item" />
     </CardFan>
 </template>
 

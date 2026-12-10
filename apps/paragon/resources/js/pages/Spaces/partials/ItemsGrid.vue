@@ -60,7 +60,6 @@ const visibleSections = computed(() => sections.filter(section => section.items.
                     <FilePreview
                         ref="filePreview"
                         :key="`file-preview-${item.uid}`"
-                        :animated="false"
                         :item="item" />
 
                     <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">

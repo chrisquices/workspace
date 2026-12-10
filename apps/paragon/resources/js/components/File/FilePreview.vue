@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, useTemplateRef, watch } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import { DotLoader } from "workspace-packages/ui/dot-loader";
 import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
@@ -7,8 +8,6 @@ import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     item: SpaceItem
-    animated: boolean
-    cover?: boolean
     iconClass?: string
 }>();
 
@@ -28,9 +27,6 @@ const thumbnail = reactive({
     },
 });
 
-const fitClass = computed(function () {
-    return props.cover ? "object-cover" : "object-contain";
-});
 const thumbnailSrc = computed(function () {
     return thumbnail.failed ? null : props.item.thumbnailUrl;
 });
@@ -46,11 +42,13 @@ const placeholderStyle = computed(function () {
 
     return swatch ? { backgroundColor: swatch.bg, color: swatch.accent } : undefined;
 });
-const animatedSrc = computed(function () {
-    return props.animated && !props.item.thumbnailPending ? props.item.thumbnailAnimatedUrl : null;
-});
 const animation = reactive({
+    hovered: false,
+    enabled: useMediaQuery("(hover: hover) and (prefers-reduced-motion: no-preference)"),
     state: "loading" as "loading" | "loaded" | "failed",
+});
+const animatedSrc = computed(function () {
+    return animation.hovered && animation.enabled && !props.item.thumbnailPending ? props.item.thumbnailAnimatedUrl : null;
 });
 
 watch(
@@ -111,7 +109,11 @@ watch(
 </script>
 
 <template>
-    <div class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted" :aria-busy="!thumbnail.settled">
+    <div
+        class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted"
+        :aria-busy="!thumbnail.settled"
+        @pointerenter="animation.hovered = $event.pointerType !== 'touch'"
+        @pointerleave="animation.hovered = false">
 
         <!-- Loading indicator -->
         <DotLoader v-if="props.item.thumbnailPending" label="Generating thumbnail" />
@@ -121,7 +123,6 @@ watch(
             <div v-show="thumbnail.ready" class="absolute inset-0 flex items-center justify-center overflow-hidden rounded-sm" :style="placeholderStyle">
                 <template v-if="thumbnailSrc">
                     <img
-                        v-if="!props.cover"
                         :src="thumbnailSrc"
                         alt=""
                         decoding="async"
@@ -135,8 +136,7 @@ watch(
                         :src="thumbnailSrc"
                         alt=""
                         decoding="async"
-                        class="relative size-full rounded-sm"
-                        :class="fitClass"
+                        class="relative size-full rounded-sm object-contain"
                         draggable="false"
                         aria-hidden="true">
                 </template>
@@ -167,8 +167,8 @@ watch(
             :src="animatedSrc"
             alt=""
             decoding="async"
-            class="pointer-events-none absolute inset-0 size-full rounded-sm"
-            :class="[fitClass, {'opacity-0': animation.state !== 'loaded'}]"
+            class="pointer-events-none absolute inset-0 size-full rounded-sm object-contain"
+            :class="{'opacity-0': animation.state !== 'loaded'}"
             draggable="false"
             aria-hidden="true"
             @load="animation.state = 'loaded'"
