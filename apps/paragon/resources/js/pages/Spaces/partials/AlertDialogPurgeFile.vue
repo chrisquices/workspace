@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
+
+defineOptions({ inheritAttrs: false });
 
 const purgeFileAlertDialog = useInertiaHelperForm({
     config: {
@@ -24,7 +25,7 @@ const purgeFileAlertDialog = useInertiaHelperForm({
         submit(): void {
             this.delete(FileController.purge(this.uid).url, {
                 invalidateCacheTags: ["space"],
-                only: ["items", "folders", "collections", "selectedCollection"],
+                only: ["items", "selectedSpace"],
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,
@@ -43,8 +44,6 @@ const purgeFileAlertDialog = useInertiaHelperForm({
 
 defineExpose({
     show: purgeFileAlertDialog.show,
-    isOpen: toRef(purgeFileAlertDialog, "isOpen"),
-    processing: toRef(purgeFileAlertDialog, "processing"),
 });
 </script>
 
@@ -58,7 +57,7 @@ defineExpose({
         @update:open="open => { if (!purgeFileAlertDialog.processing) {
             purgeFileAlertDialog.setOpen(open);
         } }">
-        <AlertDialogContent>
+        <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle class="flex min-w-0 items-center justify-center">
                     <span class="shrink-0">Delete permanently&nbsp;</span>

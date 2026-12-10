@@ -15,6 +15,7 @@ import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
 import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
 import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
 import ActionMoveToTrash from "@/pages/Spaces/partials/ActionMoveToTrash.vue";
+import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -26,6 +27,9 @@ const emit = defineEmits<{
     "open": [item: SpaceItem]
     "rename": [item: SpaceItem]
     "move-to-trash": [item: Pick<SpaceItem, "uid" | "name">]
+    "move-selection-to-trash": [uids: string[]]
+    "delete-permanently": [item: Pick<SpaceItem, "uid" | "name">]
+    "delete-selection-permanently": [uids: string[]]
     "download": [item: SpaceItem]
     "download-zip": [uids: string[]]
 }>();
@@ -439,11 +443,23 @@ const navigation = reactive({
 
                         <!-- Move to Trash -->
                         <ActionMoveToTrash
-                            v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
+                            v-if="!props.isTrash"
                             ref="actionMoveToTrash"
                             :key="`action-move-to-trash-${item.uid}`"
                             type="contextMenuItem"
-                            @trigger="emit('move-to-trash', { uid: item.uid, name: item.name })" />
+                            @trigger="selection.includesMultiple(item.uid)
+                                ? emit('move-selection-to-trash', [...selection.uids])
+                                : emit('move-to-trash', { uid: item.uid, name: item.name })" />
+
+                        <!-- Delete permanently -->
+                        <ActionDeletePermanently
+                            v-if="props.isTrash"
+                            ref="actionDeletePermanently"
+                            :key="`action-delete-permanently-${item.uid}`"
+                            type="contextMenuItem"
+                            @trigger="selection.includesMultiple(item.uid)
+                                ? emit('delete-selection-permanently', [...selection.uids])
+                                : emit('delete-permanently', { uid: item.uid, name: item.name })" />
                     </ContextMenuContent>
                 </ContextMenu>
             </Grid>

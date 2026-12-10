@@ -23,6 +23,9 @@ import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
 import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
+import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
+import AlertDialogPurgeFile from "@/pages/Spaces/partials/AlertDialogPurgeFile.vue";
+import AlertDialogPurgeFiles from "@/pages/Spaces/partials/AlertDialogPurgeFiles.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
@@ -49,6 +52,9 @@ const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollecti
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
 const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
+const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
+const alertDialogPurgeFile = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("alertDialogPurgeFile");
+const alertDialogPurgeFiles = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("alertDialogPurgeFiles");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
@@ -157,12 +163,14 @@ const search = reactive({
                         <DropdownMenu>
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 p-0! text-sm" title="Space actions" aria-label="Space actions">
-                                    <Layers v-if="!props.selectedFolder" class="size-4 text-foreground-muted" />
+                                    <Layers v-if="!props.isTrash && !props.selectedFolder" class="size-4 text-foreground-muted" />
                                     <span class="sr-only">Space actions</span>
-                                    <Folder v-if="props.selectedFolder && props.selectedCollection" class="size-4 text-foreground-muted" />
-                                    <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
-                                    <span v-if="props.selectedCollection && !props.selectedFolder">{{ props.selectedCollection.name }}</span>
-                                    <span v-if="props.selectedCollection && props.selectedFolder">{{ props.selectedCollection.name }} / {{ props.selectedFolder.name }}</span>
+                                    <Folder v-if="!props.isTrash && props.selectedFolder" class="size-4 text-foreground-muted" />
+                                    <span v-if="!props.isTrash && !props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
+                                    <span v-if="!props.isTrash && props.selectedCollection && !props.selectedFolder">{{ props.selectedCollection.name }}</span>
+                                    <span v-if="!props.isTrash && props.selectedFolder">
+                                        <template v-if="props.selectedCollection">{{ props.selectedCollection.name }} / </template>{{ props.selectedFolder.name }}
+                                    </span>
                                     <Trash2 v-if="props.isTrash" class="size-4 text-foreground-muted" />
                                     <span v-if="props.isTrash">Trash</span>
                                     <ChevronDown class="text-foreground-muted" />
@@ -256,6 +264,9 @@ const search = reactive({
                         :is-trash="props.isTrash"
                         @rename="dialogRenameFile?.show($event)"
                         @move-to-trash="alertDialogDeleteFile?.show($event)"
+                        @move-selection-to-trash="alertDialogDeleteFiles?.show({ uids: $event })"
+                        @delete-permanently="alertDialogPurgeFile?.show($event)"
+                        @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })"
                         @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
                         @download-zip="downloadFiles" />
                 </PageSectionContent>
@@ -290,6 +301,24 @@ const search = reactive({
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
         :selected-folder="props.selectedFolder"
+        data-block-hotkeys="select-all-items" />
+
+    <AlertDialogDeleteFiles
+        v-if="!props.isTrash"
+        ref="alertDialogDeleteFiles"
+        :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
+        data-block-hotkeys="select-all-items" />
+
+    <AlertDialogPurgeFile
+        v-if="props.isTrash"
+        ref="alertDialogPurgeFile"
+        :key="`alert-dialog-purge-file-${props.selectedSpace.uid}`"
+        data-block-hotkeys="select-all-items" />
+
+    <AlertDialogPurgeFiles
+        v-if="props.isTrash"
+        ref="alertDialogPurgeFiles"
+        :key="`alert-dialog-purge-files-${props.selectedSpace.uid}`"
         data-block-hotkeys="select-all-items" />
 
     <UploadPanel

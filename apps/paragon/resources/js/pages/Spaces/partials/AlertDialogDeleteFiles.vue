@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Trash2, X } from "@lucide/vue";
-import { toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
+
+defineOptions({ inheritAttrs: false });
 
 const deleteFilesAlertDialog = useInertiaHelperForm({
     config: {
@@ -24,7 +25,7 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
         submit(): void {
             this.delete(FileController.deleteMultiple().url, {
                 invalidateCacheTags: ["space"],
-                only: ["items", "folders", "collections", "selectedCollection"],
+                only: ["items", "selectedSpace", "selectedCollection", "selectedFolder"],
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,
@@ -43,14 +44,12 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
 
 defineExpose({
     show: deleteFilesAlertDialog.show,
-    isOpen: toRef(deleteFilesAlertDialog, "isOpen"),
-    processing: toRef(deleteFilesAlertDialog, "processing"),
 });
 </script>
 
 <template>
 
-    <!-- The selected items will be removed from their current locations. -->
+    <!-- The selected items will be deleted and sent to the Trash. -->
     <AlertDialog
         :open="deleteFilesAlertDialog.isOpen"
         :dismissible="!deleteFilesAlertDialog.processing"
@@ -58,19 +57,19 @@ defineExpose({
         @update:open="open => { if (!deleteFilesAlertDialog.processing) {
             deleteFilesAlertDialog.setOpen(open);
         } }">
-        <AlertDialogContent>
+        <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader>
-                <AlertDialogTitle>Move {{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }} to Trash?</AlertDialogTitle>
-                <AlertDialogDescription>The selected items will be removed from their current locations.</AlertDialogDescription>
+                <AlertDialogTitle>Delete {{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</AlertDialogTitle>
+                <AlertDialogDescription>The selected items will be deleted and sent to the Trash.</AlertDialogDescription>
             </AlertDialogHeader>
 
             <AlertDialogFooter>
 
-                <!-- Move to Trash -->
+                <!-- Delete -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFilesAlertDialog.handleSubmit()">
-                    <Button type="button" variant="destructive" size="default" :loading="deleteFilesAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash">
+                    <Button type="button" variant="destructive" size="default" :loading="deleteFilesAlertDialog.processing" title="Delete" aria-label="Delete">
                         <Trash2 />
-                        <span>Move to Trash</span>
+                        <span>Delete</span>
                     </Button>
                 </AlertDialogAction>
 

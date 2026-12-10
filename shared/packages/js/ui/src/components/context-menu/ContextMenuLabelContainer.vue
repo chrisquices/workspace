@@ -10,7 +10,7 @@ const props = defineProps<{
 <template>
   <div
     data-slot="context-menu-label-container"
-    :class="cn('bg-accent/5 w-full flex flex-col rounded-md', props.class)"
+    :class="cn('border-b border-border w-full flex flex-col', props.class)"
   >
     <slot />
   </div>

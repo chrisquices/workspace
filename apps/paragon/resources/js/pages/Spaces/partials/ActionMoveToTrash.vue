@@ -18,7 +18,7 @@ const control = computed(() => actionControls[props.type]);
         :type="props.type === 'button' ? 'button' : undefined"
         @[control.event]="emit('trigger')">
         <Trash2 aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Move to Trash</span>
+        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Delete</span>
     </component>
 </template>
 

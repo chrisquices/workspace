@@ -60,7 +60,7 @@ defineExpose({
 
 <template>
 
-    <!-- This item will be removed from its current location. -->
+    <!-- This item will be deleted and sent to the Trash. -->
     <AlertDialog
         :open="deleteFileAlertDialog.isOpen"
         :dismissible="!deleteFileAlertDialog.processing"
@@ -71,21 +71,21 @@ defineExpose({
         <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle>
-                    <span class="shrink-0">Move to Trash&nbsp;</span>
+                    <span class="shrink-0">Delete&nbsp;</span>
 
                     <!-- File name -->
                     <TruncateMiddle class="min-w-0 max-w-56 w-auto" optimize>"{{ deleteFileAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 
-                <AlertDialogDescription>This item will be removed from its current location.</AlertDialogDescription>
+                <AlertDialogDescription>This item will be deleted and sent to the Trash.</AlertDialogDescription>
             </AlertDialogHeader>
 
             <AlertDialogFooter>
 
-                <!-- Move to Trash -->
+                <!-- Delete -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
-                    <Button type="button" variant="destructive" size="default" :loading="deleteFileAlertDialog.processing" title="Move to Trash" aria-label="Move to Trash">
-                        <span>Move to Trash</span>
+                    <Button type="button" variant="destructive" size="default" :loading="deleteFileAlertDialog.processing" title="Delete" aria-label="Delete">
+                        <span>Delete</span>
                     </Button>
                 </AlertDialogAction>
 
