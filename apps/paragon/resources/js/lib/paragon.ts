@@ -1,5 +1,5 @@
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import type { DownloadFormat, SpaceFolder } from "@/types/space";
+import type { DownloadFormat, Space, SpaceFolder } from "@/types/space";
 import { computed, onBeforeUnmount, reactive, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { toast } from "workspace-packages/ui/toast";
@@ -12,7 +12,7 @@ const clipboardContents = reactive({
 });
 
 export function useParagonClipboard() {
-    const page = usePage();
+    const page = usePage<{ selectedSpace?: Space }>();
     const newFiles = useInertiaHelperForm({
         config: {
             openable: false,
@@ -124,12 +124,12 @@ export function useParagonClipboard() {
         processing: computed(function () { return newFiles.processing || moveFiles.processing; }),
 
         copy(uids: string[]): void {
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !page.props.space || !uids.length) {
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !page.props.selectedSpace || !uids.length) {
                 return;
             }
 
             clipboardContents.uids = Array.from(new Set(uids));
-            clipboardContents.spaceUid = page.props.space.uid;
+            clipboardContents.spaceUid = page.props.selectedSpace.uid;
         },
 
         clear(): void {

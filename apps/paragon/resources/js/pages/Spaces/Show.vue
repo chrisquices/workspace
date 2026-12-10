@@ -4,7 +4,7 @@ import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
-import { downloadFile, downloadFiles, getFolderPath } from "@/lib/paragon";
+import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
 import { useFileViewer } from "@/components/FileViewer";
 import { show as spaceShow } from "@/routes/spaces";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
@@ -89,6 +89,8 @@ useHotkeys({
         },
     ],
 });
+
+const clipboard = useParagonClipboard();
 
 const navigation = reactive({
     fileViewer: useFileViewer(),
@@ -261,6 +263,8 @@ const search = reactive({
                         key="items-grid"
                         :items="props.items"
                         @open="navigation.open"
+                        :clipboard-processing="clipboard.processing"
+                        @copy="clipboard.copy"
                         :is-trash="props.isTrash"
                         @rename="dialogRenameFile?.show($event)"
                         @move-to-trash="alertDialogDeleteFile?.show($event)"

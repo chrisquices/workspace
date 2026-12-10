@@ -11,6 +11,7 @@ import { toast } from "workspace-packages/ui/toast";
 import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
 import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
+import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
 import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
 import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
 import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
@@ -21,10 +22,12 @@ import type { SpaceItem } from "@/types/space";
 const props = defineProps<{
     items: SpaceItem[]
     isTrash: boolean
+    clipboardProcessing: boolean
 }>();
 
 const emit = defineEmits<{
     "open": [item: SpaceItem]
+    "copy": [uids: string[]]
     "rename": [item: SpaceItem]
     "move-to-trash": [item: Pick<SpaceItem, "uid" | "name">]
     "move-selection-to-trash": [uids: string[]]
@@ -416,6 +419,15 @@ const navigation = reactive({
                             type="contextMenuItem"
                             :disabled="props.isTrash && item.type === 'folder'"
                             @trigger="emit('open', item)" />
+
+                        <!-- Copy -->
+                        <ActionCopy
+                            v-if="!props.isTrash"
+                            ref="actionCopy"
+                            :key="`action-copy-${item.uid}`"
+                            type="contextMenuItem"
+                            :disabled="props.clipboardProcessing"
+                            @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
 
                         <!-- Rename -->
                         <ActionRename
