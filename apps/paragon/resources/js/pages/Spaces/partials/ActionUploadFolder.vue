@@ -1,32 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { FolderUp } from "@lucide/vue";
-import { Button } from "workspace-packages/ui/button";
-import { ContextMenuItem } from "workspace-packages/ui/context-menu";
-import { DropdownMenuItem } from "workspace-packages/ui/dropdown-menu";
-
-const controls = {
-    button: {
-        component: Button,
-        event: "click",
-    },
-    dropdownMenuItem: {
-        component: DropdownMenuItem,
-        event: "select",
-    },
-    contextMenuItem: {
-        component: ContextMenuItem,
-        event: "select",
-    },
-} as const;
+import { actionControls } from "./action-controls";
 
 const props = defineProps<{
-    type: keyof typeof controls
+    type: keyof typeof actionControls
 }>();
 
 const emit = defineEmits<{ trigger: [] }>();
 
-const control = computed(() => controls[props.type]);
+const control = computed(() => actionControls[props.type]);
 </script>
 
 <template>

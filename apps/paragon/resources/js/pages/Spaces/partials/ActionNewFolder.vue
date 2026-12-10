@@ -2,8 +2,7 @@
 import { computed } from "vue";
 import { FolderPlus } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import { ContextMenuItem } from "workspace-packages/ui/context-menu";
-import { DropdownMenuItem } from "workspace-packages/ui/dropdown-menu";
+import { actionControls } from "./action-controls";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
@@ -12,27 +11,8 @@ import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { SelectedSpace, SpaceCollection, SpaceItem } from "@/types/space";
 
-defineOptions({
-    inheritAttrs: false,
-});
-
-const controls = {
-    button: {
-        component: Button,
-        event: "click",
-    },
-    dropdownMenuItem: {
-        component: DropdownMenuItem,
-        event: "select",
-    },
-    contextMenuItem: {
-        component: ContextMenuItem,
-        event: "select",
-    },
-} as const;
-
 const props = defineProps<{
-    type: keyof typeof controls
+    type: keyof typeof actionControls
     selectedSpace: SelectedSpace
     selectedCollection: SpaceCollection
     selectedFolder: SpaceItem | null
@@ -40,7 +20,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ trigger: [] }>();
 
-const control = computed(() => controls[props.type]);
+const control = computed(() => actionControls[props.type]);
 const newFolderDialog = useInertiaHelperForm({
     config: {
         openable: true,
