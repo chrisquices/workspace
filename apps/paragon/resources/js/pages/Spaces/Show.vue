@@ -11,7 +11,7 @@ import { useFileViewer } from "@/components/FileViewer";
 import { show as spaceShow } from "@/routes/spaces";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
@@ -359,6 +359,8 @@ const search = reactive({
                                 :item-size="gridSize[0]"
                                 :items="props.items"
                                 :clipboard-processing="clipboard.service.processing"
+                                :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"
+                                @paste="clipboard.service.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
                                 @open="navigation.open"
                                 @copy="clipboard.service.copy"
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
@@ -384,7 +386,7 @@ const search = reactive({
                         </PageSectionContent>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
+                    <ContextMenuContent class="max-w-64" data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
@@ -394,9 +396,54 @@ const search = reactive({
                                 <Trash2 v-if="props.isTrash" />
                                 <Folder v-else-if="props.selectedFolder" />
                                 <Layers v-else />
-                                <span class="truncate">{{ props.isTrash ? "Trash" : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name }}</span>
+                                <span>{{ props.isTrash ? "Trash" : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name }}</span>
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
+
+                        <ContextMenuSeparator />
+
+                        <ContextMenuIconRow
+                            ref="contextMenuIconRowBackground"
+                            key="context-menu-icon-row-background">
+                            <!-- Upload Files -->
+                            <ActionUploadFiles
+                                v-if="props.selectedCollection && !props.isTrash"
+                                ref="actionUploadFilesBackground"
+                                key="action-upload-files-background"
+                                type="contextMenuItem"
+                                title="Upload Files"
+                                :disabled="!uploadPanel?.canPick"
+                                @trigger="uploadPanel?.openFilePicker()" />
+
+                            <!-- Upload Folder -->
+                            <ActionUploadFolder
+                                v-if="props.selectedCollection && !props.isTrash"
+                                ref="actionUploadFolderBackground"
+                                key="action-upload-folder-background"
+                                type="contextMenuItem"
+                                title="Upload Folder"
+                                :disabled="!uploadPanel?.canPick"
+                                @trigger="uploadPanel?.openFolderPicker()" />
+
+                            <!-- New Folder -->
+                            <ActionNewFolder
+                                v-if="props.selectedCollection && !props.isTrash"
+                                ref="actionNewFolderBackground"
+                                key="action-new-folder-background"
+                                type="contextMenuItem"
+                                title="New Folder"
+                                @trigger="dialogNewFolder?.show()" />
+
+                            <ActionPaste
+                                ref="actionPasteBackground"
+                                key="action-paste-background"
+                                type="contextMenuItem"
+                                title="Paste here"
+                                :disabled="!clipboard.service.count || !props.selectedCollection || props.isTrash || clipboard.service.processing"
+                                @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
+                        </ContextMenuIconRow>
+
+                        <ContextMenuSeparator />
 
                         <!-- New Collection -->
                         <ActionNewCollection
@@ -405,40 +452,6 @@ const search = reactive({
                             key="action-new-collection-background"
                             type="contextMenuItem"
                             @trigger="dialogNewCollection?.show()" />
-
-                        <!-- Upload Files -->
-                        <ActionUploadFiles
-                            v-if="props.selectedCollection && !props.isTrash"
-                            ref="actionUploadFilesBackground"
-                            key="action-upload-files-background"
-                            type="contextMenuItem"
-                            :disabled="!uploadPanel?.canPick"
-                            @trigger="uploadPanel?.openFilePicker()" />
-
-                        <!-- Upload Folder -->
-                        <ActionUploadFolder
-                            v-if="props.selectedCollection && !props.isTrash"
-                            ref="actionUploadFolderBackground"
-                            key="action-upload-folder-background"
-                            type="contextMenuItem"
-                            :disabled="!uploadPanel?.canPick"
-                            @trigger="uploadPanel?.openFolderPicker()" />
-
-                        <!-- New Folder -->
-                        <ActionNewFolder
-                            v-if="props.selectedCollection && !props.isTrash"
-                            ref="actionNewFolderBackground"
-                            key="action-new-folder-background"
-                            type="contextMenuItem"
-                            @trigger="dialogNewFolder?.show()" />
-
-                        <ActionPaste
-                            v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
-                            ref="actionPasteBackground"
-                            key="action-paste-background"
-                            type="contextMenuItem"
-                            :disabled="clipboard.service.processing"
-                            @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
 
                         <ActionMoveHere
                             v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
