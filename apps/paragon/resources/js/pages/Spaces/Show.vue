@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
-import { ChevronDown, FolderPlus, FolderUp, Trash2, Upload, Layers } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
+import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
+import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
+import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
@@ -79,22 +82,30 @@ const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("di
                                 </DropdownMenuItem>
 
                                 <!-- Upload Files -->
-                                <DropdownMenuItem v-if="props.selectedCollection || props.selectedFolder && !props.isTrash" :disabled="!uploadPanel?.canPick" @select="uploadPanel?.openFilePicker()">
-                                    <Upload />
-                                    <span>Upload Files</span>
-                                </DropdownMenuItem>
+                                <ActionUploadFiles
+                                    v-if="props.selectedCollection && !props.isTrash"
+                                    ref="actionUploadFiles"
+                                    key="action-upload-files"
+                                    type="dropdownMenuItem"
+                                    :disabled="!uploadPanel?.canPick"
+                                    @trigger="uploadPanel?.openFilePicker()" />
 
                                 <!-- Upload Folder -->
-                                <DropdownMenuItem v-if="props.selectedCollection || props.selectedFolder && !props.isTrash" :disabled="!uploadPanel?.canPick" @select="uploadPanel?.openFolderPicker()">
-                                    <FolderUp />
-                                    <span>Upload Folder</span>
-                                </DropdownMenuItem>
+                                <ActionUploadFolder
+                                    v-if="props.selectedCollection && !props.isTrash"
+                                    ref="actionUploadFolder"
+                                    key="action-upload-folder"
+                                    type="dropdownMenuItem"
+                                    :disabled="!uploadPanel?.canPick"
+                                    @trigger="uploadPanel?.openFolderPicker()" />
 
                                 <!-- New Folder -->
-                                <DropdownMenuItem v-if="props.selectedCollection || props.selectedFolder && !props.isTrash" @select="dialogNewFolder?.show()">
-                                    <FolderPlus />
-                                    <span>New Folder</span>
-                                </DropdownMenuItem>
+                                <ActionNewFolder
+                                    v-if="props.selectedCollection && !props.isTrash"
+                                    ref="actionNewFolder"
+                                    key="action-new-folder"
+                                    type="dropdownMenuItem"
+                                    @trigger="dialogNewFolder?.show()" />
 
                                 <!-- Empty Trash -->
                                 <DropdownMenuItem v-if="props.isTrash" @select="alertDialogEmptyTrash?.show()">
