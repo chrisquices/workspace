@@ -12,6 +12,7 @@ import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
 import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
 import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
+import ActionGenerateTags from "@/pages/Spaces/partials/ActionGenerateTags.vue";
 import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
 import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
 import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
@@ -29,6 +30,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     "open": [item: SpaceItem]
     "copy": [uids: string[]]
+    "generate-tags": [uid: string]
     "rename": [item: SpaceItem]
     "move-to-trash": [item: Pick<SpaceItem, "uid" | "name">]
     "move-selection-to-trash": [uids: string[]]
@@ -442,6 +444,14 @@ const navigation = reactive({
                             type="contextMenuItem"
                             :disabled="props.clipboardProcessing"
                             @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
+
+                        <!-- Generate Tags -->
+                        <ActionGenerateTags
+                            v-if="!props.isTrash && (item.type === 'image' || item.type === 'video') && !selection.includesMultiple(item.uid)"
+                            ref="actionGenerateTags"
+                            :key="`action-generate-tags-${item.uid}`"
+                            type="contextMenuItem"
+                            @trigger="emit('generate-tags', item.uid)" />
 
                         <!-- Rename -->
                         <ActionRename

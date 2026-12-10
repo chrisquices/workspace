@@ -193,7 +193,7 @@ const viewerActions = reactive({
     <Dialog
         v-model:open="open">
         <DialogContent
-            class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 focus:outline-none sm:max-w-none motion-reduce:animate-none"
+            class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden bg-background rounded-none border-0 p-0 focus:outline-none sm:max-w-none motion-reduce:animate-none"
             overlay-class="motion-reduce:animate-none"
             :show-close-button="false"
             @open-auto-focus="viewerActions.focusFileViewer"
