@@ -15,8 +15,10 @@ const props = defineProps<{
 // region --- Selection ------------------------------------------------------------------------------------------------
 const selection = reactive({
     uids: new Set<string>(),
+    anchorUid: null as string | null,
 
     set(uid: string, checked: boolean): void {
+        this.anchorUid = uid;
         if (checked) this.uids.add(uid);
         else this.uids.delete(uid);
     },
@@ -25,10 +27,22 @@ const selection = reactive({
         this.set(uid, !this.uids.has(uid));
     },
 
+    selectRange(uid: string): void {
+        const items = virtualizer.sections.flatMap(section => section.items);
+        const end = items.findIndex(item => item.uid === uid);
+        if (end < 0) return;
+
+        const anchor = items.findIndex(item => item.uid === this.anchorUid);
+        const start = anchor < 0 ? end : anchor;
+        if (anchor < 0) this.anchorUid = uid;
+        this.uids = new Set(items.slice(Math.min(start, end), Math.max(start, end) + 1).map(item => item.uid));
+    },
+
     prune(items: SpaceItem[]): void {
-        if (!this.uids.size) return;
+        if (!this.uids.size && this.anchorUid === null) return;
 
         const currentUids = new Set(items.map(item => item.uid));
+        if (this.anchorUid !== null && !currentUids.has(this.anchorUid)) this.anchorUid = null;
         for (const uid of this.uids) {
             if (!currentUids.has(uid)) this.uids.delete(uid);
         }
@@ -42,7 +56,7 @@ watch(() => props.items, items => selection.prune(items));
 function useGridSection(label: string, include: (item: SpaceItem) => boolean) {
     const items = computed(() => props.items.filter(include));
     const element = shallowRef<HTMLElement | null>(null);
-    const { state } = useVirtualizer<SpaceItem>({
+    const { state, engine } = useVirtualizer<SpaceItem>({
         element,
         config: () => ({
             items: { data: items.value, getItemKey: item => item.uid },
@@ -59,7 +73,7 @@ function useGridSection(label: string, include: (item: SpaceItem) => boolean) {
         element.value = root instanceof HTMLElement ? root : null;
     }
 
-    return reactive({ label, items, state, setElement });
+    return reactive({ label, items, state, engine, element, setElement });
 }
 
 const virtualizer = reactive({
@@ -70,6 +84,54 @@ const virtualizer = reactive({
 
     get visibleSections() {
         return this.sections.filter(section => section.items.length > 0);
+    },
+});
+// endregion
+
+// region --- Keyboard Navigation --------------------------------------------------------------------------------------
+const navigation = reactive({
+    pendingUid: null as string | null,
+
+    move(section: ReturnType<typeof useGridSection>, index: number, axis: "row" | "column", step: -1 | 1): void {
+        const columns = section.state?.columns ?? 1;
+        const column = index % columns;
+        const rowStart = index - column + step * columns;
+        let target = section;
+        let next = axis === "row" ? rowStart : index + step;
+
+        if (next < 0 || next >= section.items.length) {
+            const sections = virtualizer.visibleSections;
+            const adjacent = sections[sections.indexOf(section) + step];
+            if (!adjacent) return;
+
+            target = adjacent;
+            const last = target.items.length - 1;
+            const width = target.state?.columns ?? 1;
+            next = step > 0 ? 0 : last;
+            if (axis === "row") next -= next % width;
+        }
+
+        if (axis === "row") {
+            const width = target.state?.columns ?? 1;
+            next = Math.min(next + Math.min(column, width - 1), target.items.length - 1);
+        }
+
+        this.pendingUid = null;
+        const card = target.element?.querySelector<HTMLElement>(`[data-item-index="${next}"]`);
+        if (card) {
+            card.focus({ preventScroll: true });
+            card.scrollIntoView({ block: "nearest", inline: "nearest" });
+            return;
+        }
+
+        this.pendingUid = target.items[next].uid;
+        target.engine?.scrollToIndex(next);
+    },
+
+    focusOnMount(uid: string, element: unknown): void {
+        if (uid !== this.pendingUid || !(element instanceof HTMLElement)) return;
+        this.pendingUid = null;
+        element.focus({ preventScroll: true });
     },
 });
 // endregion
@@ -85,14 +147,23 @@ const virtualizer = reactive({
 
         <Grid :ref="section.setElement" as="ul" class="mt-2" :style="section.state?.containerStyle">
             <GridItem
-                v-for="{ item, style } in section.state?.items ?? []"
+                v-for="{ item, index, style } in section.state?.items ?? []"
                 :key="item.uid"
                 as="li"
                 :selected="selection.uids.has(item.uid)"
+                :data-item-index="index"
                 tabindex="0"
                 class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:ring-1 focus:ring-accent/20 focus:bg-accent/18"
                 :style="style"
-                @click.meta.exact="selection.toggle(item.uid)">
+                @click.exact="selection.anchorUid = item.uid"
+                @click.meta.exact="selection.toggle(item.uid)"
+                @mousedown.shift.exact.prevent
+                @click.shift.exact="selection.selectRange(item.uid)"
+                @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
+                @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
+                @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
+                @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
+                @vue:mounted="navigation.focusOnMount(item.uid, $event.el)">
                 <GridItemContent>
                     <FilePreview
                         ref="filePreview"
@@ -104,7 +175,7 @@ const virtualizer = reactive({
                         :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
                         :model-value="selection.uids.has(item.uid)"
                         :aria-label="`Select ${item.name}`"
-                        @click.meta.exact.stop
+                        @click.stop
                         @update:model-value="selection.set(item.uid, $event === true)" />
 
                     <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
