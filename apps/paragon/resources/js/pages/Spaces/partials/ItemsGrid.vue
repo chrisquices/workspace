@@ -360,6 +360,8 @@ const navigation = reactive({
                             :data-item-index="index"
                             :data-item-uid="item.uid"
                             tabindex="0"
+                            @contextmenu.stop
+                            @pointerdown.stop
                             @click.exact="selection.anchor(item.uid)"
                             @click.shift.exact="selection.selectRange(item.uid)"
                             @click.meta.exact="selection.toggle(item.uid)"
@@ -406,7 +408,7 @@ const navigation = reactive({
                         </GridItem>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items">
+                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>

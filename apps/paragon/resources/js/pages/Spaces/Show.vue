@@ -9,6 +9,7 @@ import { useFileViewer } from "@/components/FileViewer";
 import { show as spaceShow } from "@/routes/spaces";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
+import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
@@ -99,6 +100,19 @@ useHotkeys({
             allowInControls: true,
             when: () => clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash,
             handler: () => clipboard.paste(props.selectedFolder?.uid ?? null),
+        },
+        {
+            id: "move-items-here",
+            // macOS can report Option+V as √.
+            keys: ["alt+meta+v", "alt+meta+√"],
+            allowInControls: true,
+            preventDefault: false,
+            when: () => clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash,
+            handler: ({ event }) => {
+                if (event.shiftKey) return;
+                event.preventDefault();
+                clipboard.paste(props.selectedFolder?.uid ?? null, true);
+            },
         },
         {
             id: "clear-item-selection",
@@ -270,61 +284,89 @@ const search = reactive({
                     </PageSectionHeadingTitle>
                 </PageSectionHeading>
 
-                <PageSectionContent>
-                    <EmptySpace
-                        v-if="!props.isTrash && !props.selectedCollection"
-                        ref="emptySpace"
-                        key="empty-space"
-                        :has-collections="props.selectedSpace.collections.length > 0"
-                        @new-collection="dialogNewCollection?.show()" />
+                <ContextMenu>
+                    <ContextMenuTrigger as-child>
+                        <PageSectionContent>
+                            <EmptySpace
+                                v-if="!props.isTrash && !props.selectedCollection"
+                                ref="emptySpace"
+                                key="empty-space"
+                                :has-collections="props.selectedSpace.collections.length > 0"
+                                @new-collection="dialogNewCollection?.show()" />
 
-                    <EmptyCollection
-                        v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
-                        ref="emptyCollection"
-                        key="empty-collection"
-                        :can-upload="uploadPanel?.canPick ?? false"
-                        @new-folder="dialogNewFolder?.show()"
-                        @upload-files="uploadPanel?.openFilePicker()"
-                        @upload-folder="uploadPanel?.openFolderPicker()" />
+                            <EmptyCollection
+                                v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
+                                ref="emptyCollection"
+                                key="empty-collection"
+                                :can-upload="uploadPanel?.canPick ?? false"
+                                @new-folder="dialogNewFolder?.show()"
+                                @upload-files="uploadPanel?.openFilePicker()"
+                                @upload-folder="uploadPanel?.openFolderPicker()" />
 
-                    <EmptyFolder
-                        v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
-                        ref="emptyFolder"
-                        key="empty-folder"
-                        :can-upload="uploadPanel?.canPick ?? false"
-                        @new-folder="dialogNewFolder?.show()"
-                        @upload-files="uploadPanel?.openFilePicker()"
-                        @upload-folder="uploadPanel?.openFolderPicker()" />
+                            <EmptyFolder
+                                v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
+                                ref="emptyFolder"
+                                key="empty-folder"
+                                :can-upload="uploadPanel?.canPick ?? false"
+                                @new-folder="dialogNewFolder?.show()"
+                                @upload-files="uploadPanel?.openFilePicker()"
+                                @upload-folder="uploadPanel?.openFolderPicker()" />
 
-                    <EmptyTrash
-                        v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
-                        ref="emptyTrash"
-                        key="empty-trash" />
+                            <EmptyTrash
+                                v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
+                                ref="emptyTrash"
+                                key="empty-trash" />
 
-                    <EmptySearch
-                        v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || props.filters.types.length > 0) && props.items?.length === 0"
-                        ref="emptySearch"
-                        key="empty-search"
-                        :is-filtered="props.filters.types.length > 0"
-                        @clear="search.clear" />
+                            <EmptySearch
+                                v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || props.filters.types.length > 0) && props.items?.length === 0"
+                                ref="emptySearch"
+                                key="empty-search"
+                                :is-filtered="props.filters.types.length > 0"
+                                @clear="search.clear" />
 
-                    <ItemsGrid
-                        v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
-                        ref="itemsGrid"
-                        key="items-grid"
-                        :items="props.items"
-                        @open="navigation.open"
-                        :clipboard-processing="clipboard.processing"
-                        @copy="clipboard.copy"
-                        :is-trash="props.isTrash"
-                        @rename="dialogRenameFile?.show($event)"
-                        @move-to-trash="alertDialogDeleteFile?.show($event)"
-                        @move-selection-to-trash="alertDialogDeleteFiles?.show({ uids: $event })"
-                        @delete-permanently="alertDialogPurgeFile?.show($event)"
-                        @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })"
-                        @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
-                        @download-zip="downloadFiles" />
-                </PageSectionContent>
+                            <ItemsGrid
+                                v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
+                                ref="itemsGrid"
+                                key="items-grid"
+                                :items="props.items"
+                                @open="navigation.open"
+                                :clipboard-processing="clipboard.processing"
+                                @copy="clipboard.copy"
+                                :is-trash="props.isTrash"
+                                @rename="dialogRenameFile?.show($event)"
+                                @move-to-trash="alertDialogDeleteFile?.show($event)"
+                                @move-selection-to-trash="alertDialogDeleteFiles?.show({ uids: $event })"
+                                @delete-permanently="alertDialogPurgeFile?.show($event)"
+                                @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })"
+                                @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
+                                @download-zip="downloadFiles" />
+                        </PageSectionContent>
+                    </ContextMenuTrigger>
+
+                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
+                        <ContextMenuLabelContainer>
+                            <ContextMenuLabel>
+                                <span class="truncate">{{ props.isTrash ? "Trash" : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name }}</span>
+                            </ContextMenuLabel>
+                        </ContextMenuLabelContainer>
+
+                        <ActionPaste
+                            v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                            ref="actionPasteBackground"
+                            key="action-paste-background"
+                            type="contextMenuItem"
+                            :disabled="clipboard.processing"
+                            @trigger="clipboard.paste(props.selectedFolder?.uid ?? null)" />
+
+                        <ActionMoveHere
+                            v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                            ref="actionMoveHereBackground"
+                            key="action-move-here-background"
+                            type="contextMenuItem"
+                            :disabled="clipboard.processing"
+                            @trigger="clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
+                    </ContextMenuContent>
+                </ContextMenu>
             </PageSection>
         </PageMain>
     </Page>
@@ -333,7 +375,7 @@ const search = reactive({
         ref="dialogNewCollection"
         :key="`dialog-new-collection-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
-        data-block-hotkeys="select-all-items copy-items paste-items" />
+        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
     <DialogNewFolder
         v-if="props.selectedCollection && !props.isTrash"
@@ -342,13 +384,13 @@ const search = reactive({
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
-        data-block-hotkeys="select-all-items copy-items paste-items" />
+        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
     <DialogRenameFile
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items paste-items" />
+        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
     <AlertDialogDeleteFile
         v-if="!props.isTrash"
@@ -356,25 +398,25 @@ const search = reactive({
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
         :selected-folder="props.selectedFolder"
-        data-block-hotkeys="select-all-items copy-items paste-items" />
+        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items paste-items" />
+        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
     <AlertDialogPurgeFile
         v-if="props.isTrash"
         ref="alertDialogPurgeFile"
         :key="`alert-dialog-purge-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items paste-items" />
+        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
     <AlertDialogPurgeFiles
         v-if="props.isTrash"
         ref="alertDialogPurgeFiles"
         :key="`alert-dialog-purge-files-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items paste-items" />
+        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
     <UploadPanel
         ref="uploadPanel"
