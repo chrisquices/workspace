@@ -239,6 +239,7 @@ const attributeOrder = [
     'errors',
     'disabled',
     'upload-blocked',
+    'can-upload',
     'upload-disabled',
     'readonly',
 
@@ -322,6 +323,8 @@ const attributeOrder = [
     '@toggle',
     '@toggle-all',
     '@select',
+    '@trigger',
+    '@[control.event]',
     '@select.prevent',
     '@select-all',
     '@select-range',
