@@ -18,7 +18,7 @@ import { registerComponentLabels } from '#eslint/helpers/get-component-label.js'
 const trailingComponents = new WeakMap();
 
 // One definition produces independently configurable rules for each concern.
-export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent} = {}) {
+export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent, allowAdditionalChild} = {}) {
     if (!['all', 'root', 'family'].includes(propsScope)) throw new TypeError('propsScope must be all, root, or family.');
     if (!commentMatchers || typeof commentMatchers !== 'object' || Array.isArray(commentMatchers)
         || Object.values(commentMatchers).some((matcher) => typeof matcher !== 'function')) {
@@ -243,6 +243,7 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
                     });
                 }
                 for (const child of instance.unexpected) {
+                    if (allowAdditionalChild?.(context, instance.node, child)) continue;
                     // The element visitor gives misplaced family children one specific repair.
                     if (misplacedParents(context.sourceCode, child)
                         || [...forbidden].some((name) => matchesVueComponentOrRoot(child, name, context.sourceCode))) continue;
