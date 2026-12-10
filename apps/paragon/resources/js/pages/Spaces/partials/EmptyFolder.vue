@@ -5,7 +5,10 @@ import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 
-const props = defineProps<{ canUpload: boolean }>();
+const props = defineProps<{
+    canUpload: boolean
+}>();
+
 const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>();
 </script>
 
@@ -15,7 +18,7 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
     <Empty>
         <EmptyHeader>
             <EmptyMedia>
-                <Folder aria-hidden="true" class="size-10" />
+                <Folder class="size-10" aria-hidden="true" />
             </EmptyMedia>
 
             <EmptyTitle>This folder is empty</EmptyTitle>
@@ -30,6 +33,7 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
                 variant="secondary"
                 :disabled="!props.canUpload"
                 @trigger="emit('uploadFiles')" />
+
             <ActionUploadFolder
                 ref="actionUploadFolder"
                 key="action-upload-folder"
@@ -37,6 +41,7 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
                 variant="secondary"
                 :disabled="!props.canUpload"
                 @trigger="emit('uploadFolder')" />
+
             <ActionNewFolder
                 ref="actionNewFolder"
                 key="action-new-folder"

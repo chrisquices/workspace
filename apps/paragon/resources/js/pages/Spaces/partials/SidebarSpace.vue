@@ -358,7 +358,6 @@ defineExpose({
     </Sidebar>
 
     <DialogEditSpace ref="dialogEditSpace" key="dialog-edit-space" />
-
     <DialogRenameCollection
         ref="dialogRenameCollection"
         key="dialog-rename-collection"

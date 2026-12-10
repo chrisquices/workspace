@@ -62,6 +62,7 @@ defineExpose({
 </script>
 
 <template>
+
     <!-- New Folder Dialog -->
     <Dialog
         :open="newFolderDialog.isOpen"

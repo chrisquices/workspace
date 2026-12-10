@@ -3,18 +3,22 @@ import { Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle, EmptyDescription } from "workspace-packages/ui/empty";
 
-const props = defineProps<{ hasCollections: boolean }>();
+const props = defineProps<{
+    hasCollections: boolean
+}>();
+
 const emit = defineEmits<{ newCollection: [] }>();
 </script>
 
 <template>
     <Empty>
         <EmptyHeader>
-          <EmptyTitle>{{ props.hasCollections ? "Select a collection" : "Create your first collection" }}</EmptyTitle>
-          <EmptyDescription>{{ props.hasCollections ? "Collections are listed in the left sidebar" : "Click the action below to get started" }}</EmptyDescription>
+            <EmptyTitle>{{ props.hasCollections ? "Select a collection" : "Create your first collection" }}</EmptyTitle>
+            <EmptyDescription>{{ props.hasCollections ? "Collections are listed in the left sidebar" : "Click the action below to get started" }}</EmptyDescription>
         </EmptyHeader>
 
         <EmptyContent v-if="!props.hasCollections">
+
             <!-- New Collection -->
             <Button type="button" variant="primary" @click="emit('newCollection')">
                 <Layers aria-hidden="true" />
@@ -23,3 +27,5 @@ const emit = defineEmits<{ newCollection: [] }>();
         </EmptyContent>
     </Empty>
 </template>
+
+<style></style>

@@ -9,12 +9,12 @@ import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
+import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
-import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
 import { Folder } from "@lucide/vue";
 
@@ -36,7 +36,6 @@ const props = defineProps<{
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
-
 </script>
 
 <template>
@@ -61,8 +60,8 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 p-0! text-sm" title="Space actions" aria-label="Space actions">
                                     <Layers v-if="!props.selectedFolder" class="size-4 text-foreground-muted" />
-                                    <Folder v-if="props.selectedFolder && props.selectedCollection" class="size-4 text-foreground-muted" />
                                     <span class="sr-only">Space actions</span>
+                                    <Folder v-if="props.selectedFolder && props.selectedCollection" class="size-4 text-foreground-muted" />
                                     <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="props.selectedCollection && !props.selectedFolder">{{ props.selectedCollection.name }}</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder">{{ props.selectedCollection.name }} / {{ props.selectedFolder.name }}</span>
@@ -117,22 +116,29 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
                         key="empty-space"
                         :has-collections="props.selectedSpace.collections.length > 0"
                         @new-collection="dialogNewCollection?.show()" />
+
                     <EmptyCollection
                         v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
                         ref="emptyCollection"
                         key="empty-collection"
                         :can-upload="uploadPanel?.canPick ?? false"
+                        @new-folder="dialogNewFolder?.show()"
                         @upload-files="uploadPanel?.openFilePicker()"
-                        @upload-folder="uploadPanel?.openFolderPicker()"
-                        @new-folder="dialogNewFolder?.show()" />
+                        @upload-folder="uploadPanel?.openFolderPicker()" />
+
                     <EmptyFolder
                         v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
                         ref="emptyFolder"
                         key="empty-folder"
                         :can-upload="uploadPanel?.canPick ?? false"
+                        @new-folder="dialogNewFolder?.show()"
                         @upload-files="uploadPanel?.openFilePicker()"
-                        @upload-folder="uploadPanel?.openFolderPicker()"
-                        @new-folder="dialogNewFolder?.show()" />
+                        @upload-folder="uploadPanel?.openFolderPicker()" />
+
+                    <EmptyTrash
+                        v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
+                        ref="emptyTrash"
+                        key="empty-trash" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
