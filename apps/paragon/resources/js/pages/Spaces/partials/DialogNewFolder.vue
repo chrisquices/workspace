@@ -8,7 +8,9 @@ import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { SelectedSpace, SpaceCollection, SpaceItem } from "@/types/space";
 
-defineOptions({ inheritAttrs: false });
+defineOptions({
+    inheritAttrs: false,
+});
 
 const props = defineProps<{
     selectedSpace: SelectedSpace

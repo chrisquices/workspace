@@ -80,10 +80,11 @@ const virtualizer = reactive({
 
 // region --- Selection ------------------------------------------------------------------------------------------------
 const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
-const orderedItems = computed(() => virtualizer.sections.flatMap(section => section.items));
+const orderedItems = computed(() => virtualizer.sections.flatMap(function (section) { return (section.items); }));
 
 function collectIndicesInRect(rect: SelectionRect): number[] {
     const root = gridRoot.value;
+
     if (!root) return [];
 
     const bounds = root.getBoundingClientRect();
@@ -99,8 +100,10 @@ function collectIndicesInRect(rect: SelectionRect): number[] {
                 width: rect.width,
                 height: rect.height,
             });
+
             for (const index of indices) hits.push(offset + index);
         }
+
         offset += section.items.length;
     }
 
@@ -109,21 +112,32 @@ function collectIndicesInRect(rect: SelectionRect): number[] {
 
 const { engine, marquee, selected, state } = useSelection<string>({
     element: gridRoot,
-    config: () => {
+
+    config: function () {
         const items = orderedItems.value;
+
         return {
             items: {
                 count: items.length,
-                getItemKey: index => items[index].uid,
+
+                getItemKey: function (index) { return (items[index].uid); },
+
                 selector: "[data-item-uid]",
-                getItemIndex: element => items.findIndex(item => item.uid === element.getAttribute("data-item-uid")),
+
+                getItemIndex: function (element) { return (items.findIndex(function (item) { return (item.uid === element.getAttribute("data-item-uid")); })); },
             },
-            shortcuts: { enabled: false, page: { enabled: false } },
-            marquee: { collectIndicesInRect },
+            shortcuts: {
+                enabled: false,
+                page: {
+                    enabled: false,
+                },
+            },
+            marquee: {
+                collectIndicesInRect: collectIndicesInRect,
+            },
         };
     },
 });
-
 const selection = reactive({
     uids: computed(() => new Set(selected.value)),
     anchorUid: null as string | null,
@@ -134,40 +148,69 @@ const selection = reactive({
 
     toggle(uid: string): void {
         this.anchor(uid);
-        const index = orderedItems.value.findIndex(item => item.uid === uid);
+
+        const index = orderedItems.value.findIndex(function (item) { return (item.uid === uid); });
+
         engine.value?.toggle(index);
     },
 
     selectRange(uid: string): void {
         const items = orderedItems.value;
-        const end = items.findIndex(item => item.uid === uid);
+        const end = items.findIndex(function (item) { return (item.uid === uid); });
+
         if (end < 0) return;
 
         const anchor = items.findIndex(item => item.uid === this.anchorUid);
+
         if (anchor < 0) this.anchor(uid);
+
         engine.value?.clear();
         engine.value?.selectRange(anchor < 0 ? end : anchor, end);
     },
 
     clear(): void {
         this.anchorUid = null;
+
         engine.value?.clear();
     },
 });
 
-watch(orderedItems, items => {
-    if (!items.some(item => item.uid === selection.anchorUid)) selection.anchorUid = null;
-});
+watch(
+    orderedItems,
+    function (items) {
+        if (!items.some(function (item) { return (item.uid === selection.anchorUid); })) {
+            selection.anchorUid = null;
+        }
+    },
+);
 
-watch(() => state.value?.marqueeing, active => {
-    if (active) gridRoot.value?.focus({ preventScroll: true });
-});
+watch(
+    function () { return (state.value?.marqueeing); },
+    function (active) {
+        if (active) {
+            gridRoot.value?.focus({
+                preventScroll: true,
+            });
+        }
+    },
+);
 
 defineExpose({
     get hasSelection() { return selection.uids.size > 0; },
-    clearSelection: () => selection.clear(),
-    selectAll: () => engine.value?.selectAll(),
+
+    focusItem(uid: string): boolean {
+        for (const section of virtualizer.visibleSections) {
+            const index = section.items.findIndex(item => item.uid === uid);
+            if (index >= 0) return navigation.focusAt(section, index);
+        }
+        return false;
+    },
+
+    clearSelection: function () { return (selection.clear()); },
+
+    selectAll: function () { return (engine.value?.selectAll()); },
 });
+
 // endregion
 
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
@@ -201,8 +244,12 @@ const navigation = reactive({
             next = Math.min(next + Math.min(column, width - 1), target.items.length - 1);
         }
 
+        this.focusAt(target, next);
+    },
+
+    focusAt(section: (typeof virtualizer.sections)[number], index: number): boolean {
         this.pendingUid = null;
-        const card = target.element?.querySelector<HTMLElement>(`[data-item-index="${next}"]`);
+        const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
 
         if (card) {
             card.focus({
@@ -213,12 +260,14 @@ const navigation = reactive({
                 inline: "nearest",
             });
 
-            return;
+            return true;
         }
 
-        this.pendingUid = target.items[next].uid;
+        if (!section.engine) return false;
 
-        target.engine?.scrollToIndex(next);
+        this.pendingUid = section.items[index].uid;
+        section.engine.scrollToIndex(index);
+        return true;
     },
 
     focusOnMount(uid: string, element: unknown): void {
@@ -276,7 +325,10 @@ const navigation = reactive({
                     @click.meta.exact="selection.toggle(item.uid)"
                     @dblclick.exact="emit('open', item)"
                     @keydown.enter.self.exact="emit('open', item)"
-                    @keydown.space.self.exact="if (item.type !== 'folder') { $event.preventDefault(); emit('open', item); }"
+                    @keydown.space.self.exact="if (item.type !== 'folder') {
+                        $event.preventDefault();
+                        emit('open', item);
+                    }"
                     @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
                     @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
                     @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"

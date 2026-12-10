@@ -51,9 +51,10 @@ const page = useTemplateRef<InstanceType<typeof Page>>("page");
 
 useHotkeys({
     config: {
-        input: { target: globalThis.document ?? null },
+        input: {
+            target: globalThis.document ?? null,
+        },
     },
-
     bindings: [
         {
             id: "select-all-items",
@@ -70,6 +71,7 @@ useHotkeys({
 
             when: function () {
                 const root = page.value?.$el as HTMLElement | undefined;
+
                 return itemsGrid.value?.hasSelection === true && !!root?.contains(root.ownerDocument.activeElement);
             },
 
@@ -82,16 +84,20 @@ const fileViewer = useFileViewer();
 const navigation = reactive({
     open(item: SpaceItem): void {
         if (item.type === "folder") {
-            if (!props.isTrash) navigation.openFolder(item.uid);
+            if (!props.isTrash) {
+                navigation.openFolder(item.uid);
+            }
+
             return;
         }
 
-        fileViewer.open(() => props.items, item.uid);
+        fileViewer.open(() => props.items, item.uid, uid => itemsGrid.value?.focusItem(uid) ?? false);
     },
 
     openFolder(uid: string): void {
-        const roots = props.selectedSpace.collections.flatMap(collection => collection.folders);
+        const roots = props.selectedSpace.collections.flatMap(function (collection) { return (collection.folders); });
         const folder = getFolderPath(roots, uid).at(-1);
+
         if (!folder) return;
 
         const sameCollection = folder.collectionUid === props.selectedCollection?.uid;
@@ -133,8 +139,8 @@ const search = reactive({
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
-                :is-trash="props.isTrash"
-                @open-folder="navigation.openFolder" />
+                @open-folder="navigation.openFolder"
+                :is-trash="props.isTrash" />
         </PageAside>
 
         <PageMain :key="props.selectedSpace.uid">
