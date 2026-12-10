@@ -15,7 +15,7 @@ const emit = defineEmits<{ trigger: [format: DownloadFormat] }>();
             <span>Download</span>
         </ContextMenuSubTrigger>
 
-        <ContextMenuSubContent class="max-w-64">
+        <ContextMenuSubContent>
             <ContextMenuItem @select="emit('trigger', 'original')">
                 <component :is="mediaIcons[props.item.type]" aria-hidden="true" />
                 <span>Source · {{ props.item.extension }}</span>

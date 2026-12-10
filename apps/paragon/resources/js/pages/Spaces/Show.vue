@@ -386,7 +386,7 @@ const search = reactive({
                         </PageSectionContent>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent class="max-w-64" data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
+                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
