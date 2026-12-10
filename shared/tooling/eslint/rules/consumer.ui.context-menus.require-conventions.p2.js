@@ -36,6 +36,16 @@ const labelContainer = {
     },
 };
 
+const iconRow = {
+    ContextMenuIconRow: {
+        flags: ['optional', 'repeatable', 'unordered'],
+        children: [
+            {ContextMenuItem: {flags: contextMenuItemFlags}},
+            {ContextMenuSub: {flags: ['optional', 'repeatable']}},
+        ],
+    },
+};
+
 export const structure = [
     {Comment: {flags: ['required']}},
     {
@@ -70,6 +80,7 @@ export const structure = [
                                     ],
                                 },
                             },
+                            iconRow,
                             {Comment: {flags: ['required', 'text:Separator']}},
                             {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                             {BlankLine: {flags: ['required']}},
@@ -94,6 +105,7 @@ export const structure = [
                                                 ],
                                             },
                                         },
+                                        iconRow,
                                         {Comment: {flags: ['required', 'text:Separator']}},
                                         {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                     ],
@@ -126,6 +138,7 @@ export const structure = [
                                                             ],
                                                         },
                                                     },
+                                                    iconRow,
                                                     {Comment: {flags: ['required', 'text:Separator']}},
                                                     {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                     {BlankLine: {flags: ['required']}},
@@ -150,6 +163,7 @@ export const structure = [
                                                                         ],
                                                                     },
                                                                 },
+                                                                iconRow,
                                                                 {Comment: {flags: ['required', 'text:Separator']}},
                                                                 {ContextMenuSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
                                                             ],
@@ -188,7 +202,7 @@ const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, co
     ...createComponentRules(structure, {
         allowAdditionalChild(context, parent, child) {
             return child.parent === parent
-                && matchesVueComponentName(parent, 'ContextMenuContent')
+                && (matchesVueComponentName(parent, 'ContextMenuContent') || matchesVueComponentName(parent, 'ContextMenuIconRow'))
                 && isProjectActionComponent(context, child);
         },
     }),
@@ -196,10 +210,10 @@ const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, co
     'require-contextmenu-label-conventions': {
         meta: {
             type: 'problem',
-            docs: {description: 'Require icons inside context menu labels and a separator immediately after each label container.'},
+            docs: {description: 'Require icons inside context menu labels and a separator immediately after each label container or icon row.'},
             schema: [],
             messages: {
-                missingSeparator: 'Place <ContextMenuSeparator> immediately after </ContextMenuLabelContainer> as its next sibling element.',
+                missingSeparator: 'Place <ContextMenuSeparator> immediately after </{{component}}> as its next sibling element.',
                 missingIcon: 'Add a Lucide icon or a dynamic <component :is="…"> icon inside <ContextMenuLabel>. Preserve the existing label text and bindings.',
             },
         },
@@ -215,11 +229,11 @@ const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, co
 
             return services.defineTemplateBodyVisitor({
                 VElement(node) {
-                    if (matchesVueComponentName(node, 'ContextMenuLabelContainer')) {
+                    if (matchesVueComponentName(node, 'ContextMenuLabelContainer') || matchesVueComponentName(node, 'ContextMenuIconRow')) {
                         const nextElement = node.parent.children.find(child => child.type === 'VElement' && child.range[0] >= node.range[1]);
 
                         if (!nextElement || !matchesVueComponentName(nextElement, 'ContextMenuSeparator')) {
-                            context.report({node, messageId: 'missingSeparator'});
+                            context.report({node, messageId: 'missingSeparator', data: {component: node.rawName}});
                         }
                         return;
                     }
