@@ -6,15 +6,26 @@ import { ContextMenuItem } from "workspace-packages/ui/context-menu";
 import { DropdownMenuItem } from "workspace-packages/ui/dropdown-menu";
 
 const controls = {
-    button: { component: Button, event: "click" },
-    dropdownMenuItem: { component: DropdownMenuItem, event: "select" },
-    contextMenuItem: { component: ContextMenuItem, event: "select" },
+    button: {
+        component: Button,
+        event: "click",
+    },
+    dropdownMenuItem: {
+        component: DropdownMenuItem,
+        event: "select",
+    },
+    contextMenuItem: {
+        component: ContextMenuItem,
+        event: "select",
+    },
 } as const;
 
 const props = defineProps<{
     type: keyof typeof controls
 }>();
+
 const emit = defineEmits<{ trigger: [] }>();
+
 const control = computed(() => controls[props.type]);
 </script>
 
@@ -27,3 +38,5 @@ const control = computed(() => controls[props.type]);
         <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Upload Files</span>
     </component>
 </template>
+
+<style></style>
