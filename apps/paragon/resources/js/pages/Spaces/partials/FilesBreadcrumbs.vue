@@ -3,7 +3,7 @@ import { computed } from "vue";
 import { ChevronDown, Folder, FolderPlus, FolderUp, Search, Upload } from "@lucide/vue";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { getFolderPath } from "@/lib/paragon";
-import type { Space, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/space";
+import type { Space, SpaceCollection, SpaceFileActions, SpaceFolder, SpaceItem } from "@/types/space";
 import type { BreadcrumbItem as BreadcrumbItemData } from "@/types/navigation";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbResponsive } from "workspace-packages/ui/breadcrumb";
 import { Button } from "workspace-packages/ui/button";
@@ -16,16 +16,9 @@ const props = defineProps<{
     searchTitle?: string
     folders: SpaceFolder[]
     isTrash: boolean
-    uploadFilesDisabled: boolean
-    uploadFolderDisabled: boolean
+    fileActions: SpaceFileActions
     sortBy: "name" | "type" | "size" | "created_at"
     sortDirection: "asc" | "desc"
-}>();
-
-const emit = defineEmits<{
-    "upload-files": []
-    "upload-folder": []
-    "new-folder": []
 }>();
 
 const breadcrumbs = computed(function (): BreadcrumbItemData[] {
@@ -86,17 +79,21 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
                     </DropdownMenuTrigger>
 
                     <DropdownMenuContent align="start">
-                        <DropdownMenuItem :disabled="props.uploadFilesDisabled" @select="emit('upload-files')">
+
+                        <!-- Upload Files -->
+                        <DropdownMenuItem :disabled="props.fileActions.uploadFiles.disabled" @select="props.fileActions.uploadFiles.run()">
                             <Upload aria-hidden="true" />
                             <span>Upload Files</span>
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem :disabled="props.uploadFolderDisabled" @select="emit('upload-folder')">
+                        <!-- Upload Folder -->
+                        <DropdownMenuItem :disabled="props.fileActions.uploadFolder.disabled" @select="props.fileActions.uploadFolder.run()">
                             <FolderUp aria-hidden="true" />
                             <span>Upload Folder</span>
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem @select="emit('new-folder')">
+                        <!-- New Folder -->
+                        <DropdownMenuItem :disabled="props.fileActions.newFolder.disabled" @select="props.fileActions.newFolder.run()">
                             <FolderPlus aria-hidden="true" />
                             <span>New Folder</span>
                         </DropdownMenuItem>

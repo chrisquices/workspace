@@ -19,6 +19,20 @@ export type SpaceUploadItem = UploadFile & {
     folderPath: string[]
 };
 
+type SpaceUploadAction = {
+    disabled: boolean
+    run: () => void
+};
+
+export type SpaceFileActions = {
+    uploadFiles: SpaceUploadAction
+    uploadFolder: SpaceUploadAction
+    newFolder: {
+        disabled: boolean
+        run: (collectionUid?: string) => void
+    }
+};
+
 export type SpaceFolder = Pick<SpaceItem, "uid" | "name"> & {
     collectionUid: string
     children: SpaceFolder[]

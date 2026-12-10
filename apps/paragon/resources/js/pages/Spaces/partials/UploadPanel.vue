@@ -192,23 +192,12 @@ const uploads = reactive({
             });
         }
 
-        let skippedLooseFiles = false;
-
         for (const entry of state.files) {
-            if (target.parentUid === null && !intake.getFolderPath(entry.file).length) {
-                skippedLooseFiles = true;
-                continue;
-            }
-
             entries.push({
                 kind: "file",
                 path: [...intake.getFolderPath(entry.file), entry.file.name].join("/"),
                 file: entry.file,
             });
-        }
-
-        if (skippedLooseFiles) {
-            toast.error("Files belong inside folders. Open a folder, or upload a folder into this collection.");
         }
 
         if (!entries.length) {
@@ -389,23 +378,23 @@ const uploadIntake = reactive({
 });
 
 // region --- Upload Pickers -------------------------------------------------------------------------------------------
-const canPickFolder = computed(function () {
+const canPick = computed(function () {
     return uploads.canAdd && uploadIntake.bindings.engine.value !== null;
-});
-const canPickFiles = computed(function () {
-    return canPickFolder.value && destinationUid.value !== null;
 });
 
 defineExpose({
-    canPickFiles,
-    canPickFolder,
+    canPick: canPick,
 
     openFilePicker(): void {
-        if (canPickFiles.value) uploadIntake.bindings.openFilePicker();
+        if (canPick.value) {
+            uploadIntake.bindings.openFilePicker();
+        }
     },
 
     openFolderPicker(): void {
-        if (canPickFolder.value) uploadIntake.bindings.openFolderPicker();
+        if (canPick.value) {
+            uploadIntake.bindings.openFolderPicker();
+        }
     },
 });
 // endregion
@@ -438,7 +427,7 @@ onBeforeUnmount(function () {
         <div v-if="uploadIntake.bindings.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />
-                <p>{{ destinationUid === null ? "Drop folders to upload" : "Drop files or folders to upload" }}</p>
+                <p>Drop files or folders to upload</p>
             </div>
         </div>
 

@@ -122,6 +122,17 @@ class SpaceController extends Controller
             return FileResource::collection(resource: $itemsRaw)->resolve();
         }, on: SpaceItemUpdateService::EVENT, channel: $channel);
 
+        dd([
+            'isTrash' => $isTrash,
+            'filters' => $filters,
+            'spaces' => $spaces,
+            'selectedSpace' => $selectedSpace,
+            'collections' => $collections,
+            'selectedCollection' => $selectedCollection,
+            'folders' => $folders,
+            'selectedFolder' => $selectedFolder,
+            'items' => $items,
+        ]);
         return Inertia::render(component: 'Spaces/Show', props: [
             'isTrash' => $isTrash,
             'filters' => $filters,

@@ -20,7 +20,7 @@ import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
-import type { Space, SpaceCollection, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
+import type { Space, SpaceCollection, SpaceFileActions, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
 import ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
 
 const props = defineProps<{
@@ -30,12 +30,8 @@ const props = defineProps<{
     collection: SpaceCollection | null
     folders: SpaceFolder[]
     selectedFolder: SpaceItem | null
-    newFolderDisabled: boolean
+    newFolderAction: SpaceFileActions["newFolder"]
     isTrash: boolean
-}>();
-
-const emit = defineEmits<{
-    "new-folder": [collectionUid: string]
 }>();
 
 const editSpaceDialog = useTemplateRef<InstanceType<typeof DialogEditSpace>>("editSpaceDialog");
@@ -333,7 +329,7 @@ defineExpose({
                         <DropdownMenuContent align="start">
 
                             <!-- New Folder -->
-                            <DropdownMenuItem :disabled="props.newFolderDisabled" @select="emit('new-folder', entry.uid)">
+                            <DropdownMenuItem :disabled="props.newFolderAction.disabled" @select="props.newFolderAction.run(entry.uid)">
                                 <FolderPlus />
                                 <span>New Folder</span>
                             </DropdownMenuItem>

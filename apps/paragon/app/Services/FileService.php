@@ -969,10 +969,6 @@ class FileService
             return $this->resolveUploadFolder(userId: $userId, spaceUid: $spaceUid, collectionUid: $collectionUid, parentId: $parentId, folderPath: $folderPath);
         }
 
-        if ($parentId === null && $folderPath === []) {
-            throw new InvalidArgumentException('Choose a folder before uploading files, or upload a folder into this collection.');
-        }
-
         $existingFileQuery = File::query()
             ->withTrashed()
             ->where('user_id', $userId)
@@ -1025,14 +1021,17 @@ class FileService
                 $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
                 $collectionRaw = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $spaceRaw->id);
                 $this->spaceService->ensureExtensionAllowed($spaceRaw->allowed_extensions, $file->getClientOriginalName());
-                File::query()
-                    ->where('user_id', $userId)
-                    ->where('space_id', $spaceRaw->id)
-                    ->where('collection_id', $collectionRaw->id)
-                    ->where('mime_type', 'inode/directory')
-                    ->whereKey($parentId)
-                    ->lockForUpdate()
-                    ->firstOrFail();
+
+                if ($parentId !== null) {
+                    File::query()
+                        ->where('user_id', $userId)
+                        ->where('space_id', $spaceRaw->id)
+                        ->where('collection_id', $collectionRaw->id)
+                        ->where('mime_type', 'inode/directory')
+                        ->whereKey($parentId)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                }
 
                 $stored = File::create([
                     'uid' => $uid,
