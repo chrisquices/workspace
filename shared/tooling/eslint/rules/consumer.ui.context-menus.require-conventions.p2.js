@@ -193,12 +193,13 @@ const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, co
         },
     }),
     ...createComponentRules(shortcutStructure),
-    'require-contextmenu-label-icon': {
+    'require-contextmenu-label-conventions': {
         meta: {
             type: 'problem',
-            docs: {description: 'Require a Lucide icon or dynamic icon component inside every ContextMenuLabel.'},
+            docs: {description: 'Require icons inside context menu labels and a separator immediately after each label container.'},
             schema: [],
             messages: {
+                missingSeparator: 'Place <ContextMenuSeparator> immediately after </ContextMenuLabelContainer> as its next sibling element.',
                 missingIcon: 'Add a Lucide icon or a dynamic <component :is="…"> icon inside <ContextMenuLabel>. Preserve the existing label text and bindings.',
             },
         },
@@ -214,6 +215,15 @@ const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, co
 
             return services.defineTemplateBodyVisitor({
                 VElement(node) {
+                    if (matchesVueComponentName(node, 'ContextMenuLabelContainer')) {
+                        const nextElement = node.parent.children.find(child => child.type === 'VElement' && child.range[0] >= node.range[1]);
+
+                        if (!nextElement || !matchesVueComponentName(nextElement, 'ContextMenuSeparator')) {
+                            context.report({node, messageId: 'missingSeparator'});
+                        }
+                        return;
+                    }
+
                     if (!matchesVueComponentName(node, 'ContextMenuLabel') || hasLabelIcon(node, icons)) {
                         return;
                     }

@@ -6,6 +6,8 @@ export { default as ContextMenuContent } from "#ui/components/context-menu/Conte
 
 export { default as ContextMenuGroup } from "#ui/components/context-menu/ContextMenuGroup.vue"
 
+export { default as ContextMenuIconRow } from "#ui/components/context-menu/ContextMenuIconRow.vue"
+
 export { default as ContextMenuItem } from "#ui/components/context-menu/ContextMenuItem.vue"
 
 export { default as ContextMenuLabel } from "#ui/components/context-menu/ContextMenuLabel.vue"
