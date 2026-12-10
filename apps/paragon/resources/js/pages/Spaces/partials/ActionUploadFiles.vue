@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Upload } from "@lucide/vue";
-import { actionControls } from "./action-controls";
+import { actionControls } from "@/pages/Spaces/partials/action-controls";
 
 const props = defineProps<{
     type: keyof typeof actionControls

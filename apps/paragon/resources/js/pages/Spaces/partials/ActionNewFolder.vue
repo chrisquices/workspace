@@ -9,7 +9,7 @@ import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { SelectedSpace, SpaceCollection, SpaceItem } from "@/types/space";
-import { actionControls } from "./action-controls";
+import { actionControls } from "@/pages/Spaces/partials/action-controls";
 
 const props = defineProps<{
     type: keyof typeof actionControls
