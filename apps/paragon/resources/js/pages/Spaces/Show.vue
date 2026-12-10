@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
@@ -42,6 +43,18 @@ const props = defineProps<{
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
+const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
+const page = useTemplateRef<InstanceType<typeof Page>>("page");
+
+useHotkeys({
+    config: () => ({ input: { target: page.value?.$el ?? null } }),
+    bindings: [{
+        id: "select-all-items",
+        keys: "meta+a",
+        allowInControls: true,
+        handler: () => itemsGrid.value?.selectAll(),
+    }],
+});
 
 function clearSearchOrFilters(): void {
     const query = queryParams({
@@ -59,7 +72,7 @@ function clearSearchOrFilters(): void {
 </script>
 
 <template>
-    <Page>
+    <Page ref="page" key="page">
         <PageAside>
             <SidebarSpace
                 ref="sidebarSpace"

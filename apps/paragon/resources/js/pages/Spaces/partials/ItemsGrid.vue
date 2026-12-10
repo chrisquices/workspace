@@ -27,6 +27,10 @@ const selection = reactive({
         this.set(uid, !this.uids.has(uid));
     },
 
+    selectAll(): void {
+        this.uids = new Set(props.items.map(item => item.uid));
+    },
+
     selectRange(uid: string): void {
         const items = virtualizer.sections.flatMap(section => section.items);
         const end = items.findIndex(item => item.uid === uid);
@@ -50,6 +54,7 @@ const selection = reactive({
 });
 
 watch(() => props.items, items => selection.prune(items));
+defineExpose({ selectAll: () => selection.selectAll() });
 // endregion
 
 // region --- Grid Virtualization --------------------------------------------------------------------------------------
