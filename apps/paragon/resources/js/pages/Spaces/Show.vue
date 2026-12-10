@@ -4,6 +4,8 @@ import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
+import { getFolderPath } from "@/lib/paragon";
+import { show as spaceShow } from "@/routes/spaces";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
@@ -75,6 +77,25 @@ useHotkeys({
     ],
 });
 
+const folderNavigation = reactive({
+    open(uid: string): void {
+        const roots = props.selectedSpace.collections.flatMap(collection => collection.folders);
+        const folder = getFolderPath(roots, uid).at(-1);
+        if (!folder) return;
+
+        const sameCollection = folder.collectionUid === props.selectedCollection?.uid;
+        const url = spaceShow.url(`fo-${uid}`, {
+            mergeQuery: sameCollection && !props.isTrash ? {} : { search: null },
+        });
+
+        router.get(url, {}, {
+            preserveState: true,
+            viewTransition: false,
+            onError: toastFirstValidationError,
+        });
+    },
+});
+
 const search = reactive({
     clear(): void {
         const query = queryParams({
@@ -101,7 +122,8 @@ const search = reactive({
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
-                :is-trash="props.isTrash" />
+                :is-trash="props.isTrash"
+                @open-folder="folderNavigation.open" />
         </PageAside>
 
         <PageMain :key="props.selectedSpace.uid">
@@ -207,7 +229,8 @@ const search = reactive({
                         v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
                         ref="itemsGrid"
                         key="items-grid"
-                        :items="props.items" />
+                        :items="props.items"
+                        @open-folder="!props.isTrash && folderNavigation.open($event)" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>

@@ -27,6 +27,8 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
+const emit = defineEmits<{ "open-folder": [uid: string] }>();
+
 const dialogEditSpace = useTemplateRef<InstanceType<typeof DialogEditSpace>>("dialogEditSpace");
 const spaceEditing = reactive({
     show(): void {
@@ -143,29 +145,6 @@ const folderNavigation = reactive({
         });
     },
 
-    open(uid: string | null, dragging: boolean = false): void {
-        if (uid === null) {
-            if (props.selectedCollection) {
-                folderNavigation.openCollection(props.selectedCollection.uid, dragging);
-            }
-
-            return;
-        }
-
-        const url = folderNavigation.url(uid);
-
-        if (!url) return;
-
-        router.get(url, {}, {
-            preserveState: true,
-            viewTransition: false,
-
-            onError: function (errors) {
-                toastFirstValidationError(errors);
-            },
-        });
-    },
-
     target(target: EventTarget | null): HTMLElement | null {
         return target instanceof Element ? target.closest<HTMLElement>("[data-slot=grid] [data-space-folder], [data-space-folder-tree] [data-tree-id]") : null;
     },
@@ -234,7 +213,6 @@ const prefetching = reactive({
 });
 
 defineExpose({
-    open: folderNavigation.open,
     openCollection: folderNavigation.openCollection,
     prefetch: folderNavigation.prefetch,
 });
@@ -323,7 +301,7 @@ defineExpose({
                     v-model:expanded-ids="folderNavigation.expandedNodeUids"
                     :nodes="folderNavigation.nodes(entry.folders)"
                     :selected-node-id="props.selectedFolder?.uid"
-                    @activate="folderNavigation.open($event.id)">
+                    @activate="emit('open-folder', $event.id)">
                 </Tree>
             </section>
         </SidebarContent>
