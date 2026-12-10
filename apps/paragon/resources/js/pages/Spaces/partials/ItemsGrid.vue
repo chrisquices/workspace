@@ -62,6 +62,13 @@ const visibleSections = computed(() => sections.filter(section => section.items.
                         :key="`file-preview-${item.uid}`"
                         :animated="false"
                         :item="item" />
+
+                    <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
+                        <span v-if="item.extension" class="tabular-nums opacity-0 duration-1000 group-hover/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
+                        <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-1000 group-hover/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
+                        <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-1000 group-hover/grid-item:opacity-100">{{ item.dimensions }}</span>
+                        <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
+                    </div>
                 </GridItemContent>
 
                 <GridItemLabel :name="item.name" variant="below" class="px-0.5" />
