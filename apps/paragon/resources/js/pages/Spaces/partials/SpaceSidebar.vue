@@ -332,6 +332,9 @@ defineExpose({
                         ref="actionEmptyTrash"
                         key="action-empty-trash"
                         type="dropdownMenuItem"
+                        :tooltip="false"
+                        title="Empty Trash"
+                        aria-label="Empty Trash"
                         @trigger="emit('empty-trash')" />
                 </DropdownMenuContent>
             </DropdownMenu>

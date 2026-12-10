@@ -26,27 +26,40 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
         </EmptyHeader>
 
         <EmptyContent class="max-w-md flex-row flex-wrap justify-center gap-2">
+
+            <!-- Upload Files -->
             <ActionUploadFiles
                 ref="actionUploadFiles"
                 key="action-upload-files"
                 type="button"
                 variant="secondary"
+                :tooltip="false"
                 :disabled="!props.canUpload"
+                title="Upload Files"
+                aria-label="Upload Files"
                 @trigger="emit('uploadFiles')" />
 
+            <!-- Upload Folder -->
             <ActionUploadFolder
                 ref="actionUploadFolder"
                 key="action-upload-folder"
                 type="button"
                 variant="secondary"
+                :tooltip="false"
                 :disabled="!props.canUpload"
+                title="Upload Folder"
+                aria-label="Upload Folder"
                 @trigger="emit('uploadFolder')" />
 
+            <!-- New Folder -->
             <ActionNewFolder
                 ref="actionNewFolder"
                 key="action-new-folder"
                 type="button"
                 variant="secondary"
+                :tooltip="false"
+                title="New Folder"
+                aria-label="New Folder"
                 @trigger="emit('newFolder')" />
         </EmptyContent>
     </Empty>

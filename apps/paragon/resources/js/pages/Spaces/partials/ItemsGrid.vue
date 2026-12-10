@@ -376,6 +376,7 @@ const navigation = reactive({
                         <GridItem
                             as="li"
                             class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:ring-1 focus:ring-accent/20 focus:bg-accent/18"
+                            :class="{ 'brightness-50': selection.uids.size > 0 && !selection.uids.has(item.uid) }"
                             :style="style"
                             :selected="selection.uids.has(item.uid)"
                             :data-item-index="index"
@@ -459,6 +460,7 @@ const navigation = reactive({
                                 ref="actionOpen"
                                 :key="`action-open-${item.uid}`"
                                 type="contextMenuItem"
+                                tooltip
                                 :disabled="props.isTrash && item.type === 'folder'"
                                 :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
                                 :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
@@ -470,7 +472,9 @@ const navigation = reactive({
                                 ref="actionRename"
                                 :key="`action-rename-${item.uid}`"
                                 type="contextMenuItem"
+                                tooltip
                                 title="Rename"
+                                aria-label="Rename"
                                 @trigger="emit('rename', item)" />
 
                             <!-- Copy -->
@@ -479,8 +483,10 @@ const navigation = reactive({
                                 ref="actionCopy"
                                 :key="`action-copy-${item.uid}`"
                                 type="contextMenuItem"
+                                tooltip
                                 :disabled="props.clipboardProcessing"
                                 title="Copy"
+                                aria-label="Copy"
                                 @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
 
                             <!-- Paste here -->
@@ -488,6 +494,7 @@ const navigation = reactive({
                                 ref="actionPaste"
                                 :key="`action-paste-${item.uid}`"
                                 type="contextMenuItem"
+                                tooltip
                                 :disabled="!props.canPaste || props.clipboardProcessing"
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
@@ -499,7 +506,9 @@ const navigation = reactive({
                                 ref="actionDownload"
                                 :key="`action-download-${item.uid}`"
                                 type="contextMenuItem"
+                                tooltip
                                 title="Download"
+                                aria-label="Download"
                                 @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
 
                             <!-- Download ZIP -->
@@ -508,7 +517,9 @@ const navigation = reactive({
                                 ref="actionDownloadZip"
                                 :key="`action-download-zip-${item.uid}`"
                                 type="contextMenuItem"
+                                tooltip
                                 title="Download ZIP"
+                                aria-label="Download ZIP"
                                 @trigger="emit('download-zip', [...selection.uids])" />
                         </ContextMenuIconRow>
 
@@ -568,13 +579,20 @@ const navigation = reactive({
                             ref="actionGenerateTags"
                             :key="`action-generate-tags-${item.uid}`"
                             type="contextMenuItem"
+                            :tooltip="false"
+                            title="Generate Tags"
+                            aria-label="Generate Tags"
                             @trigger="emit('generate-tags', item.uid)" />
 
+                        <!-- Save Hash -->
                         <ActionSaveHash
                             v-if="!props.isTrash && item.type !== 'folder' && !selection.includesMultiple(item.uid)"
                             ref="actionSaveHash"
                             :key="`action-save-hash-${item.uid}`"
                             type="contextMenuItem"
+                            :tooltip="false"
+                            title="Save Hash"
+                            aria-label="Save Hash"
                             @trigger="emit('save-hash', item.uid)" />
 
                         <!-- Move to Trash -->
@@ -583,6 +601,9 @@ const navigation = reactive({
                             ref="actionMoveToTrash"
                             :key="`action-move-to-trash-${item.uid}`"
                             type="contextMenuItem"
+                            :tooltip="false"
+                            title="Move to Trash"
+                            aria-label="Move to Trash"
                             @trigger="selection.includesMultiple(item.uid)
                                 ? emit('move-selection-to-trash', [...selection.uids])
                                 : emit('move-to-trash', { uid: item.uid, name: item.name })" />
@@ -593,6 +614,9 @@ const navigation = reactive({
                             ref="actionDeletePermanently"
                             :key="`action-delete-permanently-${item.uid}`"
                             type="contextMenuItem"
+                            :tooltip="false"
+                            title="Delete permanently"
+                            aria-label="Delete permanently"
                             @trigger="selection.includesMultiple(item.uid)
                                 ? emit('delete-selection-permanently', [...selection.uids])
                                 : emit('delete-permanently', { uid: item.uid, name: item.name })" />

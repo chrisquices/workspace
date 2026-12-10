@@ -248,6 +248,9 @@ const search = reactive({
                                     ref="actionNewCollection"
                                     key="action-new-collection"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
+                                    title="New Collection"
+                                    aria-label="New Collection"
                                     @trigger="dialogNewCollection?.show()" />
 
                                 <!-- Upload Files -->
@@ -256,7 +259,10 @@ const search = reactive({
                                     ref="actionUploadFiles"
                                     key="action-upload-files"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
                                     :disabled="!uploadPanel?.canPick"
+                                    title="Upload Files"
+                                    aria-label="Upload Files"
                                     @trigger="uploadPanel?.openFilePicker()" />
 
                                 <!-- Upload Folder -->
@@ -265,7 +271,10 @@ const search = reactive({
                                     ref="actionUploadFolder"
                                     key="action-upload-folder"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
                                     :disabled="!uploadPanel?.canPick"
+                                    title="Upload Folder"
+                                    aria-label="Upload Folder"
                                     @trigger="uploadPanel?.openFolderPicker()" />
 
                                 <!-- New Folder -->
@@ -274,6 +283,9 @@ const search = reactive({
                                     ref="actionNewFolder"
                                     key="action-new-folder"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
+                                    title="New Folder"
+                                    aria-label="New Folder"
                                     @trigger="dialogNewFolder?.show()" />
 
                                 <!-- Paste -->
@@ -282,7 +294,10 @@ const search = reactive({
                                     ref="actionPaste"
                                     key="action-paste"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
                                     :disabled="clipboard.service.processing"
+                                    title="Paste"
+                                    aria-label="Paste"
                                     @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
 
                                 <!-- Move here -->
@@ -291,7 +306,10 @@ const search = reactive({
                                     ref="actionMoveHere"
                                     key="action-move-here"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
                                     :disabled="clipboard.service.processing"
+                                    title="Move here"
+                                    aria-label="Move here"
                                     @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)" />
 
                                 <!-- Clear clipboard -->
@@ -300,7 +318,10 @@ const search = reactive({
                                     ref="actionClearClipboard"
                                     key="action-clear-clipboard"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
                                     :disabled="clipboard.service.processing"
+                                    title="Clear clipboard"
+                                    aria-label="Clear clipboard"
                                     @trigger="clipboard.service.clear()" />
 
                                 <!-- Empty Trash -->
@@ -309,6 +330,9 @@ const search = reactive({
                                     ref="actionEmptyTrash"
                                     key="action-empty-trash"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
+                                    title="Empty Trash"
+                                    aria-label="Empty Trash"
                                     @trigger="alertDialogEmptyTrash?.show()" />
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -420,8 +444,10 @@ const search = reactive({
                                 ref="actionUploadFilesBackground"
                                 key="action-upload-files-background"
                                 type="contextMenuItem"
+                                tooltip
                                 :disabled="!uploadPanel?.canPick"
                                 title="Upload Files"
+                                aria-label="Upload Files"
                                 @trigger="uploadPanel?.openFilePicker()" />
 
                             <!-- Upload Folder -->
@@ -430,8 +456,10 @@ const search = reactive({
                                 ref="actionUploadFolderBackground"
                                 key="action-upload-folder-background"
                                 type="contextMenuItem"
+                                tooltip
                                 :disabled="!uploadPanel?.canPick"
                                 title="Upload Folder"
+                                aria-label="Upload Folder"
                                 @trigger="uploadPanel?.openFolderPicker()" />
 
                             <!-- New Folder -->
@@ -440,7 +468,9 @@ const search = reactive({
                                 ref="actionNewFolderBackground"
                                 key="action-new-folder-background"
                                 type="contextMenuItem"
+                                tooltip
                                 title="New Folder"
+                                aria-label="New Folder"
                                 @trigger="dialogNewFolder?.show()" />
 
                             <!-- Paste here -->
@@ -448,8 +478,10 @@ const search = reactive({
                                 ref="actionPasteBackground"
                                 key="action-paste-background"
                                 type="contextMenuItem"
+                                tooltip
                                 :disabled="!clipboard.service.count || !props.selectedCollection || props.isTrash || clipboard.service.processing"
                                 title="Paste here"
+                                aria-label="Paste here"
                                 @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
                         </ContextMenuIconRow>
 
@@ -462,29 +494,44 @@ const search = reactive({
                             ref="actionNewCollectionBackground"
                             key="action-new-collection-background"
                             type="contextMenuItem"
+                            :tooltip="false"
+                            title="New Collection"
+                            aria-label="New Collection"
                             @trigger="dialogNewCollection?.show()" />
 
+                        <!-- Move here -->
                         <ActionMoveHere
                             v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
                             ref="actionMoveHereBackground"
                             key="action-move-here-background"
                             type="contextMenuItem"
+                            :tooltip="false"
                             :disabled="clipboard.service.processing"
+                            title="Move here"
+                            aria-label="Move here"
                             @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)" />
 
+                        <!-- Clear clipboard -->
                         <ActionClearClipboard
                             v-if="clipboard.service.count"
                             ref="actionClearClipboardBackground"
                             key="action-clear-clipboard-background"
                             type="contextMenuItem"
+                            :tooltip="false"
                             :disabled="clipboard.service.processing"
+                            title="Clear clipboard"
+                            aria-label="Clear clipboard"
                             @trigger="clipboard.service.clear()" />
 
+                        <!-- Empty Trash -->
                         <ActionEmptyTrash
                             v-if="props.isTrash && props.items?.length"
                             ref="actionEmptyTrashBackground"
                             key="action-empty-trash-background"
                             type="contextMenuItem"
+                            :tooltip="false"
+                            title="Empty Trash"
+                            aria-label="Empty Trash"
                             @trigger="alertDialogEmptyTrash?.show()" />
                     </ContextMenuContent>
                 </ContextMenu>

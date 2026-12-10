@@ -18,7 +18,7 @@ import { registerComponentLabels } from '#eslint/helpers/get-component-label.js'
 const trailingComponents = new WeakMap();
 
 // One definition produces independently configurable rules for each concern.
-export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent, allowAdditionalChild, matchChild} = {}) {
+export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent, allowAdditionalChild, matchChild, matchRoot} = {}) {
     if (!['all', 'root', 'family'].includes(propsScope)) throw new TypeError('propsScope must be all, root, or family.');
     if (!commentMatchers || typeof commentMatchers !== 'object' || Array.isArray(commentMatchers)
         || Object.values(commentMatchers).some((matcher) => typeof matcher !== 'function')) {
@@ -58,12 +58,17 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
         }
     }
 
+    function entryFor(context, node) {
+        if (!matchRoot) return getComponentStructureEntry(root, node, context.sourceCode);
+        return matchRoot(context, node) ? {...root, name: node.rawName} : undefined;
+    }
+
     function analyze(context, node) {
         const sourceCode = context.sourceCode;
         if (!analyses.has(sourceCode)) analyses.set(sourceCode, new WeakMap());
         const instances = analyses.get(sourceCode);
         if (!instances.has(node)) {
-            const entry = getComponentStructureEntry(root, node, sourceCode);
+            const entry = entryFor(context, node);
             instances.set(node, matchComponentStructure(entry, node, null, sourceCode, matchChild?.bind(null, context)));
         }
         return instances.get(node);
@@ -117,7 +122,7 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
                 return services.defineTemplateBodyVisitor({
                     VElement(node) {
                         checkElement?.(context, node);
-                        if (!getComponentStructureEntry(root, node, sourceCode)) return;
+                        if (!entryFor(context, node)) return;
                         for (const instance of walkComponentStructure(analyze(context, node), checkExternal)) check(context, instance);
                     },
                 });
