@@ -5,6 +5,7 @@ import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-ru
 
 import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
 import { hasLabelIcon } from '#eslint/helpers/has-label-icon.js';
+import { createMenuItemIconRule } from '#eslint/helpers/create-menu-item-icon-rule.js';
 import { getImportedLucideIcons } from '#eslint/helpers/get-imported-lucide-icons.js';
 import createComponentRules from '#eslint/helpers/create-component-rules.js';
 import { combineUiRules } from '#eslint/helpers/combine-ui-rules.js';
@@ -182,6 +183,7 @@ export const shortcutStructure = [
 ];
 
 const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, comments, spacing, and layout conventions.', {
+    'leading-icon-required': createMenuItemIconRule('ContextMenuItem'),
     ...createComponentRules(structure),
     ...createComponentRules(shortcutStructure),
     'require-contextmenu-label-icon': {

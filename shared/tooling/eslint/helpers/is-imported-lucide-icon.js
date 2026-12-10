@@ -7,7 +7,7 @@ export const nonIconExports = new Set(['createLucideIcon', 'icons']);
 
 // Resolve the actual template binding so aliased imports and namespaces work,
 // while local components and scoped bindings with the same name stay distinct.
-export function isImportedLucideIcon(node, sourceCode) {
+export function isImportedLucideIcon(node, sourceCode, requiredSource) {
     if (isHTMLTag(node.rawName) || isSVGTag(node.rawName) || isMathMLTag(node.rawName)) {
         return false;
     }
@@ -29,7 +29,7 @@ export function isImportedLucideIcon(node, sourceCode) {
 
         const binding = resolveImportOrigin(variable.identifiers?.[0], sourceCode);
 
-        if (!lucideSources.has(binding?.source)) {
+        if (!lucideSources.has(binding?.source) || (requiredSource && binding.source !== requiredSource)) {
             return false;
         }
 

@@ -25,7 +25,7 @@ export function getComponentLabel(sourceCode, node) {
                 const entry = getComponentStructureEntry(root, element, sourceCode);
                 if (!entry) continue;
                 for (const instance of walkComponentStructure(matchComponentStructure(entry, element, null, sourceCode))) {
-                    if (instance.entry.labelRequired) labels.set(instance.node, readLabel(sourceCode, instance.node));
+                    if (instance.entry.labelRequired) labels.set(instance.node, readComponentLabel(sourceCode, instance.node));
                 }
             }
         }
@@ -34,7 +34,7 @@ export function getComponentLabel(sourceCode, node) {
     return labelsBySource.get(sourceCode).get(node);
 }
 
-function readLabel(sourceCode, node) {
+export function readComponentLabel(sourceCode, node) {
     const span = getComponentLabelContent(node).children.find((child) => child.type === 'VElement' && child.rawName === 'span');
     const bindings = span && getVueAttributeBindings(sourceCode, span);
     const staticText = bindings && !bindings.uncertain

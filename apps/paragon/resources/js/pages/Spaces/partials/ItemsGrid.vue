@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Download, FolderOpen } from "@lucide/vue";
 import { computed, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
@@ -20,6 +21,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     open: [item: SpaceItem]
     download: [item: SpaceItem]
+    "download-zip": [uids: string[]]
 }>();
 
 // region --- Grid Virtualization --------------------------------------------------------------------------------------
@@ -145,6 +147,10 @@ const selectionBindings = reactive(useSelection<string>({
 const selection = reactive({
     uids: computed(() => new Set(selectionBindings.selected)),
     anchorUid: null as string | null,
+
+    includesMultiple(uid: string): boolean {
+        return this.uids.size > 1 && this.uids.has(uid);
+    },
 
     anchor(uid: string): void {
         this.anchorUid = uid;
@@ -395,12 +401,16 @@ const navigation = reactive({
 
                         <!-- Open -->
                         <ContextMenuItem :disabled="props.isTrash && item.type === 'folder'" @select="emit('open', item)">
+                            <FolderOpen />
                             <span>Open</span>
                         </ContextMenuItem>
 
                         <!-- Download -->
-                        <ContextMenuItem v-if="!props.isTrash" @select="emit('download', item)">
-                            <span>Download</span>
+                        <ContextMenuItem
+                            v-if="!props.isTrash"
+                            @select="selection.includesMultiple(item.uid) ? emit('download-zip', [...selection.uids]) : emit('download', item)">
+                            <Download />
+                            <span>{{ selection.includesMultiple(item.uid) ? 'Download ZIP' : 'Download' }}</span>
                         </ContextMenuItem>
                     </ContextMenuContent>
                 </ContextMenu>

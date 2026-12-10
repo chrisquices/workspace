@@ -250,7 +250,8 @@ const search = reactive({
                         :items="props.items"
                         @open="navigation.open"
                         :is-trash="props.isTrash"
-                        @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')" />
+                        @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
+                        @download-zip="downloadFiles" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>

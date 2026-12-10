@@ -9,6 +9,7 @@ import { combineUiRules } from '#eslint/helpers/combine-ui-rules.js';
 import { hasAsChild } from '#eslint/helpers/match-component-structure.js';
 import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
 import { isProjectActionComponent } from '#eslint/helpers/get-imported-vue-component-roots.js';
+import { createMenuItemIconRule } from '#eslint/helpers/create-menu-item-icon-rule.js';
 
 const dropdownMenuItemFlags = [
     'optional',
@@ -202,6 +203,7 @@ export const shortcutStructure = [
 ];
 
 const uiRuleOrChecks = combineUiRules('Require DropdownMenu structure, props, attributes, comments, spacing, and layout conventions.', {
+    'leading-icon-required': createMenuItemIconRule('DropdownMenuItem'),
     ...createComponentRules(structure, {
         allowAdditionalChild(context, parent, child) {
             return child.parent === parent
