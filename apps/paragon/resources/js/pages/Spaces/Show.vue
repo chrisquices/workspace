@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
+import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
@@ -28,6 +29,7 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
+const sidebarSpace = useTemplateRef<InstanceType<typeof SidebarSpace>>("sidebarSpace");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 </script>
@@ -100,22 +102,18 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
                                     :selected-space="props.selectedSpace"
                                     :selected-collection="props.selectedCollection"
                                     :selected-folder="props.selectedFolder" />
-
-                                <!-- Empty Trash -->
-                                <DropdownMenuItem v-if="props.isTrash" @select="alertDialogEmptyTrash?.show()">
-                                    <Trash2 />
-                                    <span>Empty Trash</span>
-                                </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
                 </PageSectionHeading>
 
                 <PageSectionContent>
-                    <AlertDialogEmptyTrash
-                        ref="alertDialogEmptyTrash"
-                        :key="`alert-dialog-empty-trash-${props.selectedSpace.uid}`"
-                        :selected-space="props.selectedSpace" />
+                    <EmptySpace
+                        v-if="!props.isTrash && !props.selectedCollection"
+                        ref="emptySpace"
+                        key="empty-space"
+                        :has-collections="props.selectedSpace.collections.length > 0"
+                        @new-collection="sidebarSpace?.newCollection()" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
