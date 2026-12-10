@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-packages/ui/empty";
+import { Layers } from "@lucide/vue";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
@@ -16,6 +17,10 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
     <!-- This collection is empty -->
     <Empty>
         <EmptyHeader>
+            <EmptyMedia variant="icon">
+                <Layers aria-hidden="true" />
+            </EmptyMedia>
+
             <EmptyTitle>This collection is empty</EmptyTitle>
             <EmptyDescription>Upload files or a folder, or create a new folder.</EmptyDescription>
         </EmptyHeader>

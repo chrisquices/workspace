@@ -17,8 +17,8 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
     <!-- This folder is empty -->
     <Empty>
         <EmptyHeader>
-            <EmptyMedia>
-                <Folder class="size-10" aria-hidden="true" />
+            <EmptyMedia variant="icon">
+                <Folder aria-hidden="true" />
             </EmptyMedia>
 
             <EmptyTitle>This folder is empty</EmptyTitle>
