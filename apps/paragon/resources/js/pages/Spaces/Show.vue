@@ -22,6 +22,7 @@ import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
+import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
@@ -47,6 +48,7 @@ const props = defineProps<{
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
+const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
@@ -253,6 +255,7 @@ const search = reactive({
                         @open="navigation.open"
                         :is-trash="props.isTrash"
                         @rename="dialogRenameFile?.show($event)"
+                        @move-to-trash="alertDialogDeleteFile?.show($event)"
                         @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
                         @download-zip="downloadFiles" />
                 </PageSectionContent>
@@ -279,6 +282,14 @@ const search = reactive({
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
+        data-block-hotkeys="select-all-items" />
+
+    <AlertDialogDeleteFile
+        v-if="!props.isTrash"
+        ref="alertDialogDeleteFile"
+        :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
+        :selected-space="props.selectedSpace"
+        :selected-folder="props.selectedFolder"
         data-block-hotkeys="select-all-items" />
 
     <UploadPanel

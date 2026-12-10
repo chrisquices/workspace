@@ -14,6 +14,7 @@ import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
 import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
 import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
 import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
+import ActionMoveToTrash from "@/pages/Spaces/partials/ActionMoveToTrash.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -24,6 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     "open": [item: SpaceItem]
     "rename": [item: SpaceItem]
+    "move-to-trash": [item: Pick<SpaceItem, "uid" | "name">]
     "download": [item: SpaceItem]
     "download-zip": [uids: string[]]
 }>();
@@ -434,6 +436,14 @@ const navigation = reactive({
                             :key="`action-download-zip-${item.uid}`"
                             type="contextMenuItem"
                             @trigger="emit('download-zip', [...selection.uids])" />
+
+                        <!-- Move to Trash -->
+                        <ActionMoveToTrash
+                            v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
+                            ref="actionMoveToTrash"
+                            :key="`action-move-to-trash-${item.uid}`"
+                            type="contextMenuItem"
+                            @trigger="emit('move-to-trash', { uid: item.uid, name: item.name })" />
                     </ContextMenuContent>
                 </ContextMenu>
             </Grid>

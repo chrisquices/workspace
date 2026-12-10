@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import type { SpaceFolder, SpaceItem } from "@/types/space";
+import type { SelectedSpace, SpaceItem } from "@/types/space";
 import { getFolderPath } from "@/lib/paragon";
 
+defineOptions({ inheritAttrs: false });
+
 const props = defineProps<{
-    folders: SpaceFolder[]
+    selectedSpace: SelectedSpace
     selectedFolder: SpaceItem | null
 }>();
 
@@ -29,11 +30,12 @@ const deleteFileAlertDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            const returnCollection = getFolderPath(props.folders, props.selectedFolder?.uid ?? null).some(function (folder) { return folder.uid === deleteFileAlertDialog.uid; });
+            const folders = props.selectedSpace.collections.flatMap(collection => collection.folders);
+            const returnCollection = getFolderPath(folders, props.selectedFolder?.uid ?? null).some(folder => folder.uid === this.uid);
 
             this.delete(FileController.deleteMethod(this.uid).url, {
                 invalidateCacheTags: ["space"],
-                only: returnCollection ? [] : ["items", "folders", "collections", "selectedCollection"],
+                only: returnCollection ? [] : ["items", "selectedSpace", "selectedCollection", "selectedFolder"],
                 headers: returnCollection ? { "X-Space-Return-Collection": "1" } : {},
                 showProgress: false,
                 preserveScroll: true,
@@ -53,8 +55,6 @@ const deleteFileAlertDialog = useInertiaHelperForm({
 
 defineExpose({
     show: deleteFileAlertDialog.show,
-    isOpen: toRef(deleteFileAlertDialog, "isOpen"),
-    processing: toRef(deleteFileAlertDialog, "processing"),
 });
 </script>
 
@@ -68,7 +68,7 @@ defineExpose({
         @update:open="open => { if (!deleteFileAlertDialog.processing) {
             deleteFileAlertDialog.setOpen(open);
         } }">
-        <AlertDialogContent>
+        <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle>
                     <span class="shrink-0">Move to Trash&nbsp;</span>
