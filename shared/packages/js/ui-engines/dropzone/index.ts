@@ -324,7 +324,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             dragDepth = 0; // a drop fires no dragleave, so reset the counter by hand
             setDraggingOver(false);
             if (destroyed) return; // a highlight subscriber may tear down the engine
-            if (!beginIntake()) return;
+            if (!beginIntake(event.target instanceof Element ? event.target : undefined)) return;
 
             const transfer = event.dataTransfer;
 
@@ -492,6 +492,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             }, 0),
             draggingOver: isDraggingOver,
             collecting: collecting,
+            ...(dropTarget && {dropTarget}),
             disabled: configValues.disabled
         };
     }
@@ -833,6 +834,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     // State
     let isDraggingOver = false; // whether a file drag is currently over the zone (the highlighted state)
     let collecting = false;
+    let dropTarget: Element | undefined;
     let dragDepth = 0; // how many nested elements the drag is currently inside. This is the counter that stops the highlight flickering as the cursor crosses child elements
 
     // Create a detached file input that opens the browser's native file-selection dialog.
@@ -848,9 +850,10 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         webkitdirectory: true,
     });
 
-    function beginIntake(): boolean {
+    function beginIntake(target?: Element): boolean {
         if (destroyed || configValues.disabled || collecting) return false;
 
+        dropTarget = target;
         collecting = true;
         // Publish before opening a picker or walking directories so consumers can capture context.
         notify();
@@ -864,6 +867,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     function finishIntake(): void {
         if (!collecting) return;
 
+        dropTarget = undefined;
         collecting = false;
         notify();
     }
@@ -1267,6 +1271,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         if (destroyed) return;
 
         destroyed = true; // prevent further work and make future destroy calls harmless
+        dropTarget = undefined;
         collecting = false;
         notifier.destroy();
 

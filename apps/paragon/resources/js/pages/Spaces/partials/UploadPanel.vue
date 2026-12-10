@@ -65,9 +65,13 @@ const uploads = reactive({
         blocked: "Waiting for folder retry",
     },
 
-    canAdd: computed(function (): boolean {
-        return !uploads.collecting && props.canUpload && props.selectedCollection !== null && (!uploadQueue.bindings.state.value?.items.length || (uploads.parentUid === destinationUid.value && uploads.spaceUid === props.selectedSpace.uid && uploads.collectionUid === props.selectedCollection.uid));
+    canDrop: computed(function (): boolean {
+        return props.canUpload && props.selectedCollection !== null && (!uploadQueue.bindings.state.value?.items.length || (uploads.spaceUid === props.selectedSpace.uid && uploads.collectionUid === props.selectedCollection.uid));
     }),
+
+    acceptsParent(parentUid: string | null): boolean {
+        return !uploadQueue.bindings.state.value?.items.length || uploads.parentUid === parentUid;
+    },
 
     isBusy: computed(function (): boolean {
         return Boolean(uploads.collecting || uploadQueue.bindings.state.value?.activeCount || uploadQueue.bindings.state.value?.items.some(function (item) {
@@ -155,13 +159,19 @@ const uploads = reactive({
     },
 
     add(state: DropzoneState): void {
-        if (state.collecting && !uploads.collecting && uploads.canAdd && props.selectedCollection) {
-            uploads.intake = {
-                spaceUid: props.selectedSpace.uid,
-                collectionUid: props.selectedCollection.uid,
-                parentUid: destinationUid.value,
-                allowedExtensions: props.selectedSpace.allowedExtensions.slice(),
-            };
+        if (state.collecting && !uploads.collecting && uploads.canDrop && props.selectedCollection) {
+            const folder = state.dropTarget?.closest<HTMLElement>("[data-slot=grid] [data-space-folder]");
+            const parentUid = folder?.dataset.spaceFolder ?? destinationUid.value;
+            if (uploads.acceptsParent(parentUid)) {
+                uploads.intake = {
+                    spaceUid: props.selectedSpace.uid,
+                    collectionUid: props.selectedCollection.uid,
+                    parentUid,
+                    allowedExtensions: props.selectedSpace.allowedExtensions.slice(),
+                };
+            } else {
+                toast.error("Clear the current upload queue before uploading to another folder.");
+            }
         }
 
         uploads.collecting = state.collecting;
@@ -356,7 +366,7 @@ const uploadIntake = reactive({
     bindings: shallowRef(useDropzone({
         element: dropTarget,
         config: reactive({
-            get enabled() { return uploads.intake !== null || uploads.canAdd; },
+            get enabled() { return uploads.intake !== null || uploads.canDrop; },
 
             get files() { return uploads.constraints; },
 
@@ -379,7 +389,7 @@ const uploadIntake = reactive({
 
 // region --- Upload Pickers -------------------------------------------------------------------------------------------
 const canPick = computed(function () {
-    return uploads.canAdd && uploadIntake.bindings.engine.value !== null;
+    return !uploads.collecting && uploads.canDrop && uploads.acceptsParent(destinationUid.value) && uploadIntake.bindings.engine.value !== null;
 });
 
 defineExpose({
@@ -430,7 +440,7 @@ onBeforeUnmount(function () {
             :description="uploads.validationDescription"
             :errors="uploads.validationDialogErrors" />
 
-        <div v-if="uploadIntake.bindings.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
+        <div v-if="uploadIntake.bindings.state.value?.draggingOver && uploads.canDrop" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/10" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />
                 <p>Drop files or folders to upload</p>

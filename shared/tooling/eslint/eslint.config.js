@@ -52,7 +52,7 @@ async function loadRules(directory, namespace, app) {
             messageIds: Object.keys(rule.meta?.messages ?? {}),
             exports: Object.keys(module),
         };
-        entries.push({ id: `${namespace}/${name}`, priority: Number(priorityText), files: filesFor(name, app) });
+        entries.push({ id: `${namespace}/${name}`, priority: Number(priorityText), files: filesFor(name, app), settings: module.settings });
     }
 }
 
@@ -76,6 +76,7 @@ export function createPassConfig(priority) {
         ...entries.filter((entry) => priority === undefined || entry.priority === priority).map((entry) => ({
             basePath: workspaceDirectory,
             files: entry.files,
+            ...(entry.settings && { settings: entry.settings }),
             rules: { [entry.id]: 'error' },
         })),
     ];

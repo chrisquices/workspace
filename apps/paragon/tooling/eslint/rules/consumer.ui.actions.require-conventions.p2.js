@@ -2,6 +2,10 @@ import createComponentRules from '../../../../../shared/tooling/eslint/helpers/c
 import { combineUiRules } from '../../../../../shared/tooling/eslint/helpers/combine-ui-rules.js';
 import { isProjectActionComponent } from '../../../../../shared/tooling/eslint/helpers/get-imported-vue-component-roots.js';
 
+export const settings = {
+    projectActionAttributeOrder: ['v-if', 'ref', 'key', 'type', 'title', 'aria-label', 'tooltip', 'disabled', '@trigger'],
+};
+
 export const structure = [
     {Comment: {flags: ['required']}},
     {

@@ -9,6 +9,7 @@
 // Runtime keys/spread contents are not inferred from an approved directive key.
 
 import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
+import { isProjectActionComponent } from '#eslint/helpers/get-imported-vue-component-roots.js';
 
 const attributeOrder = [
     // Vue structure
@@ -438,7 +439,7 @@ const attributeOrder = [
 
 const ranks = new Map(attributeOrder.map((name, index) => [name, index]));
 
-function attributeRank(attribute, name) {
+function attributeRank(attribute, name, ranks) {
     if (attribute.directive && attribute.key.name.name === 'slot'
         && attribute.key.argument?.type === 'VIdentifier' && !attribute.key.modifiers.length) {
         return ranks.get(null) * 2;
@@ -532,12 +533,19 @@ export default {
 
         const tokenStore = services.getTemplateBodyTokenStore();
         const directives = tokenStore.getTokens(template, { includeComments: true }).filter(isLineDirective);
+        const actionOrder = context.settings.projectActionAttributeOrder;
+        const actionRanks = new Map(ranks);
+        if (actionOrder) {
+            const positions = actionOrder.map(name => ranks.get(name)).sort((a, b) => a - b);
+            actionOrder.forEach((name, index) => actionRanks.set(name, positions[index]));
+        }
 
         return services.defineTemplateBodyVisitor({
             VStartTag(node) {
                 const attributes = node.attributes;
                 const names = attributes.map((attribute) => sourceCode.getText(attribute.key));
-                const ranked = attributes.map((attribute, index) => ({ attribute, name: names[index], rank: attributeRank(attribute, names[index]) }));
+                const order = actionOrder && isProjectActionComponent(context, node.parent) ? actionRanks : ranks;
+                const ranked = attributes.map((attribute, index) => ({ attribute, name: names[index], rank: attributeRank(attribute, names[index], order) }));
                 let unknown = false;
                 for (const [index, name] of names.entries()) {
                     if (ranked[index].rank !== undefined) continue;

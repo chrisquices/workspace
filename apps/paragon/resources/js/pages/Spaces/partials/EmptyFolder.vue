@@ -33,10 +33,10 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
                 key="action-upload-files"
                 type="button"
                 variant="secondary"
-                :tooltip="false"
-                :disabled="!props.canUpload"
                 title="Upload Files"
                 aria-label="Upload Files"
+                :tooltip="false"
+                :disabled="!props.canUpload"
                 @trigger="emit('uploadFiles')" />
 
             <!-- Upload Folder -->
@@ -45,10 +45,10 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
                 key="action-upload-folder"
                 type="button"
                 variant="secondary"
-                :tooltip="false"
-                :disabled="!props.canUpload"
                 title="Upload Folder"
                 aria-label="Upload Folder"
+                :tooltip="false"
+                :disabled="!props.canUpload"
                 @trigger="emit('uploadFolder')" />
 
             <!-- New Folder -->
@@ -57,9 +57,9 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
                 key="action-new-folder"
                 type="button"
                 variant="secondary"
-                :tooltip="false"
                 title="New Folder"
                 aria-label="New Folder"
+                :tooltip="false"
                 @trigger="emit('newFolder')" />
         </EmptyContent>
     </Empty>

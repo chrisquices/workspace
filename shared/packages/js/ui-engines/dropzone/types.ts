@@ -13,6 +13,8 @@ export interface DropzoneState {
     draggingOver: boolean
     /** True from drop/picker intake start through completion, cancellation, or failure. */
     collecting: boolean
+    /** Element that received the drop, when collecting files from a drop. */
+    dropTarget?: Element
     disabled: boolean
 }
 

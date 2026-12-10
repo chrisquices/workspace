@@ -460,10 +460,10 @@ const navigation = reactive({
                                 ref="actionOpen"
                                 :key="`action-open-${item.uid}`"
                                 type="contextMenuItem"
-                                :tooltip="true"
-                                :disabled="props.isTrash && item.type === 'folder'"
                                 :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
                                 :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
+                                :tooltip="true"
+                                :disabled="props.isTrash && item.type === 'folder'"
                                 @trigger="emit('open', item)" />
 
                             <!-- Rename -->
@@ -472,9 +472,9 @@ const navigation = reactive({
                                 ref="actionRename"
                                 :key="`action-rename-${item.uid}`"
                                 type="contextMenuItem"
-                                :tooltip="true"
                                 title="Rename"
                                 aria-label="Rename"
+                                :tooltip="true"
                                 @trigger="emit('rename', item)" />
 
                             <!-- Copy -->
@@ -483,10 +483,10 @@ const navigation = reactive({
                                 ref="actionCopy"
                                 :key="`action-copy-${item.uid}`"
                                 type="contextMenuItem"
-                                :tooltip="true"
-                                :disabled="props.clipboardProcessing"
                                 title="Copy"
                                 aria-label="Copy"
+                                :tooltip="true"
+                                :disabled="props.clipboardProcessing"
                                 @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
 
                             <!-- Paste here -->
@@ -494,10 +494,10 @@ const navigation = reactive({
                                 ref="actionPaste"
                                 :key="`action-paste-${item.uid}`"
                                 type="contextMenuItem"
-                                :tooltip="true"
-                                :disabled="!props.canPaste || props.clipboardProcessing"
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
+                                :tooltip="true"
+                                :disabled="!props.canPaste || props.clipboardProcessing"
                                 @trigger="emit('paste', item)" />
 
                             <!-- Download -->
@@ -506,9 +506,9 @@ const navigation = reactive({
                                 ref="actionDownload"
                                 :key="`action-download-${item.uid}`"
                                 type="contextMenuItem"
-                                :tooltip="true"
                                 title="Download"
                                 aria-label="Download"
+                                :tooltip="true"
                                 @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
 
                             <!-- Download ZIP -->
@@ -517,9 +517,9 @@ const navigation = reactive({
                                 ref="actionDownloadZip"
                                 :key="`action-download-zip-${item.uid}`"
                                 type="contextMenuItem"
-                                :tooltip="true"
                                 title="Download ZIP"
                                 aria-label="Download ZIP"
+                                :tooltip="true"
                                 @trigger="emit('download-zip', [...selection.uids])" />
                         </ContextMenuIconRow>
 
@@ -579,9 +579,9 @@ const navigation = reactive({
                             ref="actionGenerateTags"
                             :key="`action-generate-tags-${item.uid}`"
                             type="contextMenuItem"
-                            :tooltip="false"
                             title="Generate Tags"
                             aria-label="Generate Tags"
+                            :tooltip="false"
                             @trigger="emit('generate-tags', item.uid)" />
 
                         <!-- Save Hash -->
@@ -590,9 +590,9 @@ const navigation = reactive({
                             ref="actionSaveHash"
                             :key="`action-save-hash-${item.uid}`"
                             type="contextMenuItem"
-                            :tooltip="false"
                             title="Save Hash"
                             aria-label="Save Hash"
+                            :tooltip="false"
                             @trigger="emit('save-hash', item.uid)" />
 
                         <!-- Move to Trash -->
@@ -601,9 +601,9 @@ const navigation = reactive({
                             ref="actionMoveToTrash"
                             :key="`action-move-to-trash-${item.uid}`"
                             type="contextMenuItem"
-                            :tooltip="false"
                             title="Move to Trash"
                             aria-label="Move to Trash"
+                            :tooltip="false"
                             @trigger="selection.includesMultiple(item.uid)
                                 ? emit('move-selection-to-trash', [...selection.uids])
                                 : emit('move-to-trash', { uid: item.uid, name: item.name })" />
@@ -614,9 +614,9 @@ const navigation = reactive({
                             ref="actionDeletePermanently"
                             :key="`action-delete-permanently-${item.uid}`"
                             type="contextMenuItem"
-                            :tooltip="false"
                             title="Delete permanently"
                             aria-label="Delete permanently"
+                            :tooltip="false"
                             @trigger="selection.includesMultiple(item.uid)
                                 ? emit('delete-selection-permanently', [...selection.uids])
                                 : emit('delete-permanently', { uid: item.uid, name: item.name })" />
