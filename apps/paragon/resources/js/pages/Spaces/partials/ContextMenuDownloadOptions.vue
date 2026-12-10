@@ -10,12 +10,12 @@ const emit = defineEmits<{ trigger: [format: DownloadFormat] }>();
 
 <template>
     <ContextMenuSub>
-        <ContextMenuSubTrigger>
+        <ContextMenuSubTrigger title="Download options" aria-label="Download options">
             <Download aria-hidden="true" />
             <span>Download</span>
         </ContextMenuSubTrigger>
 
-        <ContextMenuSubContent class="w-64">
+        <ContextMenuSubContent class="max-w-64">
             <ContextMenuItem @select="emit('trigger', 'original')">
                 <component :is="mediaIcons[props.item.type]" aria-hidden="true" />
                 <span>Source · {{ props.item.extension }}</span>
