@@ -424,6 +424,8 @@ onBeforeUnmount(function () {
 <template>
     <Teleport v-if="dropTarget" to="body">
         <AlertDialogUploadErrorDetails
+            ref="alertDialogUploadErrorDetails"
+            key="alert-dialog-upload-error-details"
             v-model:open="uploads.validationDialogOpen"
             :description="uploads.validationDescription"
             :errors="uploads.validationDialogErrors" />

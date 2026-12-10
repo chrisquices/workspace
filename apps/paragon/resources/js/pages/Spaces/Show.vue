@@ -4,7 +4,7 @@ import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
-import { Page, PageAside, PageMain, PageSection, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
+import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
@@ -33,11 +33,11 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
 </script>
 
 <template>
-    <Page>
+    <div class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <PageAside>
             <SidebarSpace
                 ref="sidebarSpace"
-                :key="props.selectedSpace.uid"
+                :key="`sidebar-space-${props.selectedSpace.uid}`"
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
@@ -45,92 +45,95 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
         </PageAside>
 
         <PageMain :key="props.selectedSpace.uid">
-            <PageSection>
-                <PageSectionHeading>
-                    <PageSectionHeadingTitle>
-                        <DropdownMenu>
-                            <DropdownMenuTrigger as-child>
-                                <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 p-0! text-sm">
-                                    <h1 v-if="!props.selectedCollection && !props.selectedFolder" class="flex items-center gap-2">
-                                        <Layers class="size-4 text-foreground-muted" />
-                                        <span>No Collections</span>
-                                    </h1>
-                                    <h1 v-if="props.selectedCollection && !props.selectedFolder" class="flex items-center gap-2">
-                                        <Layers class="size-4 text-foreground-muted" />
-                                        <span>{{ props.selectedCollection.name }}</span>
-                                    </h1>
-                                    <h1 v-if="props.selectedCollection && props.selectedFolder" class="flex items-center gap-2">
-                                        <Folder class="size-4 text-foreground-muted" />
-                                        <span>{{ props.selectedCollection.name }} / {{ props.selectedFolder.name }}</span>
-                                    </h1>
-                                    <h1 v-if="props.isTrash" class="flex items-center gap-2">
-                                        <Trash2 class="size-4 text-foreground-muted" />
-                                        <span>Trash</span>
-                                    </h1>
-                                    <ChevronDown class="text-foreground-muted" />
-                                </Button>
-                            </DropdownMenuTrigger>
 
-                            <DropdownMenuContent>
+            <!-- Space files -->
+            <Page>
 
-                                <!-- New Collection -->
-                                <DropdownMenuItem v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash">
-                                    <Layers />
-                                    <span>New Collection</span>
-                                </DropdownMenuItem>
+                <!-- Space actions -->
+                <PageSection>
+                    <PageSectionHeading>
+                        <PageSectionHeadingTitle>
 
-                                <!-- Upload Files -->
-                                <ActionUploadFiles
-                                    v-if="props.selectedCollection && !props.isTrash"
-                                    ref="actionUploadFiles"
-                                    key="action-upload-files"
-                                    type="dropdownMenuItem"
-                                    :disabled="!uploadPanel?.canPick"
-                                    @trigger="uploadPanel?.openFilePicker()" />
+                            <!-- Space actions -->
+                            <DropdownMenu>
+                                <DropdownMenuTrigger as-child>
+                                    <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 p-0! text-sm" title="Space actions" aria-label="Space actions">
+                                        <Layers v-if="!props.selectedFolder" class="size-4 text-foreground-muted" />
+                                        <Folder v-else-if="props.selectedCollection" class="size-4 text-foreground-muted" />
+                                        <span class="sr-only">Space actions</span>
+                                        <span v-if="!props.selectedCollection && !props.selectedFolder">No Collections</span>
+                                        <span v-if="props.selectedCollection && !props.selectedFolder">{{ props.selectedCollection.name }}</span>
+                                        <span v-if="props.selectedCollection && props.selectedFolder">{{ props.selectedCollection.name }} / {{ props.selectedFolder.name }}</span>
+                                        <Trash2 v-if="props.isTrash" class="size-4 text-foreground-muted" />
+                                        <span v-if="props.isTrash">Trash</span>
+                                        <ChevronDown class="text-foreground-muted" />
+                                    </Button>
+                                </DropdownMenuTrigger>
 
-                                <!-- Upload Folder -->
-                                <ActionUploadFolder
-                                    v-if="props.selectedCollection && !props.isTrash"
-                                    ref="actionUploadFolder"
-                                    key="action-upload-folder"
-                                    type="dropdownMenuItem"
-                                    :disabled="!uploadPanel?.canPick"
-                                    @trigger="uploadPanel?.openFolderPicker()" />
+                                <DropdownMenuContent>
 
-                                <!-- New Folder -->
-                                <ActionNewFolder
-                                    v-if="props.selectedCollection && !props.isTrash"
-                                    ref="actionNewFolder"
-                                    :key="`action-new-folder-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
-                                    type="dropdownMenuItem"
-                                    :selected-space="props.selectedSpace"
-                                    :selected-collection="props.selectedCollection"
-                                    :selected-folder="props.selectedFolder" />
+                                    <!-- New Collection -->
+                                    <DropdownMenuItem v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash">
+                                        <Layers />
+                                        <span>New Collection</span>
+                                    </DropdownMenuItem>
 
-                                <!-- Empty Trash -->
-                                <DropdownMenuItem v-if="props.isTrash" @select="alertDialogEmptyTrash?.show()">
-                                    <Trash2 />
-                                    <span>Empty Trash</span>
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </PageSectionHeadingTitle>
-                </PageSectionHeading>
-            </PageSection>
+                                    <!-- Upload Files -->
+                                    <ActionUploadFiles
+                                        v-if="props.selectedCollection && !props.isTrash"
+                                        ref="actionUploadFiles"
+                                        key="action-upload-files"
+                                        type="dropdownMenuItem"
+                                        :disabled="!uploadPanel?.canPick"
+                                        @trigger="uploadPanel?.openFilePicker()" />
+
+                                    <!-- Upload Folder -->
+                                    <ActionUploadFolder
+                                        v-if="props.selectedCollection && !props.isTrash"
+                                        ref="actionUploadFolder"
+                                        key="action-upload-folder"
+                                        type="dropdownMenuItem"
+                                        :disabled="!uploadPanel?.canPick"
+                                        @trigger="uploadPanel?.openFolderPicker()" />
+
+                                    <!-- New Folder -->
+                                    <ActionNewFolder
+                                        v-if="props.selectedCollection && !props.isTrash"
+                                        ref="actionNewFolder"
+                                        :key="`action-new-folder-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
+                                        type="dropdownMenuItem"
+                                        :selected-space="props.selectedSpace"
+                                        :selected-collection="props.selectedCollection"
+                                        :selected-folder="props.selectedFolder" />
+
+                                    <!-- Empty Trash -->
+                                    <DropdownMenuItem v-if="props.isTrash" @select="alertDialogEmptyTrash?.show()">
+                                        <Trash2 />
+                                        <span>Empty Trash</span>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </PageSectionHeadingTitle>
+                    </PageSectionHeading>
+
+                    <PageSectionContent>
+                        <AlertDialogEmptyTrash
+                            ref="alertDialogEmptyTrash"
+                            :key="`alert-dialog-empty-trash-${props.selectedSpace.uid}`"
+                            :selected-space="props.selectedSpace" />
+                    </PageSectionContent>
+                </PageSection>
+            </Page>
         </PageMain>
 
         <UploadPanel
             ref="uploadPanel"
+            key="upload-panel"
             :selected-space="props.selectedSpace"
             :selected-collection="props.selectedCollection"
             :selected-folder="props.selectedFolder"
             :can-upload="!props.isTrash && props.selectedCollection !== null" />
-
-        <AlertDialogEmptyTrash
-            ref="alertDialogEmptyTrash"
-            :key="`trash-${props.selectedSpace.uid}`"
-            :selected-space="props.selectedSpace" />
-    </Page>
+    </div>
 </template>
 
 <style scoped>

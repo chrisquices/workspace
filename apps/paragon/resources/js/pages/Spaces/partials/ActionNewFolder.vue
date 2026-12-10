@@ -2,7 +2,6 @@
 import { computed } from "vue";
 import { FolderPlus } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import { actionControls } from "./action-controls";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
@@ -10,6 +9,7 @@ import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { SelectedSpace, SpaceCollection, SpaceItem } from "@/types/space";
+import { actionControls } from "./action-controls";
 
 const props = defineProps<{
     type: keyof typeof actionControls
@@ -17,6 +17,8 @@ const props = defineProps<{
     selectedCollection: SpaceCollection
     selectedFolder: SpaceItem | null
 }>();
+
+defineOptions({ inheritAttrs: false });
 
 const emit = defineEmits<{ trigger: [] }>();
 
@@ -31,6 +33,13 @@ const newFolderDialog = useInertiaHelperForm({
         spaceUid: props.selectedSpace.uid,
         collectionUid: "",
         parentUid: undefined as string | null | undefined,
+
+        open(event: Event): void {
+            if (props.type !== "button") event.preventDefault();
+
+            newFolderDialog.show();
+            emit("trigger");
+        },
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -62,16 +71,17 @@ const newFolderDialog = useInertiaHelperForm({
         },
     },
 });
-
-function openDialog(event: Event): void {
-    if (props.type !== "button") event.preventDefault();
-
-    newFolderDialog.show();
-    emit("trigger");
-}
 </script>
 
 <template>
+    <component
+        :is="control.component"
+        :type="props.type === 'button' ? 'button' : undefined"
+        v-bind="$attrs"
+        @[control.event]="newFolderDialog.open">
+        <FolderPlus aria-hidden="true" />
+        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">New Folder</span>
+    </component>
 
     <!-- New Folder Dialog -->
     <Dialog
@@ -79,15 +89,6 @@ function openDialog(event: Event): void {
         :dismissible="!newFolderDialog.processing"
         :processing="newFolderDialog.processing"
         @update:open="newFolderDialog.setOpen">
-        <component
-            :is="control.component"
-            v-bind="$attrs"
-            :type="props.type === 'button' ? 'button' : undefined"
-            @[control.event]="openDialog">
-            <FolderPlus aria-hidden="true" />
-            <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">New Folder</span>
-        </component>
-
         <DialogContent>
             <DialogHeader>
                 <DialogTitle>New Folder</DialogTitle>

@@ -366,11 +366,23 @@ defineExpose({
         </SidebarFooter>
     </Sidebar>
 
-    <DialogEditSpace ref="dialogEditSpace" />
-    <DialogNewCollection ref="dialogNewCollection" :space-uid="props.selectedSpace.uid" />
-    <DialogRenameCollection ref="dialogRenameCollection" :space-uid="props.selectedSpace.uid" />
-    <AlertDialogDeleteCollection ref="alertDialogDeleteCollection" :space-uid="props.selectedSpace.uid" />
-    <AlertDialogEmptyTrash ref="alertDialogEmptyTrash" :selected-space="props.selectedSpace" />
+    <DialogEditSpace ref="dialogEditSpace" key="dialog-edit-space" />
+    <DialogNewCollection
+        ref="dialogNewCollection"
+        key="dialog-new-collection"
+        :space-uid="props.selectedSpace.uid" />
+    <DialogRenameCollection
+        ref="dialogRenameCollection"
+        key="dialog-rename-collection"
+        :space-uid="props.selectedSpace.uid" />
+    <AlertDialogDeleteCollection
+        ref="alertDialogDeleteCollection"
+        key="alert-dialog-delete-collection"
+        :space-uid="props.selectedSpace.uid" />
+    <AlertDialogEmptyTrash
+        ref="alertDialogEmptyTrash"
+        key="alert-dialog-empty-trash"
+        :selected-space="props.selectedSpace" />
 </template>
 
 <style></style>
