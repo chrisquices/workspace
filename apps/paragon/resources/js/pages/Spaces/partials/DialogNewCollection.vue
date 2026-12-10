@@ -6,9 +6,10 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/CollectionController";
+import type { SelectedSpace } from "@/types/space";
 
 const props = defineProps<{
-    spaceUid: string
+    selectedSpace: SelectedSpace
 }>();
 
 const newCollectionDialog = useInertiaHelperForm({
@@ -28,7 +29,7 @@ const newCollectionDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            this.post(store.url(props.spaceUid), {
+            this.post(store.url(props.selectedSpace.uid), {
                 invalidateCacheTags: ["space"],
                 preserveState: true,
 
