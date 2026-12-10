@@ -2,7 +2,7 @@
 import { reactive, useTemplateRef } from "vue";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
-import { generateTags } from "@/actions/App/Http/Controllers/FileController";
+import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
@@ -362,11 +362,12 @@ const search = reactive({
                                 @open="navigation.open"
                                 @copy="clipboard.service.copy"
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
+                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @move-to-trash="alertDialogDeleteFile?.show($event)"
                                 @move-selection-to-trash="alertDialogDeleteFiles?.show({ uids: $event })"
                                 :is-trash="props.isTrash"
                                 @rename="dialogRenameFile?.show($event)"
-                                @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
+                                @download="downloadFile"
                                 @download-zip="downloadFiles"
                                 @delete-permanently="alertDialogPurgeFile?.show($event)"
                                 @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })" />

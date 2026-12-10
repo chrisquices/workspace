@@ -13,12 +13,14 @@ import { mediaIcons } from "@/lib/media";
 import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
 import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
 import ActionGenerateTags from "@/pages/Spaces/partials/ActionGenerateTags.vue";
+import ActionSaveHash from "@/pages/Spaces/partials/ActionSaveHash.vue";
 import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
 import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
+import ContextMenuDownloadOptions from "@/pages/Spaces/partials/ContextMenuDownloadOptions.vue";
 import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
 import ActionMoveToTrash from "@/pages/Spaces/partials/ActionMoveToTrash.vue";
 import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
-import type { SpaceItem } from "@/types/space";
+import type { DownloadFormat, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     items: SpaceItem[]
@@ -31,12 +33,13 @@ const emit = defineEmits<{
     "open": [item: SpaceItem]
     "copy": [uids: string[]]
     "generate-tags": [uid: string]
+    "save-hash": [uid: string]
     "rename": [item: SpaceItem]
     "move-to-trash": [item: Pick<SpaceItem, "uid" | "name">]
     "move-selection-to-trash": [uids: string[]]
     "delete-permanently": [item: Pick<SpaceItem, "uid" | "name">]
     "delete-selection-permanently": [uids: string[]]
-    "download": [item: SpaceItem]
+    "download": [uid: string, format: DownloadFormat]
     "download-zip": [uids: string[]]
 }>();
 
@@ -453,6 +456,13 @@ const navigation = reactive({
                             type="contextMenuItem"
                             @trigger="emit('generate-tags', item.uid)" />
 
+                        <ActionSaveHash
+                            v-if="!props.isTrash && item.type !== 'folder' && !selection.includesMultiple(item.uid)"
+                            ref="actionSaveHash"
+                            :key="`action-save-hash-${item.uid}`"
+                            type="contextMenuItem"
+                            @trigger="emit('save-hash', item.uid)" />
+
                         <!-- Rename -->
                         <ActionRename
                             v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
@@ -463,11 +473,18 @@ const navigation = reactive({
 
                         <!-- Download -->
                         <ActionDownload
-                            v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
+                            v-if="!props.isTrash && !selection.includesMultiple(item.uid) && (item.type === 'folder' || !item.resolutions.length)"
                             ref="actionDownload"
                             :key="`action-download-${item.uid}`"
                             type="contextMenuItem"
-                            @trigger="emit('download', item)" />
+                            @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
+
+                        <ContextMenuDownloadOptions
+                            v-if="!props.isTrash && !selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length"
+                            ref="contextMenuDownloadOptions"
+                            :key="`context-menu-download-options-${item.uid}`"
+                            :item="item"
+                            @trigger="emit('download', item.uid, $event)" />
 
                         <!-- Download ZIP -->
                         <ActionDownloadZip
