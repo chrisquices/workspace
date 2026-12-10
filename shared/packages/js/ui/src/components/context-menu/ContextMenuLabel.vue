@@ -15,7 +15,7 @@ const delegatedProps = reactiveOmit(props, "class")
     data-slot="context-menu-label"
     :data-inset="inset ? '' : undefined"
     v-bind="delegatedProps"
-    :class="cn('text-foreground-muted flex items-center gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4 rounded-lg p-2 text-sm font-medium data-[inset]:pl-8 whitespace-nowrap truncate', props.class)"
+    :class="cn('text-foreground-muted flex items-center gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*=\'size-\'])]:size-4 rounded-lg p-2 text-sm font-medium data-[inset]:pl-8 truncate [&>span]:truncate', props.class)"
   >
     <slot />
   </ContextMenuLabel>
