@@ -16,7 +16,7 @@ const props = defineProps<{
     disabled: boolean
 }>();
 
-const opener = useTemplateRef<InstanceType<typeof Button>>("opener");
+const button = useTemplateRef<InstanceType<typeof Button>>("button");
 const searchPanel = useTemplateRef<HTMLElement>("searchPanel");
 const newFileTagsDialog = useInertiaHelperForm({
     config: {
@@ -76,7 +76,7 @@ const tagPicker = reactive({
     },
 
     restoreFocus(event: Event): void {
-        const trigger = opener.value?.$el;
+        const trigger = button.value?.$el;
 
         if (trigger instanceof HTMLElement && trigger.isConnected) {
             event.preventDefault();
@@ -159,7 +159,7 @@ watch(
         <TooltipTrigger as-child>
 
             <!-- Add Tag -->
-            <Button ref="opener" type="button" variant="ghost" variant-on-hover="ghost" size="icon-2xs" class="size-4 rounded-sm text-foreground-subtle" :disabled="props.disabled" aria-label="Add Tag" aria-haspopup="dialog" @click.exact="tagPicker.open">
+            <Button ref="button" type="button" variant="ghost" variant-on-hover="ghost" size="icon-2xs" class="size-4 rounded-sm text-foreground-subtle" :disabled="props.disabled" aria-label="Add Tag" aria-haspopup="dialog" @click.exact="tagPicker.open">
                 <Plus class="size-3.5" aria-hidden="true" />
                 <span class="sr-only">Add Tag</span>
             </Button>
@@ -210,7 +210,12 @@ watch(
                     </Combobox>
                 </div>
 
-                <FileTags v-if="tagPicker.selected.length" class="max-h-32 overflow-y-auto" :tags="tagPicker.selected" :is-active="false" :disabled="false" />
+                <FileTags
+                    v-if="tagPicker.selected.length"
+                    class="max-h-32 overflow-y-auto"
+                    :tags="tagPicker.selected"
+                    :is-active="false"
+                    :disabled="false" />
             </div>
 
             <DialogFooter>

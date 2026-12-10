@@ -85,9 +85,9 @@ const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
 // endregion
 
 // region --- Dialog lifecycle and keyboard navigation -----------------------------------------------------------------
-const viewerContainer = useTemplateRef<InstanceType<typeof FileViewerContainer>>("viewerContainer");
+const fileViewerContainer = useTemplateRef<InstanceType<typeof FileViewerContainer>>("fileViewerContainer");
 const viewerDialog = computed(function () {
-    const element: unknown = viewerContainer.value?.$el;
+    const element: unknown = fileViewerContainer.value?.$el;
 
     return element instanceof HTMLElement ? element.closest<HTMLElement>("[data-slot=\"dialog-content\"]") : null;
 });
@@ -204,7 +204,7 @@ const viewerActions = reactive({
             </DialogHeader>
 
             <div class="contents">
-                <FileViewerContainer ref="viewerContainer">
+                <FileViewerContainer ref="fileViewerContainer">
                     <FileViewerHeader>
                         <FileViewerHeaderTitle :file-name="file?.name" aria-hidden="true" />
                         <FileViewerHeaderActions>

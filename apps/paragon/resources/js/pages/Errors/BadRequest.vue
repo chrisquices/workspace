@@ -7,7 +7,11 @@ const props = defineProps<{
 </script>
 
 <template>
-    <ErrorPage heading="We couldn’t process that request." description="Please check your request and try again." :status="props.status" title="Bad request" />
+    <ErrorPage
+        heading="We couldn’t process that request."
+        description="Please check your request and try again."
+        :status="props.status"
+        title="Bad request" />
 </template>
 
 <style></style>

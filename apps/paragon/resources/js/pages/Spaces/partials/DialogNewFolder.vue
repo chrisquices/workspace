@@ -6,13 +6,12 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
-import type { SpaceItem } from "@/types/space";
+import type { SelectedSpace, SpaceCollection, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    spaceUid: string
-    collectionUid: string | null
+    selectedSpace: SelectedSpace
+    selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
-    isTrash: boolean
 }>();
 
 const newFolderDialog = useInertiaHelperForm({
@@ -22,7 +21,7 @@ const newFolderDialog = useInertiaHelperForm({
     },
     form: {
         name: "",
-        spaceUid: props.spaceUid,
+        spaceUid: props.selectedSpace.uid,
         collectionUid: "",
         parentUid: undefined as string | null | undefined,
 
@@ -30,13 +29,9 @@ const newFolderDialog = useInertiaHelperForm({
             if (this.processing) return;
 
             this.name = this.name.trim();
-            this.spaceUid = props.spaceUid;
-            this.collectionUid = this.collectionUid || props.collectionUid || "";
+            this.spaceUid = props.selectedSpace.uid;
+            this.collectionUid = this.collectionUid || props.selectedCollection?.uid || "";
             if (!this.collectionUid) return;
-
-            if (props.isTrash && this.parentUid === undefined) {
-                return;
-            }
 
             if (this.parentUid === undefined) {
                 this.parentUid = props.selectedFolder?.uid ?? null;

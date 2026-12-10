@@ -423,7 +423,11 @@ onBeforeUnmount(function () {
 
 <template>
     <Teleport v-if="dropTarget" to="body">
-        <AlertDialogUploadErrorDetails v-model:open="uploads.validationDialogOpen" :description="uploads.validationDescription" :errors="uploads.validationDialogErrors" />
+        <AlertDialogUploadErrorDetails
+            v-model:open="uploads.validationDialogOpen"
+            :description="uploads.validationDescription"
+            :errors="uploads.validationDialogErrors" />
+
         <div v-if="uploadIntake.bindings.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />

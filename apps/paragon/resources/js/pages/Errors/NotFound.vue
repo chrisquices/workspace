@@ -7,7 +7,11 @@ const props = defineProps<{
 </script>
 
 <template>
-    <ErrorPage heading="We couldn’t find that page." description="The link may have changed, or the page may have moved." :status="props.status" title="Page not found" />
+    <ErrorPage
+        heading="We couldn’t find that page."
+        description="The link may have changed, or the page may have moved."
+        :status="props.status"
+        title="Page not found" />
 </template>
 
 <style></style>

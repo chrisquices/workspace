@@ -22,10 +22,10 @@ import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
 import type { SpaceUploadIntake, SpaceUploadTarget, UploadValidationResponse } from "@/types/upload";
 
 const props = defineProps<{
-    space: Space
-    collection: SpaceCollection | null
+    selectedSpace: Space
+    selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
-    disabled: boolean
+    canUpload: boolean
 }>();
 
 const dropTarget = shallowRef<HTMLElement | null>(null);
@@ -42,7 +42,7 @@ const uploads = reactive({
 
     collecting: false,
     intake: null as SpaceUploadIntake | null,
-    constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? props.space.allowedExtensions; }),
+    constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? props.selectedSpace.allowedExtensions; }),
     targets: new Map<string, SpaceUploadTarget>(),
     parentUid: null as string | null,
     spaceUid: null as string | null,
@@ -66,7 +66,7 @@ const uploads = reactive({
     },
 
     canAdd: computed(function (): boolean {
-        return !uploads.collecting && !props.disabled && props.collection !== null && (!uploadQueue.bindings.state.value?.items.length || (uploads.parentUid === destinationUid.value && uploads.spaceUid === props.space.uid && uploads.collectionUid === props.collection.uid));
+        return !uploads.collecting && props.canUpload && props.selectedCollection !== null && (!uploadQueue.bindings.state.value?.items.length || (uploads.parentUid === destinationUid.value && uploads.spaceUid === props.selectedSpace.uid && uploads.collectionUid === props.selectedCollection.uid));
     }),
 
     isBusy: computed(function (): boolean {
@@ -155,12 +155,12 @@ const uploads = reactive({
     },
 
     add(state: DropzoneState): void {
-        if (state.collecting && !uploads.collecting && uploads.canAdd && props.collection) {
+        if (state.collecting && !uploads.collecting && uploads.canAdd && props.selectedCollection) {
             uploads.intake = {
-                spaceUid: props.space.uid,
-                collectionUid: props.collection.uid,
+                spaceUid: props.selectedSpace.uid,
+                collectionUid: props.selectedCollection.uid,
                 parentUid: destinationUid.value,
-                allowedExtensions: props.space.allowedExtensions.slice(),
+                allowedExtensions: props.selectedSpace.allowedExtensions.slice(),
             };
         }
 
@@ -423,7 +423,11 @@ onBeforeUnmount(function () {
 
 <template>
     <Teleport v-if="dropTarget" to="body">
-        <AlertDialogUploadErrorDetails v-model:open="uploads.validationDialogOpen" :description="uploads.validationDescription" :errors="uploads.validationDialogErrors" />
+        <AlertDialogUploadErrorDetails
+            v-model:open="uploads.validationDialogOpen"
+            :description="uploads.validationDescription"
+            :errors="uploads.validationDialogErrors" />
+
         <div v-if="uploadIntake.bindings.state.value?.draggingOver && uploads.canAdd" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/90" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />

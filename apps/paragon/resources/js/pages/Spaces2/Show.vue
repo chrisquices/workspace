@@ -327,8 +327,8 @@ const fileList = reactive({
         });
     }),
 
-    gridElement: useTemplateRef<InstanceType<typeof FilesGridView>>("spaceGrid"),
-    tableElement: useTemplateRef<InstanceType<typeof FilesTableView>>("spaceTable"),
+    gridElement: useTemplateRef<InstanceType<typeof FilesGridView>>("filesGridView"),
+    tableElement: useTemplateRef<InstanceType<typeof FilesTableView>>("filesTableView"),
 });
 
 // region --- Recent Items ---------------------------------------------------------------------------------------------
@@ -376,13 +376,13 @@ watch(
 // endregion
 
 const spacePage = useTemplateRef<HTMLElement>("spacePage");
-const selection = useTemplateRef<InstanceType<typeof FilesSelection>>("selection");
-const thumbnail = useTemplateRef<InstanceType<typeof FilesThumbnailController>>("thumbnail");
-const folderSidebar = useTemplateRef<InstanceType<typeof SidebarSpace>>("folderSidebar");
+const filesSelection = useTemplateRef<InstanceType<typeof FilesSelection>>("filesSelection");
+const filesThumbnailController = useTemplateRef<InstanceType<typeof FilesThumbnailController>>("filesThumbnailController");
+const sidebarSpace = useTemplateRef<InstanceType<typeof SidebarSpace>>("sidebarSpace");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 
 // region --- Search Mode ----------------------------------------------------------------------------------------------
-const searchToolbar = useTemplateRef<InstanceType<typeof FilesToolbar>>("searchToolbar");
+const filesToolbar = useTemplateRef<InstanceType<typeof FilesToolbar>>("filesToolbar");
 const searchShortcuts = [
     {
         scope: "folder",
@@ -445,7 +445,7 @@ const searchMode = reactive({
         searchMode.isEnabled = true;
 
         await nextTick();
-        searchToolbar.value?.focus();
+        filesToolbar.value?.focus();
     },
 
     toggle(scope: SpaceSearchScope): void {
@@ -463,7 +463,7 @@ const searchMode = reactive({
         searchMode.scope = null;
         searchMode.selectedTags = [];
 
-        searchToolbar.value?.submit("");
+        filesToolbar.value?.submit("");
     },
 });
 
@@ -497,11 +497,11 @@ watch(
 
 // endregion
 
-const detailsSidebar = useTemplateRef<InstanceType<typeof SidebarFileDetails>>("detailsSidebar");
-const newFolderDialog = useTemplateRef<InstanceType<typeof DialogNewFolder>>("newFolderDialog");
-const renameFileDialog = useTemplateRef<InstanceType<typeof DialogRenameFile>>("renameFileDialog");
-const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("deleteFileAlertDialog");
-const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("deleteFilesAlertDialog");
+const sidebarFileDetails = useTemplateRef<InstanceType<typeof SidebarFileDetails>>("sidebarFileDetails");
+const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
+const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
+const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
+const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("purgeFilesAlertDialog");
 const fileActions = computed<SpaceFileActions>(function () {
@@ -527,12 +527,12 @@ const fileActions = computed<SpaceFileActions>(function () {
 
             run(collectionUid?: string): void {
                 if (collectionUid === undefined) {
-                    newFolderDialog.value?.show();
+                    dialogNewFolder.value?.show();
 
                     return;
                 }
 
-                newFolderDialog.value?.show({
+                dialogNewFolder.value?.show({
                     collectionUid: collectionUid,
                     parentUid: null,
                 });
@@ -555,7 +555,7 @@ const viewerActions = reactive({
                 fileViewing.viewer.close();
 
                 void nextTick(function () {
-                    renameFileDialog.value?.show(file);
+                    dialogRenameFile.value?.show(file);
                 });
             },
 
@@ -576,7 +576,7 @@ const viewerActions = reactive({
                     if (props.isTrash) {
                         purgeFileAlertDialog.value?.show(file);
                     } else {
-                        deleteFileAlertDialog.value?.show(file);
+                        alertDialogDeleteFile.value?.show(file);
                     }
                 });
             },
@@ -584,9 +584,11 @@ const viewerActions = reactive({
     },
 
     focusItem(uid: string): boolean {
-        if (!selection.value?.focusItem(uid)) return false;
+        if (!filesSelection.value?.focusItem(uid)) {
+            return false;
+        }
 
-        detailsSidebar.value?.focus(uid);
+        sidebarFileDetails.value?.focus(uid);
 
         return true;
     },
@@ -594,13 +596,13 @@ const viewerActions = reactive({
 
 const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$props"], "item">>(function () {
     return {
-        "processingDeleteFile": deleteFileAlertDialog.value?.processing ?? false,
-        "processingDeleteFiles": deleteFilesAlertDialog.value?.processing ?? false,
+        "processingDeleteFile": alertDialogDeleteFile.value?.processing ?? false,
+        "processingDeleteFiles": alertDialogDeleteFiles.value?.processing ?? false,
         "processingPurgeFile": purgeFileAlertDialog.value?.processing ?? false,
         "processingPurgeFiles": purgeFilesAlertDialog.value?.processing ?? false,
-        "processingRename": renameFileDialog.value?.processing ?? false,
+        "processingRename": dialogRenameFile.value?.processing ?? false,
         "clipboardProcessing": fileClipboard.service.processing,
-        "selectedUids": selection.value?.selected ?? [],
+        "selectedUids": filesSelection.value?.selected ?? [],
         "isTrash": props.isTrash,
         "onOpen-file-viewer": viewerActions.open,
         "onCopy": fileClipboard.service.copy,
@@ -621,15 +623,15 @@ const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$p
             });
         },
 
-        "onRename": function (item) { renameFileDialog.value?.show(item); },
+        "onRename": function (item) { dialogRenameFile.value?.show(item); },
 
         "onDownload": function (file) { downloadFile(file.uid, file.format); },
 
         "onDownload-zip": downloadFiles,
 
-        "onDelete-file": function (item) { deleteFileAlertDialog.value?.show(item); },
+        "onDelete-file": function (item) { alertDialogDeleteFile.value?.show(item); },
 
-        "onDelete-files": function (files) { deleteFilesAlertDialog.value?.show(files); },
+        "onDelete-files": function (files) { alertDialogDeleteFiles.value?.show(files); },
 
         "onPurge-file": function (file) { purgeFileAlertDialog.value?.show(file); },
 
@@ -670,9 +672,9 @@ const spaceShortcuts = reactive({
 
 const selectionFocus = reactive({
     clear(): void {
-        selection.value?.engine?.clear();
-        selection.value?.engine?.setFocused(null);
-        detailsSidebar.value?.focus(null);
+        filesSelection.value?.engine?.clear();
+        filesSelection.value?.engine?.setFocused(null);
+        sidebarFileDetails.value?.focus(null);
     },
 });
 
@@ -736,14 +738,14 @@ const hotkeys = reactive({
                 preventDefault: false,
 
                 handler: function ({ event }) {
-                    if (!detailsSidebar.value || !spaceShortcuts.allowed(event, {
+                    if (!sidebarFileDetails.value || !spaceShortcuts.allowed(event, {
                         allowControls: true,
                     })) {
                         return;
                     }
 
                     event.preventDefault();
-                    detailsSidebar.value.toggle();
+                    sidebarFileDetails.value.toggle();
                 },
             },
             {
@@ -758,7 +760,7 @@ const hotkeys = reactive({
                     }
 
                     event.preventDefault();
-                    folderSidebar.value?.open(getFolderPath(props.folders, props.selectedFolder.uid).at(-2)?.uid ?? null);
+                    sidebarSpace.value?.open(getFolderPath(props.folders, props.selectedFolder.uid).at(-2)?.uid ?? null);
                 },
             },
             {
@@ -772,7 +774,7 @@ const hotkeys = reactive({
                         return;
                     }
 
-                    const item = fileList.loadedItems.find(function (candidate) { return candidate.uid === detailsSidebar.value?.uid; });
+                    const item = fileList.loadedItems.find(function (candidate) { return candidate.uid === sidebarFileDetails.value?.uid; });
 
                     if (!item) {
                         const first = fileList.loadedItems[0];
@@ -791,7 +793,7 @@ const hotkeys = reactive({
                     event.preventDefault();
 
                     if (item.type === "folder") {
-                        folderSidebar.value?.open(item.uid);
+                        sidebarSpace.value?.open(item.uid);
                     } else {
                         viewerActions.open(item.uid);
                     }
@@ -808,8 +810,8 @@ const hotkeys = reactive({
                         return;
                     }
 
-                    const selected = selection.value?.selected ?? [];
-                    const uid = selected[0] ?? detailsSidebar.value?.uid;
+                    const selected = filesSelection.value?.selected ?? [];
+                    const uid = selected[0] ?? sidebarFileDetails.value?.uid;
 
                     if (!uid) return;
 
@@ -820,11 +822,11 @@ const hotkeys = reactive({
                     event.preventDefault();
 
                     if (selected.length > 1) {
-                        deleteFilesAlertDialog.value?.show({
+                        alertDialogDeleteFiles.value?.show({
                             uids: [...selected],
                         });
                     } else {
-                        deleteFileAlertDialog.value?.show({
+                        alertDialogDeleteFile.value?.show({
                             uid: item.uid,
                             name: item.name,
                         });
@@ -865,10 +867,10 @@ useEventListener(
                 return;
             }
 
-            let uids = selection.value?.selected ?? [];
+            let uids = filesSelection.value?.selected ?? [];
 
-            if (!uids.length && detailsSidebar.value?.uid) {
-                uids = [detailsSidebar.value.uid];
+            if (!uids.length && sidebarFileDetails.value?.uid) {
+                uids = [sidebarFileDetails.value.uid];
             }
 
             if (!uids.length || fileClipboard.service.processing) {
@@ -892,7 +894,7 @@ watch(
     },
     function ([isOpen, uid]) {
         if (isOpen && uid && fileViewing.viewer.onCloseFocus === viewerActions.focusItem) {
-            detailsSidebar.value?.focus(uid);
+            sidebarFileDetails.value?.focus(uid);
         }
     },
 );
@@ -902,13 +904,13 @@ watch(
     <Head :title="pageTitle" />
 
     <!-- Space content -->
-    <div ref="spacePage" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:text-accent [&_[data-drop-active]]:animate-pulse [&_[data-drop-active]]:[animation-duration:750ms]" data-slot="page" @pointerover="folderSidebar?.prefetch($event)"
-         @pointerout="folderSidebar?.prefetch($event)" @dragstart.prevent>
+    <div ref="spacePage" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:text-accent [&_[data-drop-active]]:animate-pulse [&_[data-drop-active]]:[animation-duration:750ms]" data-slot="page" @pointerover="sidebarSpace?.prefetch($event)"
+         @pointerout="sidebarSpace?.prefetch($event)" @dragstart.prevent>
 
         <!-- Folder Navigation -->
         <PageAside>
             <SidebarSpace
-                ref="folderSidebar"
+                ref="sidebarSpace"
                 :key="props.selectedSpace.uid"
                 :folders="props.folders"
                 :space="props.selectedSpace"
@@ -952,7 +954,7 @@ watch(
                             </PageSectionHeading>
 
                             <FilesToolbar
-                                ref="searchToolbar"
+                                ref="filesToolbar"
                                 :is-enabled="searchMode.isEnabled"
                                 :tag-suggestions="searchMode.tagSuggestions"
                                 :search="props.filters.search"
@@ -962,13 +964,13 @@ watch(
                             <PageSectionContent class="space-view-content"
                                                 :data-space-folder="props.isTrash ? undefined : props.selectedFolder?.uid"
                                                 :data-space-collection="!props.isTrash && !props.selectedFolder ? props.selectedCollection?.uid : undefined">
-                                <FilesLoadingContent label="Searching files" :loading="searchToolbar?.loading ?? false">
+                                <FilesLoadingContent label="Searching files" :loading="filesToolbar?.loading ?? false">
 
                                     <!-- Space empty state -->
                                     <template v-if="!fileList.loadedItems.length">
-                                        <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @open-collection="folderSidebar?.openCollection($event)" @new-collection="folderSidebar?.newCollection()" />
+                                        <EmptySpace v-if="!props.isTrash && !props.selectedCollection" :collections="props.collections" @open-collection="sidebarSpace?.openCollection($event)" @new-collection="sidebarSpace?.newCollection()" />
                                         <EmptySearch v-else-if="props.filters.types.length" is-filtered @clear="fileTypes.clear()" />
-                                        <EmptySearch v-else-if="props.filters.search" @clear="searchToolbar?.submit('')" />
+                                        <EmptySearch v-else-if="props.filters.search" @clear="filesToolbar?.submit('')" />
                                         <EmptyTrash v-else-if="props.isTrash" />
                                         <EmptyFolder v-else-if="props.selectedFolder" />
                                         <EmptyCollection v-else :file-actions="fileActions" />
@@ -987,47 +989,47 @@ watch(
                                             leave-to-class="opacity-0">
 
                                             <!-- Space files -->
-                                            <FilesGridView v-if="preferences.viewMode === 'grid'" ref="spaceGrid" key="grid"
+                                            <FilesGridView v-if="preferences.viewMode === 'grid'" ref="filesGridView" key="grid"
                                                            :item-size="preferences.gridSize[0]"
                                                            class="flex gap-4"
                                                            :sections="fileList.sections"
-                                                           :focused-uid="detailsSidebar?.uid"
-                                                           :animated-uid="thumbnail?.enabled ? thumbnail.uid : null"
+                                                           :focused-uid="sidebarFileDetails?.uid"
+                                                           :animated-uid="filesThumbnailController?.enabled ? filesThumbnailController.uid : null"
                                                            :recently-copied-or-moved-item-uids="recentItems.uids"
                                                            :config="fileItemMenu"
-                                                           @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : viewerActions.open($event.uid)"
+                                                           @open="$event.type === 'folder' ? !props.isTrash && sidebarSpace?.open($event.uid) : viewerActions.open($event.uid)"
                                                            @open-file-viewer="viewerActions.open($event)"
-                                                           @toggle="selection?.toggle"
-                                                           @select-range="selection?.selectRange($event)"
+                                                           @toggle="filesSelection?.toggle"
+                                                           @select-range="filesSelection?.selectRange($event)"
                                                            @clear-focus="selectionFocus.clear()"
-                                                           @focus="detailsSidebar?.focus($event)"
-                                                           @hover="thumbnail?.play"
-                                                           @hover-end="thumbnail?.stop()"
-                                                           :selected-uids="selection?.selected ?? []" />
+                                                           @focus="sidebarFileDetails?.focus($event)"
+                                                           @hover="filesThumbnailController?.play"
+                                                           @hover-end="filesThumbnailController?.stop()"
+                                                           :selected-uids="filesSelection?.selected ?? []" />
 
                                             <!-- Space table -->
-                                            <FilesTableView v-else ref="spaceTable" key="table"
+                                            <FilesTableView v-else ref="filesTableView" key="table"
                                                             :size="preferences.tableControlSize"
                                                             class="block"
                                                             :items="fileList.loadedItems"
-                                                            :focused-uid="detailsSidebar?.uid"
+                                                            :focused-uid="sidebarFileDetails?.uid"
                                                             :recently-copied-or-moved-item-uids="recentItems.uids"
                                                             :config="fileItemMenu"
                                                             :sort-by="props.filters.sortBy"
                                                             :sort-direction="props.filters.sortDirection"
-                                                            @open="$event.type === 'folder' ? !props.isTrash && folderSidebar?.open($event.uid) : viewerActions.open($event.uid)"
+                                                            @open="$event.type === 'folder' ? !props.isTrash && sidebarSpace?.open($event.uid) : viewerActions.open($event.uid)"
                                                             @open-file-viewer="viewerActions.open($event)"
-                                                            @toggle="selection?.engine?.toggle($event)"
-                                                            @toggle-all="(selection?.selected.length ?? 0) === fileList.loadedItems.length ? selection?.engine?.clear() : selection?.engine?.selectAll()"
-                                                            @select-range="selection?.selectRange($event)"
+                                                            @toggle="filesSelection?.engine?.toggle($event)"
+                                                            @toggle-all="(filesSelection?.selected.length ?? 0) === fileList.loadedItems.length ? filesSelection?.engine?.clear() : filesSelection?.engine?.selectAll()"
+                                                            @select-range="filesSelection?.selectRange($event)"
                                                             @sort="sorting.apply($event)"
-                                                            @focus="detailsSidebar?.focus($event)"
-                                                            :selected-uids="selection?.selected ?? []" />
+                                                            @focus="sidebarFileDetails?.focus($event)"
+                                                            :selected-uids="filesSelection?.selected ?? []" />
                                         </Transition>
                                     </div>
 
                                     <FilesSelection
-                                        ref="selection"
+                                        ref="filesSelection"
                                         :element="preferences.viewMode === 'grid' ? fileList.gridElement?.$el ?? null : fileList.tableElement?.$el ?? null"
                                         :view-mode="preferences.viewMode"
                                         :grid="preferences.viewMode === 'grid' ? fileList.gridElement : null"
@@ -1093,7 +1095,7 @@ watch(
                                                 <span>{{ preferences.viewMode === 'grid' ? 'Grid' : 'Table' }}</span>
                                             </Button>
 
-                                            <SidebarFileDetailsTrigger :open="detailsSidebar?.isOpen ?? false" @toggle="detailsSidebar?.toggle()" />
+                                            <SidebarFileDetailsTrigger :open="sidebarFileDetails?.isOpen ?? false" @toggle="sidebarFileDetails?.toggle()" />
                                         </template>
 
                                         <!-- Item size -->
@@ -1155,53 +1157,66 @@ watch(
                     @paste="fileClipboard.service.paste(props.selectedFolder?.uid ?? null)" />
 
                 <FilesSelectionActionBar
-                    v-if="selection?.selected.length"
+                    v-if="filesSelection?.selected.length"
                     key="selection"
                     class="pointer-events-auto"
                     :items="fileList.loadedItems"
                     :item-count="fileList.loadedItems.length"
-                    :selected-count="selection?.selected.length ?? 0"
+                    :selected-count="filesSelection?.selected.length ?? 0"
                     :processing="{
                         purge: purgeFilesAlertDialog?.processing ?? false,
-                        delete: deleteFilesAlertDialog?.processing ?? false,
+                        delete: alertDialogDeleteFiles?.processing ?? false,
                     }"
                     :clipboard-processing="fileClipboard.service.processing"
-                    @select-all="selection?.engine?.selectAll()"
-                    @clear="selection?.engine?.clear()"
-                    @copy="fileClipboard.service.copy(selection?.selected ?? [])"
-                    :selected-uids="selection?.selected ?? []"
+                    @select-all="filesSelection?.engine?.selectAll()"
+                    @clear="filesSelection?.engine?.clear()"
+                    @copy="fileClipboard.service.copy(filesSelection?.selected ?? [])"
+                    :selected-uids="filesSelection?.selected ?? []"
                     :is-trash="props.isTrash"
-                    @download="downloadFiles(selection?.selected ?? [])"
-                    @delete="deleteFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})"
-                    @purge="purgeFilesAlertDialog?.show({uids: [...(selection?.selected ?? [])]})" />
+                    @download="downloadFiles(filesSelection?.selected ?? [])"
+                    @delete="alertDialogDeleteFiles?.show({uids: [...(filesSelection?.selected ?? [])]})"
+                    @purge="purgeFilesAlertDialog?.show({uids: [...(filesSelection?.selected ?? [])]})" />
             </TransitionGroup>
         </PageMain>
 
         <!-- File Details -->
         <PageAside>
             <SidebarFileDetails
-                ref="detailsSidebar"
+                ref="sidebarFileDetails"
                 :key="props.selectedSpace.uid"
                 :items="props.items"
                 @open-file-viewer="viewerActions.open($event)"
-                :selected-uids="selection?.selected ?? []"
+                :selected-uids="filesSelection?.selected ?? []"
                 :is-trash="props.isTrash"
-                @rename="renameFileDialog?.show($event)"
+                @rename="dialogRenameFile?.show($event)"
                 @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
-                @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : deleteFileAlertDialog?.show($event)" />
+                @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : alertDialogDeleteFile?.show($event)" />
         </PageAside>
 
         <FilesDragAndDrop :key="`FilesDragAndDrop-${props.selectedSpace.uid}`" :element="spacePage ?? null" :items="fileList.loadedItems" :folders="props.folders" :collection="props.selectedCollection" :collections="props.collections" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder"
-                          @open-collection="folderSidebar?.openCollection($event, true)" @open-folder="folderSidebar?.open($event, true)" :selected-uids="selection?.selected ?? []" :is-trash="props.isTrash" />
+                          @open-collection="sidebarSpace?.openCollection($event, true)" @open-folder="sidebarSpace?.open($event, true)" :selected-uids="filesSelection?.selected ?? []" :is-trash="props.isTrash" />
 
-        <AlertDialogDeleteFile ref="deleteFileAlertDialog" :key="`AlertDialogDeleteFile-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />
-        <AlertDialogDeleteFiles ref="deleteFilesAlertDialog" :key="`AlertDialogDeleteFiles-${props.selectedSpace.uid}`" />
+        <AlertDialogDeleteFile ref="alertDialogDeleteFile" :key="`AlertDialogDeleteFile-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />
+        <AlertDialogDeleteFiles ref="alertDialogDeleteFiles" :key="`AlertDialogDeleteFiles-${props.selectedSpace.uid}`" />
         <AlertDialogPurgeFile ref="purgeFileAlertDialog" :key="`AlertDialogPurgeFile-${props.selectedSpace.uid}`" />
         <AlertDialogPurgeFiles ref="purgeFilesAlertDialog" :key="`AlertDialogPurgeFiles-${props.selectedSpace.uid}`" />
-        <DialogRenameFile ref="renameFileDialog" :key="`DialogRenameFile-${props.selectedSpace.uid}`" />
-        <DialogNewFolder ref="newFolderDialog" :key="`DialogNewFolder-${props.selectedSpace.uid}`" :collection-uid="props.selectedCollection?.uid ?? null" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" />
-        <UploadPanel ref="uploadPanel" :space="props.selectedSpace" :collection="props.selectedCollection" :selected-folder="props.selectedFolder" :disabled="props.isTrash" />
-        <FilesThumbnailController ref="thumbnail" :key="`FilesThumbnailController-${props.selectedSpace.uid}`" />
+        <DialogRenameFile ref="dialogRenameFile" :key="`DialogRenameFile-${props.selectedSpace.uid}`" />
+        <DialogNewFolder
+            ref="dialogNewFolder"
+            :key="`DialogNewFolder-${props.selectedSpace.uid}`"
+            :collection-uid="props.selectedCollection?.uid ?? null"
+            :space-uid="props.selectedSpace.uid"
+            :selected-folder="props.selectedFolder"
+            :is-trash="props.isTrash" />
+
+        <UploadPanel
+            ref="uploadPanel"
+            :space="props.selectedSpace"
+            :collection="props.selectedCollection"
+            :selected-folder="props.selectedFolder"
+            :disabled="props.isTrash" />
+
+        <FilesThumbnailController ref="filesThumbnailController" :key="`FilesThumbnailController-${props.selectedSpace.uid}`" />
     </div>
 </template>
 

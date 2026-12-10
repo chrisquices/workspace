@@ -187,13 +187,25 @@ watch(
                         @delete-file="emit('delete-file', $event.uid)" />
 
                     <FileProperties v-else-if="section.id === 'properties'" :entries="props.file.metadata ?? { Name: props.file.name }" />
-                    <FileTags v-else-if="section.id === 'tags'" :key="props.file.uid" :tags="visibleTags" collapsible :is-active="tagEditing.active" :disabled="tagEditing.saving" @select="tagEditing.remove" />
+                    <FileTags
+                        v-else-if="section.id === 'tags'"
+                        :key="props.file.uid"
+                        :tags="visibleTags"
+                        collapsible
+                        :is-active="tagEditing.active"
+                        :disabled="tagEditing.saving"
+                        @select="tagEditing.remove" />
+
                     <FileTools v-else />
                 </CollapsibleContent>
             </Collapsible>
 
             <div v-if="section.id === 'tags' && (showAddTags || props.tags.length > 0)" class="col-start-2 row-start-1 z-10 flex items-center gap-2 has-[button]:ml-3">
-                <DialogAddFileTags v-if="showAddTags" :key="props.file.uid" :uid="props.file.uid" :disabled="tagEditing.saving" />
+                <DialogAddFileTags
+                    v-if="showAddTags"
+                    :key="props.file.uid"
+                    :uid="props.file.uid"
+                    :disabled="tagEditing.saving" />
 
                 <!-- Remove tags -->
                 <Tooltip v-if="props.tags.length > 0">

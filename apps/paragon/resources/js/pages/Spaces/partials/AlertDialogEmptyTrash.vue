@@ -3,9 +3,10 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import { emptyTrash } from "@/actions/App/Http/Controllers/SpaceController";
+import type { SelectedSpace } from "@/types/space";
 
 const props = defineProps<{
-    spaceUid: string
+    selectedSpace: SelectedSpace
 }>();
 
 const purgeTrashAlertDialog = useInertiaHelperForm({
@@ -21,7 +22,7 @@ const purgeTrashAlertDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            this.delete(emptyTrash.url(props.spaceUid), {
+            this.delete(emptyTrash.url(props.selectedSpace.uid), {
                 invalidateCacheTags: ["space"],
                 only: ["items", "selectedSpace", "selectedCollection"],
                 preserveScroll: true,

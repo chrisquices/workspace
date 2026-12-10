@@ -22,7 +22,7 @@ const emit = defineEmits<{
     "update:selectedTags": [tags: string[]]
 }>();
 
-const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
+const inputGroupInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("inputGroupInput");
 const searchItems = useInertiaHelperForm({
     config: {
         openable: false,
@@ -82,7 +82,7 @@ const searchControl = reactive({
     ),
 
     focus(): void {
-        const input = searchInput.value?.$el;
+        const input = inputGroupInput.value?.$el;
 
         if (!(input instanceof HTMLInputElement)) return;
 
@@ -216,7 +216,7 @@ defineExpose({
 
                     <ComboboxInput as-child v-model="searchItems.searchQuery">
                         <InputGroupInput
-                            ref="searchInput"
+                            ref="inputGroupInput"
                             id="space-search"
                             type="search"
                             class="[&::-webkit-search-cancel-button]:hidden"

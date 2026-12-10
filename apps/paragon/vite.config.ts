@@ -54,7 +54,7 @@ export default defineConfig({
             allow: [fileURLToPath(new URL(".", import.meta.url)), fileURLToPath(new URL("../../shared/packages/js", import.meta.url))],
         },
         watch: {
-            ignored: ["**/.agents/**", "**/.claude/**", "**/.cursor/**", "**/.junie/**", "**/vendor/**"],
+            ignored: ["**/.agents/**", "**/.claude/**", "**/.cursor/**", "**/.junie/**", "**/storage/**", "**/vendor/**"],
         },
     },
     lint: {

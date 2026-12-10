@@ -15,10 +15,10 @@ const open = computed({
 
     set: function (value) { emit("update:open", value); },
 });
-const closeAction = useTemplateRef<InstanceType<typeof AlertDialogAction>>("closeAction");
+const alertDialogAction = useTemplateRef<InstanceType<typeof AlertDialogAction>>("alertDialogAction");
 const dialogFocus = reactive({
     focusClose(): void {
-        closeAction.value?.$el?.focus({
+        alertDialogAction.value?.$el?.focus({
             preventScroll: true,
         });
     },
@@ -46,7 +46,7 @@ const dialogFocus = reactive({
             <AlertDialogFooter>
 
                 <!-- Close -->
-                <AlertDialogAction ref="closeAction" type="button" variant="primary" class="mt-2 sm:mt-0">Close</AlertDialogAction>
+                <AlertDialogAction ref="alertDialogAction" type="button" variant="primary" class="mt-2 sm:mt-0">Close</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>

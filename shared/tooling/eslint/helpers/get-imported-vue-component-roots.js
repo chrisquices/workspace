@@ -1,6 +1,7 @@
 import { getVueTemplateRoot } from '#eslint/helpers/get-vue-template-root.js';
 import {readFileSync} from 'node:fs';
-import {dirname, isAbsolute} from 'node:path';
+import {dirname, isAbsolute, relative, sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {SourceCode} from 'eslint';
 import {createTypeScriptImportResolver} from 'eslint-import-resolver-typescript';
 import typescript from 'typescript';
@@ -12,6 +13,7 @@ import { resolveVueTemplateBinding } from '#eslint/helpers/resolve-vue-template-
 // Resolution belongs to one linted SourceCode, so another fix pass reads fresh files.
 // Imported ASTs are used only to identify roots, never to report or fix caller text.
 const sources = new WeakMap();
+const appsDirectory = fileURLToPath(new URL('../../../../apps/', import.meta.url));
 
 export function registerUiComponentRoots(context) {
     if (sources.has(context.sourceCode)) return;
@@ -88,6 +90,23 @@ function resolveFile(specifier, filename, state) {
     }
     const resolved = state.resolvers.get(filename).resolve(specifier, filename);
     return resolved.found && resolved.path?.endsWith('.vue') ? resolved.path : undefined;
+}
+
+export function isProjectVueComponent(context, node) {
+    const binding = componentImport(context.sourceCode, node);
+    return binding?.name === 'default' && isProjectVueImport(context, binding.source);
+}
+
+export function isProjectVueImport(context, specifier) {
+    if (!specifier?.endsWith('.vue')) return false;
+    registerUiComponentRoots(context);
+    const state = sources.get(context.sourceCode);
+    const target = resolveFile(specifier, state.filename, state);
+    if (!target) return false;
+
+    const [app] = relative(appsDirectory, state.filename).split(sep);
+    const parts = relative(appsDirectory, target).split(sep);
+    return app !== '..' && parts[0] === app && !parts.includes('node_modules') && !parts.includes('vendor');
 }
 
 export function getImportedVueComponentRoots(sourceCode, node) {

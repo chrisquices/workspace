@@ -34,11 +34,11 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const editSpaceDialog = useTemplateRef<InstanceType<typeof DialogEditSpace>>("editSpaceDialog");
-const newCollectionDialog = useTemplateRef<InstanceType<typeof DialogNewCollection>>("newCollectionDialog");
+const dialogEditSpace = useTemplateRef<InstanceType<typeof DialogEditSpace>>("editSpaceDialog");
+const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("newCollectionDialog");
 const spaceEditing = reactive({
     show(): void {
-        editSpaceDialog.value?.show({
+        dialogEditSpace.value?.show({
             uid: props.space.uid,
             name: props.space.name,
             allowedExtensions: props.space.allowedExtensions.join(", "),
@@ -48,13 +48,13 @@ const spaceEditing = reactive({
 
 const collectionActions = reactive({
     showNewCollection(): void {
-        newCollectionDialog.value?.show();
+        dialogNewCollection.value?.show();
     },
 });
 
-const renameCollectionDialog = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("renameCollectionDialog");
-const deleteCollectionAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("deleteCollectionAlertDialog");
-const emptyTrashAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("emptyTrashAlertDialog");
+const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("renameCollectionDialog");
+const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("deleteCollectionAlertDialog");
+const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("emptyTrashAlertDialog");
 const moveCollection = useInertiaHelperForm({
     config: {
         openable: false,
@@ -334,7 +334,7 @@ defineExpose({
                             </DropdownMenuItem>
 
                             <!-- Rename Collection -->
-                            <DropdownMenuItem @select="renameCollectionDialog?.show({uid: entry.uid, name: entry.name})">
+                            <DropdownMenuItem @select="dialogRenameCollection?.show({uid: entry.uid, name: entry.name})">
                                 <Pencil />
                                 <span>Rename Collection</span>
                             </DropdownMenuItem>
@@ -352,7 +352,7 @@ defineExpose({
                             </DropdownMenuItem>
 
                             <!-- Delete Collection -->
-                            <DropdownMenuItem :disabled="!entry.empty" @select="deleteCollectionAlertDialog?.show({uid: entry.uid, name: entry.name})">
+                            <DropdownMenuItem :disabled="!entry.empty" @select="alertDialogDeleteCollection?.show({uid: entry.uid, name: entry.name})">
                                 <Trash2 />
                                 <span>Delete Collection</span>
                             </DropdownMenuItem>
@@ -400,7 +400,7 @@ defineExpose({
                 <DropdownMenuContent side="top" align="end">
 
                     <!-- Empty Trash -->
-                    <DropdownMenuItem @select="emptyTrashAlertDialog?.show()">
+                    <DropdownMenuItem @select="alertDialogEmptyTrash?.show()">
                         <Trash2 aria-hidden="true" />
                         <span>Empty Trash</span>
                     </DropdownMenuItem>

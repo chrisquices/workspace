@@ -209,7 +209,7 @@ function singleLineAttribute(sourceCode, attribute) {
     return `${key}=${compact}`;
 }
 
-function checkAttributeLayout(context, instance) {
+export function checkAttributeLayout(context, instance) {
     const {node, entry} = instance;
     const {startTag} = node;
     const attributes = startTag.attributes;

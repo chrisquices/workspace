@@ -17,19 +17,19 @@ const emit = defineEmits<{
 }>();
 
 // region --- Search Field ---------------------------------------------------------------------------------------------
-const searchField = useTemplateRef<InstanceType<typeof FilesSearch>>("searchField");
+const filesSearch = useTemplateRef<InstanceType<typeof FilesSearch>>("filesSearch");
 
 defineExpose({
     loading: computed(function () {
-        return searchField.value?.loading ?? false;
+        return filesSearch.value?.loading ?? false;
     }),
 
     focus(): void {
-        searchField.value?.focus();
+        filesSearch.value?.focus();
     },
 
     submit(query: string): void {
-        searchField.value?.submit(query);
+        filesSearch.value?.submit(query);
     },
 });
 
@@ -50,7 +50,7 @@ const selectedTags = {
 <template>
     <div v-show="props.isEnabled" class="flex shrink-0 flex-wrap items-center gap-2 p-4">
         <FilesSearch
-            ref="searchField"
+            ref="filesSearch"
             :is-enabled="props.isEnabled"
             :search="props.search"
             :url="props.url"

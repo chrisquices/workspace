@@ -183,7 +183,10 @@ const statusIcon = computed(function () {
                             </Button>
                         </div>
 
-                        <UploadQueue :files="filteredFiles" @cancel="emit('cancel', $event)" @retry="emit('retry', $event)" />
+                        <UploadQueue
+                            :files="filteredFiles"
+                            @cancel="emit('cancel', $event)"
+                            @retry="emit('retry', $event)" />
                     </div>
                 </CollapsibleContent>
             </Collapsible>

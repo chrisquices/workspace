@@ -52,7 +52,10 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :artist="props.file.artist"
             :interactive="props.interactive" />
 
-        <FileViewerRendererUnsupportedFile v-else :name="props.file.name" :thumbnail-url="props.file.thumbnailUrl" />
+        <FileViewerRendererUnsupportedFile
+            v-else
+            :name="props.file.name"
+            :thumbnail-url="props.file.thumbnailUrl" />
     </div>
 </template>
 

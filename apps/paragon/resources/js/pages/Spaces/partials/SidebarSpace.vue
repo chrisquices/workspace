@@ -28,11 +28,11 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const editSpaceDialog = useTemplateRef<InstanceType<typeof DialogEditSpace>>("editSpaceDialog");
-const newCollectionDialog = useTemplateRef<InstanceType<typeof DialogNewCollection>>("newCollectionDialog");
+const dialogEditSpace = useTemplateRef<InstanceType<typeof DialogEditSpace>>("dialogEditSpace");
+const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const spaceEditing = reactive({
     show(): void {
-        editSpaceDialog.value?.show({
+        dialogEditSpace.value?.show({
             uid: props.selectedSpace.uid,
             name: props.selectedSpace.name,
             allowedExtensions: props.selectedSpace.allowedExtensions.join(", "),
@@ -42,13 +42,13 @@ const spaceEditing = reactive({
 
 const collectionActions = reactive({
     showNewCollection(): void {
-        newCollectionDialog.value?.show();
+        dialogNewCollection.value?.show();
     },
 });
 
-const renameCollectionDialog = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("renameCollectionDialog");
-const deleteCollectionAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("deleteCollectionAlertDialog");
-const emptyTrashAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("emptyTrashAlertDialog");
+const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
+const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
+const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const moveCollection = useInertiaHelperForm({
     config: {
         openable: false,
@@ -256,9 +256,9 @@ defineExpose({
         <SidebarHeader>
             <div class="flex items-center gap-2">
                 <LibraryBig class="text-foreground-muted" />
-                <h1 class="text-sm" :title="props.selectedSpace.name">
+                <span class="text-sm" :title="props.selectedSpace.name">
                     <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.selectedSpace.name }}</Link>
-                </h1>
+                </span>
             </div>
 
             <!-- Edit Space -->
@@ -300,7 +300,7 @@ defineExpose({
                         <DropdownMenuContent align="start">
 
                             <!-- Rename Collection -->
-                            <DropdownMenuItem @select="renameCollectionDialog?.show({uid: entry.uid, name: entry.name})">
+                            <DropdownMenuItem @select="dialogRenameCollection?.show({uid: entry.uid, name: entry.name})">
                                 <Pencil />
                                 <span>Rename Collection</span>
                             </DropdownMenuItem>
@@ -318,7 +318,7 @@ defineExpose({
                             </DropdownMenuItem>
 
                             <!-- Delete Collection -->
-                            <DropdownMenuItem :disabled="!entry.empty" @select="deleteCollectionAlertDialog?.show({uid: entry.uid, name: entry.name})">
+                            <DropdownMenuItem :disabled="!entry.empty" @select="alertDialogDeleteCollection?.show({uid: entry.uid, name: entry.name})">
                                 <Trash2 />
                                 <span>Delete Collection</span>
                             </DropdownMenuItem>
@@ -357,7 +357,7 @@ defineExpose({
                 <DropdownMenuContent side="top" align="end">
 
                     <!-- Empty Trash -->
-                    <DropdownMenuItem @select="emptyTrashAlertDialog?.show()">
+                    <DropdownMenuItem @select="alertDialogEmptyTrash?.show()">
                         <Trash2 aria-hidden="true" />
                         <span>Empty Trash</span>
                     </DropdownMenuItem>
@@ -366,11 +366,11 @@ defineExpose({
         </SidebarFooter>
     </Sidebar>
 
-    <DialogEditSpace ref="editSpaceDialog" />
-    <DialogNewCollection ref="newCollectionDialog" :space-uid="props.selectedSpace.uid" />
-    <DialogRenameCollection ref="renameCollectionDialog" :space-uid="props.selectedSpace.uid" />
-    <AlertDialogDeleteCollection ref="deleteCollectionAlertDialog" :space-uid="props.selectedSpace.uid" />
-    <AlertDialogEmptyTrash ref="emptyTrashAlertDialog" :space-uid="props.selectedSpace.uid" />
+    <DialogEditSpace ref="dialogEditSpace" />
+    <DialogNewCollection ref="dialogNewCollection" :space-uid="props.selectedSpace.uid" />
+    <DialogRenameCollection ref="dialogRenameCollection" :space-uid="props.selectedSpace.uid" />
+    <AlertDialogDeleteCollection ref="alertDialogDeleteCollection" :space-uid="props.selectedSpace.uid" />
+    <AlertDialogEmptyTrash ref="alertDialogEmptyTrash" :selected-space="props.selectedSpace" />
 </template>
 
 <style></style>
