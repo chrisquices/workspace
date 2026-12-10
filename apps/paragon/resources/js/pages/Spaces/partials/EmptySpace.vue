@@ -13,11 +13,11 @@ const emit = defineEmits<{ "new-collection": [], "open-collection": [uid: string
 
 <template>
 
-    <!-- Collections contain folders. Open a collection to organize its folders and files. -->
+    <!-- Collection empty state -->
     <Empty>
         <EmptyHeader>
             <EmptyTitle>{{ props.collections.length ? 'Choose a collection' : 'Create your first collection' }}</EmptyTitle>
-            <EmptyDescription>Collections contain folders. Open a collection to organize its folders and files.</EmptyDescription>
+            <EmptyDescription>{{ props.collections.length ? 'Collections contain folders. Open a collection to organize its folders and files.' : 'Keep related files and folders together.' }}</EmptyDescription>
         </EmptyHeader>
 
         <EmptyContent>

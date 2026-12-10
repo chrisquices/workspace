@@ -65,9 +65,9 @@ defineExpose({
             <Form id="new-collection-dialog-form" @submit.prevent="newCollectionDialog.handleSubmit()">
                 <FieldGroup>
 
-                    <!-- Collection name -->
+                    <!-- Name -->
                     <Field orientation="vertical" :data-invalid="Boolean(newCollectionDialog.errors.name)">
-                        <FieldLabel for="new-collection-dialog-form-name">Collection name</FieldLabel>
+                        <FieldLabel for="new-collection-dialog-form-name">Name</FieldLabel>
                         <FieldContent>
                             <Input
                                 id="new-collection-dialog-form-name"
@@ -75,6 +75,7 @@ defineExpose({
                                 v-model="newCollectionDialog.name"
                                 required
                                 maxlength="255"
+                                autocomplete="off"
                                 :disabled="newCollectionDialog.processing" />
 
                             <FieldError v-if="newCollectionDialog.errors.name" :errors="[newCollectionDialog.errors.name]" />

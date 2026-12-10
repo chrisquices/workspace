@@ -72,14 +72,14 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
             </template>
 
             <template v-if="props.selectedCollection && !props.isTrash" #current="{ item, measuring }">
-                <Button v-if="measuring" as="span" variant="ghost" variant-on-hover="ghost" size="sm" class="rounded-full text-sm">
+                <Button v-if="measuring" as="span" variant="ghost" variant-on-hover="ghost" size="sm" class="rounded-full text-sm px-0!">
                     <span>{{ item.title }}</span>
                     <ChevronDown aria-hidden="true" />
                 </Button>
 
                 <DropdownMenu v-else>
                     <DropdownMenuTrigger as-child>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 rounded-full text-sm" :title="item.title" aria-current="page">
+                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 rounded-full text-sm px-0!" :title="item.title" aria-current="page">
                             <span class="truncate">{{ item.title }}</span>
                             <ChevronDown aria-hidden="true" />
                         </Button>

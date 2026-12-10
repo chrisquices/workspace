@@ -10,7 +10,7 @@ import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
@@ -308,36 +308,6 @@ defineExpose({
 
         <SidebarContent class="gap-2" data-space-folder-tree>
 
-            <!-- Trash -->
-            <section class="flex min-w-0 items-center gap-1 px-4">
-
-                <!-- Trash -->
-                <Caption as-child :variant="props.isTrash ? 'foreground' : 'subtle'" class="min-w-0 flex-1 py-2 hover:text-foreground">
-                    <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">
-                        <span>Trash</span>
-                    </Link>
-                </Caption>
-
-                <!-- Trash Actions -->
-                <DropdownMenu>
-                    <DropdownMenuTrigger as-child>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="text-foreground-subtle" title="Trash Actions">
-                            <MoreHorizontal aria-hidden="true" />
-                            <span class="sr-only">Trash Actions</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-
-                    <DropdownMenuContent align="start">
-
-                        <!-- Empty Trash -->
-                        <DropdownMenuItem @select="emptyTrashAlertDialog?.show()">
-                            <Trash2 aria-hidden="true" />
-                            <span>Empty Trash</span>
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </section>
-
             <section v-for="(entry, index) in props.collections" :key="entry.uid" class="min-w-0">
                 <div class="flex items-center px-4 gap-1">
 
@@ -414,6 +384,34 @@ defineExpose({
                 </ContextMenu>
             </section>
         </SidebarContent>
+
+        <SidebarFooter class="h-header-height shrink-0 py-0">
+            <div class="flex items-center gap-2">
+                <Trash2 class="text-foreground-muted" aria-hidden="true" />
+                <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" preserve-state view-transition class="text-sm" :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">Trash</Link>
+            </div>
+
+            <!-- Trash Actions -->
+            <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+
+                    <!-- Trash Actions -->
+                    <Button type="button" variant="ghost" size="icon-sm" title="Trash Actions">
+                        <MoreHorizontal class="text-foreground-muted" aria-hidden="true" />
+                        <span class="sr-only">Trash Actions</span>
+                    </Button>
+                </DropdownMenuTrigger>
+
+                <DropdownMenuContent side="top" align="end">
+
+                    <!-- Empty Trash -->
+                    <DropdownMenuItem @select="emptyTrashAlertDialog?.show()">
+                        <Trash2 aria-hidden="true" />
+                        <span>Empty Trash</span>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </SidebarFooter>
     </Sidebar>
 
     <DialogEditSpace ref="editSpaceDialog" />
