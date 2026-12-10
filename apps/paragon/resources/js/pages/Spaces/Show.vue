@@ -21,6 +21,7 @@ import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
+import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
@@ -45,6 +46,7 @@ const props = defineProps<{
 
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
+const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
@@ -250,6 +252,7 @@ const search = reactive({
                         :items="props.items"
                         @open="navigation.open"
                         :is-trash="props.isTrash"
+                        @rename="dialogRenameFile?.show($event)"
                         @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
                         @download-zip="downloadFiles" />
                 </PageSectionContent>
@@ -270,6 +273,12 @@ const search = reactive({
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
+        data-block-hotkeys="select-all-items" />
+
+    <DialogRenameFile
+        v-if="!props.isTrash"
+        ref="dialogRenameFile"
+        :key="`dialog-rename-file-${props.selectedSpace.uid}`"
         data-block-hotkeys="select-all-items" />
 
     <UploadPanel

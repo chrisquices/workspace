@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { Download, FolderOpen } from "@lucide/vue";
 import { computed, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Checkbox } from "workspace-packages/ui/checkbox";
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import { toast } from "workspace-packages/ui/toast";
 import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
+import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
+import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
+import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
+import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -19,8 +22,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    open: [item: SpaceItem]
-    download: [item: SpaceItem]
+    "open": [item: SpaceItem]
+    "rename": [item: SpaceItem]
+    "download": [item: SpaceItem]
     "download-zip": [uids: string[]]
 }>();
 
@@ -400,18 +404,36 @@ const navigation = reactive({
                         </ContextMenuLabelContainer>
 
                         <!-- Open -->
-                        <ContextMenuItem :disabled="props.isTrash && item.type === 'folder'" @select="emit('open', item)">
-                            <FolderOpen />
-                            <span>Open</span>
-                        </ContextMenuItem>
+                        <ActionOpen
+                            ref="actionOpen"
+                            :key="`action-open-${item.uid}`"
+                            type="contextMenuItem"
+                            :disabled="props.isTrash && item.type === 'folder'"
+                            @trigger="emit('open', item)" />
+
+                        <!-- Rename -->
+                        <ActionRename
+                            v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
+                            ref="actionRename"
+                            :key="`action-rename-${item.uid}`"
+                            type="contextMenuItem"
+                            @trigger="emit('rename', item)" />
 
                         <!-- Download -->
-                        <ContextMenuItem
-                            v-if="!props.isTrash"
-                            @select="selection.includesMultiple(item.uid) ? emit('download-zip', [...selection.uids]) : emit('download', item)">
-                            <Download />
-                            <span>{{ selection.includesMultiple(item.uid) ? 'Download ZIP' : 'Download' }}</span>
-                        </ContextMenuItem>
+                        <ActionDownload
+                            v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
+                            ref="actionDownload"
+                            :key="`action-download-${item.uid}`"
+                            type="contextMenuItem"
+                            @trigger="emit('download', item)" />
+
+                        <!-- Download ZIP -->
+                        <ActionDownloadZip
+                            v-if="!props.isTrash && selection.includesMultiple(item.uid)"
+                            ref="actionDownloadZip"
+                            :key="`action-download-zip-${item.uid}`"
+                            type="contextMenuItem"
+                            @trigger="emit('download-zip', [...selection.uids])" />
                     </ContextMenuContent>
                 </ContextMenu>
             </Grid>

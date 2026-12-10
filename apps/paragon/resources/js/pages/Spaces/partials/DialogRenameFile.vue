@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, toRef } from "vue";
+import { reactive } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
@@ -7,7 +7,11 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "workspace-packages/ui/input-group";
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import type { SpaceFolderMenuItem, SpaceItem } from "@/types/space";
+import type { SpaceItem } from "@/types/space";
+
+defineOptions({
+    inheritAttrs: false,
+});
 
 const renameFileDialog = useInertiaHelperForm({
     config: {
@@ -44,7 +48,7 @@ const renameFileDialog = useInertiaHelperForm({
 const rename = reactive({
     suffix: "",
 
-    show(item: SpaceItem | SpaceFolderMenuItem): void {
+    show(item: SpaceItem): void {
         const extensionStart = item.type === "folder" ? -1 : item.name.lastIndexOf(".");
 
         rename.suffix = extensionStart === -1 ? "" : item.name.slice(extensionStart);
@@ -58,8 +62,6 @@ const rename = reactive({
 
 defineExpose({
     show: rename.show,
-    isOpen: toRef(renameFileDialog, "isOpen"),
-    processing: toRef(renameFileDialog, "processing"),
 });
 </script>
 
@@ -71,7 +73,7 @@ defineExpose({
         :dismissible="!renameFileDialog.processing"
         :processing="renameFileDialog.processing"
         @update:open="renameFileDialog.setOpen">
-        <DialogContent>
+        <DialogContent v-bind="$attrs">
             <DialogHeader>
                 <DialogTitle>Rename</DialogTitle>
             </DialogHeader>
