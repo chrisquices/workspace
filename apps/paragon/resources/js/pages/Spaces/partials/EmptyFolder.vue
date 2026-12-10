@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { Folder } from "@lucide/vue";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
+import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
+import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
+import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
+
+const props = defineProps<{ canUpload: boolean }>();
+const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>();
+</script>
+
+<template>
+
+    <!-- This folder is empty -->
+    <Empty>
+        <EmptyHeader>
+            <EmptyMedia>
+                <Folder aria-hidden="true" class="size-10" />
+            </EmptyMedia>
+
+            <EmptyTitle>This folder is empty</EmptyTitle>
+            <EmptyDescription>Upload files or a folder, or create a new subfolder.</EmptyDescription>
+        </EmptyHeader>
+
+        <EmptyContent class="max-w-md flex-row flex-wrap justify-center gap-2">
+            <ActionUploadFiles
+                ref="actionUploadFiles"
+                key="action-upload-files"
+                type="button"
+                variant="secondary"
+                :disabled="!props.canUpload"
+                @trigger="emit('uploadFiles')" />
+            <ActionUploadFolder
+                ref="actionUploadFolder"
+                key="action-upload-folder"
+                type="button"
+                variant="secondary"
+                :disabled="!props.canUpload"
+                @trigger="emit('uploadFolder')" />
+            <ActionNewFolder
+                ref="actionNewFolder"
+                key="action-new-folder"
+                type="button"
+                variant="secondary"
+                @trigger="emit('newFolder')" />
+        </EmptyContent>
+    </Empty>
+</template>
+
+<style></style>

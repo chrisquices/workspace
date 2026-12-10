@@ -8,6 +8,7 @@ import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSection
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
+import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
@@ -35,6 +36,7 @@ const props = defineProps<{
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
+
 </script>
 
 <template>
@@ -59,7 +61,7 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 p-0! text-sm" title="Space actions" aria-label="Space actions">
                                     <Layers v-if="!props.selectedFolder" class="size-4 text-foreground-muted" />
-                                    <Folder v-else-if="props.selectedCollection" class="size-4 text-foreground-muted" />
+                                    <Folder v-if="props.selectedFolder && props.selectedCollection" class="size-4 text-foreground-muted" />
                                     <span class="sr-only">Space actions</span>
                                     <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="props.selectedCollection && !props.selectedFolder">{{ props.selectedCollection.name }}</span>
@@ -116,9 +118,17 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
                         :has-collections="props.selectedSpace.collections.length > 0"
                         @new-collection="dialogNewCollection?.show()" />
                     <EmptyCollection
-                        v-else-if="props.selectedCollection && !props.selectedFolder && !props.isTrash && !props.filters.search && !props.filters.types.length && props.items?.length === 0"
+                        v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
                         ref="emptyCollection"
                         key="empty-collection"
+                        :can-upload="uploadPanel?.canPick ?? false"
+                        @upload-files="uploadPanel?.openFilePicker()"
+                        @upload-folder="uploadPanel?.openFolderPicker()"
+                        @new-folder="dialogNewFolder?.show()" />
+                    <EmptyFolder
+                        v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
+                        ref="emptyFolder"
+                        key="empty-folder"
                         :can-upload="uploadPanel?.canPick ?? false"
                         @upload-files="uploadPanel?.openFilePicker()"
                         @upload-folder="uploadPanel?.openFolderPicker()"

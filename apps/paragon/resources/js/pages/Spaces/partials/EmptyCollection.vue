@@ -12,7 +12,7 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
     <Empty>
         <EmptyHeader>
             <EmptyTitle>This collection is empty</EmptyTitle>
-            <EmptyDescription>Click an action below to get started</EmptyDescription>
+          <EmptyDescription>Upload files or a folder, or create a new folder.</EmptyDescription>
         </EmptyHeader>
 
         <EmptyContent class="max-w-md flex-row flex-wrap justify-center gap-2">
