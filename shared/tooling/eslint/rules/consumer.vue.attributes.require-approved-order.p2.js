@@ -181,6 +181,7 @@ const attributeOrder = [
     'config',
     'mac',
     'has-collection',
+    'has-collections',
     'tooltip',
     'before-controls-target',
     'after-controls-target',

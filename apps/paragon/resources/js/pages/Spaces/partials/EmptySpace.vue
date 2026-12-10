@@ -11,6 +11,8 @@ const emit = defineEmits<{ newCollection: [] }>();
 </script>
 
 <template>
+
+    <!-- Collection selection or creation -->
     <Empty>
         <EmptyHeader>
             <EmptyTitle>{{ props.hasCollections ? "Select a collection" : "Create your first collection" }}</EmptyTitle>
@@ -20,7 +22,7 @@ const emit = defineEmits<{ newCollection: [] }>();
         <EmptyContent v-if="!props.hasCollections">
 
             <!-- New Collection -->
-            <Button type="button" variant="primary" @click="emit('newCollection')">
+            <Button type="button" variant="primary" size="default" @click.exact="emit('newCollection')">
                 <Layers aria-hidden="true" />
                 <span>New Collection</span>
             </Button>
