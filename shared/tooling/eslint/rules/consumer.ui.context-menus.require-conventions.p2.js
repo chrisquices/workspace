@@ -4,6 +4,7 @@ import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-ru
 // component rule. Share item flags across direct, grouped, and submenu items.
 
 import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
+import { isProjectActionComponent } from '#eslint/helpers/get-imported-vue-component-roots.js';
 import { hasLabelIcon } from '#eslint/helpers/has-label-icon.js';
 import { createMenuItemIconRule } from '#eslint/helpers/create-menu-item-icon-rule.js';
 import { getImportedLucideIcons } from '#eslint/helpers/get-imported-lucide-icons.js';
@@ -184,7 +185,13 @@ export const shortcutStructure = [
 
 const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, comments, spacing, and layout conventions.', {
     'leading-icon-required': createMenuItemIconRule('ContextMenuItem'),
-    ...createComponentRules(structure),
+    ...createComponentRules(structure, {
+        allowAdditionalChild(context, parent, child) {
+            return child.parent === parent
+                && matchesVueComponentName(parent, 'ContextMenuContent')
+                && isProjectActionComponent(context, child);
+        },
+    }),
     ...createComponentRules(shortcutStructure),
     'require-contextmenu-label-icon': {
         meta: {
