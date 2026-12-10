@@ -17,7 +17,10 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const emit = defineEmits<{ open: [item: SpaceItem] }>();
+const emit = defineEmits<{
+    open: [item: SpaceItem]
+    download: [item: SpaceItem]
+}>();
 
 // region --- Grid Virtualization --------------------------------------------------------------------------------------
 const virtualizer = reactive({
@@ -297,8 +300,8 @@ const navigation = reactive({
 <template>
     <div
         ref="gridRoot"
-        tabindex="-1"
         class="relative flex flex-1 flex-col select-none outline-none"
+        tabindex="-1"
         @pointerup.capture.left.exact="!selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
         <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
             <div class="flex items-center gap-3">
@@ -336,16 +339,16 @@ const navigation = reactive({
                             @click.shift.exact="selection.selectRange(item.uid)"
                             @click.meta.exact="selection.toggle(item.uid)"
                             @dblclick.exact="emit('open', item)"
-                            @keydown.enter.self.exact="emit('open', item)"
-                            @keydown.space.self.exact="if (item.type !== 'folder') {
-                                $event.preventDefault();
-                                emit('open', item);
-                            }"
                             @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
                             @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
                             @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
                             @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
                             @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
+                            @keydown.enter.self.exact="emit('open', item)"
+                            @keydown.space.self.exact="if (item.type !== 'folder') {
+                                $event.preventDefault();
+                                emit('open', item);
+                            }"
                             @mousedown.shift.exact.prevent>
 
                             <!-- Item preview and details -->
@@ -393,6 +396,11 @@ const navigation = reactive({
                         <!-- Open -->
                         <ContextMenuItem :disabled="props.isTrash && item.type === 'folder'" @select="emit('open', item)">
                             <span>Open</span>
+                        </ContextMenuItem>
+
+                        <!-- Download -->
+                        <ContextMenuItem v-if="!props.isTrash" @select="emit('download', item)">
+                            <span>Download</span>
                         </ContextMenuItem>
                     </ContextMenuContent>
                 </ContextMenu>

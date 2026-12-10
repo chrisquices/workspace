@@ -4,7 +4,7 @@ import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
-import { getFolderPath } from "@/lib/paragon";
+import { downloadFile, downloadFiles, getFolderPath } from "@/lib/paragon";
 import { useFileViewer } from "@/components/FileViewer";
 import { show as spaceShow } from "@/routes/spaces";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
@@ -249,7 +249,8 @@ const search = reactive({
                         key="items-grid"
                         :items="props.items"
                         @open="navigation.open"
-                        :is-trash="props.isTrash" />
+                        :is-trash="props.isTrash"
+                        @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
@@ -258,17 +259,17 @@ const search = reactive({
     <DialogNewCollection
         ref="dialogNewCollection"
         :key="`dialog-new-collection-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items"
-        :selected-space="props.selectedSpace" />
+        :selected-space="props.selectedSpace"
+        data-block-hotkeys="select-all-items" />
 
     <DialogNewFolder
         v-if="props.selectedCollection && !props.isTrash"
         ref="dialogNewFolder"
         :key="`dialog-new-folder-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
-        data-block-hotkeys="select-all-items"
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
-        :selected-folder="props.selectedFolder" />
+        :selected-folder="props.selectedFolder"
+        data-block-hotkeys="select-all-items" />
 
     <UploadPanel
         ref="uploadPanel"
