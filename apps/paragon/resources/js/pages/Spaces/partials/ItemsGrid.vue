@@ -54,7 +54,8 @@ const visibleSections = computed(() => sections.filter(section => section.items.
                 v-for="{ item, style } in section.state?.items ?? []"
                 :key="item.uid"
                 as="li"
-                class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0"
+                tabindex="0"
+                class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:ring-1 focus:ring-accent/20 focus:bg-accent/18"
                 :style="style">
                 <GridItemContent>
                     <FilePreview
@@ -63,9 +64,9 @@ const visibleSections = computed(() => sections.filter(section => section.items.
                         :item="item" />
 
                     <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
-                        <span v-if="item.extension" class="tabular-nums opacity-0 duration-1000 group-hover/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
-                        <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-1000 group-hover/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
-                        <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-1000 group-hover/grid-item:opacity-100">{{ item.dimensions }}</span>
+                        <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
+                        <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
+                        <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.dimensions }}</span>
                         <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
                     </div>
                 </GridItemContent>
