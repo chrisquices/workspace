@@ -223,8 +223,12 @@ defineExpose({
     get hasSelection() { return selection.uids.size > 0; },
 
     get copyUids(): string[] {
-        if (selectionBindings.selected.length) return selectionBindings.selected;
+        if (selectionBindings.selected.length) {
+            return selectionBindings.selected;
+        }
+
         const card = gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within");
+
         return card?.dataset.itemUid ? [card.dataset.itemUid] : [];
     },
 
@@ -360,12 +364,11 @@ const navigation = reactive({
                             :data-item-index="index"
                             :data-item-uid="item.uid"
                             tabindex="0"
-                            @contextmenu.stop
-                            @pointerdown.stop
                             @click.exact="selection.anchor(item.uid)"
                             @click.shift.exact="selection.selectRange(item.uid)"
                             @click.meta.exact="selection.toggle(item.uid)"
                             @dblclick.exact="emit('open', item)"
+                            @contextmenu.stop
                             @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
                             @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
                             @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
@@ -376,6 +379,7 @@ const navigation = reactive({
                                 $event.preventDefault();
                                 emit('open', item);
                             }"
+                            @pointerdown.stop
                             @mousedown.shift.exact.prevent>
 
                             <!-- Item preview and details -->

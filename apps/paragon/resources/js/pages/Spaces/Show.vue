@@ -62,8 +62,9 @@ const alertDialogPurgeFiles = useTemplateRef<InstanceType<typeof AlertDialogPurg
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
-
-const clipboard = useParagonClipboard();
+const clipboard = reactive({
+    service: useParagonClipboard(),
+});
 
 useHotkeys({
     config: {
@@ -85,33 +86,42 @@ useHotkeys({
             keys: "meta+c",
             allowInControls: true,
             preventDefault: false,
-            when: () => !props.isTrash && !clipboard.processing,
-            handler: ({ event }) => {
+
+            when: function () { return (!props.isTrash && !clipboard.service.processing); },
+
+            handler: function ({ event }) {
                 const uids = itemsGrid.value?.copyUids;
+
                 if (!uids?.length) return;
 
                 event.preventDefault();
-                clipboard.copy(uids);
+                clipboard.service.copy(uids);
             },
         },
         {
             id: "paste-items",
             keys: "meta+v",
             allowInControls: true,
-            when: () => clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash,
-            handler: () => clipboard.paste(props.selectedFolder?.uid ?? null),
+
+            when: function () { return (clipboard.service.count > 0 && !clipboard.service.processing && !!props.selectedCollection && !props.isTrash); },
+
+            handler: function () { return (clipboard.service.paste(props.selectedFolder?.uid ?? null)); },
         },
         {
             id: "move-items-here",
+
             // macOS can report Option+V as √.
             keys: ["alt+meta+v", "alt+meta+√"],
             allowInControls: true,
             preventDefault: false,
-            when: () => clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash,
-            handler: ({ event }) => {
+
+            when: function () { return (clipboard.service.count > 0 && !clipboard.service.processing && !!props.selectedCollection && !props.isTrash); },
+
+            handler: function ({ event }) {
                 if (event.shiftKey) return;
+
                 event.preventDefault();
-                clipboard.paste(props.selectedFolder?.uid ?? null, true);
+                clipboard.service.paste(props.selectedFolder?.uid ?? null, true);
             },
         },
         {
@@ -209,7 +219,8 @@ const search = reactive({
                                     <span v-if="!props.isTrash && !props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="!props.isTrash && props.selectedCollection && !props.selectedFolder">{{ props.selectedCollection.name }}</span>
                                     <span v-if="!props.isTrash && props.selectedFolder">
-                                        <template v-if="props.selectedCollection">{{ props.selectedCollection.name }} / </template>{{ props.selectedFolder.name }}
+                                        <template v-if="props.selectedCollection">{{ props.selectedCollection.name }} / </template>
+                                        {{ props.selectedFolder.name }}
                                     </span>
                                     <Trash2 v-if="props.isTrash" class="size-4 text-foreground-muted" />
                                     <span v-if="props.isTrash">Trash</span>
@@ -255,35 +266,36 @@ const search = reactive({
 
                                 <!-- Paste -->
                                 <ActionPaste
-                                    v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                                    v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
                                     ref="actionPaste"
                                     key="action-paste"
                                     type="dropdownMenuItem"
-                                    :disabled="clipboard.processing"
-                                    @trigger="clipboard.paste(props.selectedFolder?.uid ?? null)" />
+                                    :disabled="clipboard.service.processing"
+                                    @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
 
                                 <!-- Move here -->
                                 <ActionMoveHere
-                                    v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                                    v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
                                     ref="actionMoveHere"
                                     key="action-move-here"
                                     type="dropdownMenuItem"
-                                    :disabled="clipboard.processing"
-                                    @trigger="clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
+                                    :disabled="clipboard.service.processing"
+                                    @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)" />
 
                                 <!-- Clear clipboard -->
                                 <ActionClearClipboard
-                                    v-if="clipboard.count"
+                                    v-if="clipboard.service.count"
                                     ref="actionClearClipboard"
                                     key="action-clear-clipboard"
                                     type="dropdownMenuItem"
-                                    :disabled="clipboard.processing"
-                                    @trigger="clipboard.clear()" />
+                                    :disabled="clipboard.service.processing"
+                                    @trigger="clipboard.service.clear()" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
                 </PageSectionHeading>
 
+                <!-- Space background actions -->
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
                         <PageSectionContent>
@@ -329,42 +341,66 @@ const search = reactive({
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :items="props.items"
+                                :clipboard-processing="clipboard.service.processing"
                                 @open="navigation.open"
-                                :clipboard-processing="clipboard.processing"
-                                @copy="clipboard.copy"
-                                :is-trash="props.isTrash"
-                                @rename="dialogRenameFile?.show($event)"
+                                @copy="clipboard.service.copy"
                                 @move-to-trash="alertDialogDeleteFile?.show($event)"
                                 @move-selection-to-trash="alertDialogDeleteFiles?.show({ uids: $event })"
-                                @delete-permanently="alertDialogPurgeFile?.show($event)"
-                                @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })"
+                                :is-trash="props.isTrash"
+                                @rename="dialogRenameFile?.show($event)"
                                 @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
-                                @download-zip="downloadFiles" />
+                                @download-zip="downloadFiles"
+                                @delete-permanently="alertDialogPurgeFile?.show($event)"
+                                @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })" />
                         </PageSectionContent>
                     </ContextMenuTrigger>
 
                     <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
+
+                        <!-- Labels -->
                         <ContextMenuLabelContainer>
+
+                            <!-- Label -->
                             <ContextMenuLabel>
+                                <Trash2 v-if="props.isTrash" />
+                                <Folder v-else-if="props.selectedFolder" />
+                                <Layers v-else />
                                 <span class="truncate">{{ props.isTrash ? "Trash" : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name }}</span>
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
 
+                        <!-- Upload Files -->
+                        <ActionUploadFiles
+                            v-if="props.selectedCollection && !props.isTrash"
+                            ref="actionUploadFilesBackground"
+                            key="action-upload-files-background"
+                            type="contextMenuItem"
+                            :disabled="!uploadPanel?.canPick"
+                            @trigger="uploadPanel?.openFilePicker()" />
+
+                        <!-- New Folder -->
+                        <ActionNewFolder
+                            v-if="props.selectedCollection && !props.isTrash"
+                            ref="actionNewFolderBackground"
+                            key="action-new-folder-background"
+                            type="contextMenuItem"
+                            @trigger="dialogNewFolder?.show()" />
+
                         <ActionPaste
-                            v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                            v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
                             ref="actionPasteBackground"
                             key="action-paste-background"
                             type="contextMenuItem"
-                            :disabled="clipboard.processing"
-                            @trigger="clipboard.paste(props.selectedFolder?.uid ?? null)" />
+                            :disabled="clipboard.service.processing"
+                            @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
 
                         <ActionMoveHere
-                            v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                            v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
                             ref="actionMoveHereBackground"
                             key="action-move-here-background"
                             type="contextMenuItem"
-                            :disabled="clipboard.processing"
-                            @trigger="clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
+                            :disabled="clipboard.service.processing"
+                            @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)" />
                     </ContextMenuContent>
                 </ContextMenu>
             </PageSection>

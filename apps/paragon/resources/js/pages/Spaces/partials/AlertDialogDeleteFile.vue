@@ -7,12 +7,14 @@ import FileController from "@/actions/App/Http/Controllers/FileController";
 import type { SelectedSpace, SpaceItem } from "@/types/space";
 import { getFolderPath } from "@/lib/paragon";
 
-defineOptions({ inheritAttrs: false });
-
 const props = defineProps<{
     selectedSpace: SelectedSpace
     selectedFolder: SpaceItem | null
 }>();
+
+defineOptions({
+    inheritAttrs: false,
+});
 
 const deleteFileAlertDialog = useInertiaHelperForm({
     config: {
@@ -30,10 +32,11 @@ const deleteFileAlertDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            const folders = props.selectedSpace.collections.flatMap(collection => collection.folders);
-            const returnCollection = getFolderPath(folders, props.selectedFolder?.uid ?? null).some(folder => folder.uid === this.uid);
+            const folders = props.selectedSpace.collections.flatMap(function (collection) { return (collection.folders); });
+            const uid = this.uid;
+            const returnCollection = getFolderPath(folders, props.selectedFolder?.uid ?? null).some(function (folder) { return folder.uid === uid; });
 
-            this.delete(FileController.deleteMethod(this.uid).url, {
+            this.delete(FileController.deleteMethod(uid).url, {
                 invalidateCacheTags: ["space"],
                 only: returnCollection ? [] : ["items", "selectedSpace", "selectedCollection", "selectedFolder"],
                 headers: returnCollection ? { "X-Space-Return-Collection": "1" } : {},

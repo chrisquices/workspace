@@ -5,7 +5,9 @@ import { Button } from "workspace-packages/ui/button";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 
-defineOptions({ inheritAttrs: false });
+defineOptions({
+    inheritAttrs: false,
+});
 
 const purgeFileAlertDialog = useInertiaHelperForm({
     config: {
