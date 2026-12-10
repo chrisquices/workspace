@@ -5,6 +5,7 @@ import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Checkbox } from "workspace-packages/ui/checkbox";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import { toast } from "workspace-packages/ui/toast";
 import { FilePreview } from "@/components/File";
@@ -12,6 +13,7 @@ import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     items: SpaceItem[]
+    isTrash: boolean
 }>();
 
 const emit = defineEmits<{ open: [item: SpaceItem] }>();
@@ -200,9 +202,13 @@ defineExpose({
 
     focusItem(uid: string): boolean {
         for (const section of virtualizer.visibleSections) {
-            const index = section.items.findIndex(item => item.uid === uid);
-            if (index >= 0) return navigation.focusAt(section, index);
+            const index = section.items.findIndex(function (item) { return (item.uid === uid); });
+
+            if (index >= 0) {
+                return navigation.focusAt(section, index);
+            }
         }
+
         return false;
     },
 
@@ -266,7 +272,9 @@ const navigation = reactive({
         if (!section.engine) return false;
 
         this.pendingUid = section.items[index].uid;
+
         section.engine.scrollToIndex(index);
+
         return true;
     },
 
@@ -310,60 +318,72 @@ const navigation = reactive({
                 as="ul"
                 class="mt-2"
                 :style="section.state?.containerStyle">
-                <GridItem
+                <ContextMenu
                     v-for="{ item, index, style } in section.state?.items ?? []"
-                    :key="item.uid"
-                    as="li"
-                    class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:ring-1 focus:ring-accent/20 focus:bg-accent/18"
-                    :style="style"
-                    :selected="selection.uids.has(item.uid)"
-                    :data-item-index="index"
-                    :data-item-uid="item.uid"
-                    tabindex="0"
-                    @click.exact="selection.anchor(item.uid)"
-                    @click.shift.exact="selection.selectRange(item.uid)"
-                    @click.meta.exact="selection.toggle(item.uid)"
-                    @dblclick.exact="emit('open', item)"
-                    @keydown.enter.self.exact="emit('open', item)"
-                    @keydown.space.self.exact="if (item.type !== 'folder') {
-                        $event.preventDefault();
-                        emit('open', item);
-                    }"
-                    @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
-                    @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
-                    @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
-                    @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
-                    @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
-                    @mousedown.shift.exact.prevent>
+                    :key="item.uid">
+                    <ContextMenuTrigger as-child>
+                        <GridItem
+                            as="li"
+                            class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:ring-1 focus:ring-accent/20 focus:bg-accent/18"
+                            :style="style"
+                            :selected="selection.uids.has(item.uid)"
+                            :data-item-index="index"
+                            :data-item-uid="item.uid"
+                            tabindex="0"
+                            @click.exact="selection.anchor(item.uid)"
+                            @click.shift.exact="selection.selectRange(item.uid)"
+                            @click.meta.exact="selection.toggle(item.uid)"
+                            @dblclick.exact="emit('open', item)"
+                            @keydown.enter.self.exact="emit('open', item)"
+                            @keydown.space.self.exact="if (item.type !== 'folder') {
+                                $event.preventDefault();
+                                emit('open', item);
+                            }"
+                            @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
+                            @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
+                            @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
+                            @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
+                            @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
+                            @mousedown.shift.exact.prevent>
 
-                    <!-- Item preview and details -->
-                    <GridItemContent>
-                        <FilePreview
-                            ref="filePreview"
-                            :key="`file-preview-${item.uid}`"
-                            :item="item" />
+                            <!-- Item preview and details -->
+                            <GridItemContent>
+                                <FilePreview
+                                    ref="filePreview"
+                                    :key="`file-preview-${item.uid}`"
+                                    :item="item" />
 
-                        <!-- Select item -->
-                        <Checkbox
-                            class="absolute top-2 right-2 z-10 size-5 rounded-full"
-                            :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
-                            :model-value="selection.uids.has(item.uid)"
-                            :aria-label="`Select ${item.name}`"
-                            @click.stop
-                            @dblclick.stop
-                            @update:model-value="selection.toggle(item.uid)" />
+                                <!-- Select item -->
+                                <Checkbox
+                                    class="absolute top-2 right-2 z-10 size-5 rounded-full"
+                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
+                                    :model-value="selection.uids.has(item.uid)"
+                                    :aria-label="`Select ${item.name}`"
+                                    @click.stop
+                                    @dblclick.stop
+                                    @update:model-value="selection.toggle(item.uid)" />
 
-                        <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
-                            <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
-                            <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
-                            <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.dimensions }}</span>
-                            <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
-                        </div>
-                    </GridItemContent>
+                                <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
+                                    <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
+                                    <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
+                                    <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.dimensions }}</span>
+                                    <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
+                                </div>
+                            </GridItemContent>
 
-                    <!-- Item name -->
-                    <GridItemLabel :name="item.name" variant="below" class="px-0.5" />
-                </GridItem>
+                            <!-- Item name -->
+                            <GridItemLabel :name="item.name" variant="below" class="px-0.5" />
+                        </GridItem>
+                    </ContextMenuTrigger>
+
+                    <ContextMenuContent data-block-hotkeys="select-all-items">
+
+                        <!-- Open -->
+                        <ContextMenuItem :disabled="props.isTrash && item.type === 'folder'" @select="emit('open', item)">
+                            <span>Open</span>
+                        </ContextMenuItem>
+                    </ContextMenuContent>
+                </ContextMenu>
             </Grid>
         </section>
 

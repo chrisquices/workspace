@@ -91,7 +91,7 @@ const navigation = reactive({
             return;
         }
 
-        fileViewer.open(() => props.items, item.uid, uid => itemsGrid.value?.focusItem(uid) ?? false);
+        fileViewer.open(function () { return (props.items); }, item.uid, function (uid) { return (itemsGrid.value?.focusItem(uid) ?? false); });
     },
 
     openFolder(uid: string): void {
@@ -247,7 +247,8 @@ const search = reactive({
                         ref="itemsGrid"
                         key="items-grid"
                         :items="props.items"
-                        @open="navigation.open" />
+                        @open="navigation.open"
+                        :is-trash="props.isTrash" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
