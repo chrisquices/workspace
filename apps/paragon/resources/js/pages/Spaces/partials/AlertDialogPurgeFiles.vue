@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { Trash2, X } from "@lucide/vue";
-import { toRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
 import FileController from "@/actions/App/Http/Controllers/FileController";
+
+defineOptions({ inheritAttrs: false });
 
 const purgeFilesAlertDialog = useInertiaHelperForm({
     config: {
@@ -24,7 +25,7 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
         submit(): void {
             this.delete(FileController.purgeMultiple().url, {
                 invalidateCacheTags: ["space"],
-                only: ["items", "folders", "collections", "selectedCollection"],
+                only: ["items", "selectedSpace"],
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,
@@ -43,8 +44,6 @@ const purgeFilesAlertDialog = useInertiaHelperForm({
 
 defineExpose({
     show: purgeFilesAlertDialog.show,
-    isOpen: toRef(purgeFilesAlertDialog, "isOpen"),
-    processing: toRef(purgeFilesAlertDialog, "processing"),
 });
 </script>
 
@@ -58,7 +57,7 @@ defineExpose({
         @update:open="open => { if (!purgeFilesAlertDialog.processing) {
             purgeFilesAlertDialog.setOpen(open);
         } }">
-        <AlertDialogContent>
+        <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader>
                 <AlertDialogTitle>Permanently delete {{ purgeFilesAlertDialog.uids.length }} selected {{ purgeFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</AlertDialogTitle>
                 <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
