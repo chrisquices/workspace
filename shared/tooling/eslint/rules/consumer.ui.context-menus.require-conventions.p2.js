@@ -201,7 +201,7 @@ const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, co
     ...createComponentRules(structure, {
         allowAdditionalChild(context, parent, child) {
             return child.parent === parent
-                && matchesVueComponentName(parent, 'ContextMenuContent')
+                && (matchesVueComponentName(parent, 'ContextMenuContent') || matchesVueComponentName(parent, 'ContextMenuIconRow'))
                 && isProjectActionComponent(context, child);
         },
     }),

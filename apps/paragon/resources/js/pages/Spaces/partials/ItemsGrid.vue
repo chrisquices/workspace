@@ -1,24 +1,25 @@
 <script setup lang="ts">
+import { Download, Image, File } from "@lucide/vue";
 import { computed, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Checkbox } from "workspace-packages/ui/checkbox";
-import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { toast } from "workspace-packages/ui/toast";
 import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
 import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
-import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
+import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
 import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
+import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
+import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
+import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
 import ActionGenerateTags from "@/pages/Spaces/partials/ActionGenerateTags.vue";
 import ActionSaveHash from "@/pages/Spaces/partials/ActionSaveHash.vue";
-import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
-import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
-import ContextMenuDownloadOptions from "@/pages/Spaces/partials/ContextMenuDownloadOptions.vue";
-import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
 import ActionMoveToTrash from "@/pages/Spaces/partials/ActionMoveToTrash.vue";
 import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
 import type { DownloadFormat, SpaceItem } from "@/types/space";
@@ -178,7 +179,9 @@ const selection = reactive({
         this.anchorUid = uid;
     },
 
-    toggle(uid: string): void {
+    toggle(uid: string, clickCount = 1): void {
+        if (clickCount > 1) return;
+
         this.anchor(uid);
 
         const index = orderedItems.value.findIndex(function (item) { return (item.uid === uid); });
@@ -263,6 +266,10 @@ defineExpose({
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
 const navigation = reactive({
     pendingUid: null as string | null,
+
+    focusOnPointerClick(section: (typeof virtualizer.sections)[number], index: number, clickCount: number): void {
+        if (clickCount > 0) this.focusAt(section, index);
+    },
 
     move(section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1): void {
         const columns = section.state?.columns ?? 1;
@@ -373,10 +380,11 @@ const navigation = reactive({
                             :selected="selection.uids.has(item.uid)"
                             :data-item-index="index"
                             :data-item-uid="item.uid"
+                            :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
                             tabindex="0"
                             @click.exact="selection.anchor(item.uid)"
                             @click.shift.exact="selection.selectRange(item.uid)"
-                            @click.meta.exact="selection.toggle(item.uid)"
+                            @click.meta.exact="selection.toggle(item.uid, $event.detail)"
                             @dblclick.exact="emit('open', item)"
                             @contextmenu.stop
                             @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
@@ -405,20 +413,25 @@ const navigation = reactive({
                                     :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
                                     :model-value="selection.uids.has(item.uid)"
                                     :aria-label="`Select ${item.name}`"
-                                    @click.stop
+                                    @click.stop="navigation.focusOnPointerClick(section, index, $event.detail)"
                                     @dblclick.stop
                                     @update:model-value="selection.toggle(item.uid)" />
 
                                 <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
-                                    <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
-                                    <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
-                                    <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.dimensions }}</span>
+                                    <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
+                                    <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
+                                    <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.dimensions }}</span>
                                     <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
                                 </div>
                             </GridItemContent>
 
                             <!-- Item name -->
-                            <GridItemLabel :name="item.name" variant="below" class="px-0.5" />
+                            <GridItemLabel variant="below" class="flex items-center gap-2 px-0.5">
+                                <component :is="mediaIcons[item.type]" class="size-3 shrink-0" aria-hidden="true" />
+
+                                <!-- Item name -->
+                                <TruncateMiddle class="flex-1" optimize>{{ item.name }}</TruncateMiddle>
+                            </GridItemLabel>
                         </GridItem>
                     </ContextMenuTrigger>
 
@@ -434,76 +447,120 @@ const navigation = reactive({
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
 
+                        <!-- Separator -->
                         <ContextMenuSeparator />
 
                         <ContextMenuIconRow
                             ref="contextMenuIconRow"
                             :key="`context-menu-icon-row-${item.uid}`">
+
                             <!-- Open -->
                             <ActionOpen
                                 ref="actionOpen"
-                                :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
-                                :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
                                 :key="`action-open-${item.uid}`"
                                 type="contextMenuItem"
                                 :disabled="props.isTrash && item.type === 'folder'"
+                                :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
+                                :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
                                 @trigger="emit('open', item)" />
 
                             <!-- Rename -->
                             <ActionRename
                                 v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
                                 ref="actionRename"
-                                title="Rename"
                                 :key="`action-rename-${item.uid}`"
                                 type="contextMenuItem"
+                                title="Rename"
                                 @trigger="emit('rename', item)" />
 
                             <!-- Copy -->
                             <ActionCopy
                                 v-if="!props.isTrash"
                                 ref="actionCopy"
-                                title="Copy"
                                 :key="`action-copy-${item.uid}`"
                                 type="contextMenuItem"
                                 :disabled="props.clipboardProcessing"
+                                title="Copy"
                                 @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
 
+                            <!-- Paste here -->
                             <ActionPaste
                                 ref="actionPaste"
                                 :key="`action-paste-${item.uid}`"
                                 type="contextMenuItem"
+                                :disabled="!props.canPaste || props.clipboardProcessing"
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
-                                :disabled="!props.canPaste || props.clipboardProcessing"
                                 @trigger="emit('paste', item)" />
 
                             <!-- Download -->
                             <ActionDownload
                                 v-if="!props.isTrash && !selection.includesMultiple(item.uid) && (item.type === 'folder' || !item.resolutions.length)"
                                 ref="actionDownload"
-                                title="Download"
                                 :key="`action-download-${item.uid}`"
                                 type="contextMenuItem"
+                                title="Download"
                                 @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
-
-                            <ContextMenuDownloadOptions
-                                v-if="!props.isTrash && !selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length"
-                                ref="contextMenuDownloadOptions"
-                                :key="`context-menu-download-options-${item.uid}`"
-                                :item="item"
-                                @trigger="emit('download', item.uid, $event)" />
 
                             <!-- Download ZIP -->
                             <ActionDownloadZip
                                 v-if="!props.isTrash && selection.includesMultiple(item.uid)"
                                 ref="actionDownloadZip"
-                                title="Download ZIP"
                                 :key="`action-download-zip-${item.uid}`"
                                 type="contextMenuItem"
+                                title="Download ZIP"
                                 @trigger="emit('download-zip', [...selection.uids])" />
                         </ContextMenuIconRow>
 
+                        <!-- Separator -->
                         <ContextMenuSeparator />
+
+                        <!-- Download -->
+                        <ContextMenuSub v-if="!props.isTrash && !selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length">
+                            <ContextMenuSubTrigger title="Download options" aria-label="Download options">
+                                <Download aria-hidden="true" />
+                                <span>Download</span>
+                            </ContextMenuSubTrigger>
+
+                            <ContextMenuSubContent>
+
+                                <!-- Source -->
+                                <ContextMenuItem @select="emit('download', item.uid, 'original')">
+                                    <File aria-hidden="true" />
+                                    <span class="sr-only">Source</span>
+                                    <span>Source · {{ item.extension }}</span>
+                                    <span class="ml-auto text-xs text-foreground-muted">{{ item.sizeFormatted }}</span>
+                                </ContextMenuItem>
+
+                                <!-- Separator -->
+                                <ContextMenuSeparator />
+
+                                <!-- Source resolution -->
+                                <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-source`" @select="emit('download', item.uid, `${resolution.value}-source`)">
+                                    <Image aria-hidden="true" />
+                                    <span class="sr-only">Source resolution</span>
+                                    <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · {{ item.extension }}</span>
+                                </ContextMenuItem>
+
+                                <!-- Separator -->
+                                <template v-if="!['jpg', 'jpeg'].includes(item.extension.toLowerCase())">
+                                    <ContextMenuSeparator />
+
+                                    <!-- Label -->
+                                    <ContextMenuLabel>
+                                        <Image aria-hidden="true" />
+                                        <span>JPG variants</span>
+                                    </ContextMenuLabel>
+
+                                    <!-- JPG resolution -->
+                                    <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-jpg`" @select="emit('download', item.uid, `${resolution.value}-jpg`)">
+                                        <Image aria-hidden="true" />
+                                        <span class="sr-only">JPG resolution</span>
+                                        <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · JPG</span>
+                                    </ContextMenuItem>
+                                </template>
+                            </ContextMenuSubContent>
+                        </ContextMenuSub>
 
                         <!-- Generate Tags -->
                         <ActionGenerateTags

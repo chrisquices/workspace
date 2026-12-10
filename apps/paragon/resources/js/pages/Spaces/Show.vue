@@ -67,8 +67,12 @@ const alertDialogPurgeFiles = useTemplateRef<InstanceType<typeof AlertDialogPurg
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
+const spaceSidebar = useTemplateRef<InstanceType<typeof SpaceSidebar>>("spaceSidebar");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
-const gridSize = useLocalPreference("space.grid-size");
+const grid = reactive({
+    size: useLocalPreference("space.grid-size"),
+});
+
 const clipboard = reactive({
     service: useParagonClipboard(),
 });
@@ -356,7 +360,9 @@ const search = reactive({
                                 v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
                                 ref="itemsGrid"
                                 key="items-grid"
-                                :item-size="gridSize[0]"
+                                @pointerover="spaceSidebar?.prefetch($event)"
+                                @pointerout="spaceSidebar?.prefetch($event)"
+                                :item-size="grid.size[0]"
                                 :items="props.items"
                                 :clipboard-processing="clipboard.service.processing"
                                 :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"
@@ -373,11 +379,12 @@ const search = reactive({
                                 @download-zip="downloadFiles"
                                 @delete-permanently="alertDialogPurgeFile?.show($event)"
                                 @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })" />
+
                             <template #footer>
                                 <SpaceBottomBar
                                     ref="spaceBottomBar"
                                     key="space-bottom-bar"
-                                    v-model:grid-size="gridSize"
+                                    v-model:grid-size="grid.size"
                                     :types="props.filters.types"
                                     :item-count="props.items?.length ?? 0"
                                     :sort-by="props.filters.sortBy"
@@ -400,19 +407,21 @@ const search = reactive({
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
 
+                        <!-- Separator -->
                         <ContextMenuSeparator />
 
                         <ContextMenuIconRow
                             ref="contextMenuIconRowBackground"
                             key="context-menu-icon-row-background">
+
                             <!-- Upload Files -->
                             <ActionUploadFiles
                                 v-if="props.selectedCollection && !props.isTrash"
                                 ref="actionUploadFilesBackground"
                                 key="action-upload-files-background"
                                 type="contextMenuItem"
-                                title="Upload Files"
                                 :disabled="!uploadPanel?.canPick"
+                                title="Upload Files"
                                 @trigger="uploadPanel?.openFilePicker()" />
 
                             <!-- Upload Folder -->
@@ -421,8 +430,8 @@ const search = reactive({
                                 ref="actionUploadFolderBackground"
                                 key="action-upload-folder-background"
                                 type="contextMenuItem"
-                                title="Upload Folder"
                                 :disabled="!uploadPanel?.canPick"
+                                title="Upload Folder"
                                 @trigger="uploadPanel?.openFolderPicker()" />
 
                             <!-- New Folder -->
@@ -434,15 +443,17 @@ const search = reactive({
                                 title="New Folder"
                                 @trigger="dialogNewFolder?.show()" />
 
+                            <!-- Paste here -->
                             <ActionPaste
                                 ref="actionPasteBackground"
                                 key="action-paste-background"
                                 type="contextMenuItem"
-                                title="Paste here"
                                 :disabled="!clipboard.service.count || !props.selectedCollection || props.isTrash || clipboard.service.processing"
+                                title="Paste here"
                                 @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
                         </ContextMenuIconRow>
 
+                        <!-- Separator -->
                         <ContextMenuSeparator />
 
                         <!-- New Collection -->
@@ -460,6 +471,7 @@ const search = reactive({
                             type="contextMenuItem"
                             :disabled="clipboard.service.processing"
                             @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)" />
+
                         <ActionClearClipboard
                             v-if="clipboard.service.count"
                             ref="actionClearClipboardBackground"
