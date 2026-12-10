@@ -7,6 +7,7 @@ import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/s
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
+import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
@@ -29,7 +30,7 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const sidebarSpace = useTemplateRef<InstanceType<typeof SidebarSpace>>("sidebarSpace");
+const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 </script>
@@ -70,7 +71,7 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
                             <DropdownMenuContent>
 
                                 <!-- New Collection -->
-                                <DropdownMenuItem v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash">
+                                <DropdownMenuItem v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash" @select="dialogNewCollection?.show()">
                                     <Layers />
                                     <span>New Collection</span>
                                 </DropdownMenuItem>
@@ -113,11 +114,16 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
                         ref="emptySpace"
                         key="empty-space"
                         :has-collections="props.selectedSpace.collections.length > 0"
-                        @new-collection="sidebarSpace?.newCollection()" />
+                        @new-collection="dialogNewCollection?.show()" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
     </Page>
+
+    <DialogNewCollection
+        ref="dialogNewCollection"
+        :key="`dialog-new-collection-${props.selectedSpace.uid}`"
+        :selected-space="props.selectedSpace" />
 
     <UploadPanel
         ref="uploadPanel"

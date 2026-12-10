@@ -15,7 +15,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/t
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { getFolderPath } from "@/lib/paragon";
 import DialogEditSpace from "@/pages/Spaces/partials/DialogEditSpace.vue";
-import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
@@ -29,7 +28,6 @@ const props = defineProps<{
 }>();
 
 const dialogEditSpace = useTemplateRef<InstanceType<typeof DialogEditSpace>>("dialogEditSpace");
-const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const spaceEditing = reactive({
     show(): void {
         dialogEditSpace.value?.show({
@@ -37,12 +35,6 @@ const spaceEditing = reactive({
             name: props.selectedSpace.name,
             allowedExtensions: props.selectedSpace.allowedExtensions.join(", "),
         });
-    },
-});
-
-const collectionActions = reactive({
-    showNewCollection(): void {
-        dialogNewCollection.value?.show();
     },
 });
 
@@ -245,7 +237,6 @@ defineExpose({
     open: folderNavigation.open,
     openCollection: folderNavigation.openCollection,
     prefetch: folderNavigation.prefetch,
-    newCollection: collectionActions.showNewCollection,
 });
 </script>
 
@@ -367,20 +358,16 @@ defineExpose({
     </Sidebar>
 
     <DialogEditSpace ref="dialogEditSpace" key="dialog-edit-space" />
-    <DialogNewCollection
-        ref="dialogNewCollection"
-        key="dialog-new-collection"
-        :space-uid="props.selectedSpace.uid" />
 
     <DialogRenameCollection
         ref="dialogRenameCollection"
         key="dialog-rename-collection"
-        :space-uid="props.selectedSpace.uid" />
+        :selected-space="props.selectedSpace" />
 
     <AlertDialogDeleteCollection
         ref="alertDialogDeleteCollection"
         key="alert-dialog-delete-collection"
-        :space-uid="props.selectedSpace.uid" />
+        :selected-space="props.selectedSpace" />
 
     <AlertDialogEmptyTrash
         ref="alertDialogEmptyTrash"
