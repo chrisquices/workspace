@@ -117,7 +117,6 @@ const { engine, marquee, selected, state } = useSelection<string>({
                 getItemIndex: element => items.findIndex(item => item.uid === element.getAttribute("data-item-uid")),
             },
             shortcuts: { enabled: false, page: { enabled: false } },
-            click: { clearOnEmpty: false },
             marquee: { collectIndicesInRect },
         };
     },
@@ -237,7 +236,11 @@ const navigation = reactive({
 </script>
 
 <template>
-    <div ref="gridRoot" tabindex="-1" class="relative flex flex-1 flex-col select-none outline-none">
+    <div
+        ref="gridRoot"
+        tabindex="-1"
+        class="relative flex flex-1 flex-col select-none outline-none"
+        @pointerup.capture.left.exact="!marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
         <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
             <div class="flex items-center gap-3">
 
