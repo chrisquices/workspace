@@ -161,9 +161,9 @@ export interface UploadEngine<TResult = unknown> {
     readonly config: UploadReactiveConfig<TResult>
     getState(): UploadState<TResult>
     subscribe(listener: (state: UploadState<TResult>) => void): () => void
-    addFiles(files: File | FileList | readonly File[]): UploadAddResult
-    addEntries(entries: UploadInput | readonly UploadInput[]): UploadAddResult
-    addHandles(handles: UploadHandle | readonly UploadHandle[]): Promise<UploadAddResult>
+    addFiles(files: File | FileList | readonly File[], destination: string): UploadAddResult
+    addEntries(entries: UploadInput | readonly UploadInput[], destination: string): UploadAddResult
+    addHandles(handles: UploadHandle | readonly UploadHandle[], destination: string): Promise<UploadAddResult>
     start(): void
     cancel(id: string): boolean
     retry(id: string): boolean

@@ -29,9 +29,6 @@ const props = defineProps<{
 }>();
 
 const dropTarget = shallowRef<HTMLElement | null>(null);
-const destinationUid = computed(function () {
-    return props.selectedFolder?.uid ?? null;
-});
 const uploads = reactive({
     page: usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space }>(),
     queueId: useId(),
@@ -44,9 +41,6 @@ const uploads = reactive({
     intake: null as SpaceUploadIntake | null,
     constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? props.selectedSpace.allowedExtensions; }),
     targets: new Map<string, SpaceUploadTarget>(),
-    parentUid: null as string | null,
-    spaceUid: null as string | null,
-    collectionUid: null as string | null,
     expanded: true,
     refreshUrl: "",
     cancelRefresh: null as (() => void) | null,
@@ -66,12 +60,8 @@ const uploads = reactive({
     },
 
     canDrop: computed(function (): boolean {
-        return props.canUpload && props.selectedCollection !== null && (!uploadQueue.bindings.state.value?.items.length || (uploads.spaceUid === props.selectedSpace.uid && uploads.collectionUid === props.selectedCollection.uid));
+        return props.canUpload && props.selectedCollection !== null;
     }),
-
-    acceptsParent(parentUid: string | null): boolean {
-        return !uploadQueue.bindings.state.value?.items.length || uploads.parentUid === parentUid;
-    },
 
     isBusy: computed(function (): boolean {
         return Boolean(uploads.collecting || uploadQueue.bindings.state.value?.activeCount || uploadQueue.bindings.state.value?.items.some(function (item) {
@@ -161,17 +151,12 @@ const uploads = reactive({
     add(state: DropzoneState): void {
         if (state.collecting && !uploads.collecting && uploads.canDrop && props.selectedCollection) {
             const folder = state.dropTarget?.closest<HTMLElement>("[data-slot=grid] [data-space-folder]");
-            const parentUid = folder?.dataset.spaceFolder ?? destinationUid.value;
-            if (uploads.acceptsParent(parentUid)) {
-                uploads.intake = {
-                    spaceUid: props.selectedSpace.uid,
-                    collectionUid: props.selectedCollection.uid,
-                    parentUid,
-                    allowedExtensions: props.selectedSpace.allowedExtensions.slice(),
-                };
-            } else {
-                toast.error("Clear the current upload queue before uploading to another folder.");
-            }
+            uploads.intake = {
+                spaceUid: props.selectedSpace.uid,
+                collectionUid: props.selectedCollection.uid,
+                parentUid: folder?.dataset.spaceFolder ?? props.selectedFolder?.uid ?? null,
+                allowedExtensions: props.selectedSpace.allowedExtensions.slice(),
+            };
         }
 
         uploads.collecting = state.collecting;
@@ -216,15 +201,9 @@ const uploads = reactive({
             return;
         }
 
-        if (!engine.getState().items.length) {
-            uploads.parentUid = target.parentUid;
-            uploads.spaceUid = target.spaceUid;
-            uploads.collectionUid = target.collectionUid;
-        }
-
         engine.config.queue.enabled = false;
         try {
-            engine.addEntries(entries);
+            engine.addEntries(entries, JSON.stringify([target.spaceUid, target.collectionUid, target.parentUid]));
 
             for (const item of engine.getState().items) {
                 if (uploads.targets.has(item.id)) continue;
@@ -389,7 +368,7 @@ const uploadIntake = reactive({
 
 // region --- Upload Pickers -------------------------------------------------------------------------------------------
 const canPick = computed(function () {
-    return !uploads.collecting && uploads.canDrop && uploads.acceptsParent(destinationUid.value) && uploadIntake.bindings.engine.value !== null;
+    return !uploads.collecting && uploads.canDrop && uploadIntake.bindings.engine.value !== null;
 });
 
 defineExpose({

@@ -12,12 +12,14 @@ export type { UploadAddResult, UploadConfig, UploadConfigSnapshot, UploadContext
 
 interface UploadAttempt {
     id: string
+    pathKey: string
     entry: UploadEntry
     number: number
     controller: AbortController
 }
 
 interface UploadTracking {
+    pathKey: string
     size: number
     meter: TransferMeter | null
 }
@@ -243,7 +245,13 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         });
     }
 
-    function addFiles(files: File | FileList | readonly File[]): UploadAddResult {
+    function requireDestination(destination: string): void {
+        if (typeof destination !== "string" || !destination.trim()) {
+            throw new TypeError("Upload destination must be a nonempty string.");
+        }
+    }
+
+    function addFiles(files: File | FileList | readonly File[], destination: string): UploadAddResult {
         if (destroyed) return addResult();
 
         const generation = intakeGeneration;
@@ -261,21 +269,23 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             throw new TypeError("Every upload item must be a File.");
         }
 
-        return destroyed || generation !== intakeGeneration ? addResult() : addEntries(candidates);
+        return destroyed || generation !== intakeGeneration ? addResult() : addEntries(candidates, destination);
     }
 
-    function addEntries(entries: UploadInput | readonly UploadInput[]): UploadAddResult {
+    function addEntries(entries: UploadInput | readonly UploadInput[], destination: string): UploadAddResult {
         if (destroyed) return addResult();
+        requireDestination(destination);
 
         const generation = intakeGeneration;
         const candidates = captureEntries(entries);
 
         // Caller-owned getters can clear or destroy the engine while inputs are captured.
-        return destroyed || generation !== intakeGeneration ? addResult() : admit(candidates);
+        return destroyed || generation !== intakeGeneration ? addResult() : admit(candidates, destination);
     }
 
-    async function addHandles(handles: UploadHandle | readonly UploadHandle[]): Promise<UploadAddResult> {
+    async function addHandles(handles: UploadHandle | readonly UploadHandle[], destination: string): Promise<UploadAddResult> {
         if (destroyed) return addResult();
+        requireDestination(destination);
 
         const generation = intakeGeneration;
 
@@ -287,14 +297,15 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         const candidates = captureEntries(collection.entries);
 
-        return isCurrent() ? admit(candidates, collection.rejected) : addResult();
+        return isCurrent() ? admit(candidates, destination, collection.rejected) : addResult();
     }
 
-    function admit(candidates: UploadCandidate[], rejected: UploadRejection[] = []): UploadAddResult {
+    function admit(candidates: UploadCandidate[], destination: string, rejected: UploadRejection[] = []): UploadAddResult {
         const stagedPaths = new Map<string, UploadEntry["kind"]>();
+        const prefix = JSON.stringify(destination) + "/";
 
         function kindAt(path: string): UploadEntry["kind"] | undefined {
-            return stagedPaths.get(path) ?? items.get(paths.get(path) ?? "")?.entry.kind;
+            return stagedPaths.get(path) ?? items.get(paths.get(prefix + path) ?? "")?.entry.kind;
         }
 
         // Validate the entire selection, including collisions within it, without changing the queue.
@@ -341,13 +352,15 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             let parentId: string | null = null;
 
             for (const path of parentPaths(entry.path)) {
-                parentId = paths.get(path) ?? enqueue(Object.freeze({
+                const pathKey = prefix + path;
+                parentId = paths.get(pathKey) ?? enqueue(Object.freeze({
                     kind: "directory",
                     path: path,
-                }), parentId);
+                }), parentId, pathKey);
             }
 
-            accepted.push(paths.get(entry.path) ?? enqueue(entry, parentId, candidate.size));
+            const pathKey = prefix + entry.path;
+            accepted.push(paths.get(pathKey) ?? enqueue(entry, parentId, pathKey, candidate.size));
         }
 
         // Commit the complete batch before any external code can inspect or mutate it.
@@ -359,7 +372,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         return result;
     }
 
-    function enqueue(entry: UploadEntry, parentId: string | null, size = 0): string {
+    function enqueue(entry: UploadEntry, parentId: string | null, pathKey: string, size = 0): string {
         const id = `upload-${++nextId}`;
         const blockedBy = blockingAncestor(parentId);
         const fields = {
@@ -371,6 +384,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         };
 
         tracking.set(id, {
+            pathKey: pathKey,
             size: size,
             meter: null,
         });
@@ -387,7 +401,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             pending.add(id);
         }
 
-        paths.set(entry.path, id);
+        paths.set(pathKey, id);
 
         return id;
     }
@@ -432,7 +446,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                 for (const candidate of pending) {
                     const item = items.get(candidate)!;
 
-                    if ((!item.parentId || items.get(item.parentId)?.status === "succeeded") && !pathIsActive(item.entry)) {
+                    if ((!item.parentId || items.get(item.parentId)?.status === "succeeded") && !pathIsActive(tracking.get(item.id)!.pathKey)) {
                         id = candidate;
                         break;
                     }
@@ -448,11 +462,11 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         }
     }
 
-    function pathIsActive(entry: UploadEntry): boolean {
+    function pathIsActive(pathKey: string): boolean {
         for (const attempt of active.values()) {
-            if (attempt.entry.path === entry.path
-                || attempt.entry.path.startsWith(`${entry.path}/`)
-                || entry.path.startsWith(`${attempt.entry.path}/`)) {
+            if (attempt.pathKey === pathKey
+                || attempt.pathKey.startsWith(`${pathKey}/`)
+                || pathKey.startsWith(`${attempt.pathKey}/`)) {
                 return true;
             }
         }
@@ -461,8 +475,9 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     }
 
     function subtree(root: UploadItem<TResult>): UploadItem<TResult>[] {
+        const prefix = tracking.get(root.id)!.pathKey + "/";
         return [...items.values()].filter(function (item) {
-            return item.id === root.id || (root.entry.kind === "directory" && item.entry.path.startsWith(`${root.entry.path}/`));
+            return item.id === root.id || (root.entry.kind === "directory" && tracking.get(item.id)!.pathKey.startsWith(prefix));
         });
     }
 
@@ -551,8 +566,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         for (const child of subtree(item)) {
             items.delete(child.id);
+            paths.delete(tracking.get(child.id)!.pathKey);
             tracking.delete(child.id);
-            paths.delete(child.entry.path);
             pending.delete(child.id);
 
             const attempt = active.get(child.id);
@@ -600,6 +615,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         const now = performance.now();
         const attempt: UploadAttempt = {
             id: id,
+            pathKey: tracking.get(id)!.pathKey,
             entry: item.entry,
             number: item.attempt + 1,
             controller: new AbortController(),

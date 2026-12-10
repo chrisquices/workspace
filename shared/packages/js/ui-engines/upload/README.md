@@ -39,7 +39,7 @@ const result = upload.addEntries([
     new File(["Hello"], "hello.txt"),
     { kind: "directory", path: "documents/empty" },
     { kind: "file", path: "documents/readme.txt", file: new File(["Read me"], "readme.txt") },
-]);
+], "documents-root");
 console.log(result.accepted, result.rejected);
 upload.start();
 
@@ -60,16 +60,16 @@ type UploadEntry =
 
 | Intake method | Input | Behavior |
 | --- | --- | --- |
-| `addFiles(files)` | `File`, `FileList`, or readonly array of Files | Uses each file's `webkitRelativePath` when available, otherwise its name. |
-| `addEntries(entries)` | One entry/File or a readonly mixed array | Supports explicit destination paths, files, and directories in the same batch. |
-| `await addHandles(handles)` | Native file/directory handle or readonly mixed array | Recursively reads directory contents, preserving every directory, including empty ones. |
+| `addFiles(files, destination)` | `File`, `FileList`, or readonly array of Files | Uses each file's `webkitRelativePath` when available, otherwise its name. |
+| `addEntries(entries, destination)` | One entry/File or a readonly mixed array, plus a destination string | Groups relative paths by destination. The transport receives the original relative path. |
+| `await addHandles(handles, destination)` | Native file/directory handle or readonly mixed array | Recursively reads directory contents, preserving every directory, including empty ones. |
 
 Files named `.DS_Store` are silently ignored, including in nested folders; they are neither accepted nor rejected.
 
 Missing parent directories are added automatically. This alone queues five directory operations, with no files required:
 
 ```ts
-upload.addEntries({ kind: "directory", path: "one/two/three/four/five" });
+upload.addEntries({ kind: "directory", path: "one/two/three/four/five" }, "documents-root");
 ```
 
 To preserve empty folders selected from the filesystem, pass directory handles to `addHandles()` or explicit directory entries to `addEntries()`. A file input's `FileList` contains only files: their relative paths preserve their ancestors, but empty branches are absent from that input. Native handle acquisition depends on browser support and belongs to the application's selection UI; the engine performs the traversal.
@@ -97,7 +97,7 @@ Admission is all-or-nothing for each call. Malformed API input throws before adm
 
 Paths are case-sensitive, relative, and use `/`. Absolute paths, drive paths, backslashes, control characters, empty segments, `.` and `..` are rejected. Paths are not silently rewritten.
 
-A directory path can be reused across additions. File destinations must be unique within the retained queue, including completed entries. A second file at the same path or a file/directory collision is rejected as `path-conflict`, preventing admission of its entire batch. Conflicts are checked against existing entries and within the new batch, including implicit ancestors. To explicitly upload a completed file again, remove its old queue entry and add it again. The same File can be added at different explicit paths.
+A directory path can be reused across additions. File paths must be unique within each destination in the retained queue, including completed entries. Each intake call requires a nonempty destination string. A second file at the same path or a file/directory collision is rejected as `path-conflict`, preventing admission of its entire batch. Conflicts are checked against existing entries and within the new batch, including implicit ancestors. To explicitly upload a completed file again, remove its old queue entry and add it again. The same File can be added at different explicit paths.
 
 Children start only after their immediate parent directory succeeds. Siblings and independent roots can run concurrently. A successful directory's result is supplied to each direct child's transport as `context.parent.result`, allowing the application to use server-assigned folder IDs.
 
@@ -295,7 +295,7 @@ const config = reactive<UploadConfig>({
     files: { accept: [".txt"] },
 });
 const { engine, state } = useUpload({ transport: transport, config: config });
-engine.value?.addEntries({ kind: "directory", path: "empty/nested" });
+engine.value?.addEntries({ kind: "directory", path: "empty/nested" }, "documents-root");
 engine.value?.start();
 ```
 
