@@ -7,6 +7,7 @@ import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/s
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
+import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
@@ -114,6 +115,14 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
                         key="empty-space"
                         :has-collections="props.selectedSpace.collections.length > 0"
                         @new-collection="dialogNewCollection?.show()" />
+                    <EmptyCollection
+                        v-else-if="props.selectedCollection && !props.selectedFolder && !props.isTrash && !props.filters.search && !props.filters.types.length && props.items?.length === 0"
+                        ref="emptyCollection"
+                        key="empty-collection"
+                        :can-upload="uploadPanel?.canPick ?? false"
+                        @upload-files="uploadPanel?.openFilePicker()"
+                        @upload-folder="uploadPanel?.openFolderPicker()"
+                        @new-folder="dialogNewFolder?.show()" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
