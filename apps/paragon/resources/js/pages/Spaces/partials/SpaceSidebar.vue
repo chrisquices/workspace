@@ -348,7 +348,6 @@ defineExpose({
         ref="alertDialogDeleteCollection"
         key="alert-dialog-delete-collection"
         :selected-space="props.selectedSpace" />
-
 </template>
 
 <style></style>

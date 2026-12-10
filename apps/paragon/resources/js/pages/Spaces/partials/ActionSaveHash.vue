@@ -8,6 +8,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ trigger: [] }>();
+
 const control = computed(() => actionControls[props.type]);
 </script>
 
@@ -20,3 +21,5 @@ const control = computed(() => actionControls[props.type]);
         <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Save Hash (DELETE LATER)</span>
     </component>
 </template>
+
+<style></style>
