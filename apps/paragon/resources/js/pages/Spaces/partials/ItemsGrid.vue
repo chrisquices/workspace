@@ -21,6 +21,10 @@ const selection = reactive({
         else this.uids.delete(uid);
     },
 
+    toggle(uid: string): void {
+        this.set(uid, !this.uids.has(uid));
+    },
+
     prune(items: SpaceItem[]): void {
         if (!this.uids.size) return;
 
@@ -87,7 +91,8 @@ const virtualizer = reactive({
                 :selected="selection.uids.has(item.uid)"
                 tabindex="0"
                 class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:ring-1 focus:ring-accent/20 focus:bg-accent/18"
-                :style="style">
+                :style="style"
+                @click.meta.exact="selection.toggle(item.uid)">
                 <GridItemContent>
                     <FilePreview
                         ref="filePreview"
@@ -99,6 +104,7 @@ const virtualizer = reactive({
                         :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
                         :model-value="selection.uids.has(item.uid)"
                         :aria-label="`Select ${item.name}`"
+                        @click.meta.exact.stop
                         @update:model-value="selection.set(item.uid, $event === true)" />
 
                     <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
