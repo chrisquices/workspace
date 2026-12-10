@@ -17,8 +17,8 @@ const emit = defineEmits<{
     <!-- No files found -->
     <Empty>
         <EmptyHeader>
-            <EmptyMedia>
-                <Search class="size-10" />
+            <EmptyMedia variant="icon">
+                <Search aria-hidden="true" />
             </EmptyMedia>
 
             <EmptyTitle>No files found</EmptyTitle>

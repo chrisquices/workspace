@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { useTemplateRef } from "vue";
+import { router } from "@inertiajs/vue3";
+import { toastFirstValidationError } from "workspace-packages/inertia-helper";
+import { queryParams } from "@/wayfinder";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
@@ -10,6 +13,7 @@ import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
+import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
@@ -36,6 +40,17 @@ const props = defineProps<{
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
+
+function clearSearchOrFilters(): void {
+    const query = queryParams({ mergeQuery: props.filters.types.length ? { types: null } : { search: null } });
+    router.get(window.location.pathname + query, {}, {
+        only: ["items", "filters"],
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+        onError: toastFirstValidationError,
+    });
+}
 </script>
 
 <template>
@@ -139,6 +154,13 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
                         v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
                         ref="emptyTrash"
                         key="empty-trash" />
+
+                    <EmptySearch
+                        v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || props.filters.types.length > 0) && props.items?.length === 0"
+                        ref="emptySearch"
+                        key="empty-search"
+                        :is-filtered="props.filters.types.length > 0"
+                        @clear="clearSearchOrFilters" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
