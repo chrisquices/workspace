@@ -30,7 +30,7 @@ const props = defineProps<{
 
 const dropTarget = shallowRef<HTMLElement | null>(null);
 const uploads = reactive({
-    page: usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space }>(),
+    page: usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space, items?: SpaceItem[] }>(),
     queueId: useId(),
 
     toggleExpanded(): void {
@@ -148,13 +148,17 @@ const uploads = reactive({
         });
     },
 
+    folderAt(target?: Element): SpaceItem | undefined {
+        const uid = target?.closest<HTMLElement>("[data-slot=grid] [data-space-folder]")?.dataset.spaceFolder;
+        if (uid) return uploads.page.props.items?.find(item => item.uid === uid && item.type === "folder");
+    },
+
     add(state: DropzoneState): void {
         if (state.collecting && !uploads.collecting && uploads.canDrop && props.selectedCollection) {
-            const folder = state.dropTarget?.closest<HTMLElement>("[data-slot=grid] [data-space-folder]");
             uploads.intake = {
                 spaceUid: props.selectedSpace.uid,
                 collectionUid: props.selectedCollection.uid,
-                parentUid: folder?.dataset.spaceFolder ?? props.selectedFolder?.uid ?? null,
+                parentUid: uploads.folderAt(state.dropTarget)?.uid ?? props.selectedFolder?.uid ?? null,
                 allowedExtensions: props.selectedSpace.allowedExtensions.slice(),
             };
         }
@@ -366,12 +370,18 @@ const uploadIntake = reactive({
     })),
 });
 
+const hoveredFolder = computed(() => {
+    const state = uploadIntake.bindings.state.value;
+    if (state?.draggingOver && uploads.canDrop) return uploads.folderAt(state.dropTarget);
+});
+
 // region --- Upload Pickers -------------------------------------------------------------------------------------------
 const canPick = computed(function () {
     return !uploads.collecting && uploads.canDrop && uploadIntake.bindings.engine.value !== null;
 });
 
 defineExpose({
+    hoveredFolderUid: computed(() => hoveredFolder.value?.uid),
     canPick: canPick,
 
     openFilePicker(): void {
@@ -422,7 +432,7 @@ onBeforeUnmount(function () {
         <div v-if="uploadIntake.bindings.state.value?.draggingOver && uploads.canDrop" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/10" role="status">
             <div class="flex flex-col items-center gap-3">
                 <CloudUpload class="size-10" />
-                <p>Drop files or folders to upload</p>
+                <p>Upload to {{ hoveredFolder?.name ?? props.selectedFolder?.name ?? props.selectedCollection?.name }}</p>
             </div>
         </div>
 

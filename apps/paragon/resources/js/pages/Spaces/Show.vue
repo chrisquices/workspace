@@ -385,6 +385,7 @@ const search = reactive({
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :item-size="grid.size[0]"
+                                :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
                                 :items="props.items"
                                 :clipboard-processing="clipboard.service.processing"
                                 :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"

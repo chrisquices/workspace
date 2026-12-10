@@ -298,7 +298,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
             event.preventDefault();
             dragDepth++; // count this entry (children fire their own dragenter events too)
-            setDraggingOver(true);
+            setDragOverTarget(event.target instanceof Element ? event.target : element);
         });
         registerEventListener(element, "dragover", function (event: DragEvent) {
             if (configValues.disabled || collecting) return;
@@ -307,12 +307,12 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
             event.preventDefault(); // without this on dragover, the browser refuses the drop entirely
             event.dataTransfer!.dropEffect = "copy"; // show the green "+" copy cursor instead of a move/no-drop one
-            setDraggingOver(true); // self-heal: dragover keeps firing, so the highlight recovers even if a dragenter was missed (e.g. after setDisabled toggling mid-drag)
+            setDragOverTarget(event.target instanceof Element ? event.target : element);
         });
         registerEventListener(element, "dragleave", function () {
             if (--dragDepth <= 0) { // only switch off once we've left the zone AND all its children
                 dragDepth = 0; // prevent the nested-entry counter from becoming negative
-                setDraggingOver(false);
+                setDragOverTarget(undefined);
             }
         });
         registerEventListener(element, "drop", function (event) {
@@ -322,7 +322,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
             event.preventDefault(); // prevent the browser from opening or navigating to the dropped file
             dragDepth = 0; // a drop fires no dragleave, so reset the counter by hand
-            setDraggingOver(false);
+            setDragOverTarget(undefined);
             if (destroyed) return; // a highlight subscriber may tear down the engine
             if (!beginIntake(event.target instanceof Element ? event.target : undefined)) return;
 
@@ -356,6 +356,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         registerEventListener(element.ownerDocument, "drop", function () {
             resetDrag();
         });
+        registerEventListener(element.ownerDocument, "dragend", resetDrag);
         registerEventListener(element.ownerDocument.defaultView!, "blur", function () {
             resetDrag();
         });
@@ -459,7 +460,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         const state = getState();
         const previous = lastState;
 
-        if (previous && state.config === previous.config && state.draggingOver === previous.draggingOver && state.collecting === previous.collecting && state.disabled === previous.disabled
+        if (previous && state.config === previous.config && state.draggingOver === previous.draggingOver && state.dropTarget === previous.dropTarget && state.collecting === previous.collecting && state.disabled === previous.disabled
             && state.count === previous.count && state.totalSize === previous.totalSize
             && state.files.every(function (entry, index) {
                 const other = previous.files[index];
@@ -476,6 +477,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // A snapshot of what the dropzone currently holds — consumers render from this.
     function getState(): DropzoneState {
+        const target = dragOverTarget ?? dropTarget;
         return {
             config: configuration.getSnapshot(),
             files: acceptedFiles.map(function (file) {
@@ -490,9 +492,9 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             totalSize: acceptedFiles.reduce(function (total, file) {
                 return total + file.size;
             }, 0),
-            draggingOver: isDraggingOver,
+            draggingOver: dragOverTarget !== undefined,
             collecting: collecting,
-            ...(dropTarget && {dropTarget}),
+            ...(target && {dropTarget: target}),
             disabled: configValues.disabled
         };
     }
@@ -832,7 +834,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // region ----- Input Sources ------------------------------------------------------------------------------------------
     // State
-    let isDraggingOver = false; // whether a file drag is currently over the zone (the highlighted state)
+    let dragOverTarget: Element | undefined;
     let collecting = false;
     let dropTarget: Element | undefined;
     let dragDepth = 0; // how many nested elements the drag is currently inside. This is the counter that stops the highlight flickering as the cursor crosses child elements
@@ -873,16 +875,16 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     }
 
     // State Helpers
-    function setDraggingOver(value: boolean) {
-        if (isDraggingOver === value) return; // already in that state — don't re-fire
+    function setDragOverTarget(target: Element | undefined) {
+        if (dragOverTarget === target) return;
 
-        isDraggingOver = value;
+        dragOverTarget = target;
         notify();
     }
 
     function resetDrag() {
         dragDepth = 0;
-        setDraggingOver(false);
+        setDragOverTarget(undefined);
     }
 
     // Public control — disabling gates everything: drag and click-to-open.
@@ -893,7 +895,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
         if (value) {
             dragDepth = 0;
-            isDraggingOver = false; // publish disabling and clearing the highlight together
+            dragOverTarget = undefined;
         }
 
         notify();

@@ -148,7 +148,7 @@ watch(
                         :src="url"
                         alt=""
                         decoding="async"
-                        class="size-full rounded-sm object-cover"
+                        class="size-full object-cover"
                         :class="{
                             'col-span-2': previewFiles.length === 1,
                             'row-span-2': previewFiles.length <= 2 || (previewFiles.length === 3 && index === 0),
