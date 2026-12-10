@@ -34,6 +34,8 @@ import ActionNewCollection from "@/pages/Spaces/partials/ActionNewCollection.vue
 import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
 import ActionMoveHere from "@/pages/Spaces/partials/ActionMoveHere.vue";
 import ActionClearClipboard from "@/pages/Spaces/partials/ActionClearClipboard.vue";
+import ActionEmptyTrash from "@/pages/Spaces/partials/ActionEmptyTrash.vue";
+import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
 import { Folder } from "@lucide/vue";
 
@@ -59,6 +61,7 @@ const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDele
 const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
 const alertDialogPurgeFile = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("alertDialogPurgeFile");
 const alertDialogPurgeFiles = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("alertDialogPurgeFiles");
+const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
@@ -201,6 +204,7 @@ const search = reactive({
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
                 @open-folder="navigation.openFolder"
+                @empty-trash="alertDialogEmptyTrash?.show()"
                 :is-trash="props.isTrash" />
         </PageAside>
 
@@ -369,6 +373,14 @@ const search = reactive({
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
 
+                        <!-- New Collection -->
+                        <ActionNewCollection
+                            v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash"
+                            ref="actionNewCollectionBackground"
+                            key="action-new-collection-background"
+                            type="contextMenuItem"
+                            @trigger="dialogNewCollection?.show()" />
+
                         <!-- Upload Files -->
                         <ActionUploadFiles
                             v-if="props.selectedCollection && !props.isTrash"
@@ -377,6 +389,15 @@ const search = reactive({
                             type="contextMenuItem"
                             :disabled="!uploadPanel?.canPick"
                             @trigger="uploadPanel?.openFilePicker()" />
+
+                        <!-- Upload Folder -->
+                        <ActionUploadFolder
+                            v-if="props.selectedCollection && !props.isTrash"
+                            ref="actionUploadFolderBackground"
+                            key="action-upload-folder-background"
+                            type="contextMenuItem"
+                            :disabled="!uploadPanel?.canPick"
+                            @trigger="uploadPanel?.openFolderPicker()" />
 
                         <!-- New Folder -->
                         <ActionNewFolder
@@ -401,11 +422,30 @@ const search = reactive({
                             type="contextMenuItem"
                             :disabled="clipboard.service.processing"
                             @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)" />
+                        <ActionClearClipboard
+                            v-if="clipboard.service.count"
+                            ref="actionClearClipboardBackground"
+                            key="action-clear-clipboard-background"
+                            type="contextMenuItem"
+                            :disabled="clipboard.service.processing"
+                            @trigger="clipboard.service.clear()" />
+
+                        <ActionEmptyTrash
+                            v-if="props.isTrash && props.items?.length"
+                            ref="actionEmptyTrashBackground"
+                            key="action-empty-trash-background"
+                            type="contextMenuItem"
+                            @trigger="alertDialogEmptyTrash?.show()" />
                     </ContextMenuContent>
                 </ContextMenu>
             </PageSection>
         </PageMain>
     </Page>
+
+    <AlertDialogEmptyTrash
+        ref="alertDialogEmptyTrash"
+        :key="`alert-dialog-empty-trash-${props.selectedSpace.uid}`"
+        :selected-space="props.selectedSpace" />
 
     <DialogNewCollection
         ref="dialogNewCollection"

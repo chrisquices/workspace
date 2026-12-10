@@ -30,7 +30,7 @@ provideFileViewer();
     <SidebarProvider class="relative isolate flex-col flex overflow-hidden ambient-background" :class="{ 'h-dvh': navigation.page.component === 'Spaces/Show' }">
 
         <!-- Navigation sidebar -->
-        <Sidebar size="icon" class="h-topbar-height flex px-4 flex-row w-full bg-topbar solid-surface noise-texture shadow-surface" collapsible="none" role="navigation" aria-label="Main navigation">
+        <Sidebar size="icon" class="h-topbar-height flex px-4 flex-row w-full bg-navigation border-b border-border" collapsible="none" role="navigation" aria-label="Main navigation">
             <SidebarContent>
                 <SidebarMenu class="gap-4 flex-row h-full">
                     <SidebarMenuItem>

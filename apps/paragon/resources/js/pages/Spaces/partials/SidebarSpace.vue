@@ -17,7 +17,7 @@ import { getFolderPath } from "@/lib/paragon";
 import DialogEditSpace from "@/pages/Spaces/partials/DialogEditSpace.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
-import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
+import ActionEmptyTrash from "@/pages/Spaces/partials/ActionEmptyTrash.vue";
 import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -27,7 +27,10 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const emit = defineEmits<{ "open-folder": [uid: string] }>();
+const emit = defineEmits<{
+    "open-folder": [uid: string]
+    "empty-trash": []
+}>();
 
 const dialogEditSpace = useTemplateRef<InstanceType<typeof DialogEditSpace>>("dialogEditSpace");
 const spaceEditing = reactive({
@@ -42,7 +45,6 @@ const spaceEditing = reactive({
 
 const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
 const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
-const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const moveCollection = useInertiaHelperForm({
     config: {
         openable: false,
@@ -326,10 +328,11 @@ defineExpose({
                 <DropdownMenuContent side="top" align="end">
 
                     <!-- Empty Trash -->
-                    <DropdownMenuItem @select="alertDialogEmptyTrash?.show()">
-                        <Trash2 aria-hidden="true" />
-                        <span>Empty Trash</span>
-                    </DropdownMenuItem>
+                    <ActionEmptyTrash
+                        ref="actionEmptyTrash"
+                        key="action-empty-trash"
+                        type="dropdownMenuItem"
+                        @trigger="emit('empty-trash')" />
                 </DropdownMenuContent>
             </DropdownMenu>
         </SidebarFooter>
@@ -346,10 +349,6 @@ defineExpose({
         key="alert-dialog-delete-collection"
         :selected-space="props.selectedSpace" />
 
-    <AlertDialogEmptyTrash
-        ref="alertDialogEmptyTrash"
-        key="alert-dialog-empty-trash"
-        :selected-space="props.selectedSpace" />
 </template>
 
 <style></style>
