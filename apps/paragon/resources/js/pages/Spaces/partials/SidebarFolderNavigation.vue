@@ -330,7 +330,7 @@ defineExpose({
                     <DropdownMenuContent align="start">
 
                         <!-- Empty Trash -->
-                        <DropdownMenuItem variant="destructive" @select="emptyTrashAlertDialog?.show()">
+                        <DropdownMenuItem @select="emptyTrashAlertDialog?.show()">
                             <Trash2 aria-hidden="true" />
                             <span>Empty Trash</span>
                         </DropdownMenuItem>
