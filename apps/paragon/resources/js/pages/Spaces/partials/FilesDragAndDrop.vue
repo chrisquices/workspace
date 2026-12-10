@@ -71,7 +71,6 @@ const moveFilesForm = useInertiaHelperForm({
 });
 const moveFiles = reactive({
     sourceTarget: "",
-    containsFiles: false,
 
     target(uid: string): SpaceDropTarget | null {
         if (uid.startsWith("collection:")) {
@@ -114,10 +113,8 @@ const moveFiles = reactive({
         if (!uid) return null;
 
         moveFiles.sourceTarget = props.isTrash ? "" : props.selectedFolder?.uid ?? `collection:${props.collection?.uid}`;
-        const uids = props.selectedUids.includes(uid) ? [...props.selectedUids] : [uid];
 
-        moveFiles.containsFiles = props.items.some(function (item) { return uids.includes(item.uid) && item.type !== "folder"; });
-        return uids;
+        return props.selectedUids.includes(uid) ? [...props.selectedUids] : [uid];
     },
 
     canDrop(uids: string[], targetUid: string): boolean {
@@ -125,9 +122,7 @@ const moveFiles = reactive({
             return false;
         }
 
-        const destination = moveFiles.target(targetUid);
-
-        if (!destination || (destination.folderUid === null && (props.isTrash || moveFiles.containsFiles))) {
+        if (!moveFiles.target(targetUid)) {
             return false;
         }
 
@@ -177,7 +172,7 @@ watch(
 
         const unbind = engine.bindTargets({
             selector: isTrash
-                ? "[data-space-folder-tree] [data-tree-id]"
+                ? "[data-space-folder-tree] [data-tree-id], [data-space-folder-tree] [data-space-collection]"
                 : "[data-space-folder], [data-space-collection], [data-space-folder-tree] [data-tree-id]",
             attributes: ["data-space-folder", "data-space-collection", "data-tree-id"],
             activeAttribute: "data-drop-active",
@@ -202,10 +197,7 @@ watch(
             return null;
         }
 
-        // Collections can be browsed during a file drag even though files need a folder to be dropped.
-        const target = state.activeTarget ? moveFiles.target(state.activeTarget) : null;
-
-        if (!state.canDropHere && state.activeTarget !== moveFiles.sourceTarget && target?.folderUid !== null) {
+        if (!state.canDropHere && state.activeTarget !== moveFiles.sourceTarget) {
             return null;
         }
 

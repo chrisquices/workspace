@@ -19,6 +19,7 @@ import DialogEditSpace from "@/pages/Spaces/partials/DialogEditSpace.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
+import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
 import type { Space, SpaceCollection, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
 import ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
 
@@ -57,6 +58,7 @@ const collectionActions = reactive({
 
 const renameCollectionDialog = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("renameCollectionDialog");
 const deleteCollectionAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("deleteCollectionAlertDialog");
+const emptyTrashAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("emptyTrashAlertDialog");
 const moveCollection = useInertiaHelperForm({
     config: {
         openable: false,
@@ -328,7 +330,7 @@ defineExpose({
                     <DropdownMenuContent align="start">
 
                         <!-- Empty Trash -->
-                        <DropdownMenuItem variant="destructive" disabled>
+                        <DropdownMenuItem variant="destructive" @select="emptyTrashAlertDialog?.show()">
                             <Trash2 aria-hidden="true" />
                             <span>Empty Trash</span>
                         </DropdownMenuItem>
@@ -418,6 +420,7 @@ defineExpose({
     <DialogNewCollection ref="newCollectionDialog" :space-uid="props.space.uid" />
     <DialogRenameCollection ref="renameCollectionDialog" :space-uid="props.space.uid" />
     <AlertDialogDeleteCollection ref="deleteCollectionAlertDialog" :space-uid="props.space.uid" />
+    <AlertDialogEmptyTrash ref="emptyTrashAlertDialog" :space-uid="props.space.uid" />
 </template>
 
 <style></style>

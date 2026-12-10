@@ -52,10 +52,6 @@ class FileService
             ->where('collection_id', $collectionId)
             ->where('parent_id', $parentId);
 
-        if ($parentId === null) {
-            $files->where('mime_type', 'inode/directory');
-        }
-
         if ($search !== null && $search !== '') {
             $files->whereLike('name', '%'.$search.'%');
         }
@@ -302,12 +298,6 @@ class FileService
                 return $file->trashed();
             })->pluck('uid')->all();
 
-            if ($destinationFolder === null && ($trashRootUids !== [] || $files->contains(function (File $file): bool {
-                return $file->mime_type !== 'inode/directory';
-            }))) {
-                throw new InvalidArgumentException('Choose a folder as the destination for files.');
-            }
-
             $rootIds = array_values($files->map(function (File $file): int {
                 return $file->id;
             })->all());
@@ -389,12 +379,20 @@ class FileService
             }
 
             File::query()
-                ->withTrashed()
                 ->where('user_id', $userId)
                 ->whereIn('id', $transferIds)
                 ->update([
                     'space_id' => $destinationSpace->id,
                     'collection_id' => $collectionRaw->id,
+                ]);
+
+            File::query()
+                ->onlyTrashed()
+                ->where('user_id', $userId)
+                ->whereIn('id', $transferIds)
+                ->update([
+                    'space_id' => $destinationSpace->id,
+                    'collection_id' => null,
                 ]);
 
             return $movedUids;
@@ -1197,6 +1195,7 @@ class FileService
                 }
 
                 $this->adjustFolderSizes($userId, $root->parent_id, -$root->size);
+                $root->parent_id = null;
 
                 $pending = [$root];
                 while ($pending !== []) {
@@ -1205,6 +1204,7 @@ class FileService
                         $pending[] = $child;
                     }
 
+                    $file->collection_id = null;
                     $file->trash_root_uid = $file->id === $root->id ? null : $root->uid;
                     $file->save();
                     $file->delete();
@@ -1286,16 +1286,35 @@ class FileService
     /** @param list<string> $uids */
     public function purgeMultiple(int $userId, array $uids): void
     {
-        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids): void {
-            $roots = File::query()
+        $this->purgeTrash(userId: $userId, uids: $uids, spaceId: null);
+    }
+
+    public function emptyTrash(int $userId, string $spaceUid): void
+    {
+        $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+        $this->purgeTrash(userId: $userId, uids: null, spaceId: $spaceRaw->id);
+    }
+
+    /** @param list<string>|null $uids */
+    private function purgeTrash(int $userId, ?array $uids, ?int $spaceId): void
+    {
+        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids, $spaceId): void {
+            $query = File::query()
                 ->onlyTrashed()
                 ->where('user_id', $userId)
-                ->whereNull('trash_root_uid')
-                ->whereIn('uid', $uids)
-                ->orderBy('id')
-                ->get();
+                ->whereNull('trash_root_uid');
 
-            if ($roots->count() !== count($uids)) {
+            if ($spaceId !== null) {
+                $query->where('space_id', $spaceId);
+            }
+
+            if ($uids !== null) {
+                $query->whereIn('uid', $uids);
+            }
+
+            $roots = $query->orderBy('id')->get();
+
+            if ($uids !== null && $roots->count() !== count($uids)) {
                 throw (new ModelNotFoundException)->setModel(File::class);
             }
 
@@ -1303,6 +1322,7 @@ class FileService
                 $descendants = File::query()
                     ->onlyTrashed()
                     ->where('user_id', $userId)
+                    ->where('space_id', $root->space_id)
                     ->where('trash_root_uid', $root->uid)
                     ->get();
 

@@ -78,6 +78,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/index', [SpaceController::class, 'index'])->name('index');
         Route::get('/{uid}', [SpaceController::class, 'show'])->name('show');
         Route::get('/{uid}/trash', [SpaceController::class, 'trash'])->name('trash');
+        Route::delete('/{uid}/empty-trash', [SpaceController::class, 'emptyTrash'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,update')->name('empty-trash');
         Route::post('/store', [SpaceController::class, 'store'])->name('store');
         Route::patch('/{uid}/update', [SpaceController::class, 'update'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,update')->name('update');
         Route::delete('/{uid}/delete', [SpaceController::class, 'delete'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,delete')->name('delete');

@@ -804,7 +804,7 @@ watch(
     <Head :title="pageTitle" />
 
     <!-- Space content -->
-    <div ref="spacePage" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:ring-2 [&_[data-drop-active]]:ring-accent [&_[data-drop-active]]:ring-inset" data-slot="page" @pointerover="folderSidebar?.prefetch($event)"
+    <div ref="spacePage" class="relative flex min-h-0 min-w-0 flex-1 overflow-hidden [&_[data-drop-active]]:text-accent [&_[data-drop-active]]:animate-pulse [&_[data-drop-active]]:[animation-duration:750ms]" data-slot="page" @pointerover="folderSidebar?.prefetch($event)"
          @pointerout="folderSidebar?.prefetch($event)" @dragstart.prevent>
 
         <!-- Folder Navigation -->

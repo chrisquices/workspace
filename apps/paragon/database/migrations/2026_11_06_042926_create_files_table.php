@@ -13,7 +13,7 @@ return new class extends Migration
             $table->uuid('uid')->unique();
             $table->foreignId('user_id')->constrained();
             $table->foreignId('space_id')->constrained();
-            $table->foreignId('collection_id')->constrained();
+            $table->foreignId('collection_id')->nullable()->constrained();
             $table->foreignId('parent_id')->nullable()->constrained('files')->nullOnDelete();
             $table->string('client_id', 32);
             $table->string('name');

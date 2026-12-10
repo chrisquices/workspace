@@ -16,7 +16,7 @@ class FileResource extends JsonResource
 
         // UID
         $uid = $file->uid;
-        $collectionUid = $file->collection->uid;
+        $collectionUid = $file->collection?->uid;
 
         // Name
         $name = $file->name;

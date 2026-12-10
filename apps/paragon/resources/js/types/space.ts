@@ -19,7 +19,8 @@ export type SpaceUploadItem = UploadFile & {
     folderPath: string[]
 };
 
-export type SpaceFolder = Pick<SpaceItem, "uid" | "name" | "collectionUid"> & {
+export type SpaceFolder = Pick<SpaceItem, "uid" | "name"> & {
+    collectionUid: string
     children: SpaceFolder[]
 };
 
@@ -77,7 +78,7 @@ export type FileTagOption = FileTag & {
 
 export type SpaceItem = {
     uid: string
-    collectionUid: string
+    collectionUid: string | null
     name: string
     extension: string
     mimeType: string

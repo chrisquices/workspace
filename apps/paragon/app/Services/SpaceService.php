@@ -107,6 +107,10 @@ class SpaceService
                 throw new InvalidArgumentException('Delete all collections in this space before deleting it.');
             }
 
+            if ($spaceRaw->files()->onlyTrashed()->exists()) {
+                throw new InvalidArgumentException('Permanently delete the items in this space’s Trash before deleting it.');
+            }
+
             $spaceRaw->delete();
         }, attempts: 3);
     }

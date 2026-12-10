@@ -10,19 +10,26 @@ use App\Http\Resources\File\FileResource;
 use App\Http\Resources\Spaces\CollectionResource;
 use App\Http\Resources\Spaces\FolderResource;
 use App\Http\Resources\Spaces\SpaceResource;
+use App\Services\FileService;
 use App\Services\SpaceItemUpdateService;
 use App\Services\SpacePageService;
 use App\Services\SpaceService;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use InvalidArgumentException;
+use Throwable;
 
 class SpaceController extends Controller
 {
-    public function __construct(private readonly SpaceService $spaceService, private readonly SpacePageService $spacePageService) {}
+    public function __construct(
+        private readonly SpaceService $spaceService,
+        private readonly SpacePageService $spacePageService,
+        private readonly FileService $fileService,
+    ) {}
 
     public function index(): never
     {
@@ -131,5 +138,22 @@ class SpaceController extends Controller
     public function trash(ShowSpaceRequest $request, string $uid): Response
     {
         return $this->show(request: $request, uid: $uid);
+    }
+
+    public function emptyTrash(Request $request, string $uid): RedirectResponse
+    {
+        $user = $request->user();
+
+        try {
+            $this->fileService->emptyTrash(userId: $user->id, spaceUid: $uid);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return back()->withErrors(provider: [
+                'trash' => 'Unable to empty Trash. Please try again.',
+            ]);
+        }
+
+        return back();
     }
 }

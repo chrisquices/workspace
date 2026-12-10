@@ -8,7 +8,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "workspace-pack
     <Empty>
         <EmptyHeader>
             <EmptyTitle>The collection is empty</EmptyTitle>
-            <EmptyDescription>Create or import a folder to get started. Files are stored inside folders.</EmptyDescription>
+            <EmptyDescription>Import files to get started</EmptyDescription>
         </EmptyHeader>
     </Empty>
 </template>
