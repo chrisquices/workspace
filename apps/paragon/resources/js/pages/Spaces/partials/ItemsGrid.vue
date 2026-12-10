@@ -19,8 +19,12 @@ const selection = reactive({
 
     set(uid: string, checked: boolean): void {
         this.anchorUid = uid;
-        if (checked) this.uids.add(uid);
-        else this.uids.delete(uid);
+
+        if (checked) {
+            this.uids.add(uid);
+        } else {
+            this.uids.delete(uid);
+        }
     },
 
     toggle(uid: string): void {
@@ -28,33 +32,60 @@ const selection = reactive({
     },
 
     selectAll(): void {
-        this.uids = new Set(props.items.map(item => item.uid));
+        this.uids = new Set(props.items.map(function (item) { return (item.uid); }));
+    },
+
+    clear(): void {
+        this.uids.clear();
+
+        this.anchorUid = null;
     },
 
     selectRange(uid: string): void {
-        const items = virtualizer.sections.flatMap(section => section.items);
-        const end = items.findIndex(item => item.uid === uid);
+        const items = virtualizer.sections.flatMap(function (section) { return (section.items); });
+        const end = items.findIndex(function (item) { return (item.uid === uid); });
+
         if (end < 0) return;
 
         const anchor = items.findIndex(item => item.uid === this.anchorUid);
         const start = anchor < 0 ? end : anchor;
+
         if (anchor < 0) this.anchorUid = uid;
-        this.uids = new Set(items.slice(Math.min(start, end), Math.max(start, end) + 1).map(item => item.uid));
+
+        this.uids = new Set(items
+            .slice(Math.min(start, end), Math.max(start, end) + 1)
+            .map(function (item) { return (item.uid); }));
     },
 
     prune(items: SpaceItem[]): void {
-        if (!this.uids.size && this.anchorUid === null) return;
+        if (!this.uids.size && this.anchorUid === null) {
+            return;
+        }
 
-        const currentUids = new Set(items.map(item => item.uid));
-        if (this.anchorUid !== null && !currentUids.has(this.anchorUid)) this.anchorUid = null;
+        const currentUids = new Set(items.map(function (item) { return (item.uid); }));
+
+        if (this.anchorUid !== null && !currentUids.has(this.anchorUid)) {
+            this.anchorUid = null;
+        }
+
         for (const uid of this.uids) {
-            if (!currentUids.has(uid)) this.uids.delete(uid);
+            if (!currentUids.has(uid)) {
+                this.uids.delete(uid);
+            }
         }
     },
 });
 
-watch(() => props.items, items => selection.prune(items));
-defineExpose({ selectAll: () => selection.selectAll() });
+watch(function () { return (props.items); }, function (items) { return (selection.prune(items)); });
+
+defineExpose({
+    get hasSelection() { return selection.uids.size > 0; },
+
+    clearSelection: function () { selection.clear(); },
+
+    selectAll: function () { return (selection.selectAll()); },
+});
+
 // endregion
 
 // region --- Grid Virtualization --------------------------------------------------------------------------------------
@@ -62,35 +93,55 @@ function useGridSection(label: string, include: (item: SpaceItem) => boolean) {
     const items = computed(() => props.items.filter(include));
     const element = shallowRef<HTMLElement | null>(null);
     const { state, engine } = useVirtualizer<SpaceItem>({
-        element,
-        config: () => ({
-            items: { data: items.value, getItemKey: item => item.uid },
-            layout: { strategy: "virtual" },
-            viewport: {
-                scrollElement: element.value?.closest<HTMLElement>('[data-slot="scroll-area-viewport"]') ?? undefined,
-            },
-            events: { onError: error => toast.error(error.message) },
-        }),
+        element: element,
+
+        config: function () {
+            return (({
+                items: {
+                    data: items.value,
+
+                    getItemKey: function (item) { return (item.uid); },
+                },
+                layout: {
+                    strategy: "virtual",
+                },
+                viewport: {
+                    scrollElement: element.value?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
+                },
+                events: {
+                    onError: function (error) { return (toast.error(error.message)); },
+                },
+            }));
+        },
     });
 
     function setElement(instance: Element | ComponentPublicInstance | null): void {
         const root = instance && "$el" in instance ? instance.$el : instance;
+
         element.value = root instanceof HTMLElement ? root : null;
     }
 
-    return reactive({ label, items, state, engine, element, setElement });
+    return reactive({
+        label: label,
+        items: items,
+        state: state,
+        engine: engine,
+        element: element,
+        setElement: setElement,
+    });
 }
 
 const virtualizer = reactive({
     sections: [
-        useGridSection("Folders", item => item.type === "folder"),
-        useGridSection("Files", item => item.type !== "folder"),
+        useGridSection("Folders", function (item) { return (item.type === "folder"); }),
+        useGridSection("Files", function (item) { return (item.type !== "folder"); }),
     ],
 
     get visibleSections() {
-        return this.sections.filter(section => section.items.length > 0);
+        return this.sections.filter(function (section) { return (section.items.length > 0); });
     },
 });
+
 // endregion
 
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
@@ -107,39 +158,57 @@ const navigation = reactive({
         if (next < 0 || next >= section.items.length) {
             const sections = virtualizer.visibleSections;
             const adjacent = sections[sections.indexOf(section) + step];
+
             if (!adjacent) return;
 
             target = adjacent;
             const last = target.items.length - 1;
             const width = target.state?.columns ?? 1;
+
             next = step > 0 ? 0 : last;
             if (axis === "row") next -= next % width;
         }
 
         if (axis === "row") {
             const width = target.state?.columns ?? 1;
+
             next = Math.min(next + Math.min(column, width - 1), target.items.length - 1);
         }
 
         this.pendingUid = null;
         const card = target.element?.querySelector<HTMLElement>(`[data-item-index="${next}"]`);
+
         if (card) {
-            card.focus({ preventScroll: true });
-            card.scrollIntoView({ block: "nearest", inline: "nearest" });
+            card.focus({
+                preventScroll: true,
+            });
+            card.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+            });
+
             return;
         }
 
         this.pendingUid = target.items[next].uid;
+
         target.engine?.scrollToIndex(next);
     },
 
     focusOnMount(uid: string, element: unknown): void {
-        if (uid !== this.pendingUid || !(element instanceof HTMLElement)) return;
+        if (uid !== this.pendingUid || !(element instanceof HTMLElement)) {
+            return;
+        }
+
         this.pendingUid = null;
-        element.focus({ preventScroll: true });
+
+        element.focus({
+            preventScroll: true,
+        });
     },
 });
 // endregion
+
 </script>
 
 <template>
@@ -150,7 +219,11 @@ const navigation = reactive({
             <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
         </div>
 
-        <Grid :ref="section.setElement" as="ul" class="mt-2" :style="section.state?.containerStyle">
+        <Grid
+            :ref="section.setElement"
+            as="ul"
+            class="mt-2"
+            :style="section.state?.containerStyle">
             <GridItem
                 v-for="{ item, index, style } in section.state?.items ?? []"
                 :key="item.uid"

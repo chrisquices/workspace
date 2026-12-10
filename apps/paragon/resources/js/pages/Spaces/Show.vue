@@ -47,13 +47,32 @@ const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
 
 useHotkeys({
-    config: () => ({ input: { target: page.value?.$el ?? null } }),
-    bindings: [{
-        id: "select-all-items",
-        keys: "meta+a",
-        allowInControls: true,
-        handler: () => itemsGrid.value?.selectAll(),
-    }],
+    config: function () {
+        return (({
+            input: {
+                target: page.value?.$el ?? null,
+            },
+        }));
+    },
+
+    bindings: [
+        {
+            id: "select-all-items",
+            keys: "meta+a",
+            allowInControls: true,
+
+            handler: function () { return (itemsGrid.value?.selectAll()); },
+        },
+        {
+            id: "clear-item-selection",
+            keys: "escape",
+            allowInControls: true,
+
+            when: function () { return itemsGrid.value?.hasSelection === true; },
+
+            handler: function () { itemsGrid.value?.clearSelection(); },
+        },
+    ],
 });
 
 function clearSearchOrFilters(): void {
