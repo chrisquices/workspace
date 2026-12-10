@@ -14,7 +14,7 @@ import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
-import GridFiles from "@/pages/Spaces/partials/GridFiles.vue";
+import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
@@ -44,7 +44,10 @@ const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("di
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 
 function clearSearchOrFilters(): void {
-    const query = queryParams({ mergeQuery: props.filters.types.length ? { types: null } : { search: null } });
+    const query = queryParams({
+        mergeQuery: props.filters.types.length ? { types: null } : { search: null },
+    });
+
     router.get(window.location.pathname + query, {}, {
         only: ["items", "filters"],
         preserveState: true,
@@ -166,10 +169,10 @@ function clearSearchOrFilters(): void {
                         :is-filtered="props.filters.types.length > 0"
                         @clear="clearSearchOrFilters" />
 
-                    <GridFiles
+                    <ItemsGrid
                         v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
-                        ref="gridFiles"
-                        key="grid-files"
+                        ref="itemsGrid"
+                        key="items-grid"
                         :items="props.items" />
                 </PageSectionContent>
             </PageSection>
