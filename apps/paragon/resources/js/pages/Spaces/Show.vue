@@ -4,6 +4,7 @@ import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
+import { useLocalPreference } from "@/lib/local-preferences";
 import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
 import { useFileViewer } from "@/components/FileViewer";
 import { show as spaceShow } from "@/routes/spaces";
@@ -13,13 +14,14 @@ import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelCont
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
-import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
+import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
+import SpaceBottomBar from "@/pages/Spaces/partials/SpaceBottomBar.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
@@ -65,6 +67,7 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
+const gridSize = useLocalPreference("space.grid-size");
 const clipboard = reactive({
     service: useParagonClipboard(),
 });
@@ -197,9 +200,9 @@ const search = reactive({
 <template>
     <Page ref="page" key="page">
         <PageAside>
-            <SidebarSpace
-                ref="sidebarSpace"
-                :key="`sidebar-space-${props.selectedSpace.uid}`"
+            <SpaceSidebar
+                ref="spaceSidebar"
+                :key="`space-sidebar-${props.selectedSpace.uid}`"
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
@@ -352,6 +355,7 @@ const search = reactive({
                                 v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
                                 ref="itemsGrid"
                                 key="items-grid"
+                                :item-size="gridSize[0]"
                                 :items="props.items"
                                 :clipboard-processing="clipboard.service.processing"
                                 @open="navigation.open"
@@ -364,6 +368,16 @@ const search = reactive({
                                 @download-zip="downloadFiles"
                                 @delete-permanently="alertDialogPurgeFile?.show($event)"
                                 @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })" />
+                            <template #footer>
+                                <SpaceBottomBar
+                                    ref="spaceBottomBar"
+                                    key="space-bottom-bar"
+                                    v-model:grid-size="gridSize"
+                                    :types="props.filters.types"
+                                    :item-count="props.items?.length ?? 0"
+                                    :sort-by="props.filters.sortBy"
+                                    :sort-direction="props.filters.sortDirection" />
+                            </template>
                         </PageSectionContent>
                     </ContextMenuTrigger>
 

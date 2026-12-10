@@ -27,10 +27,10 @@ provideFileViewer();
 <template>
     <Toast position="top-center" />
     <FileViewerProvider />
-    <SidebarProvider class="relative isolate flex-col flex overflow-hidden ambient-background" :class="{ 'h-dvh': navigation.page.component === 'Spaces/Show' }">
+    <SidebarProvider class="relative isolate flex-col flex overflow-hidden bg-background solid-surface noise-texture" :class="{ 'h-dvh': navigation.page.component === 'Spaces/Show' }">
 
-        <!-- Navigation sidebar -->
-        <Sidebar size="icon" class="h-topbar-height flex px-4 flex-row w-full bg-navigation border-b border-border" collapsible="none" role="navigation" aria-label="Main navigation">
+        <!-- Topbar -->
+        <Sidebar size="icon" class="h-topbar-height flex px-4 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
             <SidebarContent>
                 <SidebarMenu class="gap-4 flex-row h-full">
                     <SidebarMenuItem>
@@ -62,9 +62,12 @@ provideFileViewer();
         </Sidebar>
 
         <div class="flex min-h-0 min-w-0 flex-1">
-            <main class="relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl">
-                <slot />
-            </main>
+            <!-- Global sidebar -->
+            <Sidebar size="icon" class="h-auto bg-transparent solid-surface-none noise-texture-none" collapsible="none"></Sidebar>
+
+          <main class="ambient-background relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-tl-2xl border border-border shadow-[-1px_-1px_2px_0] shadow-foreground/5 before:absolute! after:absolute!">
+            <slot />
+          </main>
         </div>
     </SidebarProvider>
 </template>

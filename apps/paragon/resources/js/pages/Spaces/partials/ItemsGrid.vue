@@ -21,6 +21,7 @@ import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     items: SpaceItem[]
+    itemSize: number
     isTrash: boolean
     clipboardProcessing: boolean
 }>();
@@ -348,6 +349,7 @@ const navigation = reactive({
             <Grid
                 :ref="section.setElement"
                 as="ul"
+                :item-size="`${props.itemSize}rem`"
                 class="mt-2"
                 :style="section.state?.containerStyle">
 

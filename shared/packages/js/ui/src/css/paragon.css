@@ -2,8 +2,8 @@
     /* Theme knobs */
     --theme-lightness: 0%;
     --theme-opacity: 0;
-    --theme-chroma: 0.0012;
-    --theme-hue: 245;
+    --theme-chroma: 0.0010;
+    --theme-hue: 250;
 
     /* Colors */
     --bg-ambient-section-center: oklch(clamp(0%, calc(17.00% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
@@ -12,17 +12,17 @@
     --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(17.00% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
     --bg-ambient-section-top-left: oklch(clamp(0%, calc(17.00% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 
-    --background: oklch(0% var(--theme-chroma) var(--theme-hue));
+    --background: oklch(14% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(92% var(--theme-chroma) var(--theme-hue));
     --foreground-muted: oklch(70% var(--theme-chroma) var(--theme-hue));
     --foreground-subtle: oklch(60% var(--theme-chroma) var(--theme-hue));
 
-    --navigation: oklch(17% var(--theme-chroma) var(--theme-hue) / 100%);
-    --topbar: oklch(0% var(--theme-chroma) var(--theme-hue) / 0%);
-    --sidebar: oklch(0% var(--theme-chroma) var(--theme-hue) / 0%);
+    --navigation: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
+    --topbar: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
+    --sidebar: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
 
-    --surface: oklch(22% var(--theme-chroma) var(--theme-hue));
-    --surface-muted: oklch(17% var(--theme-chroma) var(--theme-hue));
+    --surface: oklch(14% var(--theme-chroma) var(--theme-hue));
+    --surface-muted: oklch(20% var(--theme-chroma) var(--theme-hue));
     --popover: oklch(27% var(--theme-chroma) var(--theme-hue));
     --overlay: oklch(14% var(--theme-chroma) var(--theme-hue) / 70%);
 
@@ -40,7 +40,7 @@
     --destructive: oklch(50.5% 0.213 27.518); /* red-700 */
     --destructive-foreground: oklch(100% 0.05 27.518);
 
-    --border: oklch(40% var(--theme-chroma) var(--theme-hue) / 30%);
+    --border: oklch(40% calc(var(--theme-chroma) * 1) var(--theme-hue) / 30%);
     --border-faint: oklch(30% var(--theme-chroma) var(--theme-hue) / 30%);
     --ring: oklch(100% var(--theme-chroma) var(--theme-hue) / 10%);
     --input: oklch(22% var(--theme-chroma) var(--theme-hue));
