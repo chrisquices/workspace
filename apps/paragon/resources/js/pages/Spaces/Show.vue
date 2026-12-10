@@ -294,6 +294,14 @@ const search = reactive({
                                     type="dropdownMenuItem"
                                     :disabled="clipboard.service.processing"
                                     @trigger="clipboard.service.clear()" />
+
+                                <!-- Empty Trash -->
+                                <ActionEmptyTrash
+                                    v-if="props.isTrash && props.items?.length"
+                                    ref="actionEmptyTrash"
+                                    key="action-empty-trash"
+                                    type="dropdownMenuItem"
+                                    @trigger="alertDialogEmptyTrash?.show()" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
