@@ -608,8 +608,8 @@
         pointer-events: none;
         border-radius: inherit;
         padding: 2px;
-        background: conic-gradient(from var(--ring-shine-angle), transparent 0deg 105deg, var(--accent) 292deg, transparent 360deg);
-        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      background: conic-gradient(from var(--ring-shine-angle), transparent 0deg 105deg, color-mix(in oklab, var(--accent) 15%, transparent) 292deg, transparent 360deg);
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
         mask-composite: exclude;
 
         @media (prefers-reduced-motion: no-preference) {
