@@ -3,12 +3,11 @@ import { Link, router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
-import { ArrowDown, ArrowUp, Folder, FolderOpen, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2 } from "@lucide/vue";
+import { ArrowDown, ArrowUp, Folder, FolderOpen, LibraryBig, MoreHorizontal, Pencil, Trash2 } from "@lucide/vue";
 import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
-import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace-packages/ui/sidebar";
 import { Tree } from "workspace-packages/ui/tree";
@@ -20,15 +19,12 @@ import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
-import type { SelectedSpace, SpaceCollection, SpaceFileActions, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
-import ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
+import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    config: Omit<InstanceType<typeof ContextMenuFileItems>["$props"], "item">
-    space: SelectedSpace
-    collection: SpaceCollection | null
+    selectedSpace: SelectedSpace
+    selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
-    newFolderAction: SpaceFileActions["newFolder"]
     isTrash: boolean
 }>();
 
@@ -37,9 +33,9 @@ const newCollectionDialog = useTemplateRef<InstanceType<typeof DialogNewCollecti
 const spaceEditing = reactive({
     show(): void {
         editSpaceDialog.value?.show({
-            uid: props.space.uid,
-            name: props.space.name,
-            allowedExtensions: props.space.allowedExtensions.join(", "),
+            uid: props.selectedSpace.uid,
+            name: props.selectedSpace.name,
+            allowedExtensions: props.selectedSpace.allowedExtensions.join(", "),
         });
     },
 });
@@ -64,7 +60,7 @@ const moveCollection = useInertiaHelperForm({
         handleSubmit(uid: string, direction: "up" | "down"): void {
             if (this.processing) return;
 
-            const uids = props.space.collections.map(function (collection) {
+            const uids = props.selectedSpace.collections.map(function (collection) {
                 return collection.uid;
             });
             const index = uids.indexOf(uid);
@@ -83,7 +79,7 @@ const moveCollection = useInertiaHelperForm({
         },
 
         submit(): void {
-            this.patch(reorder.url(props.space.uid), {
+            this.patch(reorder.url(props.selectedSpace.uid), {
                 only: ["selectedSpace"],
                 invalidateCacheTags: ["space"],
                 preserveState: true,
@@ -96,10 +92,9 @@ const moveCollection = useInertiaHelperForm({
         },
     },
 });
-const rootFolders = computed(() => props.space.collections.flatMap(collection => collection.folders));
+const rootFolders = computed(() => props.selectedSpace.collections.flatMap(collection => collection.folders));
 const folderNavigation = reactive({
     expandedNodeUids: [] as string[],
-    contextItem: null as SpaceFolderMenuItem | null,
 
     nodes(folders: SpaceFolder[]): SpaceFolderNode[] {
         return folders.map(function buildNode(folder: SpaceFolder): SpaceFolderNode {
@@ -123,24 +118,6 @@ const folderNavigation = reactive({
         }
     },
 
-    contextmenu(event: MouseEvent): void {
-        const uid = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-tree-id]")?.dataset.treeId : undefined;
-        const folder = uid ? folderNavigation.find(uid) : undefined;
-
-        if (!folder) {
-            event.stopImmediatePropagation();
-
-            return;
-        }
-
-        folderNavigation.contextItem = {
-            uid: folder.uid,
-            name: folder.name,
-            collectionUid: folder.collectionUid,
-            type: "folder",
-        };
-    },
-
     url(uid: string): string | null {
         const folder = folderNavigation.find(uid);
 
@@ -148,7 +125,7 @@ const folderNavigation = reactive({
 
         const query: QueryParams = {};
 
-        if (props.collection?.uid !== folder.collectionUid || props.isTrash) {
+        if (props.selectedCollection?.uid !== folder.collectionUid || props.isTrash) {
             query.search = null;
         }
 
@@ -158,7 +135,7 @@ const folderNavigation = reactive({
     },
 
     openCollection(uid: string, dragging: boolean = false): void {
-        if (!props.space.collections.some(function (collection) {
+        if (!props.selectedSpace.collections.some(function (collection) {
             return collection.uid === uid;
         })) {
             return;
@@ -176,8 +153,8 @@ const folderNavigation = reactive({
 
     open(uid: string | null, dragging: boolean = false): void {
         if (uid === null) {
-            if (props.collection) {
-                folderNavigation.openCollection(props.collection.uid, dragging);
+            if (props.selectedCollection) {
+                folderNavigation.openCollection(props.selectedCollection.uid, dragging);
             }
 
             return;
@@ -279,8 +256,8 @@ defineExpose({
         <SidebarHeader>
             <div class="flex items-center gap-2">
                 <LibraryBig class="text-foreground-muted"/>
-                <h1 class="text-sm" :title="props.space.name">
-                    <Link :href="spaceShow.url(`sp-${props.space.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.space.name }}</Link>
+                <h1 class="text-sm" :title="props.selectedSpace.name">
+                    <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.selectedSpace.name }}</Link>
                 </h1>
             </div>
 
@@ -299,7 +276,7 @@ defineExpose({
 
         <SidebarContent class="gap-2" data-space-folder-tree>
 
-            <section v-for="(entry, index) in props.space.collections" :key="entry.uid" class="min-w-0">
+            <section v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid" class="min-w-0">
                 <div class="flex items-center px-4 gap-1">
 
                     <!-- Collection -->
@@ -323,12 +300,6 @@ defineExpose({
 
                         <DropdownMenuContent align="start">
 
-                            <!-- New Folder -->
-                            <DropdownMenuItem :disabled="props.newFolderAction.disabled" @select="props.newFolderAction.run(entry.uid)">
-                                <FolderPlus />
-                                <span>New Folder</span>
-                            </DropdownMenuItem>
-
                             <!-- Rename Collection -->
                             <DropdownMenuItem @select="renameCollectionDialog?.show({uid: entry.uid, name: entry.name})">
                                 <Pencil />
@@ -342,7 +313,7 @@ defineExpose({
                             </DropdownMenuItem>
 
                             <!-- Move Down -->
-                            <DropdownMenuItem :disabled="index === props.space.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'down')">
+                            <DropdownMenuItem :disabled="index === props.selectedSpace.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'down')">
                                 <ArrowDown />
                                 <span>Move Down</span>
                             </DropdownMenuItem>
@@ -356,30 +327,20 @@ defineExpose({
                     </DropdownMenu>
                 </div>
 
-                <!-- File context menu -->
-                <ContextMenu>
-                    <ContextMenuTrigger as-child>
-
-                        <!-- Folder navigation -->
-                        <Tree
-                            class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:rounded-none"
-                            v-model:expanded-ids="folderNavigation.expandedNodeUids"
-                            :nodes="folderNavigation.nodes(entry.folders)"
-                            :selected-node-id="props.selectedFolder?.uid"
-                            @contextmenu.capture="folderNavigation.contextmenu($event)"
-                            @activate="folderNavigation.open($event.id)">
-                        </Tree>
-                    </ContextMenuTrigger>
-
-                    <ContextMenuFileItems v-if="folderNavigation.contextItem" v-bind="props.config" @close-auto-focus.prevent :item="folderNavigation.contextItem" />
-                </ContextMenu>
+                <!-- Folder navigation -->
+                <Tree
+                    class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:rounded-none"
+                    v-model:expanded-ids="folderNavigation.expandedNodeUids"
+                    :nodes="folderNavigation.nodes(entry.folders)"
+                    :selected-node-id="props.selectedFolder?.uid"
+                    @activate="folderNavigation.open($event.id)" />
             </section>
         </SidebarContent>
 
         <SidebarFooter class="h-header-height shrink-0 py-0">
             <div class="flex items-center gap-2">
                 <Trash2 class="text-foreground-muted" aria-hidden="true" />
-                <Link :href="spaceTrash.url(`sp-${props.space.uid}`)" preserve-state view-transition class="text-sm" :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">Trash</Link>
+                <Link :href="spaceTrash.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition class="text-sm" :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">Trash</Link>
             </div>
 
             <!-- Trash Actions -->
@@ -406,10 +367,10 @@ defineExpose({
     </Sidebar>
 
     <DialogEditSpace ref="editSpaceDialog" />
-    <DialogNewCollection ref="newCollectionDialog" :space-uid="props.space.uid" />
-    <DialogRenameCollection ref="renameCollectionDialog" :space-uid="props.space.uid" />
-    <AlertDialogDeleteCollection ref="deleteCollectionAlertDialog" :space-uid="props.space.uid" />
-    <AlertDialogEmptyTrash ref="emptyTrashAlertDialog" :space-uid="props.space.uid" />
+    <DialogNewCollection ref="newCollectionDialog" :space-uid="props.selectedSpace.uid" />
+    <DialogRenameCollection ref="renameCollectionDialog" :space-uid="props.selectedSpace.uid" />
+    <AlertDialogDeleteCollection ref="deleteCollectionAlertDialog" :space-uid="props.selectedSpace.uid" />
+    <AlertDialogEmptyTrash ref="emptyTrashAlertDialog" :space-uid="props.selectedSpace.uid" />
 </template>
 
 <style></style>

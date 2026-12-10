@@ -18,7 +18,7 @@ const heading = reactive({
 
 <template>
     <Primitive
-        :as="props.as ?? 'h2'"
+        :as="props.as ?? 'h1'"
         :class="cn('flex min-w-0 items-center gap-2', props.class)"
         v-bind="heading.delegatedProps"
         data-slot="page-section-heading-title">

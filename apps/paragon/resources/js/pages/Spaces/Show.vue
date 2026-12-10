@@ -1,67 +1,31 @@
 <script setup lang="ts">
-import { Head, router, usePage } from "@inertiajs/vue3";
-import { ArrowDown, ArrowDownWideNarrow, ArrowUp, FileType, Grid2X2, List } from "@lucide/vue";
-import { useEventListener, useTimeoutFn } from "@vueuse/core";
-import { computed, nextTick, reactive, shallowRef, toRef, useTemplateRef, watch } from "vue";
-import type { tableSizes } from "workspace-packages/ui/table";
-import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
-import type { HotkeyBinding } from "workspace-packages/ui-engines/hotkeys/types";
-import { ContextMenu, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import { useLocalPreference } from "@/lib/local-preferences";
-import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
-import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
-import type { SelectedSpace, Space, SpaceCollection, SpaceFileActions, SpaceFilterPage, SpaceItem, SpaceItemSection, SpaceSearchScope, SpaceSearchScopeOption } from "@/types/space";
-import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
-import ContextMenuFileArea from "@/pages/Spaces/partials/ContextMenuFileArea.vue";
-import type ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
-import SidebarFileDetails from "@/pages/Spaces/partials/SidebarFileDetails.vue";
-import SidebarFileDetailsTrigger from "@/pages/Spaces/partials/SidebarFileDetailsTrigger.vue";
-import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
-import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
-import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
-import { useFileViewer } from "@/components/FileViewer";
-import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
-import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
-import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
-import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
-import AlertDialogPurgeFile from "@/pages/Spaces/partials/AlertDialogPurgeFile.vue";
-import AlertDialogPurgeFiles from "@/pages/Spaces/partials/AlertDialogPurgeFiles.vue";
-import FilesStatusBar from "@/pages/Spaces/partials/FilesStatusBar.vue";
+import { useTemplateRef } from "vue";
+import { ChevronDown, FolderPlus, FolderUp, Upload } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import { Slider } from "workspace-packages/ui/slider";
-import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { queryParams, type QueryParams } from "@/wayfinder";
-import FilesToolbar from "@/pages/Spaces/partials/FilesToolbar.vue";
-import FilesBreadcrumbs from "@/pages/Spaces/partials/FilesBreadcrumbs.vue";
-import FilesSelectionActionBar from "@/pages/Spaces/partials/FilesSelectionActionBar.vue";
-import FilesClipboardBar from "@/pages/Spaces/partials/FilesClipboardBar.vue";
-import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
-import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
-import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
-import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
-import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
-import FilesThumbnailController from "@/pages/Spaces/partials/FilesThumbnailController.vue";
-import FilesLoadingContent from "@/pages/Spaces/partials/FilesLoadingContent.vue";
-import FilesGridView from "@/pages/Spaces/partials/FilesGridView.vue";
-import FilesTableView from "@/pages/Spaces/partials/FilesTableView.vue";
-import FilesSelection from "@/pages/Spaces/partials/FilesSelection.vue";
-import FilesDragAndDrop from "@/pages/Spaces/partials/FilesDragAndDrop.vue";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
+import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
+import { Page, PageAside, PageMain, PageSection, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
+import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
+import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
+import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
 
 const props = defineProps<{
-    spaces: Space[]
-    selectedSpace: SelectedSpace
-    selectedCollection: SpaceCollection | null
-    selectedFolder: SpaceItem | null
-    items: SpaceItem[]
-    filters: {
-        search: string
-        sortBy: "name" | "type" | "size" | "created_at"
-        sortDirection: "asc" | "desc"
-        types: string[]
-    }
-    isTrash: boolean
+  spaces: Space[]
+  selectedSpace: SelectedSpace
+  selectedCollection: SpaceCollection | null
+  selectedFolder: SpaceItem | null
+  items: SpaceItem[]
+  filters: {
+    search: string
+    sortBy: "name" | "type" | "size" | "created_at"
+    sortDirection: "asc" | "desc"
+    types: string[]
+  }
+  isTrash: boolean
 }>();
+
+const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
+const newFolderDialog = useTemplateRef<InstanceType<typeof DialogNewFolder>>("newFolderDialog");
 </script>
 
 <template>
@@ -70,17 +34,48 @@ const props = defineProps<{
       <SidebarSpace
           ref="sidebarSpace"
           :key="props.selectedSpace.uid"
-          :space="props.selectedSpace"
-          :collection="props.selectedCollection"
+          :selected-space="props.selectedSpace"
+          :selected-collection="props.selectedCollection"
           :selected-folder="props.selectedFolder"
-          :new-folder-action="fileActions.newFolder"
-          :config="folderItemMenu"
-          :is-trash="props.isTrash" />
+          :is-trash="props.isTrash"/>
     </PageAside>
 
     <PageMain :key="props.selectedSpace.uid">
-
+      <PageSection>
+        <PageSectionHeading>
+          <PageSectionHeadingTitle>
+            <DropdownMenu v-if="props.selectedCollection && !props.isTrash">
+              <DropdownMenuTrigger as-child>
+                <Button type="button" variant="ghost" size="sm" class="min-w-0">
+                  <span class="truncate">{{ props.selectedCollection.name }}<template v-if="props.selectedFolder"> / {{ props.selectedFolder.name }}</template></span>
+                  <ChevronDown aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem :disabled="!uploadPanel?.canPick" @select="uploadPanel?.openFilePicker()">
+                  <Upload aria-hidden="true" />
+                  <span>Upload Files</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem :disabled="!uploadPanel?.canPick" @select="uploadPanel?.openFolderPicker()">
+                  <FolderUp aria-hidden="true" />
+                  <span>Upload Folder</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem @select="newFolderDialog?.show()">
+                  <FolderPlus aria-hidden="true" />
+                  <span>New Folder</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <span v-else>{{ props.isTrash ? "Trash" : props.selectedSpace.name }}</span>
+          </PageSectionHeadingTitle>
+        </PageSectionHeading>
+      </PageSection>
     </PageMain>
+
+    <UploadPanel ref="uploadPanel" :space="props.selectedSpace" :collection="props.selectedCollection"
+                 :selected-folder="props.selectedFolder" :disabled="props.isTrash || !props.selectedCollection" />
+    <DialogNewFolder ref="newFolderDialog" :key="props.selectedSpace.uid" :space-uid="props.selectedSpace.uid"
+                     :collection-uid="props.selectedCollection?.uid ?? null" :selected-folder="props.selectedFolder" :is-trash="props.isTrash" />
   </Page>
 </template>
 
