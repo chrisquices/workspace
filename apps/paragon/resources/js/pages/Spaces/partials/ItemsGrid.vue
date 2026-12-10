@@ -105,7 +105,7 @@ function collectIndicesInRect(rect: SelectionRect): number[] {
     return hits;
 }
 
-const { engine, marquee, selected } = useSelection<string>({
+const { engine, marquee, selected, state } = useSelection<string>({
     element: gridRoot,
     config: () => {
         const items = orderedItems.value;
@@ -156,6 +156,10 @@ const selection = reactive({
 
 watch(orderedItems, items => {
     if (!items.some(item => item.uid === selection.anchorUid)) selection.anchorUid = null;
+});
+
+watch(() => state.value?.marqueeing, active => {
+    if (active) gridRoot.value?.focus({ preventScroll: true });
 });
 
 defineExpose({
@@ -233,7 +237,7 @@ const navigation = reactive({
 </script>
 
 <template>
-    <div ref="gridRoot" class="relative flex flex-1 flex-col select-none">
+    <div ref="gridRoot" tabindex="-1" class="relative flex flex-1 flex-col select-none outline-none">
         <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
             <div class="flex items-center gap-3">
 
