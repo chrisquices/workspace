@@ -400,7 +400,7 @@ const navigation = reactive({
                         </GridItem>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="select-all-items">
+                    <ContextMenuContent data-block-hotkeys="select-all-items paste-items">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>

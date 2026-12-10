@@ -30,6 +30,8 @@ import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
 import ActionNewCollection from "@/pages/Spaces/partials/ActionNewCollection.vue";
+import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
+import ActionMoveHere from "@/pages/Spaces/partials/ActionMoveHere.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
 import { Folder } from "@lucide/vue";
 
@@ -59,6 +61,8 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
 
+const clipboard = useParagonClipboard();
+
 useHotkeys({
     config: {
         input: {
@@ -75,6 +79,13 @@ useHotkeys({
             handler: function () { return (itemsGrid.value?.selectAll()); },
         },
         {
+            id: "paste-items",
+            keys: "meta+v",
+            allowInControls: true,
+            when: () => clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash,
+            handler: () => clipboard.paste(props.selectedFolder?.uid ?? null),
+        },
+        {
             id: "clear-item-selection",
             keys: "escape",
             allowInControls: true,
@@ -89,8 +100,6 @@ useHotkeys({
         },
     ],
 });
-
-const clipboard = useParagonClipboard();
 
 const navigation = reactive({
     fileViewer: useFileViewer(),
@@ -214,6 +223,24 @@ const search = reactive({
                                     key="action-new-folder"
                                     type="dropdownMenuItem"
                                     @trigger="dialogNewFolder?.show()" />
+
+                                <!-- Paste -->
+                                <ActionPaste
+                                    v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                                    ref="actionPaste"
+                                    key="action-paste"
+                                    type="dropdownMenuItem"
+                                    :disabled="clipboard.processing"
+                                    @trigger="clipboard.paste(props.selectedFolder?.uid ?? null)" />
+
+                                <!-- Move here -->
+                                <ActionMoveHere
+                                    v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                                    ref="actionMoveHere"
+                                    key="action-move-here"
+                                    type="dropdownMenuItem"
+                                    :disabled="clipboard.processing"
+                                    @trigger="clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
@@ -282,7 +309,7 @@ const search = reactive({
         ref="dialogNewCollection"
         :key="`dialog-new-collection-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
-        data-block-hotkeys="select-all-items" />
+        data-block-hotkeys="select-all-items paste-items" />
 
     <DialogNewFolder
         v-if="props.selectedCollection && !props.isTrash"
@@ -291,13 +318,13 @@ const search = reactive({
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
-        data-block-hotkeys="select-all-items" />
+        data-block-hotkeys="select-all-items paste-items" />
 
     <DialogRenameFile
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items" />
+        data-block-hotkeys="select-all-items paste-items" />
 
     <AlertDialogDeleteFile
         v-if="!props.isTrash"
@@ -305,25 +332,25 @@ const search = reactive({
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
         :selected-folder="props.selectedFolder"
-        data-block-hotkeys="select-all-items" />
+        data-block-hotkeys="select-all-items paste-items" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items" />
+        data-block-hotkeys="select-all-items paste-items" />
 
     <AlertDialogPurgeFile
         v-if="props.isTrash"
         ref="alertDialogPurgeFile"
         :key="`alert-dialog-purge-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items" />
+        data-block-hotkeys="select-all-items paste-items" />
 
     <AlertDialogPurgeFiles
         v-if="props.isTrash"
         ref="alertDialogPurgeFiles"
         :key="`alert-dialog-purge-files-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items" />
+        data-block-hotkeys="select-all-items paste-items" />
 
     <UploadPanel
         ref="uploadPanel"

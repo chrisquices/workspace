@@ -1,5 +1,5 @@
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import type { DownloadFormat, Space, SpaceFolder } from "@/types/space";
+import type { DownloadFormat, Space, SpaceCollection, SpaceFolder } from "@/types/space";
 import { computed, onBeforeUnmount, reactive, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { toast } from "workspace-packages/ui/toast";
@@ -12,7 +12,7 @@ const clipboardContents = reactive({
 });
 
 export function useParagonClipboard() {
-    const page = usePage<{ selectedSpace?: Space }>();
+    const page = usePage<{ selectedSpace?: Space, selectedCollection?: SpaceCollection | null }>();
     const newFiles = useInertiaHelperForm({
         config: {
             openable: false,
@@ -141,7 +141,8 @@ export function useParagonClipboard() {
         },
 
         paste(destinationFolderUid: string | null, move: boolean = false): void {
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.spaceUid || !page.props.space || !page.props.collection || page.props.isTrash) {
+            const { selectedSpace, selectedCollection, isTrash } = page.props;
+            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.spaceUid || !selectedSpace || !selectedCollection || isTrash) {
                 return;
             }
 
@@ -155,8 +156,8 @@ export function useParagonClipboard() {
 
             form.uids = clipboardContents.uids.slice();
             form.sourceSpaceUid = clipboardContents.spaceUid;
-            form.destinationSpaceUid = page.props.space.uid;
-            form.destinationCollectionUid = page.props.collection.uid;
+            form.destinationSpaceUid = selectedSpace.uid;
+            form.destinationCollectionUid = selectedCollection.uid;
             form.destinationFolderUid = destinationFolderUid;
 
             form.handleSubmit();
