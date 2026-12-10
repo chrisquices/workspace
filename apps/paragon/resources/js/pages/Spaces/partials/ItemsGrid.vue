@@ -222,6 +222,12 @@ watch(
 defineExpose({
     get hasSelection() { return selection.uids.size > 0; },
 
+    get copyUids(): string[] {
+        if (selectionBindings.selected.length) return selectionBindings.selected;
+        const card = gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within");
+        return card?.dataset.itemUid ? [card.dataset.itemUid] : [];
+    },
+
     focusItem(uid: string): boolean {
         for (const section of virtualizer.visibleSections) {
             const index = section.items.findIndex(function (item) { return (item.uid === uid); });
@@ -400,7 +406,7 @@ const navigation = reactive({
                         </GridItem>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="select-all-items paste-items">
+                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
