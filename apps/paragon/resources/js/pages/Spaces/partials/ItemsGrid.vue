@@ -276,6 +276,7 @@ const navigation = reactive({
                     @click.meta.exact="selection.toggle(item.uid)"
                     @dblclick.exact="emit('open', item)"
                     @keydown.enter.self.exact="emit('open', item)"
+                    @keydown.space.self.exact="if (item.type !== 'folder') { $event.preventDefault(); emit('open', item); }"
                     @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
                     @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
                     @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
