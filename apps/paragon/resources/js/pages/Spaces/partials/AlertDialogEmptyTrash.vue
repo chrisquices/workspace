@@ -23,7 +23,7 @@ const purgeTrashAlertDialog = useInertiaHelperForm({
         submit(): void {
             this.delete(emptyTrash.url(props.spaceUid), {
                 invalidateCacheTags: ["space"],
-                only: ["items", "folders", "collections", "selectedCollection"],
+                only: ["items", "selectedSpace", "selectedCollection"],
                 preserveScroll: true,
                 preserveState: true,
 

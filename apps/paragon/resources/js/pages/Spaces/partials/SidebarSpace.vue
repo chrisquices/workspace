@@ -4,7 +4,7 @@ import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { ArrowDown, ArrowUp, Folder, FolderOpen, FolderPlus, LibraryBig, MoreHorizontal, Pencil, Trash2 } from "@lucide/vue";
-import { reactive, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
@@ -20,15 +20,13 @@ import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
-import type { Space, SpaceCollection, SpaceFileActions, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
+import type { SelectedSpace, SpaceCollection, SpaceFileActions, SpaceFolder, SpaceFolderMenuItem, SpaceFolderNode, SpaceItem } from "@/types/space";
 import ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
 
 const props = defineProps<{
     config: Omit<InstanceType<typeof ContextMenuFileItems>["$props"], "item">
-    space: Space
-    collections: SpaceCollection[]
+    space: SelectedSpace
     collection: SpaceCollection | null
-    folders: SpaceFolder[]
     selectedFolder: SpaceItem | null
     newFolderAction: SpaceFileActions["newFolder"]
     isTrash: boolean
@@ -66,7 +64,7 @@ const moveCollection = useInertiaHelperForm({
         handleSubmit(uid: string, direction: "up" | "down"): void {
             if (this.processing) return;
 
-            const uids = props.collections.map(function (collection) {
+            const uids = props.space.collections.map(function (collection) {
                 return collection.uid;
             });
             const index = uids.indexOf(uid);
@@ -86,7 +84,7 @@ const moveCollection = useInertiaHelperForm({
 
         submit(): void {
             this.patch(reorder.url(props.space.uid), {
-                only: ["collections"],
+                only: ["selectedSpace"],
                 invalidateCacheTags: ["space"],
                 preserveState: true,
                 preserveScroll: true,
@@ -98,27 +96,24 @@ const moveCollection = useInertiaHelperForm({
         },
     },
 });
+const rootFolders = computed(() => props.space.collections.flatMap(collection => collection.folders));
 const folderNavigation = reactive({
     expandedNodeUids: [] as string[],
     contextItem: null as SpaceFolderMenuItem | null,
 
-    nodes(collectionUid: string): SpaceFolderNode[] {
-        return props.folders
-            .filter(function (folder) {
-                return folder.collectionUid === collectionUid;
-            })
-            .map(function buildNode(folder: SpaceFolder): SpaceFolderNode {
-                return {
-                    id: folder.uid,
-                    label: folder.name,
-                    icon: Folder,
-                    activeIcon: FolderOpen,
-                    children: folder.children.map(buildNode),
-                };
-            });
+    nodes(folders: SpaceFolder[]): SpaceFolderNode[] {
+        return folders.map(function buildNode(folder: SpaceFolder): SpaceFolderNode {
+            return {
+                id: folder.uid,
+                label: folder.name,
+                icon: Folder,
+                activeIcon: FolderOpen,
+                children: folder.children.map(buildNode),
+            };
+        });
     },
 
-    find(uid: string, folders: SpaceFolder[] = props.folders): SpaceFolder | undefined {
+    find(uid: string, folders: SpaceFolder[] = rootFolders.value): SpaceFolder | undefined {
         for (const folder of folders) {
             if (folder.uid === uid) return folder;
 
@@ -163,7 +158,7 @@ const folderNavigation = reactive({
     },
 
     openCollection(uid: string, dragging: boolean = false): void {
-        if (!props.collections.some(function (collection) {
+        if (!props.space.collections.some(function (collection) {
             return collection.uid === uid;
         })) {
             return;
@@ -238,7 +233,7 @@ watch(
 
         const expandedNodeUids = new Set(folderNavigation.expandedNodeUids);
 
-        for (const folder of getFolderPath(props.folders, uid)) {
+        for (const folder of getFolderPath(rootFolders.value, uid)) {
             if (folder.children.length > 0) {
                 expandedNodeUids.add(folder.uid);
             }
@@ -304,7 +299,7 @@ defineExpose({
 
         <SidebarContent class="gap-2" data-space-folder-tree>
 
-            <section v-for="(entry, index) in props.collections" :key="entry.uid" class="min-w-0">
+            <section v-for="(entry, index) in props.space.collections" :key="entry.uid" class="min-w-0">
                 <div class="flex items-center px-4 gap-1">
 
                     <!-- Collection -->
@@ -347,7 +342,7 @@ defineExpose({
                             </DropdownMenuItem>
 
                             <!-- Move Down -->
-                            <DropdownMenuItem :disabled="index === props.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'down')">
+                            <DropdownMenuItem :disabled="index === props.space.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'down')">
                                 <ArrowDown />
                                 <span>Move Down</span>
                             </DropdownMenuItem>
@@ -369,7 +364,7 @@ defineExpose({
                         <Tree
                             class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:rounded-none"
                             v-model:expanded-ids="folderNavigation.expandedNodeUids"
-                            :nodes="folderNavigation.nodes(entry.uid)"
+                            :nodes="folderNavigation.nodes(entry.folders)"
                             :selected-node-id="props.selectedFolder?.uid"
                             @contextmenu.capture="folderNavigation.contextmenu($event)"
                             @activate="folderNavigation.open($event.id)">

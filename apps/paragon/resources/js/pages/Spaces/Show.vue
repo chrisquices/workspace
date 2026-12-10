@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { useLocalPreference } from "@/lib/local-preferences";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
-import type { Space, SpaceCollection, SpaceFileActions, SpaceFilterPage, SpaceFolder, SpaceItem, SpaceItemSection, SpaceSearchScope, SpaceSearchScopeOption } from "@/types/space";
+import type { SelectedSpace, Space, SpaceCollection, SpaceFileActions, SpaceFilterPage, SpaceItem, SpaceItemSection, SpaceSearchScope, SpaceSearchScopeOption } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import ContextMenuFileArea from "@/pages/Spaces/partials/ContextMenuFileArea.vue";
 import type ContextMenuFileItems from "@/pages/Spaces/partials/ContextMenuFileItems.vue";
@@ -50,10 +50,8 @@ import FilesDragAndDrop from "@/pages/Spaces/partials/FilesDragAndDrop.vue";
 
 const props = defineProps<{
     spaces: Space[]
-    selectedSpace: Space
-    collections: SpaceCollection[]
+    selectedSpace: SelectedSpace
     selectedCollection: SpaceCollection | null
-    folders: SpaceFolder[]
     selectedFolder: SpaceItem | null
     items: SpaceItem[]
     filters: {
@@ -73,11 +71,7 @@ const props = defineProps<{
           ref="sidebarSpace"
           :key="props.selectedSpace.uid"
           :space="props.selectedSpace"
-
-
-          :folders="props.folders"
           :collection="props.selectedCollection"
-          :collections="props.collections"
           :selected-folder="props.selectedFolder"
           :new-folder-action="fileActions.newFolder"
           :config="folderItemMenu"

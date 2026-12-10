@@ -96,7 +96,6 @@ class SpaceController extends Controller
         ];
 
         $pageDataRaw = $this->spacePageService->getPageData(userId: $user->id, uid: $uid, isTrash: $isTrash, filters: $filters);
-        $selectedSpace = SpaceResource::make(resource: $pageDataRaw['spaceRaw'])->resolve();
         $selectedCollection = $pageDataRaw['collectionRaw'] === null ? null : CollectionResource::make(resource: $pageDataRaw['collectionRaw'])->resolve();
         $selectedFolder = $pageDataRaw['folderRaw'] === null ? null : FileResource::make(resource: $pageDataRaw['folderRaw'])->resolve();
         $spaces = function () use ($pageDataRaw): array {
@@ -104,15 +103,11 @@ class SpaceController extends Controller
 
             return SpaceResource::collection(resource: $spacesRaw)->resolve();
         };
-        $collections = function () use ($pageDataRaw): array {
-            $collectionsRaw = $pageDataRaw['collectionsRaw']();
+        $selectedSpace = function () use ($pageDataRaw): array {
+            $collections = CollectionResource::collection(resource: $pageDataRaw['collectionsRaw']())->resolve();
+            $folders = FolderResource::collection(resource: $pageDataRaw['foldersRaw']())->resolve();
 
-            return CollectionResource::collection(resource: $collectionsRaw)->resolve();
-        };
-        $folders = function () use ($pageDataRaw): array {
-            $foldersRaw = $pageDataRaw['foldersRaw']();
-
-            return FolderResource::collection(resource: $foldersRaw)->resolve();
+            return SpaceResource::make(resource: $pageDataRaw['spaceRaw'])->resolveWithCollections($collections, $folders);
         };
         $channelName = SpaceItemUpdateService::channelName(userId: $user->id, spaceId: $pageDataRaw['spaceId']);
         $channel = new PrivateChannel(name: $channelName);
@@ -122,25 +117,12 @@ class SpaceController extends Controller
             return FileResource::collection(resource: $itemsRaw)->resolve();
         }, on: SpaceItemUpdateService::EVENT, channel: $channel);
 
-        dd([
-            'isTrash' => $isTrash,
-            'filters' => $filters,
-            'spaces' => $spaces,
-            'selectedSpace' => $selectedSpace,
-            'collections' => $collections,
-            'selectedCollection' => $selectedCollection,
-            'folders' => $folders,
-            'selectedFolder' => $selectedFolder,
-            'items' => $items,
-        ]);
         return Inertia::render(component: 'Spaces/Show', props: [
             'isTrash' => $isTrash,
             'filters' => $filters,
             'spaces' => $spaces,
             'selectedSpace' => $selectedSpace,
-            'collections' => $collections,
             'selectedCollection' => $selectedCollection,
-            'folders' => $folders,
             'selectedFolder' => $selectedFolder,
             'items' => $items,
         ]);

@@ -24,7 +24,7 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
         submit(): void {
             this.delete(FileController.deleteMultiple().url, {
                 invalidateCacheTags: ["space"],
-                only: ["items", "folders", "collections", "selectedCollection"],
+                only: ["items", "selectedSpace", "selectedCollection"],
                 showProgress: false,
                 preserveScroll: true,
                 preserveState: true,

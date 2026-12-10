@@ -312,7 +312,7 @@ const uploads = reactive({
                     uploads.cancelRefresh = token.cancel;
                 },
 
-                only: ["items", "folders", "collections", "selectedCollection"],
+                only: ["items", "selectedSpace", "selectedCollection"],
                 showProgress: false,
 
                 onError: function (errors) {

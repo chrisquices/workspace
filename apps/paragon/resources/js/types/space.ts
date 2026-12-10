@@ -13,6 +13,10 @@ export type SpaceCollection = {
     empty: boolean
 };
 
+export type SelectedSpace = Space & {
+    collections: (SpaceCollection & { folders: SpaceFolder[] })[]
+};
+
 export type SpaceUploadItem = UploadFile & {
     file: globalThis.File | null
     parentUid: string | null
