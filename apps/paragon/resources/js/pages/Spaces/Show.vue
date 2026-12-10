@@ -5,7 +5,7 @@ import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
@@ -19,6 +19,7 @@ import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
+import ActionNewCollection from "@/pages/Spaces/partials/ActionNewCollection.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
 import { Folder } from "@lucide/vue";
 
@@ -89,10 +90,12 @@ function clearSearchOrFilters(): void {
                             <DropdownMenuContent>
 
                                 <!-- New Collection -->
-                                <DropdownMenuItem v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash" @select="dialogNewCollection?.show()">
-                                    <Layers />
-                                    <span>New Collection</span>
-                                </DropdownMenuItem>
+                                <ActionNewCollection
+                                    v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash"
+                                    ref="actionNewCollection"
+                                    key="action-new-collection"
+                                    type="dropdownMenuItem"
+                                    @trigger="dialogNewCollection?.show()" />
 
                                 <!-- Upload Files -->
                                 <ActionUploadFiles
