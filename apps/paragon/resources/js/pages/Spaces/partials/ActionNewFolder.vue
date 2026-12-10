@@ -18,7 +18,9 @@ const props = defineProps<{
     selectedFolder: SpaceItem | null
 }>();
 
-defineOptions({ inheritAttrs: false });
+defineOptions({
+    inheritAttrs: false,
+});
 
 const emit = defineEmits<{ trigger: [] }>();
 
@@ -35,7 +37,9 @@ const newFolderDialog = useInertiaHelperForm({
         parentUid: undefined as string | null | undefined,
 
         open(event: Event): void {
-            if (props.type !== "button") event.preventDefault();
+            if (props.type !== "button") {
+                event.preventDefault();
+            }
 
             newFolderDialog.show();
             emit("trigger");

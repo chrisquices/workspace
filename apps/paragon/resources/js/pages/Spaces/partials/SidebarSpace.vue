@@ -371,14 +371,17 @@ defineExpose({
         ref="dialogNewCollection"
         key="dialog-new-collection"
         :space-uid="props.selectedSpace.uid" />
+
     <DialogRenameCollection
         ref="dialogRenameCollection"
         key="dialog-rename-collection"
         :space-uid="props.selectedSpace.uid" />
+
     <AlertDialogDeleteCollection
         ref="alertDialogDeleteCollection"
         key="alert-dialog-delete-collection"
         :space-uid="props.selectedSpace.uid" />
+
     <AlertDialogEmptyTrash
         ref="alertDialogEmptyTrash"
         key="alert-dialog-empty-trash"
