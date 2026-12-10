@@ -47,12 +47,8 @@ const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
 
 useHotkeys({
-    config: function () {
-        return (({
-            input: {
-                target: page.value?.$el ?? null,
-            },
-        }));
+    config: {
+        input: { target: globalThis.document ?? null },
     },
 
     bindings: [
@@ -60,6 +56,7 @@ useHotkeys({
             id: "select-all-items",
             keys: "meta+a",
             allowInControls: true,
+            allowInEditable: true,
 
             handler: function () { return (itemsGrid.value?.selectAll()); },
         },
@@ -68,7 +65,10 @@ useHotkeys({
             keys: "escape",
             allowInControls: true,
 
-            when: function () { return itemsGrid.value?.hasSelection === true; },
+            when: function () {
+                const root = page.value?.$el as HTMLElement | undefined;
+                return itemsGrid.value?.hasSelection === true && !!root?.contains(root.ownerDocument.activeElement);
+            },
 
             handler: function () { itemsGrid.value?.clearSelection(); },
         },
@@ -216,12 +216,14 @@ const search = reactive({
     <DialogNewCollection
         ref="dialogNewCollection"
         :key="`dialog-new-collection-${props.selectedSpace.uid}`"
+        data-block-hotkeys="select-all-items"
         :selected-space="props.selectedSpace" />
 
     <DialogNewFolder
         v-if="props.selectedCollection && !props.isTrash"
         ref="dialogNewFolder"
         :key="`dialog-new-folder-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
+        data-block-hotkeys="select-all-items"
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder" />

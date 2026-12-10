@@ -11,6 +11,21 @@ interface Registration {
     binding: CapturedBinding
 }
 
+function isBindingBlocked(event: KeyboardEvent, id: string, target: HotkeysTarget): boolean {
+    function blocksBinding(element: Element): boolean {
+        const value = element.getAttribute?.("data-block-hotkeys");
+        return value === id || value?.split(/\s+/u).includes(id) === true;
+    }
+
+    if (event.composedPath().some(node => blocksBinding(node as Element))) return true;
+
+    const root = target.nodeType === 1 ? target.ownerDocument : target;
+    const overlays = root?.querySelectorAll?.(
+        '[data-block-hotkeys]:is(dialog[open], :popover-open, [data-state="open"]:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]))',
+    );
+    return Array.from(overlays ?? []).some(blocksBinding);
+}
+
 /** Match keyboard combinations and call the eligible binding's handler. */
 export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
 
@@ -329,7 +344,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
 
                     const shortcut = binding.shortcuts.find(function (candidate) { return matchesShortcut(candidate, event, platform); });
 
-                    if (!shortcut) continue;
+                    if (!shortcut || isBindingBlocked(event, value.id, attachedTarget)) continue;
 
                     let allowed = true;
 

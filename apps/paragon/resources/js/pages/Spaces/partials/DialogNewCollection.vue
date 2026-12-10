@@ -8,6 +8,8 @@ import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/CollectionController";
 import type { SelectedSpace } from "@/types/space";
 
+defineOptions({ inheritAttrs: false });
+
 const props = defineProps<{
     selectedSpace: SelectedSpace
 }>();
@@ -58,7 +60,7 @@ defineExpose({
         :dismissible="!newCollectionDialog.processing"
         :processing="newCollectionDialog.processing"
         @update:open="newCollectionDialog.setOpen">
-        <DialogContent>
+        <DialogContent v-bind="$attrs">
             <DialogHeader>
                 <DialogTitle>New Collection</DialogTitle>
             </DialogHeader>

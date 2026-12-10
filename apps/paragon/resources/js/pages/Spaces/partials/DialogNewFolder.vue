@@ -8,6 +8,8 @@ import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
 import type { SelectedSpace, SpaceCollection, SpaceItem } from "@/types/space";
 
+defineOptions({ inheritAttrs: false });
+
 const props = defineProps<{
     selectedSpace: SelectedSpace
     selectedCollection: SpaceCollection
@@ -69,7 +71,7 @@ defineExpose({
         :dismissible="!newFolderDialog.processing"
         :processing="newFolderDialog.processing"
         @update:open="newFolderDialog.setOpen">
-        <DialogContent>
+        <DialogContent v-bind="$attrs">
             <DialogHeader>
                 <DialogTitle>New Folder</DialogTitle>
             </DialogHeader>
