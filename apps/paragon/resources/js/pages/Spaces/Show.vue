@@ -14,6 +14,7 @@ import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
+import GridFiles from "@/pages/Spaces/partials/GridFiles.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
@@ -164,6 +165,12 @@ function clearSearchOrFilters(): void {
                         key="empty-search"
                         :is-filtered="props.filters.types.length > 0"
                         @clear="clearSearchOrFilters" />
+
+                    <GridFiles
+                        v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
+                        ref="gridFiles"
+                        key="grid-files"
+                        :items="props.items" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>

@@ -38,7 +38,7 @@ export const gridVariants = cva(
 export type GridVariants = VariantProps<typeof gridVariants>
 
 export const gridItemVariants = cva(
-  "group/grid-item block w-full min-w-0 overflow-hidden rounded-lg bg-surface noise-texture solid-surface p-0 text-left text-foreground duration-0",
+  "group/grid-item block w-full min-w-0 overflow-hidden rounded-lg text-left text-foreground duration-0",
   {
     variants: {
       interactive: {
@@ -99,7 +99,7 @@ export const gridItemLabelVariants = cva(
     variants: {
       variant: {
         overlay: "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-overlay/90 via-overlay/50 to-transparent px-3 pb-2 pt-10 text-white",
-        below: "relative z-20 px-1 py-3 text-foreground",
+        below: "relative z-20 py-3 text-foreground",
       },
     },
     defaultVariants: {

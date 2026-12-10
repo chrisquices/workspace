@@ -21,7 +21,7 @@
     --topbar: oklch(10% var(--theme-chroma) var(--theme-hue));
     --sidebar: oklch(10% var(--theme-chroma) var(--theme-hue));
 
-    --surface: oklch(14% var(--theme-chroma) var(--theme-hue));
+    --surface: oklch(20% var(--theme-chroma) var(--theme-hue));
     --surface-muted: oklch(18% var(--theme-chroma) var(--theme-hue));
     --popover: oklch(16% var(--theme-chroma) var(--theme-hue));
     --overlay: oklch(14% var(--theme-chroma) var(--theme-hue) / 70%);
