@@ -6,6 +6,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 const props = defineProps<{
     isFiltered?: boolean
 }>();
+
 const emit = defineEmits<{
     clear: []
 }>();

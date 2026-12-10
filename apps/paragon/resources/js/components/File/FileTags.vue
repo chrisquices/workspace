@@ -26,7 +26,6 @@ const tagList = reactive({
 const hiddenTagCount = computed(function () {
     return Math.max(0, props.tags.length - 12);
 });
-
 const tagGroups = computed(function () {
     const variants = new Map<string, BadgeVariants["variant"]>([
         ["character", "blue"],
@@ -60,7 +59,6 @@ const tagGroups = computed(function () {
         ];
     });
 });
-
 const visibleTagGroups = computed(function () {
     if (!props.collapsible || tagList.expanded) {
         return tagGroups.value;
@@ -90,7 +88,6 @@ const visibleTagGroups = computed(function () {
 <template>
     <TransitionGroup :name="props.collapsible ? 'file-tags' : undefined" class="flex flex-col gap-1.5" tag="div">
         <p v-if="props.tags.length === 0" key="empty" class="text-sm text-foreground-subtle">No tags</p>
-
         <TransitionGroup
             v-for="group in visibleTagGroups"
             :key="`category-${group.category}`"

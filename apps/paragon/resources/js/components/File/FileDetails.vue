@@ -102,11 +102,9 @@ const visibleTags = computed(function () {
         });
     });
 });
-
 const showAddTags = computed(function () {
     return !props.isTrash && props.file.type !== "folder" && !props.collapsedSections.includes("tags");
 });
-
 const detailsSections = reactive({
     entries: [
         {
@@ -159,7 +157,6 @@ watch(
 
 <template>
     <div class="flex flex-col gap-4">
-
         <div v-for="section in detailsSections.entries" :key="section.id" class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center">
 
             <!-- Section heading -->

@@ -17,12 +17,12 @@ const props = defineProps<{
     tagSuggestions: string[]
     selectedTags: string[]
 }>();
+
 const emit = defineEmits<{
     "update:selectedTags": [tags: string[]]
 }>();
 
 const searchInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("searchInput");
-
 const searchItems = useInertiaHelperForm({
     config: {
         openable: false,
@@ -113,6 +113,7 @@ const searchControl = reactive({
 // region --- Tag Suggestions ------------------------------------------------------------------------------------------
 const tagSuggestions = reactive({
     isOpen: false,
+
     available: computed(function () {
         return props.tagSuggestions.filter(function (tag) {
             return !props.selectedTags.includes(tag);
@@ -126,7 +127,6 @@ const tagSuggestions = reactive({
             return typeof tag === "string";
         }));
     },
-
 });
 
 watch(
@@ -135,6 +135,7 @@ watch(
         if (!isEnabled) tagSuggestions.isOpen = false;
     },
 );
+
 // endregion
 
 watch(
@@ -213,7 +214,7 @@ defineExpose({
                         <Search />
                     </InputGroupAddon>
 
-                    <ComboboxInput v-model="searchItems.searchQuery" as-child>
+                    <ComboboxInput as-child v-model="searchItems.searchQuery">
                         <InputGroupInput
                             ref="searchInput"
                             id="space-search"

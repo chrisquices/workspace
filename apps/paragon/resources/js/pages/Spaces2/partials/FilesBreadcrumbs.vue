@@ -52,13 +52,14 @@ const breadcrumbs = computed(function (): BreadcrumbItemData[] {
 
 <template>
     <Breadcrumb class="flex min-w-0 flex-1 items-center gap-2 text-foreground-muted">
-        <Search v-if="props.searchTitle" aria-hidden="true" class="text-foreground-muted"/>
-        <Folder v-else class="text-foreground-muted"/>
+        <Search v-if="props.searchTitle" class="text-foreground-muted" aria-hidden="true" />
+        <Folder v-else class="text-foreground-muted" />
         <BreadcrumbList v-if="props.searchTitle" class="min-w-0">
             <BreadcrumbItem class="min-w-0">
                 <BreadcrumbPage class="truncate">{{ props.searchTitle }}</BreadcrumbPage>
             </BreadcrumbItem>
         </BreadcrumbList>
+
         <BreadcrumbResponsive v-else :items="breadcrumbs">
             <template #link="{ item }">
                 <Link :href="item.href" preserve-state view-transition prefetch cache-tags="space" :data="{sortBy: props.sortBy, sortDirection: props.sortDirection}">{{ item.title }}</Link>

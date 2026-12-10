@@ -397,6 +397,7 @@ defineExpose({
         }
     },
 });
+
 // endregion
 
 onMounted(function () {
@@ -418,7 +419,6 @@ watch(
 onBeforeUnmount(function () {
     uploads.cancelRefresh?.();
 });
-
 </script>
 
 <template>
@@ -497,7 +497,6 @@ onBeforeUnmount(function () {
             </CardContent>
         </Card>
     </Teleport>
-
 </template>
 
 <style></style>

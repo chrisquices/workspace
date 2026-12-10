@@ -124,7 +124,7 @@ defineExpose({
                     </div>
 
                     <div v-else-if="detailsSidebar.file" class="flex min-w-0 flex-1 items-center gap-2">
-                        <Info class="text-foreground-muted"/>
+                        <Info class="text-foreground-muted" />
                         <h1 class="min-w-0 flex-1 text-sm font-semibold tracking-wide">
 
                             <!-- File name -->

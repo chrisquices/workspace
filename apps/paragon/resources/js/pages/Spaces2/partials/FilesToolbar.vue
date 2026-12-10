@@ -3,6 +3,7 @@ import { X } from "@lucide/vue";
 import { computed, useTemplateRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import FilesSearch from "@/pages/Spaces/partials/FilesSearch.vue";
+
 const props = defineProps<{
     isEnabled: boolean
     search: string
@@ -10,23 +11,28 @@ const props = defineProps<{
     tagSuggestions: string[]
     selectedTags: string[]
 }>();
+
 const emit = defineEmits<{
     "update:selectedTags": [tags: string[]]
 }>();
 
 // region --- Search Field ---------------------------------------------------------------------------------------------
 const searchField = useTemplateRef<InstanceType<typeof FilesSearch>>("searchField");
+
 defineExpose({
     loading: computed(function () {
         return searchField.value?.loading ?? false;
     }),
+
     focus(): void {
         searchField.value?.focus();
     },
+
     submit(query: string): void {
         searchField.value?.submit(query);
     },
 });
+
 // endregion
 
 // region --- Selected Tags --------------------------------------------------------------------------------------------
@@ -43,7 +49,6 @@ const selectedTags = {
 
 <template>
     <div v-show="props.isEnabled" class="flex shrink-0 flex-wrap items-center gap-2 p-4">
-
         <FilesSearch
             ref="searchField"
             :is-enabled="props.isEnabled"
@@ -59,10 +64,10 @@ const selectedTags = {
             <X aria-hidden="true" />
         </Button>
 
-        <!-- Clear tags -->
+        <!-- Clear -->
         <Button v-if="props.selectedTags.length" type="button" variant="secondary" size="xs" aria-label="Clear all tags" @click.exact="emit('update:selectedTags', [])">
-            <span>Clear</span>
             <X aria-hidden="true" />
+            <span>Clear</span>
         </Button>
     </div>
 </template>

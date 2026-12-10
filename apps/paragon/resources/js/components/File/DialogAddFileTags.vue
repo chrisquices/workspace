@@ -18,7 +18,6 @@ const props = defineProps<{
 
 const opener = useTemplateRef<InstanceType<typeof Button>>("opener");
 const searchPanel = useTemplateRef<HTMLElement>("searchPanel");
-
 const newFileTagsDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -33,7 +32,6 @@ const newFileTagsDialog = useInertiaHelperForm({
             this.tagIds = tagPicker.selected.map(function (tag) {
                 return tag.id;
             });
-
             if (!this.tagIds.length) return;
 
             this.submit();
@@ -57,7 +55,6 @@ const newFileTagsDialog = useInertiaHelperForm({
         },
     },
 });
-
 const tagPicker = reactive({
     search: "",
     selected: [] as FileTagOption[],
@@ -137,7 +134,6 @@ watch(
         tagPicker.options = [];
         tagPicker.failed = false;
         tagPicker.loading = open;
-
         if (!open) return;
 
         const controller = new AbortController();
@@ -185,7 +181,6 @@ watch(
             </DialogHeader>
 
             <div class="flex flex-col gap-3">
-
                 <div ref="searchPanel" class="flex flex-col gap-2">
 
                     <!-- Search tags -->

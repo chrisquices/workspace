@@ -113,7 +113,6 @@ const moveFiles = reactive({
         if (!uid) return null;
 
         moveFiles.sourceTarget = props.isTrash ? "" : props.selectedFolder?.uid ?? `collection:${props.collection?.uid}`;
-
         return props.selectedUids.includes(uid) ? [...props.selectedUids] : [uid];
     },
 

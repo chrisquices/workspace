@@ -139,7 +139,9 @@ const listingFilters = {
         const requestedTypes = types?.slice();
         const filterQuery = requestedTypes ? { ...query, types: requestedTypes } : query;
 
-        router.get(currentUrl.value + queryParams({ mergeQuery: filterQuery }), {}, {
+        router.get(currentUrl.value + queryParams({
+            mergeQuery: filterQuery,
+        }), {}, {
             only: ["items", "filters"],
             preserveState: true,
             preserveScroll: true,
@@ -148,11 +150,17 @@ const listingFilters = {
             onError: function (errors) {
                 toastFirstValidationError(errors);
             },
+
             onStart: function () {
-                if (requestedTypes) pendingFileTypes.value = requestedTypes;
+                if (requestedTypes) {
+                    pendingFileTypes.value = requestedTypes;
+                }
             },
+
             onFinish: function () {
-                if (pendingFileTypes.value === requestedTypes) pendingFileTypes.value = null;
+                if (pendingFileTypes.value === requestedTypes) {
+                    pendingFileTypes.value = null;
+                }
             },
         });
     },
@@ -164,6 +172,7 @@ const sorting = reactive({
         size: "Size",
         created_at: "Created",
     },
+
     directions: {
         asc: "Ascending",
         desc: "Descending",
@@ -190,17 +199,24 @@ const sorting = reactive({
         });
     },
 });
+
 const fileFilterPage = usePage<SpaceFilterPage>();
 const fileTypeOptions = computed(function () {
     return [
-        { value: "folder", label: "Folders", types: ["folder"] },
-        ...(fileFilterPage.props.config?.fileTypeGroups ?? []).filter(function (group) { return group.formats.length > 0; }).map(function (group) {
-            return {
-                value: group.type,
-                label: group.label,
-                types: group.formats.map(function (format) { return format.key; }),
-            };
-        }),
+        {
+            value: "folder",
+            label: "Folders",
+            types: ["folder"],
+        },
+        ...(fileFilterPage.props.config?.fileTypeGroups ?? [])
+            .filter(function (group) { return group.formats.length > 0; })
+            .map(function (group) {
+                return {
+                    value: group.type,
+                    label: group.label,
+                    types: group.formats.map(function (format) { return format.key; }),
+                };
+            }),
     ];
 });
 const selectedFileTypes = computed(function () {
@@ -209,8 +225,10 @@ const selectedFileTypes = computed(function () {
 const fileTypes = reactive({
     options: fileTypeOptions,
     selected: selectedFileTypes,
+
     label: computed(function () {
         const selected = selectedFileTypes.value;
+
         if (!selected.length) return "All File Types";
 
         const uncategorized = new Set(selected);
@@ -219,17 +237,22 @@ const fileTypes = reactive({
         for (const option of fileTypeOptions.value) {
             if (option.types.every(function (type) { return selected.includes(type); })) {
                 labels.push(option.label);
+
                 for (const type of option.types) uncategorized.delete(type);
             }
         }
 
-        for (const type of uncategorized) labels.push(type.replace(/^extension:/u, "").toUpperCase());
+        for (const type of uncategorized) labels.push(type
+            .replace(/^extension:/u, "")
+            .toUpperCase(),
+        );
 
         return labels.join(", ");
     }),
 
     checked(types: string[]): boolean | "indeterminate" {
         const count = types.filter(function (type) { return selectedFileTypes.value.includes(type); }).length;
+
         if (count === 0) return false;
 
         return count === types.length ? true : "indeterminate";
@@ -241,21 +264,29 @@ const fileTypes = reactive({
         const selected = new Set(selectedFileTypes.value);
 
         for (const type of types) {
-            if (checked) selected.add(type);
-            else selected.delete(type);
+            if (checked) {
+                selected.add(type);
+            } else {
+                selected.delete(type);
+            }
         }
 
         listingFilters.apply({}, [...selected]);
     },
 
     reset(): void {
-        if (selectedFileTypes.value.length) listingFilters.apply({}, []);
+        if (selectedFileTypes.value.length) {
+            listingFilters.apply({}, []);
+        }
     },
 
     clear(): void {
-        listingFilters.apply({ search: null }, []);
+        listingFilters.apply({
+            search: null,
+        }, []);
     },
 });
+
 // endregion
 
 const itemSections = computed(function (): SpaceItemSection[] {
@@ -345,7 +376,6 @@ watch(
 // endregion
 
 const spacePage = useTemplateRef<HTMLElement>("spacePage");
-
 const selection = useTemplateRef<InstanceType<typeof FilesSelection>>("selection");
 const thumbnail = useTemplateRef<InstanceType<typeof FilesThumbnailController>>("thumbnail");
 const folderSidebar = useTemplateRef<InstanceType<typeof SidebarSpace>>("folderSidebar");
@@ -354,32 +384,54 @@ const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPane
 // region --- Search Mode ----------------------------------------------------------------------------------------------
 const searchToolbar = useTemplateRef<InstanceType<typeof FilesToolbar>>("searchToolbar");
 const searchShortcuts = [
-    { scope: "folder", keys: ["ctrl+f", "meta+f"] },
-    { scope: "collection", keys: ["ctrl+shift+f", "meta+shift+f"] },
-    { scope: "space", keys: ["ctrl+alt+shift+f", "meta+alt+shift+f"] },
+    {
+        scope: "folder",
+        keys: ["ctrl+f", "meta+f"],
+    },
+    {
+        scope: "collection",
+        keys: ["ctrl+shift+f", "meta+shift+f"],
+    },
+    {
+        scope: "space",
+        keys: ["ctrl+alt+shift+f", "meta+alt+shift+f"],
+    },
 ] as const;
 const searchMode = reactive({
     isEnabled: Boolean(props.filters.search),
     scope: null as SpaceSearchScope | null,
     selectedTags: [] as string[],
     tagSuggestions: demo.tags.filter(function (tag) { return tag !== "..."; }),
+
     scopes: computed(function (): Record<SpaceSearchScope, SpaceSearchScopeOption> {
         return {
-            folder: { label: "Folder", name: props.selectedFolder?.name ?? null },
-            collection: { label: "Collection", name: props.selectedCollection?.name ?? null },
-            space: { label: "Space", name: props.selectedSpace.name },
+            folder: {
+                label: "Folder",
+                name: props.selectedFolder?.name ?? null,
+            },
+            collection: {
+                label: "Collection",
+                name: props.selectedCollection?.name ?? null,
+            },
+            space: {
+                label: "Space",
+                name: props.selectedSpace.name,
+            },
         };
     }),
+
     defaultScope: computed(function (): SpaceSearchScope {
         if (props.selectedFolder) return "folder";
 
         return props.selectedCollection ? "collection" : "space";
     }),
+
     activeScope: computed(function (): SpaceSearchScope {
         const scope = searchMode.scope;
 
         return scope && searchMode.scopes[scope].name !== null ? scope : searchMode.defaultScope;
     }),
+
     title: computed(function (): string | undefined {
         if (!searchMode.isEnabled) return;
 
@@ -391,6 +443,7 @@ const searchMode = reactive({
     async open(scope: SpaceSearchScope): Promise<void> {
         searchMode.scope = scope;
         searchMode.isEnabled = true;
+
         await nextTick();
         searchToolbar.value?.focus();
     },
@@ -398,6 +451,7 @@ const searchMode = reactive({
     toggle(scope: SpaceSearchScope): void {
         if (searchMode.isEnabled && searchMode.activeScope === scope) {
             searchMode.close();
+
             return;
         }
 
@@ -408,9 +462,11 @@ const searchMode = reactive({
         searchMode.isEnabled = false;
         searchMode.scope = null;
         searchMode.selectedTags = [];
+
         searchToolbar.value?.submit("");
     },
 });
+
 // endregion
 
 // region --- File Viewer ----------------------------------------------------------------------------------------------
@@ -448,7 +504,6 @@ const deleteFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDele
 const deleteFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("deleteFilesAlertDialog");
 const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("purgeFileAlertDialog");
 const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("purgeFilesAlertDialog");
-
 const fileActions = computed<SpaceFileActions>(function () {
     const uploadDisabled = !uploadPanel.value?.canPick;
 
@@ -485,7 +540,6 @@ const fileActions = computed<SpaceFileActions>(function () {
         },
     };
 });
-
 const viewerActions = reactive({
     open(uid: string): void {
         fileViewing.viewer.open(fileViewerItems, uid, viewerActions.focusItem, {
@@ -636,10 +690,11 @@ const hotkeys = reactive({
             ...searchShortcuts.map(function ({ scope, keys }): HotkeyBinding {
                 return {
                     id: `toggle-${scope}-search`,
-                    keys,
+                    keys: keys,
                     allowInEditable: true,
                     allowInControls: true,
                     preventDefault: false,
+
                     handler: function ({ event }) {
                         const targetScope = scope === "folder" ? searchMode.defaultScope : scope;
 
@@ -661,6 +716,7 @@ const hotkeys = reactive({
                 allowInEditable: true,
                 allowInControls: true,
                 preventDefault: false,
+
                 handler: function ({ event }) {
                     if (!searchMode.isEnabled || !spaceShortcuts.allowed(event, {
                         allowControls: true,
@@ -678,12 +734,14 @@ const hotkeys = reactive({
                 keys: "i",
                 allowInControls: true,
                 preventDefault: false,
+
                 handler: function ({ event }) {
                     if (!detailsSidebar.value || !spaceShortcuts.allowed(event, {
                         allowControls: true,
                     })) {
                         return;
                     }
+
                     event.preventDefault();
                     detailsSidebar.value.toggle();
                 },
@@ -788,7 +846,9 @@ useEventListener(
     },
     "keydown",
     function (event: KeyboardEvent) {
-        if (event.defaultPrevented || event.repeat || event.shiftKey || !spaceShortcuts.allowed(event, { allowControls: true }) || props.isTrash || !props.selectedCollection) {
+        if (event.defaultPrevented || event.repeat || event.shiftKey || !spaceShortcuts.allowed(event, {
+            allowControls: true,
+        }) || props.isTrash || !props.selectedCollection) {
             return;
         }
 
@@ -915,6 +975,7 @@ watch(
                                     </template>
 
                                     <div v-else class="min-w-0">
+
                                         <!-- Space view transition -->
                                         <Transition
                                             mode="out-in"
@@ -964,6 +1025,7 @@ watch(
                                                             :selected-uids="selection?.selected ?? []" />
                                         </Transition>
                                     </div>
+
                                     <FilesSelection
                                         ref="selection"
                                         :element="preferences.viewMode === 'grid' ? fileList.gridElement?.$el ?? null : fileList.tableElement?.$el ?? null"
@@ -984,11 +1046,18 @@ watch(
                                                 </DropdownMenuTrigger>
 
                                                 <DropdownMenuContent side="top" align="start">
+
+                                                    <!-- All File Types -->
                                                     <DropdownMenuCheckboxItem :model-value="!fileTypes.selected.length" @select.prevent @update:model-value="fileTypes.reset">
                                                         <span>All File Types</span>
                                                     </DropdownMenuCheckboxItem>
 
-                                                    <DropdownMenuCheckboxItem v-for="option in fileTypes.options" :key="option.value" :model-value="fileTypes.checked(option.types)" @select.prevent @update:model-value="fileTypes.set(option.types, $event)">
+                                                    <DropdownMenuCheckboxItem
+                                                        v-for="option in fileTypes.options"
+                                                        :key="option.value"
+                                                        :model-value="fileTypes.checked(option.types)"
+                                                        @select.prevent
+                                                        @update:model-value="fileTypes.set(option.types, $event)">
                                                         <span>{{ option.label }}</span>
                                                     </DropdownMenuCheckboxItem>
                                                 </DropdownMenuContent>
@@ -1003,6 +1072,7 @@ watch(
                                                 </DropdownMenuTrigger>
 
                                                 <DropdownMenuContent side="top" align="start">
+
                                                     <DropdownMenuRadioGroup :model-value="props.filters.sortBy" @update:model-value="sorting.setField">
                                                         <DropdownMenuRadioItem v-for="(label, field) in sorting.labels" :key="field" :value="field">{{ label }}</DropdownMenuRadioItem>
                                                     </DropdownMenuRadioGroup>

@@ -106,7 +106,6 @@ watch(
         if (!isOpen) return;
 
         viewerLoad.mediaReady = false;
-
         if (!dialog) return;
 
         let cancelled = false;

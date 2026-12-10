@@ -92,7 +92,7 @@ const moveCollection = useInertiaHelperForm({
         },
     },
 });
-const rootFolders = computed(() => props.selectedSpace.collections.flatMap(collection => collection.folders));
+const rootFolders = computed(() => props.selectedSpace.collections.flatMap(function (collection) { return (collection.folders); }));
 const folderNavigation = reactive({
     expandedNodeUids: [] as string[],
 
@@ -255,7 +255,7 @@ defineExpose({
     <Sidebar size="default" class="bg-transparent solid-surface-none noise-texture-none border-r border-border" collapsible="none">
         <SidebarHeader>
             <div class="flex items-center gap-2">
-                <LibraryBig class="text-foreground-muted"/>
+                <LibraryBig class="text-foreground-muted" />
                 <h1 class="text-sm" :title="props.selectedSpace.name">
                     <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.selectedSpace.name }}</Link>
                 </h1>
@@ -275,7 +275,6 @@ defineExpose({
         </SidebarHeader>
 
         <SidebarContent class="gap-2" data-space-folder-tree>
-
             <section v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid" class="min-w-0">
                 <div class="flex items-center px-4 gap-1">
 
@@ -333,7 +332,8 @@ defineExpose({
                     v-model:expanded-ids="folderNavigation.expandedNodeUids"
                     :nodes="folderNavigation.nodes(entry.folders)"
                     :selected-node-id="props.selectedFolder?.uid"
-                    @activate="folderNavigation.open($event.id)" />
+                    @activate="folderNavigation.open($event.id)">
+                </Tree>
             </section>
         </SidebarContent>
 
