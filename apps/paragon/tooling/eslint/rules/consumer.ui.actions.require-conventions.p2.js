@@ -1,8 +1,6 @@
 import createComponentRules from '../../../../../shared/tooling/eslint/helpers/create-component-rules.js';
 import { combineUiRules } from '../../../../../shared/tooling/eslint/helpers/combine-ui-rules.js';
 import { isProjectActionComponent } from '../../../../../shared/tooling/eslint/helpers/get-imported-vue-component-roots.js';
-import { getVueAttributeBindings } from '../../../../../shared/tooling/eslint/helpers/get-vue-attribute-bindings.js';
-import { unknownTemplateValue } from '../../../../../shared/tooling/eslint/helpers/get-static-template-value.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -30,7 +28,7 @@ export default combineUiRules('Require explicit controls, accessible labels, too
     values: {
         meta: {
             messages: {
-                booleanTooltip: 'Use bare tooltip or bind :tooltip to a boolean.',
+                booleanTooltip: 'Write :tooltip="true" or :tooltip="false" explicitly.',
                 emptyTrigger: 'Provide a handler for @trigger.',
             },
         },
@@ -39,10 +37,16 @@ export default combineUiRules('Require explicit controls, accessible labels, too
             return source.parserServices.defineTemplateBodyVisitor({
                 VElement(node) {
                     if (!isProjectActionComponent(context, node)) return;
-                    const tooltip = getVueAttributeBindings(source, node)?.attributes.get('tooltip');
-                    if (tooltip && tooltip.value !== unknownTemplateValue && typeof tooltip.value !== 'boolean'
-                        && !(tooltip.value === '' && !tooltip.node.directive && !tooltip.node.value)) {
-                        context.report({node: tooltip.node, messageId: 'booleanTooltip'});
+                    for (const attr of node.startTag.attributes) {
+                        const arg = attr.key.argument;
+                        const isTooltip = attr.directive
+                            ? attr.key.name.name === 'bind' && (arg?.rawName === 'tooltip' || arg?.expression?.value === 'tooltip')
+                            : attr.key.rawName === 'tooltip';
+                        if (!isTooltip) continue;
+                        const value = attr.value?.expression;
+                        if (arg?.rawName !== 'tooltip' || value?.type !== 'Literal' || typeof value.value !== 'boolean') {
+                            context.report({node: attr, messageId: 'booleanTooltip'});
+                        }
                     }
                     const trigger = node.startTag.attributes.find(attr => attr.directive && attr.key.name.name === 'on'
                         && attr.key.argument?.name === 'trigger');

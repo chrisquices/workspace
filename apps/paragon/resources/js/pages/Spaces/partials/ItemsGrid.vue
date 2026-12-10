@@ -460,7 +460,7 @@ const navigation = reactive({
                                 ref="actionOpen"
                                 :key="`action-open-${item.uid}`"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 :disabled="props.isTrash && item.type === 'folder'"
                                 :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
                                 :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
@@ -472,7 +472,7 @@ const navigation = reactive({
                                 ref="actionRename"
                                 :key="`action-rename-${item.uid}`"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 title="Rename"
                                 aria-label="Rename"
                                 @trigger="emit('rename', item)" />
@@ -483,7 +483,7 @@ const navigation = reactive({
                                 ref="actionCopy"
                                 :key="`action-copy-${item.uid}`"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 :disabled="props.clipboardProcessing"
                                 title="Copy"
                                 aria-label="Copy"
@@ -494,7 +494,7 @@ const navigation = reactive({
                                 ref="actionPaste"
                                 :key="`action-paste-${item.uid}`"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 :disabled="!props.canPaste || props.clipboardProcessing"
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
@@ -506,7 +506,7 @@ const navigation = reactive({
                                 ref="actionDownload"
                                 :key="`action-download-${item.uid}`"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 title="Download"
                                 aria-label="Download"
                                 @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
@@ -517,7 +517,7 @@ const navigation = reactive({
                                 ref="actionDownloadZip"
                                 :key="`action-download-zip-${item.uid}`"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 title="Download ZIP"
                                 aria-label="Download ZIP"
                                 @trigger="emit('download-zip', [...selection.uids])" />

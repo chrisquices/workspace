@@ -212,8 +212,8 @@ const search = reactive({
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
                 @open-folder="navigation.openFolder"
-                @empty-trash="alertDialogEmptyTrash?.show()"
-                :is-trash="props.isTrash" />
+                :is-trash="props.isTrash"
+                @empty-trash="alertDialogEmptyTrash?.show()" />
         </PageAside>
 
         <PageMain :key="props.selectedSpace.uid">
@@ -384,21 +384,21 @@ const search = reactive({
                                 v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
                                 ref="itemsGrid"
                                 key="items-grid"
-                                @pointerover="spaceSidebar?.prefetch($event)"
-                                @pointerout="spaceSidebar?.prefetch($event)"
                                 :item-size="grid.size[0]"
                                 :items="props.items"
                                 :clipboard-processing="clipboard.service.processing"
                                 :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"
-                                @paste="clipboard.service.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
                                 @open="navigation.open"
                                 @copy="clipboard.service.copy"
-                                @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
-                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @move-to-trash="alertDialogDeleteFile?.show($event)"
                                 @move-selection-to-trash="alertDialogDeleteFiles?.show({ uids: $event })"
+                                @paste="clipboard.service.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
+                                @pointerover="spaceSidebar?.prefetch($event)"
+                                @pointerout="spaceSidebar?.prefetch($event)"
                                 :is-trash="props.isTrash"
                                 @rename="dialogRenameFile?.show($event)"
+                                @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
+                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @download="downloadFile"
                                 @download-zip="downloadFiles"
                                 @delete-permanently="alertDialogPurgeFile?.show($event)"
@@ -408,8 +408,8 @@ const search = reactive({
                                 <SpaceBottomBar
                                     ref="spaceBottomBar"
                                     key="space-bottom-bar"
-                                    v-model:grid-size="grid.size"
                                     :types="props.filters.types"
+                                    v-model:grid-size="grid.size"
                                     :item-count="props.items?.length ?? 0"
                                     :sort-by="props.filters.sortBy"
                                     :sort-direction="props.filters.sortDirection" />
@@ -444,7 +444,7 @@ const search = reactive({
                                 ref="actionUploadFilesBackground"
                                 key="action-upload-files-background"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 :disabled="!uploadPanel?.canPick"
                                 title="Upload Files"
                                 aria-label="Upload Files"
@@ -456,7 +456,7 @@ const search = reactive({
                                 ref="actionUploadFolderBackground"
                                 key="action-upload-folder-background"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 :disabled="!uploadPanel?.canPick"
                                 title="Upload Folder"
                                 aria-label="Upload Folder"
@@ -468,7 +468,7 @@ const search = reactive({
                                 ref="actionNewFolderBackground"
                                 key="action-new-folder-background"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 title="New Folder"
                                 aria-label="New Folder"
                                 @trigger="dialogNewFolder?.show()" />
@@ -478,7 +478,7 @@ const search = reactive({
                                 ref="actionPasteBackground"
                                 key="action-paste-background"
                                 type="contextMenuItem"
-                                tooltip
+                                :tooltip="true"
                                 :disabled="!clipboard.service.count || !props.selectedCollection || props.isTrash || clipboard.service.processing"
                                 title="Paste here"
                                 aria-label="Paste here"
