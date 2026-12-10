@@ -8,6 +8,7 @@ import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSection
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
+import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
@@ -31,8 +32,8 @@ const props = defineProps<{
 }>();
 
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
+const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
-const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 </script>
 
 <template>
@@ -59,7 +60,7 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
                                     <Layers v-if="!props.selectedFolder" class="size-4 text-foreground-muted" />
                                     <Folder v-else-if="props.selectedCollection" class="size-4 text-foreground-muted" />
                                     <span class="sr-only">Space actions</span>
-                                    <span v-if="!props.selectedCollection && !props.selectedFolder">No Collections</span>
+                                    <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="props.selectedCollection && !props.selectedFolder">{{ props.selectedCollection.name }}</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder">{{ props.selectedCollection.name }} / {{ props.selectedFolder.name }}</span>
                                     <Trash2 v-if="props.isTrash" class="size-4 text-foreground-muted" />
@@ -98,11 +99,9 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
                                 <ActionNewFolder
                                     v-if="props.selectedCollection && !props.isTrash"
                                     ref="actionNewFolder"
-                                    :key="`action-new-folder-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
+                                    key="action-new-folder"
                                     type="dropdownMenuItem"
-                                    :selected-space="props.selectedSpace"
-                                    :selected-collection="props.selectedCollection"
-                                    :selected-folder="props.selectedFolder" />
+                                    @trigger="dialogNewFolder?.show()" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
@@ -124,6 +123,14 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
         ref="dialogNewCollection"
         :key="`dialog-new-collection-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace" />
+
+    <DialogNewFolder
+        v-if="props.selectedCollection && !props.isTrash"
+        ref="dialogNewFolder"
+        :key="`dialog-new-folder-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
+        :selected-space="props.selectedSpace"
+        :selected-collection="props.selectedCollection"
+        :selected-folder="props.selectedFolder" />
 
     <UploadPanel
         ref="uploadPanel"
