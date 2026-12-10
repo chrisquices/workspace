@@ -2,6 +2,8 @@ import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-ru
 
 import createComponentRules from '#eslint/helpers/create-component-rules.js';
 import { combineUiRules } from '#eslint/helpers/combine-ui-rules.js';
+import { isProjectActionComponent } from '#eslint/helpers/get-imported-vue-component-roots.js';
+import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
 
 export const structure = [
     {Comment: {flags: ['required']}},
@@ -35,7 +37,13 @@ export const structure = [
 
 const uiRuleOrChecks = combineUiRules(
     'Require Empty structure, family props, comments, spacing, and layout conventions.',
-    createComponentRules(structure, {propsScope: 'family'}),
+    createComponentRules(structure, {
+        propsScope: 'family',
+        matchChild(context, parent, child, name) {
+            return name === 'Button' && child.parent === parent && matchesVueComponentName(parent, 'EmptyContent')
+                && isProjectActionComponent(context, child);
+        },
+    }),
 );
 
 const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the emptys UI component structure and usage conventions.', uiRuleOrChecks);

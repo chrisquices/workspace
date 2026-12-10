@@ -97,6 +97,10 @@ export function isProjectVueComponent(context, node) {
     return binding?.name === 'default' && isProjectVueImport(context, binding.source);
 }
 
+export function isProjectActionComponent(context, node) {
+    return node.type === 'VElement' && /^Action[A-Z]/u.test(node.rawName) && isProjectVueComponent(context, node);
+}
+
 export function isProjectVueImport(context, specifier) {
     if (!specifier?.endsWith('.vue')) return false;
     registerUiComponentRoots(context);

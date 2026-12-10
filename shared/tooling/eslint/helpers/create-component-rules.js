@@ -18,7 +18,7 @@ import { registerComponentLabels } from '#eslint/helpers/get-component-label.js'
 const trailingComponents = new WeakMap();
 
 // One definition produces independently configurable rules for each concern.
-export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent, allowAdditionalChild} = {}) {
+export default function createComponentRules(structure, {forbiddenMessage, oncePerFileMessage, propsScope = 'all', commentMatchers = {}, commentPolicy, allowAdditionalParent, allowAdditionalChild, matchChild} = {}) {
     if (!['all', 'root', 'family'].includes(propsScope)) throw new TypeError('propsScope must be all, root, or family.');
     if (!commentMatchers || typeof commentMatchers !== 'object' || Array.isArray(commentMatchers)
         || Object.values(commentMatchers).some((matcher) => typeof matcher !== 'function')) {
@@ -58,14 +58,19 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
         }
     }
 
-    function analyze(sourceCode, node) {
+    function analyze(context, node) {
+        const sourceCode = context.sourceCode;
         if (!analyses.has(sourceCode)) analyses.set(sourceCode, new WeakMap());
         const instances = analyses.get(sourceCode);
-        if (!instances.has(node)) instances.set(node, matchComponentStructure(getComponentStructureEntry(root, node, sourceCode), node, null, sourceCode));
+        if (!instances.has(node)) {
+            const entry = getComponentStructureEntry(root, node, sourceCode);
+            instances.set(node, matchComponentStructure(entry, node, null, sourceCode, matchChild?.bind(null, context)));
+        }
         return instances.get(node);
     }
 
-    function misplacedParents(sourceCode, node) {
+    function misplacedParents(context, node) {
+        const sourceCode = context.sourceCode;
         if (allowAdditionalParent?.(node)) return;
         if (getComponentStructureEntry(root, node, sourceCode)) return;
         // Slot content is placed by the receiving component. Its authored
@@ -79,7 +84,7 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
             // Use the same projection as child matching, including explicit-wrapper precedence.
             for (let ancestor = node.parent; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
                 if (!getComponentStructureEntry(root, ancestor, sourceCode)) continue;
-                for (const instance of walkComponentStructure(analyze(sourceCode, ancestor))) {
+                for (const instance of walkComponentStructure(analyze(context, ancestor))) {
                     if (parents.has(instance.entry.name) && instance.actual.includes(node)) return;
                 }
             }
@@ -113,7 +118,7 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
                     VElement(node) {
                         checkElement?.(context, node);
                         if (!getComponentStructureEntry(root, node, sourceCode)) return;
-                        for (const instance of walkComponentStructure(analyze(sourceCode, node), checkExternal)) check(context, instance);
+                        for (const instance of walkComponentStructure(analyze(context, node), checkExternal)) check(context, instance);
                     },
                 });
             },
@@ -245,7 +250,7 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
                 for (const child of instance.unexpected) {
                     if (allowAdditionalChild?.(context, instance.node, child)) continue;
                     // The element visitor gives misplaced family children one specific repair.
-                    if (misplacedParents(context.sourceCode, child)
+                    if (misplacedParents(context, child)
                         || [...forbidden].some((name) => matchesVueComponentOrRoot(child, name, context.sourceCode))) continue;
                     context.report({
                         loc: child.startTag?.loc ?? child.loc,
@@ -387,7 +392,7 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
                         return;
                     }
 
-                    const parents = misplacedParents(context.sourceCode, node);
+                    const parents = misplacedParents(context, node);
                     if (!parents) return;
 
                     context.report({

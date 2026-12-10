@@ -140,7 +140,7 @@ function expandGroups(entries, actual, matches) {
 
 // Match sibling occurrences, not a global map keyed by component name.
 // Matching independently of order allows order errors without false missing errors.
-export function matchComponentStructure(entry, node, parent = null, sourceCode = parent?.sourceCode) {
+export function matchComponentStructure(entry, node, parent = null, sourceCode = parent?.sourceCode, matchChild) {
     const external = entry.name === 'Icon'
         ? !sourceCode || !isImportedLucideIcon(node, sourceCode)
         : !matchesVueComponentName(node, entry.name);
@@ -149,7 +149,7 @@ export function matchComponentStructure(entry, node, parent = null, sourceCode =
         ? Boolean(sourceCode && candidate.type === 'VElement' && isImportedLucideIcon(candidate, sourceCode))
         : matchesVueComponentName(candidate, name)
         || (!declarations.some((child) => matchesVueComponentName(candidate, child.name))
-            && matchesVueComponentOrRoot(candidate, name, sourceCode));
+            && (matchChild?.(node, candidate, name) || matchesVueComponentOrRoot(candidate, name, sourceCode)));
     const projected = external ? [] : projectChildren(node, entry.children ?? [], matches);
     const actual = projected.map((child) => child.node);
     const groups = new Map(parent?.groups);
@@ -190,7 +190,7 @@ export function matchComponentStructure(entry, node, parent = null, sourceCode =
 
         for (const candidate of candidates.slice(0, count)) {
             available.delete(candidate);
-            const matched = matchComponentStructure(child, candidate, instance);
+            const matched = matchComponentStructure(child, candidate, instance, sourceCode, matchChild);
             Object.assign(matched, projected.find((item) => item.node === candidate));
             instance.children.push(matched);
         }

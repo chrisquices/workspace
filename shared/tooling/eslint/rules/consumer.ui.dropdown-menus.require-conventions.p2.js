@@ -8,7 +8,7 @@ import createComponentRules from '#eslint/helpers/create-component-rules.js';
 import { combineUiRules } from '#eslint/helpers/combine-ui-rules.js';
 import { hasAsChild } from '#eslint/helpers/match-component-structure.js';
 import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
-import { isProjectVueComponent } from '#eslint/helpers/get-imported-vue-component-roots.js';
+import { isProjectActionComponent } from '#eslint/helpers/get-imported-vue-component-roots.js';
 
 const dropdownMenuItemFlags = [
     'optional',
@@ -204,9 +204,9 @@ export const shortcutStructure = [
 const uiRuleOrChecks = combineUiRules('Require DropdownMenu structure, props, attributes, comments, spacing, and layout conventions.', {
     ...createComponentRules(structure, {
         allowAdditionalChild(context, parent, child) {
-            return child.type === 'VElement' && child.parent === parent
+            return child.parent === parent
                 && matchesVueComponentName(parent, 'DropdownMenuContent')
-                && /^Action[A-Z]/u.test(child.rawName) && isProjectVueComponent(context, child);
+                && isProjectActionComponent(context, child);
         },
     }),
     ...createComponentRules(shortcutStructure),
