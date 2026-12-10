@@ -424,9 +424,9 @@ const navigation = reactive({
           <ContextMenuTrigger as-child>
             <GridItem
                 as="li"
-                class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/80"
+                class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
                 :class="{
-                                'ring-2 ring-accent animate-pulse [animation-duration:800ms]': item.uid === props.hoveredFolderUid,
+                                'ring-shine *:brightness-70 after:brightness-70': item.uid === props.hoveredFolderUid,
                                 'focus:ring-1 focus:ring-accent/20': item.uid !== props.hoveredFolderUid,
                                 'brightness-50': selection.uids.size > 0 && !selection.uids.has(item.uid) && item.uid !== props.hoveredFolderUid,
                             }"
