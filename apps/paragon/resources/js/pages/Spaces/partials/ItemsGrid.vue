@@ -5,10 +5,11 @@ import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Checkbox } from "workspace-packages/ui/checkbox";
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import { toast } from "workspace-packages/ui/toast";
 import { FilePreview } from "@/components/File";
+import { mediaIcons } from "@/lib/media";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -83,36 +84,7 @@ const virtualizer = reactive({
 // region --- Selection ------------------------------------------------------------------------------------------------
 const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
 const orderedItems = computed(() => virtualizer.sections.flatMap(function (section) { return (section.items); }));
-
-function collectIndicesInRect(rect: SelectionRect): number[] {
-    const root = gridRoot.value;
-
-    if (!root) return [];
-
-    const bounds = root.getBoundingClientRect();
-    const hits: number[] = [];
-    let offset = 0;
-
-    for (const section of virtualizer.sections) {
-        if (section.element && section.engine) {
-            const grid = section.element.getBoundingClientRect();
-            const indices = section.engine.getIndicesInRect({
-                x: rect.x + bounds.left + root.clientLeft - root.scrollLeft - grid.left,
-                y: rect.y + bounds.top + root.clientTop - root.scrollTop - grid.top,
-                width: rect.width,
-                height: rect.height,
-            });
-
-            for (const index of indices) hits.push(offset + index);
-        }
-
-        offset += section.items.length;
-    }
-
-    return hits;
-}
-
-const { engine, marquee, selected, state } = useSelection<string>({
+const selectionBindings = reactive(useSelection<string>({
     element: gridRoot,
 
     config: function () {
@@ -135,13 +107,40 @@ const { engine, marquee, selected, state } = useSelection<string>({
                 },
             },
             marquee: {
-                collectIndicesInRect: collectIndicesInRect,
+                collectIndicesInRect(rect: SelectionRect): number[] {
+                    const root = gridRoot.value;
+
+                    if (!root) return [];
+
+                    const bounds = root.getBoundingClientRect();
+                    const hits: number[] = [];
+                    let offset = 0;
+
+                    for (const section of virtualizer.sections) {
+                        if (section.element && section.engine) {
+                            const grid = section.element.getBoundingClientRect();
+                            const indices = section.engine.getIndicesInRect({
+                                x: rect.x + bounds.left + root.clientLeft - root.scrollLeft - grid.left,
+                                y: rect.y + bounds.top + root.clientTop - root.scrollTop - grid.top,
+                                width: rect.width,
+                                height: rect.height,
+                            });
+
+                            for (const index of indices) hits.push(offset + index);
+                        }
+
+                        offset += section.items.length;
+                    }
+
+                    return hits;
+                },
             },
         };
     },
-});
+}));
+
 const selection = reactive({
-    uids: computed(() => new Set(selected.value)),
+    uids: computed(() => new Set(selectionBindings.selected)),
     anchorUid: null as string | null,
 
     anchor(uid: string): void {
@@ -153,7 +152,7 @@ const selection = reactive({
 
         const index = orderedItems.value.findIndex(function (item) { return (item.uid === uid); });
 
-        engine.value?.toggle(index);
+        selectionBindings.engine?.toggle(index);
     },
 
     selectRange(uid: string): void {
@@ -162,18 +161,19 @@ const selection = reactive({
 
         if (end < 0) return;
 
-        const anchor = items.findIndex(item => item.uid === this.anchorUid);
+        const anchorUid = this.anchorUid;
+        const anchor = items.findIndex(function (item) { return item.uid === anchorUid; });
 
         if (anchor < 0) this.anchor(uid);
 
-        engine.value?.clear();
-        engine.value?.selectRange(anchor < 0 ? end : anchor, end);
+        selectionBindings.engine?.clear();
+        selectionBindings.engine?.selectRange(anchor < 0 ? end : anchor, end);
     },
 
     clear(): void {
         this.anchorUid = null;
 
-        engine.value?.clear();
+        selectionBindings.engine?.clear();
     },
 });
 
@@ -187,7 +187,7 @@ watch(
 );
 
 watch(
-    function () { return (state.value?.marqueeing); },
+    function () { return (selectionBindings.state?.marqueeing); },
     function (active) {
         if (active) {
             gridRoot.value?.focus({
@@ -214,7 +214,7 @@ defineExpose({
 
     clearSelection: function () { return (selection.clear()); },
 
-    selectAll: function () { return (engine.value?.selectAll()); },
+    selectAll: function () { return (selectionBindings.engine?.selectAll()); },
 });
 
 // endregion
@@ -299,7 +299,7 @@ const navigation = reactive({
         ref="gridRoot"
         tabindex="-1"
         class="relative flex flex-1 flex-col select-none outline-none"
-        @pointerup.capture.left.exact="!marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
+        @pointerup.capture.left.exact="!selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
         <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
             <div class="flex items-center gap-3">
 
@@ -318,6 +318,8 @@ const navigation = reactive({
                 as="ul"
                 class="mt-2"
                 :style="section.state?.containerStyle">
+
+                <!-- Item actions -->
                 <ContextMenu
                     v-for="{ item, index, style } in section.state?.items ?? []"
                     :key="item.uid">
@@ -378,6 +380,16 @@ const navigation = reactive({
 
                     <ContextMenuContent data-block-hotkeys="select-all-items">
 
+                        <!-- Labels -->
+                        <ContextMenuLabelContainer>
+
+                            <!-- Label -->
+                            <ContextMenuLabel>
+                                <component :is="mediaIcons[item.type]" />
+                                <span>{{ item.name }}</span>
+                            </ContextMenuLabel>
+                        </ContextMenuLabelContainer>
+
                         <!-- Open -->
                         <ContextMenuItem :disabled="props.isTrash && item.type === 'folder'" @select="emit('open', item)">
                             <span>Open</span>
@@ -388,9 +400,9 @@ const navigation = reactive({
         </section>
 
         <div
-            v-if="marquee"
+            v-if="selectionBindings.marquee"
             class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5"
-            :style="{ left: marquee.x + 'px', top: marquee.y + 'px', width: marquee.width + 'px', height: marquee.height + 'px' }"
+            :style="{ left: selectionBindings.marquee.x + 'px', top: selectionBindings.marquee.y + 'px', width: selectionBindings.marquee.width + 'px', height: selectionBindings.marquee.height + 'px' }"
             aria-hidden="true" />
     </div>
 </template>

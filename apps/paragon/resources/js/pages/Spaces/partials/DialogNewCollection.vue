@@ -8,13 +8,13 @@ import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/CollectionController";
 import type { SelectedSpace } from "@/types/space";
 
-defineOptions({
-    inheritAttrs: false,
-});
-
 const props = defineProps<{
     selectedSpace: SelectedSpace
 }>();
+
+defineOptions({
+    inheritAttrs: false,
+});
 
 const newCollectionDialog = useInertiaHelperForm({
     config: {

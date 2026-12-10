@@ -80,8 +80,9 @@ useHotkeys({
     ],
 });
 
-const fileViewer = useFileViewer();
 const navigation = reactive({
+    fileViewer: useFileViewer(),
+
     open(item: SpaceItem): void {
         if (item.type === "folder") {
             if (!props.isTrash) {
@@ -91,7 +92,7 @@ const navigation = reactive({
             return;
         }
 
-        fileViewer.open(function () { return (props.items); }, item.uid, function (uid) { return (itemsGrid.value?.focusItem(uid) ?? false); });
+        navigation.fileViewer.open(function () { return (props.items); }, item.uid, function (uid) { return (itemsGrid.value?.focusItem(uid) ?? false); });
     },
 
     openFolder(uid: string): void {
