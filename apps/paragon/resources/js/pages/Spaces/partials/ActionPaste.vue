@@ -18,7 +18,7 @@ const control = computed(() => actionControls[props.type]);
         :type="props.type === 'button' ? 'button' : undefined"
         @[control.event]="emit('trigger')">
         <ClipboardPaste aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Paste</span>
+        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Paste here</span>
     </component>
 </template>
 
