@@ -5,12 +5,13 @@ import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Checkbox } from "workspace-packages/ui/checkbox";
-import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
 import { toast } from "workspace-packages/ui/toast";
 import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
 import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
+import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
 import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
 import ActionGenerateTags from "@/pages/Spaces/partials/ActionGenerateTags.vue";
 import ActionSaveHash from "@/pages/Spaces/partials/ActionSaveHash.vue";
@@ -26,12 +27,14 @@ const props = defineProps<{
     items: SpaceItem[]
     itemSize: number
     isTrash: boolean
+    canPaste: boolean
     clipboardProcessing: boolean
 }>();
 
 const emit = defineEmits<{
     "open": [item: SpaceItem]
     "copy": [uids: string[]]
+    "paste": [item: SpaceItem]
     "generate-tags": [uid: string]
     "save-hash": [uid: string]
     "rename": [item: SpaceItem]
@@ -419,7 +422,7 @@ const navigation = reactive({
                         </GridItem>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
+                    <ContextMenuContent class="max-w-64" data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
@@ -431,22 +434,76 @@ const navigation = reactive({
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
 
-                        <!-- Open -->
-                        <ActionOpen
-                            ref="actionOpen"
-                            :key="`action-open-${item.uid}`"
-                            type="contextMenuItem"
-                            :disabled="props.isTrash && item.type === 'folder'"
-                            @trigger="emit('open', item)" />
+                        <ContextMenuSeparator />
 
-                        <!-- Copy -->
-                        <ActionCopy
-                            v-if="!props.isTrash"
-                            ref="actionCopy"
-                            :key="`action-copy-${item.uid}`"
-                            type="contextMenuItem"
-                            :disabled="props.clipboardProcessing"
-                            @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
+                        <ContextMenuIconRow
+                            ref="contextMenuIconRow"
+                            :key="`context-menu-icon-row-${item.uid}`">
+                            <!-- Open -->
+                            <ActionOpen
+                                ref="actionOpen"
+                                :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
+                                :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
+                                :key="`action-open-${item.uid}`"
+                                type="contextMenuItem"
+                                :disabled="props.isTrash && item.type === 'folder'"
+                                @trigger="emit('open', item)" />
+
+                            <!-- Rename -->
+                            <ActionRename
+                                v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
+                                ref="actionRename"
+                                title="Rename"
+                                :key="`action-rename-${item.uid}`"
+                                type="contextMenuItem"
+                                @trigger="emit('rename', item)" />
+
+                            <!-- Copy -->
+                            <ActionCopy
+                                v-if="!props.isTrash"
+                                ref="actionCopy"
+                                title="Copy"
+                                :key="`action-copy-${item.uid}`"
+                                type="contextMenuItem"
+                                :disabled="props.clipboardProcessing"
+                                @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
+
+                            <ActionPaste
+                                ref="actionPaste"
+                                :key="`action-paste-${item.uid}`"
+                                type="contextMenuItem"
+                                :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
+                                :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
+                                :disabled="!props.canPaste || props.clipboardProcessing"
+                                @trigger="emit('paste', item)" />
+
+                            <!-- Download -->
+                            <ActionDownload
+                                v-if="!props.isTrash && !selection.includesMultiple(item.uid) && (item.type === 'folder' || !item.resolutions.length)"
+                                ref="actionDownload"
+                                title="Download"
+                                :key="`action-download-${item.uid}`"
+                                type="contextMenuItem"
+                                @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
+
+                            <ContextMenuDownloadOptions
+                                v-if="!props.isTrash && !selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length"
+                                ref="contextMenuDownloadOptions"
+                                :key="`context-menu-download-options-${item.uid}`"
+                                :item="item"
+                                @trigger="emit('download', item.uid, $event)" />
+
+                            <!-- Download ZIP -->
+                            <ActionDownloadZip
+                                v-if="!props.isTrash && selection.includesMultiple(item.uid)"
+                                ref="actionDownloadZip"
+                                title="Download ZIP"
+                                :key="`action-download-zip-${item.uid}`"
+                                type="contextMenuItem"
+                                @trigger="emit('download-zip', [...selection.uids])" />
+                        </ContextMenuIconRow>
+
+                        <ContextMenuSeparator />
 
                         <!-- Generate Tags -->
                         <ActionGenerateTags
@@ -462,37 +519,6 @@ const navigation = reactive({
                             :key="`action-save-hash-${item.uid}`"
                             type="contextMenuItem"
                             @trigger="emit('save-hash', item.uid)" />
-
-                        <!-- Rename -->
-                        <ActionRename
-                            v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
-                            ref="actionRename"
-                            :key="`action-rename-${item.uid}`"
-                            type="contextMenuItem"
-                            @trigger="emit('rename', item)" />
-
-                        <!-- Download -->
-                        <ActionDownload
-                            v-if="!props.isTrash && !selection.includesMultiple(item.uid) && (item.type === 'folder' || !item.resolutions.length)"
-                            ref="actionDownload"
-                            :key="`action-download-${item.uid}`"
-                            type="contextMenuItem"
-                            @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
-
-                        <ContextMenuDownloadOptions
-                            v-if="!props.isTrash && !selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length"
-                            ref="contextMenuDownloadOptions"
-                            :key="`context-menu-download-options-${item.uid}`"
-                            :item="item"
-                            @trigger="emit('download', item.uid, $event)" />
-
-                        <!-- Download ZIP -->
-                        <ActionDownloadZip
-                            v-if="!props.isTrash && selection.includesMultiple(item.uid)"
-                            ref="actionDownloadZip"
-                            :key="`action-download-zip-${item.uid}`"
-                            type="contextMenuItem"
-                            @trigger="emit('download-zip', [...selection.uids])" />
 
                         <!-- Move to Trash -->
                         <ActionMoveToTrash
