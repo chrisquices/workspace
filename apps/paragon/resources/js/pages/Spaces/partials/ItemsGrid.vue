@@ -14,7 +14,7 @@ const props = defineProps<{
     items: SpaceItem[]
 }>();
 
-const emit = defineEmits<{ "open-folder": [uid: string] }>();
+const emit = defineEmits<{ open: [item: SpaceItem] }>();
 
 // region --- Grid Virtualization --------------------------------------------------------------------------------------
 const virtualizer = reactive({
@@ -274,8 +274,8 @@ const navigation = reactive({
                     @click.exact="selection.anchor(item.uid)"
                     @click.shift.exact="selection.selectRange(item.uid)"
                     @click.meta.exact="selection.toggle(item.uid)"
-                    @dblclick.exact="item.type === 'folder' && emit('open-folder', item.uid)"
-                    @keydown.enter.self.exact="item.type === 'folder' && emit('open-folder', item.uid)"
+                    @dblclick.exact="emit('open', item)"
+                    @keydown.enter.self.exact="emit('open', item)"
                     @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
                     @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
                     @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"

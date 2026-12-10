@@ -5,6 +5,7 @@ import { router } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
 import { getFolderPath } from "@/lib/paragon";
+import { useFileViewer } from "@/components/FileViewer";
 import { show as spaceShow } from "@/routes/spaces";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
@@ -77,8 +78,18 @@ useHotkeys({
     ],
 });
 
-const folderNavigation = reactive({
-    open(uid: string): void {
+const fileViewer = useFileViewer();
+const navigation = reactive({
+    open(item: SpaceItem): void {
+        if (item.type === "folder") {
+            if (!props.isTrash) navigation.openFolder(item.uid);
+            return;
+        }
+
+        fileViewer.open(() => props.items, item.uid);
+    },
+
+    openFolder(uid: string): void {
         const roots = props.selectedSpace.collections.flatMap(collection => collection.folders);
         const folder = getFolderPath(roots, uid).at(-1);
         if (!folder) return;
@@ -123,7 +134,7 @@ const search = reactive({
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
                 :is-trash="props.isTrash"
-                @open-folder="folderNavigation.open" />
+                @open-folder="navigation.openFolder" />
         </PageAside>
 
         <PageMain :key="props.selectedSpace.uid">
@@ -230,7 +241,7 @@ const search = reactive({
                         ref="itemsGrid"
                         key="items-grid"
                         :items="props.items"
-                        @open-folder="!props.isTrash && folderNavigation.open($event)" />
+                        @open="navigation.open" />
                 </PageSectionContent>
             </PageSection>
         </PageMain>
