@@ -40,8 +40,7 @@ const iconRow = {
     ContextMenuIconRow: {
         flags: ['optional', 'repeatable', 'unordered'],
         children: [
-            {ContextMenuItem: {flags: contextMenuItemFlags}},
-            {ContextMenuSub: {flags: ['optional', 'repeatable']}},
+            {Button: {flags: ['optional', 'repeatable']}},
         ],
     },
 };
@@ -202,7 +201,7 @@ const uiRuleOrChecks = combineUiRules('Require ContextMenu structure, labels, co
     ...createComponentRules(structure, {
         allowAdditionalChild(context, parent, child) {
             return child.parent === parent
-                && (matchesVueComponentName(parent, 'ContextMenuContent') || matchesVueComponentName(parent, 'ContextMenuIconRow'))
+                && matchesVueComponentName(parent, 'ContextMenuContent')
                 && isProjectActionComponent(context, child);
         },
     }),
