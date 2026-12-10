@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
+import { reactive, useTemplateRef } from "vue";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
@@ -75,19 +75,21 @@ useHotkeys({
     ],
 });
 
-function clearSearchOrFilters(): void {
-    const query = queryParams({
-        mergeQuery: props.filters.types.length ? { types: null } : { search: null },
-    });
+const search = reactive({
+    clear(): void {
+        const query = queryParams({
+            mergeQuery: props.filters.types.length ? { types: null } : { search: null },
+        });
 
-    router.get(window.location.pathname + query, {}, {
-        only: ["items", "filters"],
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-        onError: toastFirstValidationError,
-    });
-}
+        router.get(window.location.pathname + query, {}, {
+            only: ["items", "filters"],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+            onError: toastFirstValidationError,
+        });
+    },
+});
 </script>
 
 <template>
@@ -199,7 +201,7 @@ function clearSearchOrFilters(): void {
                         ref="emptySearch"
                         key="empty-search"
                         :is-filtered="props.filters.types.length > 0"
-                        @clear="clearSearchOrFilters" />
+                        @clear="search.clear" />
 
                     <ItemsGrid
                         v-if="(props.selectedCollection || props.isTrash) && props.items?.length"

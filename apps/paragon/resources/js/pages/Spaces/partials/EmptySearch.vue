@@ -27,9 +27,14 @@ const emit = defineEmits<{
 
         <EmptyContent>
 
+            <!-- Clear Filters -->
+            <Button v-if="props.isFiltered" type="button" variant="secondary" size="default" @click.exact="emit('clear')">
+                <span>Clear Filters</span>
+            </Button>
+
             <!-- Clear Search -->
-            <Button type="button" variant="secondary" size="default" @click.exact="emit('clear')">
-                <span>{{ props.isFiltered ? 'Clear Filters' : 'Clear Search' }}</span>
+            <Button v-else type="button" variant="secondary" size="default" @click.exact="emit('clear')">
+                <span>Clear Search</span>
             </Button>
         </EmptyContent>
     </Empty>

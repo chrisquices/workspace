@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, reactive, shallowRef, watch, type ComponentPublicInstance } from "vue";
+import { computed, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
+import { useSelection } from "workspace-packages/ui-engines/selection/vue";
+import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Checkbox } from "workspace-packages/ui/checkbox";
@@ -12,130 +14,60 @@ const props = defineProps<{
     items: SpaceItem[]
 }>();
 
-// region --- Selection ------------------------------------------------------------------------------------------------
-const selection = reactive({
-    uids: new Set<string>(),
-    anchorUid: null as string | null,
-
-    set(uid: string, checked: boolean): void {
-        this.anchorUid = uid;
-
-        if (checked) {
-            this.uids.add(uid);
-        } else {
-            this.uids.delete(uid);
-        }
-    },
-
-    toggle(uid: string): void {
-        this.set(uid, !this.uids.has(uid));
-    },
-
-    selectAll(): void {
-        this.uids = new Set(props.items.map(function (item) { return (item.uid); }));
-    },
-
-    clear(): void {
-        this.uids.clear();
-
-        this.anchorUid = null;
-    },
-
-    selectRange(uid: string): void {
-        const items = virtualizer.sections.flatMap(function (section) { return (section.items); });
-        const end = items.findIndex(function (item) { return (item.uid === uid); });
-
-        if (end < 0) return;
-
-        const anchor = items.findIndex(item => item.uid === this.anchorUid);
-        const start = anchor < 0 ? end : anchor;
-
-        if (anchor < 0) this.anchorUid = uid;
-
-        this.uids = new Set(items
-            .slice(Math.min(start, end), Math.max(start, end) + 1)
-            .map(function (item) { return (item.uid); }));
-    },
-
-    prune(items: SpaceItem[]): void {
-        if (!this.uids.size && this.anchorUid === null) {
-            return;
-        }
-
-        const currentUids = new Set(items.map(function (item) { return (item.uid); }));
-
-        if (this.anchorUid !== null && !currentUids.has(this.anchorUid)) {
-            this.anchorUid = null;
-        }
-
-        for (const uid of this.uids) {
-            if (!currentUids.has(uid)) {
-                this.uids.delete(uid);
-            }
-        }
-    },
-});
-
-watch(function () { return (props.items); }, function (items) { return (selection.prune(items)); });
-
-defineExpose({
-    get hasSelection() { return selection.uids.size > 0; },
-
-    clearSelection: function () { selection.clear(); },
-
-    selectAll: function () { return (selection.selectAll()); },
-});
-
-// endregion
-
 // region --- Grid Virtualization --------------------------------------------------------------------------------------
-function useGridSection(label: string, include: (item: SpaceItem) => boolean) {
-    const items = computed(() => props.items.filter(include));
-    const element = shallowRef<HTMLElement | null>(null);
-    const { state, engine } = useVirtualizer<SpaceItem>({
-        element: element,
-
-        config: function () {
-            return (({
-                items: {
-                    data: items.value,
-
-                    getItemKey: function (item) { return (item.uid); },
-                },
-                layout: {
-                    strategy: "virtual",
-                },
-                viewport: {
-                    scrollElement: element.value?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
-                },
-                events: {
-                    onError: function (error) { return (toast.error(error.message)); },
-                },
-            }));
-        },
-    });
-
-    function setElement(instance: Element | ComponentPublicInstance | null): void {
-        const root = instance && "$el" in instance ? instance.$el : instance;
-
-        element.value = root instanceof HTMLElement ? root : null;
-    }
-
-    return reactive({
-        label: label,
-        items: items,
-        state: state,
-        engine: engine,
-        element: element,
-        setElement: setElement,
-    });
-}
-
 const virtualizer = reactive({
     sections: [
-        useGridSection("Folders", function (item) { return (item.type === "folder"); }),
-        useGridSection("Files", function (item) { return (item.type !== "folder"); }),
-    ],
+        {
+            label: "Folders",
+
+            include(item: SpaceItem) { return item.type === "folder"; },
+        },
+        {
+            label: "Files",
+
+            include(item: SpaceItem) { return item.type !== "folder"; },
+        },
+    ].map(function ({ label, include }) {
+        const items = computed(() => props.items.filter(include));
+        const element = shallowRef<HTMLElement | null>(null);
+        const { state, engine } = useVirtualizer<SpaceItem>({
+            element: element,
+
+            config: function () {
+                return (({
+                    items: {
+                        data: items.value,
+
+                        getItemKey: function (item) { return (item.uid); },
+                    },
+                    layout: {
+                        strategy: "virtual",
+                    },
+                    viewport: {
+                        scrollElement: element.value?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
+                    },
+                    events: {
+                        onError: function (error) { return (toast.error(error.message)); },
+                    },
+                }));
+            },
+        });
+
+        function setElement(instance: Element | ComponentPublicInstance | null): void {
+            const root = instance && "$el" in instance ? instance.$el : instance;
+
+            element.value = root instanceof HTMLElement ? root : null;
+        }
+
+        return reactive({
+            label: label,
+            items: items,
+            state: state,
+            engine: engine,
+            element: element,
+            setElement: setElement,
+        });
+    }),
 
     get visibleSections() {
         return this.sections.filter(function (section) { return (section.items.length > 0); });
@@ -144,11 +76,100 @@ const virtualizer = reactive({
 
 // endregion
 
+// region --- Selection ------------------------------------------------------------------------------------------------
+const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
+const orderedItems = computed(() => virtualizer.sections.flatMap(section => section.items));
+
+function collectIndicesInRect(rect: SelectionRect): number[] {
+    const root = gridRoot.value;
+    if (!root) return [];
+
+    const bounds = root.getBoundingClientRect();
+    const hits: number[] = [];
+    let offset = 0;
+
+    for (const section of virtualizer.sections) {
+        if (section.element && section.engine) {
+            const grid = section.element.getBoundingClientRect();
+            const indices = section.engine.getIndicesInRect({
+                x: rect.x + bounds.left + root.clientLeft - root.scrollLeft - grid.left,
+                y: rect.y + bounds.top + root.clientTop - root.scrollTop - grid.top,
+                width: rect.width,
+                height: rect.height,
+            });
+            for (const index of indices) hits.push(offset + index);
+        }
+        offset += section.items.length;
+    }
+
+    return hits;
+}
+
+const { engine, marquee, selected } = useSelection<string>({
+    element: gridRoot,
+    config: () => {
+        const items = orderedItems.value;
+        return {
+            items: {
+                count: items.length,
+                getItemKey: index => items[index].uid,
+                selector: "[data-item-uid]",
+                getItemIndex: element => items.findIndex(item => item.uid === element.getAttribute("data-item-uid")),
+            },
+            shortcuts: { enabled: false, page: { enabled: false } },
+            click: { clearOnEmpty: false },
+            marquee: { collectIndicesInRect },
+        };
+    },
+});
+
+const selection = reactive({
+    uids: computed(() => new Set(selected.value)),
+    anchorUid: null as string | null,
+
+    anchor(uid: string): void {
+        this.anchorUid = uid;
+    },
+
+    toggle(uid: string): void {
+        this.anchor(uid);
+        const index = orderedItems.value.findIndex(item => item.uid === uid);
+        engine.value?.toggle(index);
+    },
+
+    selectRange(uid: string): void {
+        const items = orderedItems.value;
+        const end = items.findIndex(item => item.uid === uid);
+        if (end < 0) return;
+
+        const anchor = items.findIndex(item => item.uid === this.anchorUid);
+        if (anchor < 0) this.anchor(uid);
+        engine.value?.clear();
+        engine.value?.selectRange(anchor < 0 ? end : anchor, end);
+    },
+
+    clear(): void {
+        this.anchorUid = null;
+        engine.value?.clear();
+    },
+});
+
+watch(orderedItems, items => {
+    if (!items.some(item => item.uid === selection.anchorUid)) selection.anchorUid = null;
+});
+
+defineExpose({
+    get hasSelection() { return selection.uids.size > 0; },
+    clearSelection: () => selection.clear(),
+    selectAll: () => engine.value?.selectAll(),
+});
+// endregion
+
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
 const navigation = reactive({
     pendingUid: null as string | null,
 
-    move(section: ReturnType<typeof useGridSection>, index: number, axis: "row" | "column", step: -1 | 1): void {
+    move(section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1): void {
         const columns = section.state?.columns ?? 1;
         const column = index % columns;
         const rowStart = index - column + step * columns;
@@ -212,62 +233,81 @@ const navigation = reactive({
 </script>
 
 <template>
-    <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
-        <div class="flex items-center gap-3">
-            <Caption as="h2">{{ section.label }}</Caption>
+    <div ref="gridRoot" class="relative flex flex-1 flex-col select-none">
+        <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
+            <div class="flex items-center gap-3">
 
-            <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
-        </div>
+                <!-- Item group -->
+                <Caption as="h2">
+                    <span class="sr-only">Item group</span>
+                    <span>{{ section.label }}</span>
+                </Caption>
 
-        <Grid
-            :ref="section.setElement"
-            as="ul"
-            class="mt-2"
-            :style="section.state?.containerStyle">
-            <GridItem
-                v-for="{ item, index, style } in section.state?.items ?? []"
-                :key="item.uid"
-                as="li"
-                :selected="selection.uids.has(item.uid)"
-                :data-item-index="index"
-                tabindex="0"
-                class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:ring-1 focus:ring-accent/20 focus:bg-accent/18"
-                :style="style"
-                @click.exact="selection.anchorUid = item.uid"
-                @click.meta.exact="selection.toggle(item.uid)"
-                @mousedown.shift.exact.prevent
-                @click.shift.exact="selection.selectRange(item.uid)"
-                @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
-                @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
-                @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
-                @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
-                @vue:mounted="navigation.focusOnMount(item.uid, $event.el)">
-                <GridItemContent>
-                    <FilePreview
-                        ref="filePreview"
-                        :key="`file-preview-${item.uid}`"
-                        :item="item" />
+                <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+            </div>
 
-                    <Checkbox
-                        class="absolute top-2 right-2 z-10 size-5 rounded-full"
-                        :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
-                        :model-value="selection.uids.has(item.uid)"
-                        :aria-label="`Select ${item.name}`"
-                        @click.stop
-                        @update:model-value="selection.set(item.uid, $event === true)" />
+            <!-- Items in this group -->
+            <Grid
+                :ref="section.setElement"
+                as="ul"
+                class="mt-2"
+                :style="section.state?.containerStyle">
+                <GridItem
+                    v-for="{ item, index, style } in section.state?.items ?? []"
+                    :key="item.uid"
+                    as="li"
+                    class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:ring-1 focus:ring-accent/20 focus:bg-accent/18"
+                    :style="style"
+                    :selected="selection.uids.has(item.uid)"
+                    :data-item-index="index"
+                    :data-item-uid="item.uid"
+                    tabindex="0"
+                    @click.exact="selection.anchor(item.uid)"
+                    @click.shift.exact="selection.selectRange(item.uid)"
+                    @click.meta.exact="selection.toggle(item.uid)"
+                    @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
+                    @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
+                    @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
+                    @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
+                    @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
+                    @mousedown.shift.exact.prevent>
 
-                    <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
-                        <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
-                        <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
-                        <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.dimensions }}</span>
-                        <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
-                    </div>
-                </GridItemContent>
+                    <!-- Item preview and details -->
+                    <GridItemContent>
+                        <FilePreview
+                            ref="filePreview"
+                            :key="`file-preview-${item.uid}`"
+                            :item="item" />
 
-                <GridItemLabel :name="item.name" variant="below" class="px-0.5" />
-            </GridItem>
-        </Grid>
-    </section>
+                        <!-- Select item -->
+                        <Checkbox
+                            class="absolute top-2 right-2 z-10 size-5 rounded-full"
+                            :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
+                            :model-value="selection.uids.has(item.uid)"
+                            :aria-label="`Select ${item.name}`"
+                            @click.stop
+                            @update:model-value="selection.toggle(item.uid)" />
+
+                        <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
+                            <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
+                            <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
+                            <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100">{{ item.dimensions }}</span>
+                            <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
+                        </div>
+                    </GridItemContent>
+
+                    <!-- Item name -->
+                    <GridItemLabel :name="item.name" variant="below" class="px-0.5" />
+                </GridItem>
+            </Grid>
+        </section>
+
+        <div
+            v-if="marquee"
+            class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5"
+            :style="{ left: marquee.x + 'px', top: marquee.y + 'px', width: marquee.width + 'px', height: marquee.height + 'px' }"
+            aria-hidden="true" />
+    </div>
 </template>
 
 <style></style>
