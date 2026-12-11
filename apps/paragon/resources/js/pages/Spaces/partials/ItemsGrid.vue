@@ -38,6 +38,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "open": [item: SpaceItem]
+    "enter-folder": [uid: string]
     "copy": [uids: string[]]
     "move": [uids: string[], target: string]
     "paste": [item: SpaceItem]
@@ -446,7 +447,7 @@ watch(
                 const folder = props.items.find(function (item) { return (item.uid === uid && item.type === "folder"); });
 
                 if (folder && uid !== props.selectedFolder?.uid && dragMove.state?.canDropHere) {
-                    emit("open", folder);
+                    emit("enter-folder", folder.uid);
                 }
             },
             2000,

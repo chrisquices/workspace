@@ -173,8 +173,10 @@ useHotkeys({
             allowInControls: true,
             when: () => !props.isTrash && !!props.selectedFolder && navigation.inGrid(),
             handler: () => {
-                const folder = props.selectedFolder && gridMove.destinations.get(props.selectedFolder.uid);
-                if (folder && props.selectedFolder) navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`, props.selectedFolder.uid);
+                const uid = props.selectedFolder?.uid;
+                if (!uid) return;
+                const folder = gridMove.destinations.get(uid);
+                if (folder) navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`, () => navigation.focusCard(uid));
             },
         },
         {
@@ -304,9 +306,7 @@ const deletion = reactive({
             const next = order.slice(index + 1).find(uid => remaining.has(uid))
                 ?? order.slice(0, index).reverse().find(uid => remaining.has(uid));
             event.preventDefault();
-            if (!next || !itemsGrid.value?.focusItem(next)) {
-                pageSectionContent.value?.$el.focus({ preventScroll: true });
-            }
+            navigation.focusCard(next);
         };
 
         if (Array.isArray(target)) {
@@ -328,10 +328,16 @@ const navigation = reactive({
         return !!content && (active === content.ownerDocument.body || content.contains(active));
     },
 
+    focusCard(uid?: string): void {
+        if (!uid || !itemsGrid.value?.focusItem(uid)) {
+            pageSectionContent.value?.$el.focus({ preventScroll: true });
+        }
+    },
+
     open(item: SpaceItem): void {
         if (item.type === "folder") {
             if (!props.isTrash) {
-                navigation.openLocation(item.uid);
+                navigation.openLocation(item.uid, () => navigation.focusCard(itemsGrid.value?.orderedItems[0]?.uid));
             }
 
             return;
@@ -340,7 +346,7 @@ const navigation = reactive({
         navigation.fileViewer.open(function () { return (props.items); }, item.uid, function (uid) { return (itemsGrid.value?.focusItem(uid) ?? false); });
     },
 
-    openLocation(target: string, focusUid?: string): void {
+    openLocation(target: string, afterVisit?: () => void): void {
         const destination = gridMove.destinations.get(target);
         if (!destination) return;
 
@@ -352,12 +358,7 @@ const navigation = reactive({
         router.get(url, {}, {
             preserveState: true,
             viewTransition: false,
-            onSuccess: async () => {
-                if (focusUid) {
-                    await nextTick();
-                    itemsGrid.value?.focusItem(focusUid);
-                }
-            },
+            onSuccess: () => afterVisit && nextTick(afterVisit),
             onError: toastFirstValidationError,
         });
     },
@@ -604,6 +605,7 @@ watch(
                                 :can-move="gridMove.canMove"
                                 :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"
                                 @open="navigation.open"
+                                @enter-folder="navigation.openLocation"
                                 @copy="clipboard.service.copy"
                                 @move="gridMove.submit"
                                 @delete="deletion.confirm"
@@ -810,7 +812,8 @@ watch(
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        @renamed="navigation.focusCard" />
 
     <AlertDialogDeleteFile
         v-if="!props.isTrash"
