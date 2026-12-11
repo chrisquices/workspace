@@ -1,5 +1,5 @@
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import type { DownloadFormat, SpaceFolder, SpaceNavigationProps } from "@/types/space";
+import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import { computed, onBeforeUnmount, reactive, shallowRef, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { toast } from "workspace-packages/ui/toast";
@@ -121,20 +121,17 @@ export function getFolderPath(folders: SpaceFolder[], uid: string | null): Space
     return [];
 }
 
-export function downloadFile(uid: string, format: DownloadFormat): void {
-    window.location.assign(FileController.download.url(uid, {
-        query: {
-            format: format,
-        },
-    }));
-}
+export function download(target: { uid: string, type?: SpaceItem["type"] } | string[]): void {
+    if (Array.isArray(target) || target.type === "folder") {
+        const uids = Array.isArray(target) ? target : [target.uid];
+        if (!uids.length) return;
 
-export function downloadFiles(uids: string[]): void {
-    if (!uids.length) return;
+        window.location.assign(FileController.downloadMultiple.url({ query: { uids } }));
+        return;
+    }
 
-    window.location.assign(FileController.downloadMultiple.url({
-        query: {
-            uids: uids,
-        },
-    }));
+    const link = document.createElement("a");
+    link.href = FileController.show.url(target.uid);
+    link.download = "";
+    link.click();
 }

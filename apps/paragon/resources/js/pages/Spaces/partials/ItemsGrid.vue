@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useSpaceGrid } from "@/pages/Spaces/space-grid";
 import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
-import { Download, FolderInput, Image, File, Files } from "@lucide/vue";
+import { Files, FolderInput } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { Caption } from "workspace-packages/ui/caption";
-import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
@@ -23,8 +23,8 @@ import ActionGenerateTags from "@/components/Actions/ActionGenerateTags.vue";
 import ActionSaveHash from "@/components/Actions/ActionSaveHash.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
-import type { ParagonClipboard } from "@/lib/paragon";
-import type { DownloadFormat, GridMovePayload, SpaceItem } from "@/types/space";
+import { download, type ParagonClipboard } from "@/lib/paragon";
+import type { GridMovePayload, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     items: SpaceItem[]
@@ -40,8 +40,6 @@ const emit = defineEmits<{
     "move": [uids: string[], target: string]
     "generate-tags": [uid: string]
     "save-hash": [uid: string]
-    "download": [uid: string, format: DownloadFormat]
-    "download-zip": [uids: string[]]
 }>();
 
 const grid = reactive(useSpaceGrid(props));
@@ -49,18 +47,6 @@ const grid = reactive(useSpaceGrid(props));
 function pasteDestination(item: SpaceItem): string | null {
     return item.type === "folder" ? item.uid : props.selectedFolder?.uid ?? null;
 }
-
-const downloads = reactive({
-    original(item: SpaceItem): void {
-        const targets = grid.selection.targets(item.uid);
-
-        if (item.type === "folder" || targets.length > 1) {
-            emit("download-zip", targets);
-        } else {
-            emit("download", item.uid, "original");
-        }
-    },
-});
 
 defineExpose({
     get hoveredSidebarFolderUid(): string | undefined {
@@ -76,7 +62,6 @@ defineExpose({
     },
 
     cards: grid.cards,
-    downloadOriginal: downloads.original,
 });
 
 // region --- Drag to Move ---------------------------------------------------------------------------------------------
@@ -379,65 +364,18 @@ useFolderHover(
 
                             <!-- Download -->
                             <ActionDownload
-                                v-if="!props.isTrash && (grid.selection.includesMultiple(item.uid) || item.type === 'folder' || !item.resolutions.length)"
+                                v-if="!props.isTrash"
                                 ref="actionDownload"
                                 :key="`action-download-${item.uid}`"
                                 type="contextMenuItem"
                                 title="Download"
                                 aria-label="Download"
                                 :tooltip="true"
-                                @trigger="downloads.original(item)" />
+                                @trigger="download(grid.selection.includesMultiple(item.uid) ? grid.selection.selected : item)" />
                         </ContextMenuIconRow>
 
                         <!-- Separator -->
                         <ContextMenuSeparator />
-
-                        <!-- Download -->
-                        <ContextMenuSub v-if="!props.isTrash && !grid.selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length">
-                            <ContextMenuSubTrigger title="Download options" aria-label="Download options">
-                                <Download aria-hidden="true" />
-                                <span>Download</span>
-                            </ContextMenuSubTrigger>
-
-                            <ContextMenuSubContent>
-
-                                <!-- Source -->
-                                <ContextMenuItem @select="emit('download', item.uid, 'original')">
-                                    <File aria-hidden="true" />
-                                    <span class="sr-only">Source</span>
-                                    <span>Source · {{ item.extension }}</span>
-                                    <span class="ml-auto text-xs text-foreground-muted">{{ item.sizeFormatted }}</span>
-                                </ContextMenuItem>
-
-                                <!-- Separator -->
-                                <ContextMenuSeparator />
-
-                                <!-- Source resolution -->
-                                <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-source`" @select="emit('download', item.uid, `${resolution.value}-source`)">
-                                    <Image aria-hidden="true" />
-                                    <span class="sr-only">Source resolution</span>
-                                    <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · {{ item.extension }}</span>
-                                </ContextMenuItem>
-
-                                <!-- Separator -->
-                                <template v-if="!['jpg', 'jpeg'].includes(item.extension.toLowerCase())">
-                                    <ContextMenuSeparator />
-
-                                    <!-- Label -->
-                                    <ContextMenuLabel>
-                                        <Image aria-hidden="true" />
-                                        <span>JPG variants</span>
-                                    </ContextMenuLabel>
-
-                                    <!-- JPG resolution -->
-                                    <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-jpg`" @select="emit('download', item.uid, `${resolution.value}-jpg`)">
-                                        <Image aria-hidden="true" />
-                                        <span class="sr-only">JPG resolution</span>
-                                        <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · JPG</span>
-                                    </ContextMenuItem>
-                                </template>
-                            </ContextMenuSubContent>
-                        </ContextMenuSub>
 
                         <!-- Generate Tags -->
                         <ActionGenerateTags

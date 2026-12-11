@@ -55,14 +55,6 @@ export type SpaceFolderNode = {
     selectionDisabled?: boolean
 };
 
-export type SpaceResolution = {
-    value: "1k" | "2k" | "3k" | "4k"
-    width: number
-    height: number
-};
-
-export type DownloadFormat = "original" | `${SpaceResolution["value"]}-${"source" | "png" | "jpg"}`;
-
 export type SpaceFileTypeGroup = {
     type: string
     label: string
@@ -121,7 +113,6 @@ export type SpaceItem = {
     width: number | null
     height: number | null
     dimensions: string | null
-    resolutions: SpaceResolution[]
     duration: number | null
     durationFormatted: string | null
     artist: string | null

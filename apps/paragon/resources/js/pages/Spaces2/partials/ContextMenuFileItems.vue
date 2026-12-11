@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Copy, Download, Files, Hash, Image, Pencil, Scan, Tags, Trash2 } from "@lucide/vue";
-import { ContextMenuContent, ContextMenuLabelContainer, ContextMenuLabel, ContextMenuItem, ContextMenuSeparator, ContextMenuSub, ContextMenuSubTrigger, ContextMenuSubContent } from "workspace-packages/ui/context-menu";
+import { Copy, Download, Files, Hash, Pencil, Scan, Tags, Trash2 } from "@lucide/vue";
+import { ContextMenuContent, ContextMenuLabelContainer, ContextMenuLabel, ContextMenuItem } from "workspace-packages/ui/context-menu";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { mediaIcons } from "@/lib/media";
-import type { DownloadFormat, SpaceFolderMenuItem, SpaceItem } from "@/types/space";
+import type { SpaceFolderMenuItem, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     item: SpaceItem | SpaceFolderMenuItem
@@ -24,8 +24,7 @@ const emit = defineEmits<{
     "copy": [uids: string[]]
     "close-auto-focus": [event: Event]
     "rename": [item: SpaceItem | SpaceFolderMenuItem]
-    "download": [file: { uid: string, format: DownloadFormat }]
-    "download-zip": [uids: string[]]
+    "download": [target: SpaceItem | SpaceFolderMenuItem | string[]]
     "delete-file": [item: Pick<SpaceItem, "uid" | "name">]
     "delete-files": [files: { uids: string[] }]
     "delete-file-permanently": [item: Pick<SpaceItem, "uid" | "name">]
@@ -58,16 +57,10 @@ const emit = defineEmits<{
             <span>Copy</span>
         </ContextMenuItem>
 
-        <!-- Download ZIP -->
-        <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && !props.isTrash" @select="emit('download-zip', props.selectedUids)">
+        <!-- Download -->
+        <ContextMenuItem v-if="!props.isTrash" @select="emit('download', props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) ? props.selectedUids : props.item)">
             <Download />
-            <span>Download ZIP</span>
-        </ContextMenuItem>
-
-        <!-- Download ZIP -->
-        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash && props.item.type === 'folder'" @select="emit('download-zip', [props.item.uid])">
-            <Download />
-            <span>Download ZIP</span>
+            <span>Download</span>
         </ContextMenuItem>
 
         <!-- Delete permanently -->
@@ -105,53 +98,6 @@ const emit = defineEmits<{
             <Pencil />
             <span>Rename</span>
         </ContextMenuItem>
-
-        <!-- Download -->
-        <ContextMenuSub v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && !props.isTrash && props.item.type !== 'folder' && 'extension' in props.item">
-            <ContextMenuSubTrigger>
-                <Download />
-                <span>Download</span>
-            </ContextMenuSubTrigger>
-
-            <ContextMenuSubContent class="w-64">
-
-                <!-- Source -->
-                <ContextMenuItem @select="emit('download', {uid: props.item.uid, format: 'original'})">
-                    <span class="sr-only">Source</span>
-                    <component :is="mediaIcons[props.item.type]" />
-                    <span>Source · {{ props.item.extension }}</span>
-                    <span class="ml-auto text-xs text-foreground-muted">{{ props.item.sizeFormatted }}</span>
-                </ContextMenuItem>
-
-                <!-- Separator -->
-                <ContextMenuSeparator v-if="props.item.resolutions.length" />
-
-                <!-- Source variant -->
-                <ContextMenuItem v-for="resolution in props.item.resolutions" :key="`${resolution.value}-source`" @select="emit('download', {uid: props.item.uid, format: `${resolution.value}-source`})">
-                    <Image />
-                    <span class="sr-only">Source variant</span>
-                    <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · {{ props.item.extension }}</span>
-                </ContextMenuItem>
-
-                <!-- Separator -->
-                <template v-if="props.item.resolutions.length && !['jpg', 'jpeg'].includes(props.item.extension.toLowerCase())">
-                    <ContextMenuSeparator />
-
-                    <!-- Label -->
-                    <ContextMenuLabel>
-                        <Image />
-                        <span>JPG variants</span>
-                    </ContextMenuLabel>
-
-                    <!-- JPG variant -->
-                    <ContextMenuItem v-for="resolution in props.item.resolutions" :key="`${resolution.value}-jpg`" @select="emit('download', {uid: props.item.uid, format: `${resolution.value}-jpg`})">
-                        <Image />
-                        <span class="sr-only">JPG variant</span>
-                        <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · JPG</span>
-                    </ContextMenuItem>
-                </template>
-            </ContextMenuSubContent>
-        </ContextMenuSub>
 
         <!-- Move to Trash -->
         <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && !props.isTrash" :disabled="props.processingDeleteFiles" @select="emit('delete-files', {uids: [...props.selectedUids]})">

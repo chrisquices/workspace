@@ -6,7 +6,7 @@ import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/Fil
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { downloadFile, downloadFiles } from "@/lib/paragon";
+import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
@@ -354,9 +354,7 @@ const search = reactive({
                                 @pointerout="spaceSidebar?.prefetch($event)"
                                 :is-trash="props.isTrash"
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
-                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
-                                @download="downloadFile"
-                                @download-zip="downloadFiles" />
+                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
 
                             <template #footer>
                                 <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
@@ -377,7 +375,7 @@ const search = reactive({
                                         @clear="space.cards?.clear()"
                                         @copy="space.navigation.copySelection"
                                         :is-trash="props.isTrash"
-                                        @download="space.cards && downloadFiles(space.cards.targetUids)"
+                                        @download="space.cards && download(space.cards.targetUids)"
                                         @delete="space.navigation.deleteSelection" />
                                 </FloatingActionBarStack>
 
@@ -531,7 +529,7 @@ const search = reactive({
                     :is-trash="props.isTrash"
                     @open="space.navigation.open"
                     @rename="space.navigation.rename"
-                    @download="space.itemsGrid?.downloadOriginal($event)"
+                    @download="download"
                     @delete="space.navigation.deleteItems([$event])"
                     @close="detailsOpen = false" />
             </PageAside>

@@ -19,7 +19,7 @@ import SidebarFileDetails from "@/pages/Spaces/partials/SidebarFileDetails.vue";
 import SidebarFileDetailsTrigger from "@/pages/Spaces/partials/SidebarFileDetailsTrigger.vue";
 import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
-import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
+import { download, getFolderPath, useParagonClipboard } from "@/lib/paragon";
 import { useFileViewer } from "@/components/FileViewer";
 import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
@@ -560,7 +560,7 @@ const viewerActions = reactive({
             },
 
             download(fileUid) {
-                downloadFile(fileUid, "original");
+                download({ uid: fileUid });
             },
 
             deleteFile(fileUid) {
@@ -625,9 +625,7 @@ const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$p
 
         "onRename": function (item) { dialogRenameFile.value?.show(item); },
 
-        "onDownload": function (file) { downloadFile(file.uid, file.format); },
-
-        "onDownload-zip": downloadFiles,
+        "onDownload": download,
 
         "onDelete-file": function (item) { alertDialogDeleteFile.value?.show(item); },
 
@@ -1173,7 +1171,7 @@ watch(
                     @copy="fileClipboard.service.copy(filesSelection?.selected ?? [])"
                     :selected-uids="filesSelection?.selected ?? []"
                     :is-trash="props.isTrash"
-                    @download="downloadFiles(filesSelection?.selected ?? [])"
+                    @download="download(filesSelection?.selected ?? [])"
                     @delete="alertDialogDeleteFiles?.show({uids: [...(filesSelection?.selected ?? [])]})"
                     @delete-permanently="deleteFilesPermanentlyAlertDialog?.show({uids: [...(filesSelection?.selected ?? [])]})" />
             </TransitionGroup>
@@ -1189,7 +1187,7 @@ watch(
                 :selected-uids="filesSelection?.selected ?? []"
                 :is-trash="props.isTrash"
                 @rename="dialogRenameFile?.show($event)"
-                @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
+                @download="download"
                 @delete-file="props.isTrash ? deleteFilePermanentlyAlertDialog?.show($event) : alertDialogDeleteFile?.show($event)" />
         </PageAside>
 
