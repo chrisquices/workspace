@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { blockedHotkeys, useFolderHover, useSpaceGrid } from "@/pages/Spaces/space-navigation";
+import { useSpaceGrid } from "@/pages/Spaces/space-grid";
+import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
 import { Download, FolderInput, Image, File } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
@@ -110,13 +111,9 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
 
             if (!uid) return null;
 
-            const item = props.items.find(function (candidate) { return (candidate.uid === uid); });
-
+            const items = grid.dragItems(uid);
+            const item = items[0];
             if (!item) return null;
-
-            const items = grid.selection.includesMultiple(item.uid)
-                ? [item, ...props.items.filter(function (candidate) { return (candidate.uid !== item.uid && grid.selection.selectedKeys.has(candidate.uid)); })]
-                : [item];
 
             return {
                 items: items,
@@ -218,7 +215,7 @@ useFolderHover(
             </div>
         </Teleport>
 
-        <section v-for="section in grid.virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
+        <section v-for="section in grid.visibleSections" :key="section.label" class="mx-4 mb-4">
             <div class="flex items-center gap-3">
 
                 <!-- Item group -->

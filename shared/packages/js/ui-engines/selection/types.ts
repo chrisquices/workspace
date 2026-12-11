@@ -164,6 +164,8 @@ export interface SelectionEngine<TKey = string | number> {
      * });
      */
     select(index: number, modifiers?: SelectionModifiers): void
+    /** Extends from the current anchor, using fromIndex to start a new range. */
+    extendRange(fromIndex: number, toIndex: number): void
     toggle(index: number): void
     deselect(index: number): void
     selectRange(fromIndex: number, toIndex: number): void

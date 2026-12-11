@@ -800,6 +800,22 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         notify();
     }
 
+    function extendDraftRange(next: SelectionDraft<TKey>, fromIndex: number, toIndex: number, additive = false): void {
+        next.anchor ??= fromIndex;
+        next.focused = toIndex;
+        if (!additive) next.selected.clear();
+        addRange(next.selected, next.anchor, toIndex);
+    }
+
+    function extendRange(fromIndex: number, toIndex: number): void {
+        if (destroyed || !isValidIndex(toIndex)) return;
+        if (configValues.mode !== "multi" || !isValidIndex(fromIndex)) {
+            select(toIndex, {shift: true});
+            return;
+        }
+        applySelectionUpdate("select", next => extendDraftRange(next, fromIndex, toIndex));
+    }
+
     // The click resolver: plain replaces, meta toggles, Shift extends a range from the anchor.
     // Consumers normalize clicks with {meta: event.metaKey || event.ctrlKey, shift: event.shiftKey}.
     function select(index: number, modifiers?: SelectionModifiers): void {
@@ -813,14 +829,12 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         applySelectionUpdate("select", function (next) {
-            next.focused = index;
-
             if (configValues.mode === "multi" && modifiers.shift && next.anchor !== null) {
-                if (!modifiers.meta) next.selected.clear();
-                addRange(next.selected, next.anchor, index);
+                extendDraftRange(next, next.anchor, index, modifiers.meta);
                 return;
             }
 
+            next.focused = index;
             replaceWith(next.selected, [index]);
             next.anchor = index;
         });
@@ -1032,18 +1046,11 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 }
             }
 
-            const previousFocused = next.focused;
-            next.focused = nextIndex;
-
             // Plain arrows move focus only; Shift extends selection from the anchor.
             if (event.shiftKey && configValues.mode === "multi") {
-                if (next.anchor === null) {
-                    next.anchor = previousFocused ?? nextIndex;
-                }
-
-                next.selected.clear();
-                addRange(next.selected, next.anchor, nextIndex);
+                extendDraftRange(next, next.focused ?? nextIndex, nextIndex);
             } else {
+                next.focused = nextIndex;
                 next.anchor = nextIndex;
             }
         });
@@ -1325,6 +1332,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         setCollection: setCollection,
         handleItemClick: handleItemClick,
         select: select,
+        extendRange: extendRange,
         toggle: toggle,
         deselect: deselect,
         selectRange: selectRange,

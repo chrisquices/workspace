@@ -1,15 +1,12 @@
-import { computed, inject, nextTick, provide, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type InjectionKey, type VNode } from "vue";
+import { computed, nextTick, provide, useTemplateRef, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
-import { useSelection } from "workspace-packages/ui-engines/selection/vue";
-import type { SelectionRect } from "workspace-packages/ui-engines/selection";
-import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { toast } from "workspace-packages/ui/toast";
+import { spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
 import { useFileViewer } from "@/components/FileViewer";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
-import type { SpaceFolder, SpaceGridSection, SpaceItem, SpaceNavigationProps } from "@/types/space";
+import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import type { Page, PageSectionContent } from "@/components/Page";
 import type ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
@@ -27,13 +24,6 @@ export const blockedHotkeys = {
     search: `${itemActions} clear-item-selection`,
 };
 
-const spaceActions: InjectionKey<{
-    open(item: SpaceItem): void
-    rename(item: SpaceItem): void
-    deleteItems(uids: string[], originUid: string): void
-    openLocation(uid: string): void
-}> = Symbol("space grid actions");
-
 export function useFolderHover(target: () => string | null | undefined, enter: (uid: string) => void): void {
     watch(
         target,
@@ -45,497 +35,6 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
             onCleanup(function () { return (clearTimeout(timer)); });
         },
     );
-}
-
-function tryFocus(element: HTMLElement | null | undefined): boolean {
-    if (!element) return false;
-    element.focus({ preventScroll: true });
-    return element.ownerDocument.activeElement === element;
-}
-
-function getGridArrowTarget(
-    sections: readonly SpaceGridSection[],
-    sectionIndex: number,
-    itemIndex: number,
-    key: string,
-): { sectionIndex: number, itemIndex: number } | undefined {
-    const backward = key === "ArrowLeft" || key === "ArrowUp";
-
-    if (!backward && key !== "ArrowRight" && key !== "ArrowDown") {
-        return;
-    }
-
-    const step = backward ? -1 : 1;
-    const vertical = key === "ArrowUp" || key === "ArrowDown";
-
-    const section = sections[sectionIndex];
-
-    if (!section || !Number.isInteger(itemIndex) || itemIndex < 0 || itemIndex >= section.items.length) {
-        return;
-    }
-
-    const columns = section.state?.columns ?? 1;
-    const column = itemIndex % columns;
-
-    let next = vertical ? itemIndex - column + step * columns : itemIndex + step;
-
-    if (next < 0 || next >= section.items.length) {
-        sectionIndex += step;
-        const adjacent = sections[sectionIndex];
-
-        if (!adjacent) return;
-
-        next = step > 0 ? 0 : adjacent.items.length - 1;
-
-        if (vertical) {
-            next -= next % (adjacent.state?.columns ?? 1);
-        }
-    }
-
-    if (vertical) {
-        const target = sections[sectionIndex];
-
-        next += Math.min(column, (target.state?.columns ?? 1) - 1);
-        next = Math.min(next, target.items.length - 1);
-    }
-
-    return {
-        sectionIndex: sectionIndex,
-        itemIndex: next,
-    };
-}
-
-export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
-    const actions = inject(spaceActions);
-
-    if (!actions) {
-        throw new Error("ItemsGrid requires useSpaceNavigation in its parent.");
-    }
-
-    const { open, rename, deleteItems, openLocation } = actions;
-    const groupedItems = computed(() => {
-        const folders: SpaceItem[] = [];
-        const files: SpaceItem[] = [];
-
-        for (const item of props.items) {
-            if (item.type === "folder") {
-                folders.push(item);
-            } else {
-                files.push(item);
-            }
-        }
-
-        return {
-            Folders: folders,
-            Files: files,
-        };
-    });
-
-    const virtualizer = reactive({
-        sections: (["Folders", "Files"] as const).map(function (label) {
-            const items = computed(() => groupedItems.value[label]);
-            const element = shallowRef<HTMLElement | null>(null);
-            const { state, engine } = useVirtualizer<SpaceItem>({
-                element: element,
-
-                config: function () {
-                    return (({
-                        items: {
-                            data: items.value,
-
-                            getItemKey: function (item) { return (item.uid); },
-                        },
-                        layout: {
-                            strategy: "virtual",
-                        },
-                        viewport: {
-                            scrollElement: element.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]") ?? undefined,
-                        },
-                        events: {
-                            onError: function (error) { toast.error(error.message); },
-                        },
-                    }));
-                },
-            });
-
-            function setElement(instance: Element | ComponentPublicInstance | null): void {
-                const root = instance && "$el" in instance ? instance.$el : instance;
-
-                element.value = root instanceof HTMLElement ? root : null;
-            }
-
-            return reactive({
-                label: label,
-                items: items,
-                state: state,
-                engine: engine,
-                element: element,
-                setElement: setElement,
-            });
-        }),
-
-        get visibleSections() {
-            return this.sections.filter(function (section) { return (section.items.length > 0); });
-        },
-    });
-
-    const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
-    const orderedItems = computed(() => virtualizer.sections.flatMap(function (section) { return (section.items); }));
-    const indexByUid = computed(() =>
-        new Map(orderedItems.value.map(function (item, index) { return ([item.uid, index]); })),
-    );
-
-    function itemIndex(uid: string | null): number {
-        return uid === null ? -1 : indexByUid.value.get(uid) ?? -1;
-    }
-
-    const selectionBindings = reactive(useSelection<string>({
-        element: gridRoot,
-
-        config: function () {
-            const items = orderedItems.value;
-
-            return {
-                items: {
-                    count: items.length,
-
-                    getItemKey: function (index) { return (items[index].uid); },
-
-                    selector: "[data-item-uid]",
-
-                    getItemIndex: function (element) { return (itemIndex(element.getAttribute("data-item-uid"))); },
-                },
-                shortcuts: {
-                    enabled: false,
-                    page: {
-                        enabled: false,
-                    },
-                },
-                marquee: {
-                    collectIndicesInRect(rect: SelectionRect): number[] {
-                        const root = gridRoot.value;
-
-                        if (!root) return [];
-
-                        const bounds = root.getBoundingClientRect();
-                        const left = rect.x + bounds.left + root.clientLeft - root.scrollLeft;
-                        const top = rect.y + bounds.top + root.clientTop - root.scrollTop;
-                        const hits: number[] = [];
-                        let offset = 0;
-
-                        for (const section of virtualizer.sections) {
-                            if (section.element && section.engine) {
-                                const grid = section.element.getBoundingClientRect();
-                                const indices = section.engine.getIndicesInRect({
-                                    x: left - grid.left,
-                                    y: top - grid.top,
-                                    width: rect.width,
-                                    height: rect.height,
-                                });
-
-                                for (const index of indices) hits.push(offset + index);
-                            }
-
-                            offset += section.items.length;
-                        }
-
-                        return hits;
-                    },
-                },
-            };
-        },
-    }));
-
-    function toggleItem(uid: string): void {
-        selectionBindings.toggle(itemIndex(uid));
-    }
-
-    watch(
-        function () { return (selectionBindings.marqueeing); },
-        function (active) {
-            if (active) {
-                gridRoot.value?.focus({
-                    preventScroll: true,
-                });
-            }
-        },
-    );
-
-    function focusItem(uid: string): boolean {
-        let index = itemIndex(uid);
-
-        if (index < 0) return false;
-
-        for (const section of virtualizer.sections) {
-            if (index < section.items.length) {
-                return navigation.focusAt(section, index);
-            }
-
-            index -= section.items.length;
-        }
-
-        return false;
-    }
-
-    const tabUid = computed(() => {
-        const index = selectionBindings.focusedIndex ?? 0;
-
-        return orderedItems.value[index]?.uid ?? orderedItems.value[0]?.uid;
-    });
-    const tabOnRoot = computed(() => {
-        const uid = tabUid.value;
-
-        if (!uid) return false;
-
-        return !virtualizer.visibleSections.some(function (section) { return (section.state?.items.some(function ({ item }) { return (item.uid === uid); })); },
-        );
-    });
-
-    const navigation = reactive({
-        pendingUid: null as string | null,
-
-        focusedUid(): string | undefined {
-            return gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within")?.dataset.itemUid;
-        },
-
-        move(event: KeyboardEvent, section: (typeof virtualizer.sections)[number], index: number): void {
-            event.preventDefault();
-
-            const sections = virtualizer.visibleSections;
-            const target = getGridArrowTarget(
-                sections,
-                sections.indexOf(section),
-                index,
-                event.key,
-            );
-
-            if (!target) return;
-
-            const nextSection = sections[target.sectionIndex];
-
-            if (this.focusAt(nextSection, target.itemIndex) && event.shiftKey) {
-                selectionBindings.extendRange(
-                    itemIndex(section.items[index].uid),
-                    itemIndex(nextSection.items[target.itemIndex].uid),
-                );
-            }
-        },
-
-        focusAt(section: (typeof virtualizer.sections)[number], index: number): boolean {
-            this.pendingUid = null;
-            const uid = section.items[index].uid;
-            const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
-
-            if (card?.dataset.itemUid === uid) {
-                if (!tryFocus(card)) return false;
-
-                card.scrollIntoView({
-                    block: "nearest",
-                    inline: "nearest",
-                });
-
-                return true;
-            }
-
-            this.pendingUid = uid;
-
-            if (section.engine) {
-                section.engine.scrollToIndex(index);
-            } else {
-                void nextTick(function () {
-                    if (navigation.pendingUid === uid && section.items[index]?.uid === uid) {
-                        section.engine?.scrollToIndex(index);
-                    }
-                });
-            }
-
-            return true;
-        },
-
-        focusOnMount(uid: string, element: unknown): void {
-            if (uid !== this.pendingUid || !(element instanceof HTMLElement)) {
-                return;
-            }
-
-            this.pendingUid = null;
-
-            if (!tryFocus(element)) {
-                tryFocus(gridRoot.value);
-            }
-        },
-    });
-
-    function cardAt(target: EventTarget | null) {
-        if (!(target instanceof Element)) return;
-
-        const card = target.closest<HTMLElement>("[data-item-uid]");
-
-        if (!card || !gridRoot.value?.contains(card)) {
-            return;
-        }
-
-        const section = virtualizer.visibleSections.find(function (section) { return (section.element?.contains(card)); });
-        const index = Number(card.dataset.itemIndex);
-        const item = section?.items[index];
-
-        if (section && item && item.uid === card.dataset.itemUid) {
-            return {
-                card: card,
-                section: section,
-                item: item,
-                index: index,
-            };
-        }
-    }
-
-    function keydown(event: KeyboardEvent): void {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
-            return;
-        }
-
-        const hit = cardAt(event.target);
-
-        if (!hit || event.target !== hit.card) return;
-
-        const { section, item, index } = hit;
-
-        switch (event.key) {
-            case "ArrowLeft":
-            case "ArrowRight":
-            case "ArrowUp":
-            case "ArrowDown":
-                navigation.move(event, section, index);
-
-                break;
-            case "Enter":
-                if (!event.shiftKey) open(item);
-
-                break;
-            case " ":
-                if (!event.shiftKey && item.type === "folder") {
-                    return;
-                }
-
-                event.preventDefault();
-
-                if (event.shiftKey) {
-                    toggleItem(item.uid);
-                } else {
-                    open(item);
-                }
-
-                break;
-        }
-    }
-
-    const cards = reactive({
-        open: open,
-        rename: rename,
-        enterFolder: openLocation,
-
-        delete(uid: string) { deleteItems(selectionBindings.targets(uid), uid); },
-
-        rootAttrs: computed(() => ({
-            tabindex: tabOnRoot.value ? 0 : -1,
-            onKeydown: keydown,
-
-            onClick(event: MouseEvent) {
-                const hit = cardAt(event.target);
-
-                if (hit) {
-                    selectionBindings.selectFromClick(itemIndex(hit.item.uid), event);
-                }
-            },
-
-            onFocus() {
-                if (tabOnRoot.value && tabUid.value && !selectionBindings.marqueeing) {
-                    focusItem(tabUid.value);
-                }
-            },
-
-            onFocusout(event: FocusEvent) {
-                const next = event.relatedTarget;
-                if (next instanceof Node && !gridRoot.value?.contains(next)) {
-                    navigation.pendingUid = null;
-                }
-            },
-        })),
-
-        itemAttrs(item: SpaceItem, index: number) {
-            return {
-                "data-item-uid": item.uid,
-                "data-item-index": index,
-                "tabindex": item.uid === tabUid.value ? 0 : -1,
-
-                onVnodeMounted(node: VNode) { navigation.focusOnMount(item.uid, node.el); },
-            };
-        },
-
-        checkboxAttrs(item: SpaceItem) {
-            return {
-                "tabindex": -1,
-                "modelValue": selectionBindings.selectedKeys.has(item.uid),
-                "aria-label": `Select ${item.name}`,
-
-                onClick(event: MouseEvent) {
-                    event.stopPropagation();
-
-                    if (event.detail) focusItem(item.uid);
-                },
-
-                onDblclick(event: MouseEvent) { event.stopPropagation(); },
-
-                "onUpdate:modelValue": function () { return (toggleItem(item.uid)); },
-            };
-        },
-
-        get hasSelection() {
-            return selectionBindings.selectedCount > 0;
-        },
-
-        selectionSummary: computed(() => ({
-            count: selectionBindings.selectedCount,
-            bytes: selectionBindings.selected.reduce(
-                function (total, uid) { return (total + (orderedItems.value[itemIndex(uid)]?.size ?? 0)); },
-                0,
-            ),
-        })),
-
-        get targetUids(): string[] {
-            return selectionBindings.selectedOrFocused(navigation.focusedUid);
-        },
-
-        openFocused(): void {
-            const uid = navigation.focusedUid();
-
-            if (uid) {
-                const item = orderedItems.value[itemIndex(uid)];
-
-                if (item) open(item);
-
-                return;
-            }
-
-            const first = orderedItems.value[0];
-
-            if (first) focusItem(first.uid);
-        },
-
-        focusedUid: navigation.focusedUid,
-        focusItem: focusItem,
-        orderedItems: orderedItems,
-
-        clear: selectionBindings.clear,
-
-        selectAll: selectionBindings.selectAll,
-    });
-
-    return {
-        virtualizer: virtualizer,
-        gridRoot: gridRoot,
-        cards: cards,
-        selection: selectionBindings,
-    };
 }
 
 function dialogFocus() {
@@ -601,6 +100,9 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
     });
 
     const itemUids = computed(() => new Set(props.items.map(function (item) { return (item.uid); })));
+    function focusGridContent(): void {
+        if (!cards.value?.focusRoot()) tryFocus(pageSectionContent.value?.$el);
+    }
     const deleteDialog = dialogFocus();
     const renameDialog = dialogFocus();
     const folderDialog = dialogFocus();
@@ -711,12 +213,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
 
         async focusGrid(): Promise<void> {
             await nextTick();
-
-            const target = itemsGrid.value?.$el ?? pageSectionContent.value?.$el;
-
-            target?.focus({
-                preventScroll: true,
-            });
+            focusGridContent();
         },
 
         inGrid(): boolean {
@@ -768,6 +265,10 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
     };
 
     provide(spaceActions, navigation);
+
+    function canPasteItems(): boolean {
+        return clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash;
+    }
 
     useHotkeys({
         config: {
@@ -844,7 +345,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 keys: "meta+v",
                 allowInControls: true,
 
-                when: function () { return (clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash); },
+                when: canPasteItems,
 
                 handler: function () { return (clipboard.paste(props.selectedFolder?.uid ?? null)); },
             },
@@ -856,7 +357,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 allowInControls: true,
                 preventDefault: false,
 
-                when: function () { return (clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash); },
+                when: canPasteItems,
 
                 handler: function ({ event }) {
                     if (event.shiftKey) return;
@@ -907,9 +408,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
             const content = pageSectionContent.value?.$el;
 
             if (gridView && content && content.ownerDocument.activeElement === content) {
-                gridView.$el.focus({
-                    preventScroll: true,
-                });
+                focusGridContent();
             }
         },
         {

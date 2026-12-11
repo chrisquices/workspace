@@ -130,14 +130,7 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
             return key === undefined ? [] : [key];
         },
         extendRange(fromIndex: number, toIndex: number): void {
-            const selection = engine.value;
-            if (!selection) return;
-
-            if (state.value?.anchor === null) {
-                selection.setAnchor(fromIndex);
-            }
-
-            selection.select(toIndex, { shift: true });
+            engine.value?.extendRange(fromIndex, toIndex);
         },
         targets(key: TKey): TKey[] {
             return includesMultiple(key) ? selected.value : [key];
