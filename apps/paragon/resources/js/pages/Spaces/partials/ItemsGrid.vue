@@ -24,7 +24,7 @@ import {Dropzone} from "workspace-packages/ui/dropzone";
 import {Grid, GridItem, GridItemContent, GridItemLabel} from "workspace-packages/ui/grid";
 import {TruncateMiddle} from "workspace-packages/ui/truncate-middle";
 import {toast} from "workspace-packages/ui/toast";
-import {FilePreview} from "@/components/File";
+import {FilePreview, FileSelectionPreview} from "@/components/File";
 import {mediaIcons} from "@/lib/media";
 import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
 import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
@@ -42,6 +42,7 @@ const props = defineProps<{
   items: SpaceItem[]
   itemSize: number
   hoveredFolderUid?: string
+  selectedFolder: SpaceItem | null
   isTrash: boolean
   canPaste: boolean
   canMove: (uids: string[], folderUid: string) => boolean
@@ -277,6 +278,14 @@ watch(
 );
 
 defineExpose({
+  get dragging(): boolean {
+    return dragMove.state?.dragging === true;
+  },
+
+  get movingToBackground(): boolean {
+    return enteredFolderUid.value !== null && moveFolderUid.value === enteredFolderUid.value;
+  },
+
   get hasSelection() {
     return selection.uids.size > 0;
   },
@@ -317,7 +326,13 @@ defineExpose({
 // endregion
 
 // region --- Drag to Move --------------------------------------------------------------------------------------------
-const dragMove = reactive(useDroppable<string[], string>({
+type GridMovePayload = {
+  items: SpaceItem[]
+  uids: string[]
+  sourceFolderUid: string | null
+};
+
+const dragMove = reactive(useDroppable<GridMovePayload, string>({
   element: gridRoot,
   config: {
     getPayload(event) {
@@ -326,13 +341,18 @@ const dragMove = reactive(useDroppable<string[], string>({
 
       const uid = event.target.closest<HTMLElement>("[data-item-uid]")?.dataset.itemUid;
       if (!uid) return null;
+      const item = props.items.find(candidate => candidate.uid === uid);
+      if (!item) return null;
 
-      return selection.uids.has(uid) ? [...selection.uids] : [uid];
+      const items = selection.includesMultiple(item.uid)
+        ? [item, ...props.items.filter(candidate => candidate.uid !== item.uid && selection.uids.has(candidate.uid))]
+        : [item];
+      return { items, uids: items.map(candidate => candidate.uid), sourceFolderUid: props.selectedFolder?.uid ?? null };
     },
-    canDrop: (uids, folderUid) => props.canMove(uids, folderUid),
+    canDrop: (payload, folderUid) => props.canMove(payload.uids, folderUid),
     drag: { suppressClick: true, autoScroll: true },
     events: {
-      onDrop: (uids, folderUid) => emit("move", uids, folderUid),
+      onDrop: (payload, folderUid) => emit("move", payload.uids, folderUid),
       onError: error => toast.error(error.message),
     },
   },
@@ -349,6 +369,26 @@ watch(() => dragMove.engine, (engine, _, onCleanup) => {
 });
 
 const moveFolderUid = computed(() => dragMove.state?.canDropHere ? dragMove.state.activeTarget : null);
+const enteredFolderUid = computed(() => {
+  const payload = dragMove.state?.payload;
+  const uid = props.selectedFolder?.uid;
+  return payload && uid && uid !== payload.sourceFolderUid ? uid : null;
+});
+
+watch(enteredFolderUid, (uid, _, onCleanup) => {
+  const viewport = gridRoot.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
+  if (uid && viewport && dragMove.engine) onCleanup(dragMove.engine.registerTarget(viewport, uid));
+}, {flush: "post"});
+
+watch(moveFolderUid, (uid, _, onCleanup) => {
+  if (!uid || uid === props.selectedFolder?.uid) return;
+
+  const timer = setTimeout(() => {
+    const folder = props.items.find(item => item.uid === uid && item.type === "folder");
+    if (folder && uid !== props.selectedFolder?.uid && dragMove.state?.canDropHere) emit("open", folder);
+  }, 1000);
+  onCleanup(() => clearTimeout(timer));
+});
 // endregion
 
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
@@ -433,10 +473,18 @@ const navigation = reactive({
 <template>
   <div
       ref="gridRoot"
-      class="relative flex flex-1 flex-col select-none outline-none"
+      class="relative flex flex-col select-none outline-none"
+      :class="{ 'flex-1': props.items.length }"
       tabindex="-1"
       @dragstart.prevent
       @pointerup.capture.left.exact="!dragMove.state?.dragging && !selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
+    <Teleport to="body">
+      <div v-if="dragMove.state?.point && dragMove.state.payload" aria-hidden="true"
+           class="pointer-events-none fixed top-0 left-0 z-overlay w-24"
+           :style="{ transform: `translate(${dragMove.state.point.x + 12}px, ${dragMove.state.point.y + 12}px)` }">
+        <FileSelectionPreview :items="dragMove.state.payload.items" :show-item-count="dragMove.state.payload.items.length > 1" />
+      </div>
+    </Teleport>
     <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
       <div class="flex items-center gap-3">
 

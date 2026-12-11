@@ -41,7 +41,7 @@ import ActionClearClipboard from "@/pages/Spaces/partials/ActionClearClipboard.v
 import ActionEmptyTrash from "@/pages/Spaces/partials/ActionEmptyTrash.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
-import { Folder } from "@lucide/vue";
+import { Folder, FolderInput } from "@lucide/vue";
 
 const props = defineProps<{
     spaces: Space[]
@@ -435,12 +435,13 @@ const search = reactive({
                                 @clear="search.clear" />
 
                             <ItemsGrid
-                                v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
+                                v-if="(props.selectedCollection || props.isTrash) && (props.items?.length || itemsGrid?.dragging)"
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :item-size="grid.size[0]"
                                 :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
-                                :items="props.items"
+                                :selected-folder="props.selectedFolder"
+                                :items="props.items ?? []"
                                 :clipboard-processing="clipboard.service.processing"
                                 :can-move="gridMove.canMove"
                                 :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"
@@ -471,6 +472,7 @@ const search = reactive({
                                     :sort-by="props.filters.sortBy"
                                     :sort-direction="props.filters.sortDirection" />
                                 <Dropzone type="fullscreen" :visible="uploadPanel?.showAreaDropzone ?? false" class="pointer-events-none" />
+                                <Dropzone type="fullscreen" :visible="itemsGrid?.movingToBackground ?? false" :icon="FolderInput" label="Move here" class="pointer-events-none" />
                             </template>
                         </PageSectionContent>
                     </ContextMenuTrigger>
