@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { Button } from "workspace-packages/ui/button";
-import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import FileController from "@/actions/App/Http/Controllers/FileController";
 
 defineOptions({

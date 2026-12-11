@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { blockedHotkeys } from "@/pages/Spaces/hotkeys";
 import { Download, FolderInput, Image, File } from "@lucide/vue";
 import { computed, nextTick, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
@@ -45,10 +46,7 @@ const emit = defineEmits<{
     "generate-tags": [uid: string]
     "save-hash": [uid: string]
     "rename": [item: SpaceItem]
-    "delete": [item: Pick<SpaceItem, "uid" | "name">]
-    "delete-selection": [uids: string[]]
-    "delete-permanently": [item: Pick<SpaceItem, "uid" | "name">]
-    "delete-selection-permanently": [uids: string[]]
+    "delete": [uids: string[]]
     "download": [uid: string, format: DownloadFormat]
     "download-zip": [uids: string[]]
 }>();
@@ -130,6 +128,10 @@ const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
 const orderedItems = computed(() => virtualizer.sections.flatMap(function (section) {
     return (section.items);
 }));
+const indexByUid = computed(() => new Map(orderedItems.value.map((item, index) => [item.uid, index])));
+function itemIndex(uid: string | null): number {
+    return uid === null ? -1 : indexByUid.value.get(uid) ?? -1;
+}
 const selectionBindings = reactive(useSelection<string>({
     element: gridRoot,
 
@@ -147,9 +149,7 @@ const selectionBindings = reactive(useSelection<string>({
                 selector: "[data-item-uid]",
 
                 getItemIndex: function (element) {
-                    return (items.findIndex(function (item) {
-                        return (item.uid === element.getAttribute("data-item-uid"));
-                    }));
+                    return itemIndex(element.getAttribute("data-item-uid"));
                 },
             },
             shortcuts: {
@@ -193,64 +193,28 @@ const selectionBindings = reactive(useSelection<string>({
 
 const selection = reactive({
     uids: computed(() => new Set(selectionBindings.selected)),
-    anchorUid: null as string | null,
 
     includesMultiple(uid: string): boolean {
         return this.uids.size > 1 && this.uids.has(uid);
     },
 
-    anchor(uid: string): void {
-        this.anchorUid = uid;
+    targets(uid: string): string[] {
+        return this.includesMultiple(uid) ? selectionBindings.selected : [uid];
     },
 
     toggle(uid: string, clickCount = 1): void {
-        if (clickCount > 1) return;
-
-        this.anchor(uid);
-
-        const index = orderedItems.value.findIndex(function (item) {
-            return (item.uid === uid);
-        });
-
-        selectionBindings.engine?.toggle(index);
-    },
-
-    selectRange(uid: string): void {
-        const items = orderedItems.value;
-        const end = items.findIndex(function (item) {
-            return (item.uid === uid);
-        });
-
-        if (end < 0) return;
-
-        const anchorUid = this.anchorUid;
-        const anchor = items.findIndex(function (item) {
-            return item.uid === anchorUid;
-        });
-
-        if (anchor < 0) this.anchor(uid);
-
-        selectionBindings.engine?.clear();
-        selectionBindings.engine?.selectRange(anchor < 0 ? end : anchor, end);
-    },
-
-    clear(): void {
-        this.anchorUid = null;
-
-        selectionBindings.engine?.clear();
+        if (clickCount < 2) selectionBindings.engine?.toggle(itemIndex(uid));
     },
 });
 
-watch(
-    orderedItems,
-    function (items) {
-        if (!items.some(function (item) {
-            return (item.uid === selection.anchorUid);
-        })) {
-            selection.anchorUid = null;
-        }
-    },
-);
+function downloadOriginal(item: SpaceItem): void {
+    const targets = selection.targets(item.uid);
+    if (item.type === "folder" || targets.length > 1) {
+        emit("download-zip", targets);
+    } else {
+        emit("download", item.uid, "original");
+    }
+}
 
 watch(
     function () {
@@ -287,7 +251,7 @@ defineExpose({
         bytes: props.items.reduce(function (total, item) { return (total + (selection.uids.has(item.uid) ? item.size : 0)); }, 0),
     })),
 
-    get copyUids(): string[] {
+    get targetUids(): string[] {
         if (selectionBindings.selected.length) {
             return selectionBindings.selected;
         }
@@ -312,7 +276,7 @@ defineExpose({
     orderedItems,
 
     clearSelection: function () {
-        return (selection.clear());
+        return selectionBindings.engine?.clear();
     },
 
     selectAll: function () {
@@ -468,10 +432,9 @@ function focusItem(uid: string): boolean {
     return false;
 }
 
-const lastFocusedUid = shallowRef<string | null>(null);
 const tabUid = computed(() => {
-    const uid = lastFocusedUid.value;
-    return uid && props.items.some(item => item.uid === uid) ? uid : orderedItems.value[0]?.uid;
+    const index = selectionBindings.state?.focused ?? 0;
+    return orderedItems.value[index]?.uid ?? orderedItems.value[0]?.uid;
 });
 const tabOnRoot = computed(() => !!tabUid.value && !virtualizer.visibleSections.some(section =>
     section.state?.items.some(({ item }) => item.uid === tabUid.value),
@@ -488,7 +451,10 @@ const navigation = reactive({
         if (clickCount > 0) this.focusAt(section, index);
     },
 
-    move(section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1, extendSelection = false): void {
+    move(event: KeyboardEvent, section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1): void {
+        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+        event.preventDefault();
+
         const columns = section.state?.columns ?? 1;
         const column = index % columns;
         const rowStart = index - column + step * columns;
@@ -515,9 +481,11 @@ const navigation = reactive({
             next = Math.min(next + Math.min(column, width - 1), target.items.length - 1);
         }
 
-        if (this.focusAt(target, next) && extendSelection) {
-            if (selection.anchorUid === null) selection.anchor(section.items[index].uid);
-            selection.selectRange(target.items[next].uid);
+        if (this.focusAt(target, next) && event.shiftKey) {
+            const engine = selectionBindings.engine;
+            if (!engine) return;
+            if (selectionBindings.state?.anchor === null) engine.setAnchor(itemIndex(section.items[index].uid));
+            engine.select(itemIndex(target.items[next].uid), { shift: true });
         }
     },
 
@@ -576,7 +544,6 @@ const navigation = reactive({
         :tabindex="tabOnRoot ? 0 : -1"
         @focus.self="tabOnRoot && tabUid && !selectionBindings.state?.marqueeing && focusItem(tabUid)"
         @blur.self="navigation.pendingUid = null"
-        @pointerup.capture.left.exact="!dragMove.state?.dragging && !selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()"
         @dragstart.prevent>
         <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
             <Dropzone type="fullscreen" :icon="null" label="Move here" class="pointer-events-none" />
@@ -628,21 +595,16 @@ const navigation = reactive({
                             :data-item-uid="item.uid"
                             :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
                             :tabindex="item.uid === tabUid ? 0 : -1"
-                            @focusin="lastFocusedUid = item.uid"
-                            @click.exact="selection.anchor(item.uid)"
-                            @click.shift.exact="selection.selectRange(item.uid)"
+                            @click.exact="selectionBindings.engine?.setAnchor(itemIndex(item.uid))"
+                            @click.shift.exact="selectionBindings.engine?.select(itemIndex(item.uid), { shift: true })"
                             @click.meta.exact="selection.toggle(item.uid, $event.detail)"
                             @dblclick.exact="emit('open', item)"
                             @contextmenu.stop
                             @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
-                            @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
-                            @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
-                            @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
-                            @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
-                            @keydown.left.self.shift.exact.prevent="navigation.move(section, index, 'column', -1, true)"
-                            @keydown.right.self.shift.exact.prevent="navigation.move(section, index, 'column', 1, true)"
-                            @keydown.up.self.shift.exact.prevent="navigation.move(section, index, 'row', -1, true)"
-                            @keydown.down.self.shift.exact.prevent="navigation.move(section, index, 'row', 1, true)"
+                            @keydown.left.self="navigation.move($event, section, index, 'column', -1)"
+                            @keydown.right.self="navigation.move($event, section, index, 'column', 1)"
+                            @keydown.up.self="navigation.move($event, section, index, 'row', -1)"
+                            @keydown.down.self="navigation.move($event, section, index, 'row', 1)"
                             @keydown.enter.self.exact="emit('open', item)"
                             @keydown.space.self.shift.exact.prevent="selection.toggle(item.uid)"
                             @keydown.space.self.exact="if (item.type !== 'folder') {
@@ -690,7 +652,7 @@ const navigation = reactive({
                         </GridItem>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
+                    <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
@@ -741,7 +703,7 @@ const navigation = reactive({
                                 aria-label="Copy"
                                 :tooltip="true"
                                 :disabled="props.clipboardProcessing"
-                                @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
+                                @trigger="emit('copy', selection.targets(item.uid))" />
 
                             <!-- Paste here -->
                             <ActionPaste
@@ -756,25 +718,14 @@ const navigation = reactive({
 
                             <!-- Download -->
                             <ActionDownload
-                                v-if="!props.isTrash && !selection.includesMultiple(item.uid) && (item.type === 'folder' || !item.resolutions.length)"
+                                v-if="!props.isTrash && (selection.includesMultiple(item.uid) || item.type === 'folder' || !item.resolutions.length)"
                                 ref="actionDownload"
                                 :key="`action-download-${item.uid}`"
                                 type="contextMenuItem"
                                 title="Download"
                                 aria-label="Download"
                                 :tooltip="true"
-                                @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
-
-                            <!-- Download -->
-                            <ActionDownload
-                                v-if="!props.isTrash && selection.includesMultiple(item.uid)"
-                                ref="actionDownloadSelection"
-                                :key="`action-download-selection-${item.uid}`"
-                                type="contextMenuItem"
-                                title="Download"
-                                aria-label="Download"
-                                :tooltip="true"
-                                @trigger="emit('download-zip', [...selection.uids])" />
+                                @trigger="downloadOriginal(item)" />
                         </ContextMenuIconRow>
 
                         <!-- Separator -->
@@ -858,9 +809,7 @@ const navigation = reactive({
                             title="Delete"
                             aria-label="Delete"
                             :tooltip="false"
-                            @trigger="selection.includesMultiple(item.uid)
-                                ? emit('delete-selection', [...selection.uids])
-                                : emit('delete', { uid: item.uid, name: item.name })" />
+                            @trigger="emit('delete', selection.targets(item.uid))" />
 
                         <!-- Delete Permanently -->
                         <ActionDeletePermanently
@@ -871,9 +820,7 @@ const navigation = reactive({
                             title="Delete Permanently"
                             aria-label="Delete Permanently"
                             :tooltip="false"
-                            @trigger="selection.includesMultiple(item.uid)
-                                ? emit('delete-selection-permanently', [...selection.uids])
-                                : emit('delete-permanently', { uid: item.uid, name: item.name })" />
+                            @trigger="emit('delete', selection.targets(item.uid))" />
                     </ContextMenuContent>
                 </ContextMenu>
             </Grid>

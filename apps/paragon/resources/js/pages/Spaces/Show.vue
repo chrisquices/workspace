@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { blockedHotkeys } from "@/pages/Spaces/hotkeys";
 import { computed, nextTick, reactive, useTemplateRef, watch } from "vue";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
@@ -213,7 +214,7 @@ useHotkeys({
             when: function () { return (!props.isTrash && !clipboard.service.processing); },
 
             handler: function ({ event }) {
-                const uids = itemsGrid.value?.copyUids;
+                const uids = itemsGrid.value?.targetUids;
 
                 if (!uids?.length) return;
 
@@ -254,7 +255,7 @@ useHotkeys({
             preventDefault: false,
 
             handler: function ({ event }) {
-                const uids = itemsGrid.value?.copyUids;
+                const uids = itemsGrid.value?.targetUids;
 
                 if (!uids?.length) return;
 
@@ -264,12 +265,7 @@ useHotkeys({
 
                 event.preventDefault();
 
-                if (uids.length === 1) {
-                    const item = props.items.find(item => item.uid === uids[0]);
-                    if (item) deletion.confirm(item);
-                } else {
-                    deletion.confirm(uids);
-                }
+                deletion.confirm(uids);
             },
         },
         {
@@ -291,9 +287,10 @@ useHotkeys({
 const deletion = reactive({
     restoreFocus: undefined as ((event: Event) => void) | undefined,
 
-    confirm(target: Pick<SpaceItem, "uid" | "name"> | string[]): void {
-        const order = itemsGrid.value?.orderedItems.map(item => item.uid) ?? [];
-        const removed = new Set(Array.isArray(target) ? target : [target.uid]);
+    confirm(uids: string[]): void {
+        const items = itemsGrid.value?.orderedItems ?? [];
+        const order = items.map(item => item.uid);
+        const removed = new Set(uids);
         const index = order.findIndex(uid => removed.has(uid));
         if (index < 0) return;
 
@@ -309,12 +306,12 @@ const deletion = reactive({
             navigation.focusCard(next);
         };
 
-        if (Array.isArray(target)) {
-            const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
-            dialog.value?.show({ uids: [...target] });
-        } else {
+        if (uids.length === 1) {
             const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
-            dialog.value?.show({ uid: target.uid, name: target.name });
+            dialog.value?.show({ uid: uids[0], name: items[index].name });
+        } else {
+            const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
+            dialog.value?.show({ uids: [...uids] });
         }
     },
 });
@@ -609,7 +606,6 @@ watch(
                                 @copy="clipboard.service.copy"
                                 @move="gridMove.submit"
                                 @delete="deletion.confirm"
-                                @delete-selection="deletion.confirm"
                                 @paste="clipboard.service.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
                                 @pointerover="spaceSidebar?.prefetch($event)"
                                 @pointerout="spaceSidebar?.prefetch($event)"
@@ -618,9 +614,7 @@ watch(
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @download="downloadFile"
-                                @download-zip="downloadFiles"
-                                @delete-permanently="deletion.confirm"
-                                @delete-selection-permanently="deletion.confirm" />
+                                @download-zip="downloadFiles" />
 
                             <template #footer>
                                 <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
@@ -644,10 +638,9 @@ watch(
                                         :is-trash="props.isTrash"
                                         :clipboard-processing="clipboard.service.processing"
                                         @select-all="itemsGrid?.selectAll()"
-                                        @copy="itemsGrid && clipboard.service.copy(itemsGrid.copyUids)"
-                                        @download="itemsGrid && downloadFiles(itemsGrid.copyUids)"
-                                        @delete="itemsGrid?.hasSelection && deletion.confirm(itemsGrid.copyUids)"
-                                        @delete-permanently="itemsGrid?.hasSelection && deletion.confirm(itemsGrid.copyUids)"
+                                        @copy="itemsGrid && clipboard.service.copy(itemsGrid.targetUids)"
+                                        @download="itemsGrid && downloadFiles(itemsGrid.targetUids)"
+                                        @delete="itemsGrid?.hasSelection && deletion.confirm(itemsGrid.targetUids)"
                                         @clear="itemsGrid?.clearSelection()" />
                                 </FloatingActionBarStack>
 
@@ -666,7 +659,7 @@ watch(
                         </PageSectionContent>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
+                    <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
@@ -797,7 +790,7 @@ watch(
         ref="dialogNewCollection"
         :key="`dialog-new-collection-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        :data-block-hotkeys="blockedHotkeys.overlay" />
 
     <DialogNewFolder
         v-if="props.selectedCollection && !props.isTrash"
@@ -806,41 +799,41 @@ watch(
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        :data-block-hotkeys="blockedHotkeys.overlay" />
 
     <DialogRenameFile
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        :data-block-hotkeys="blockedHotkeys.overlay"
         @renamed="navigation.focusCard" />
 
     <AlertDialogDeleteFile
         v-if="!props.isTrash"
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        :data-block-hotkeys="blockedHotkeys.overlay"
         @close-auto-focus="deletion.restoreFocus" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        :data-block-hotkeys="blockedHotkeys.overlay"
         @close-auto-focus="deletion.restoreFocus" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        :data-block-hotkeys="blockedHotkeys.overlay"
         @close-auto-focus="deletion.restoreFocus" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        :data-block-hotkeys="blockedHotkeys.overlay"
         @close-auto-focus="deletion.restoreFocus" />
 
     <UploadPanel

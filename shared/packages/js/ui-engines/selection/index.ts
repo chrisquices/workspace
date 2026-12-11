@@ -793,6 +793,13 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
     }
 
+    function setAnchor(index: number | null): void {
+        if (destroyed || index === anchor || (index !== null && !isValidIndex(index))) return;
+        anchor = index;
+        setChanged();
+        notify();
+    }
+
     // The click resolver: plain replaces, meta toggles, Shift extends a range from the anchor.
     // Consumers normalize clicks with {meta: event.metaKey || event.ctrlKey, shift: event.shiftKey}.
     function select(index: number, modifiers?: SelectionModifiers): void {
@@ -1313,6 +1320,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         getState: getState,
         subscribe: subscribe,
         setFocused: setFocused,
+        setAnchor: setAnchor,
         setElement: setElement,
         setCollection: setCollection,
         handleItemClick: handleItemClick,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { blockedHotkeys } from "@/pages/Spaces/hotkeys";
 import { Search, X } from "@lucide/vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
@@ -91,7 +92,7 @@ defineExpose({
 </script>
 
 <template>
-    <Form class="w-64 min-w-0" data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here clear-item-selection" role="search" @submit.prevent="submit()">
+    <Form class="w-64 min-w-0" :data-block-hotkeys="blockedHotkeys.search" role="search" @submit.prevent="submit()">
         <InputGroup size="sm">
             <InputGroupAddon>
                 <Search aria-hidden="true" />

@@ -151,6 +151,9 @@ export interface SelectionEngine<TKey = string | number> {
     /** Updates logical focus only. Pass null to clear it; invalid indices are ignored. */
     setFocused(index: number | null): void
 
+    /** Sets the starting point for Shift selection without changing membership. */
+    setAnchor(index: number | null): void
+
     /**
      * Resolves a click from an item index and normalized modifier flags.
      * Set meta for either Command or Ctrl; set shift from the event's Shift flag.

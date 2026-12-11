@@ -20,7 +20,6 @@ const emit = defineEmits<{
     "copy": []
     "download": []
     "delete": []
-    "delete-permanently": []
     "clear": []
 }>();
 </script>
@@ -82,7 +81,7 @@ const emit = defineEmits<{
             size="sm"
             title="Delete Permanently"
             :tooltip="false"
-            @trigger="emit('delete-permanently')" />
+            @trigger="emit('delete')" />
 
         <!-- Clear selection -->
         <Button type="button" variant="ghost" size="sm" @click.exact="emit('clear')">
