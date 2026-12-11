@@ -87,23 +87,24 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         if (value && engine.value) Object.assign(engine.value.config, value);
     }, {flush: 'post'});
 
-    const selectedKeys = computed(() => new Set(state.value?.selected));
+    const selected = computed(() => state.value?.selected ?? []);
+    const selectedCount = computed(() => state.value?.selectedCount ?? 0);
+    const selectedKeys = computed(() => new Set(selected.value));
 
     function includesMultiple(key: TKey): boolean {
-        return selectedKeys.value.size > 1 && selectedKeys.value.has(key);
+        return selectedCount.value > 1 && selectedKeys.value.has(key);
     }
 
     return {
         element: element,
         engine: shallowReadonly(engine),
         state: shallowReadonly(state),
-        selected: computed(function () {return state.value?.selected ?? []; }),
+        selected,
         selectedKeys,
-        selectedCount: computed(() => state.value?.selectedCount ?? 0),
+        selectedCount,
         includesMultiple,
         selectedOrFocused(getFocusedKey: () => TKey | undefined): TKey[] {
-            const selected = state.value?.selected;
-            if (selected?.length) return selected;
+            if (selectedCount.value > 0) return selected.value;
 
             const key = getFocusedKey();
             return key === undefined ? [] : [key];
@@ -119,10 +120,7 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
             selection.select(toIndex, { shift: true });
         },
         targets(key: TKey): TKey[] {
-            if (includesMultiple(key) && state.value) {
-                return state.value.selected;
-            }
-            return [key];
+            return includesMultiple(key) ? selected.value : [key];
         },
         marquee: computed(function () {return state.value?.marquee ?? null; }),
     };
