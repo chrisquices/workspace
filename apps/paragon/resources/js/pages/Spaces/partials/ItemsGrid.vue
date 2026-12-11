@@ -386,7 +386,7 @@ watch(moveFolderUid, (uid, _, onCleanup) => {
   const timer = setTimeout(() => {
     const folder = props.items.find(item => item.uid === uid && item.type === "folder");
     if (folder && uid !== props.selectedFolder?.uid && dragMove.state?.canDropHere) emit("open", folder);
-  }, 1000);
+  }, 3000);
   onCleanup(() => clearTimeout(timer));
 });
 // endregion
