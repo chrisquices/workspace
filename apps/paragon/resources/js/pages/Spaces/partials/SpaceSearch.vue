@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { blockedHotkeys } from "@/pages/Spaces/hotkeys";
+import { blockedHotkeys } from "@/pages/Spaces/space-navigation";
 import { Search, X } from "@lucide/vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";

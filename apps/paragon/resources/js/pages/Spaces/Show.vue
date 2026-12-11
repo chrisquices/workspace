@@ -1,22 +1,19 @@
 <script setup lang="ts">
-import { blockedHotkeys } from "@/pages/Spaces/hotkeys";
-import { computed, nextTick, reactive, useTemplateRef, watch } from "vue";
-import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
+import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
+import { reactive, useTemplateRef } from "vue";
 import { router } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { downloadFile, downloadFiles, useParagonClipboard } from "@/lib/paragon";
-import { useFileViewer } from "@/components/FileViewer";
+import { downloadFile, downloadFiles } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
-import { show as spaceShow } from "@/routes/spaces";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import type { SelectedSpace, Space, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/space";
+import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
@@ -63,20 +60,11 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
+const { navigation, itemsGrid, cards, clipboard, pageSectionContent } = useSpaceNavigation(props);
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
-const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
-const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
-const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
-const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
-const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("alertDialogDeleteFilePermanently");
-const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
-const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
-const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
-const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
 const spaceSidebar = useTemplateRef<InstanceType<typeof SpaceSidebar>>("spaceSidebar");
-const page = useTemplateRef<InstanceType<typeof Page>>("page");
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
 });
@@ -85,34 +73,8 @@ const grid = reactive({
 const gridMove = reactive({
     processing: false,
 
-    destinations: computed(() => {
-        const destinations = new Map<string, { parentUid: string | null, collectionUid: string, folderUid: string | null }>();
-
-        function index(children: SpaceFolder[], parentUid: string | null): void {
-            for (const folder of children) {
-                destinations.set(folder.uid, {
-                    parentUid: parentUid,
-                    collectionUid: folder.collectionUid,
-                    folderUid: folder.uid,
-                });
-                index(folder.children, folder.uid);
-            }
-        }
-
-        for (const collection of props.selectedSpace.collections) {
-            destinations.set(`co-${collection.uid}`, {
-                parentUid: null,
-                collectionUid: collection.uid,
-                folderUid: null,
-            });
-            index(collection.folders, null);
-        }
-
-        return destinations;
-    }),
-
     canMove(uids: string[], target: string): boolean {
-        const destination = gridMove.destinations.get(target);
+        const destination = navigation.destinations.get(target);
 
         if (gridMove.processing || props.isTrash || !destination) {
             return false;
@@ -123,13 +85,13 @@ const gridMove = reactive({
         while (ancestor !== null) {
             if (uids.includes(ancestor)) return false;
 
-            ancestor = gridMove.destinations.get(ancestor)?.parentUid ?? null;
+            ancestor = navigation.destinations.get(ancestor)?.parentUid ?? null;
         }
         return true;
     },
 
     submit(uids: string[], target: string): void {
-        const destination = gridMove.destinations.get(target);
+        const destination = navigation.destinations.get(target);
 
         if (!destination || !gridMove.canMove(uids, target)) {
             return;
@@ -157,221 +119,7 @@ const gridMove = reactive({
 
 // endregion
 
-const clipboard = reactive({
-    service: useParagonClipboard(),
-});
-
-useHotkeys({
-    config: {
-        input: {
-            target: globalThis.document ?? null,
-        },
-    },
-    bindings: [
-        {
-            id: "open-parent-folder",
-            keys: "meta+arrowup",
-            allowInControls: true,
-            when: () => !props.isTrash && !!props.selectedFolder && navigation.inGrid(),
-            handler: () => {
-                const uid = props.selectedFolder?.uid;
-                if (!uid) return;
-                const folder = gridMove.destinations.get(uid);
-                if (folder) navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`, () => navigation.focusCard(uid));
-            },
-        },
-        {
-            id: "open-focused-item",
-            keys: "meta+arrowdown",
-            allowInControls: true,
-            when: () => !!props.items.length && navigation.inGrid(),
-            handler: () => itemsGrid.value?.openFocused(),
-        },
-        {
-            id: "focus-item-search",
-            keys: "meta+f",
-            allowInControls: true,
-            allowInEditable: true,
-
-            when: function () { return (spaceSearch.value !== null); },
-
-            handler: function () { return (spaceSearch.value?.focus()); },
-        },
-        {
-            id: "select-all-items",
-            keys: "meta+a",
-            allowInControls: true,
-            allowInEditable: true,
-
-            handler: function () { return (itemsGrid.value?.selectAll()); },
-        },
-        {
-            id: "copy-items",
-            keys: "meta+c",
-            allowInControls: true,
-            preventDefault: false,
-
-            when: function () { return (!props.isTrash && !clipboard.service.processing); },
-
-            handler: function ({ event }) {
-                const uids = itemsGrid.value?.targetUids;
-
-                if (!uids?.length) return;
-
-                event.preventDefault();
-                clipboard.service.copy(uids);
-            },
-        },
-        {
-            id: "paste-items",
-            keys: "meta+v",
-            allowInControls: true,
-
-            when: function () { return (clipboard.service.count > 0 && !clipboard.service.processing && !!props.selectedCollection && !props.isTrash); },
-
-            handler: function () { return (clipboard.service.paste(props.selectedFolder?.uid ?? null)); },
-        },
-        {
-            id: "move-items-here",
-
-            // macOS can report Option+V as √.
-            keys: ["alt+meta+v", "alt+meta+√"],
-            allowInControls: true,
-            preventDefault: false,
-
-            when: function () { return (clipboard.service.count > 0 && !clipboard.service.processing && !!props.selectedCollection && !props.isTrash); },
-
-            handler: function ({ event }) {
-                if (event.shiftKey) return;
-
-                event.preventDefault();
-                clipboard.service.paste(props.selectedFolder?.uid ?? null, true);
-            },
-        },
-        {
-            id: "delete-items",
-            keys: "meta+backspace",
-            allowInControls: true,
-            preventDefault: false,
-
-            handler: function ({ event }) {
-                const uids = itemsGrid.value?.targetUids;
-
-                if (!uids?.length) return;
-
-                if (event.target !== document.body && !page.value?.$el.contains(event.target)) {
-                    return;
-                }
-
-                event.preventDefault();
-
-                deletion.confirm(uids);
-            },
-        },
-        {
-            id: "clear-item-selection",
-            keys: "escape",
-            allowInControls: true,
-
-            when: function () {
-                const root = page.value?.$el as HTMLElement | undefined;
-
-                return itemsGrid.value?.hasSelection === true && !!root?.contains(root.ownerDocument.activeElement);
-            },
-
-            handler: function () { itemsGrid.value?.clearSelection(); },
-        },
-    ],
-});
-
-const deletion = reactive({
-    restoreFocus: undefined as ((event: Event) => void) | undefined,
-
-    confirm(uids: string[]): void {
-        const items = itemsGrid.value?.orderedItems ?? [];
-        const order = items.map(item => item.uid);
-        const removed = new Set(uids);
-        const index = order.findIndex(uid => removed.has(uid));
-        if (index < 0) return;
-
-        const location = window.location.href;
-        deletion.restoreFocus = (event) => {
-            deletion.restoreFocus = undefined;
-            if (window.location.href !== location || props.items.some(item => removed.has(item.uid))) return;
-
-            const remaining = new Set(props.items.map(item => item.uid));
-            const next = order.slice(index + 1).find(uid => remaining.has(uid))
-                ?? order.slice(0, index).reverse().find(uid => remaining.has(uid));
-            event.preventDefault();
-            navigation.focusCard(next);
-        };
-
-        if (uids.length === 1) {
-            const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
-            dialog.value?.show({ uid: uids[0], name: items[index].name });
-        } else {
-            const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
-            dialog.value?.show({ uids: [...uids] });
-        }
-    },
-});
-
-const navigation = reactive({
-    fileViewer: useFileViewer(),
-
-    inGrid(): boolean {
-        const content = pageSectionContent.value?.$el;
-        const active = content?.ownerDocument.activeElement;
-        return !!content && (active === content.ownerDocument.body || content.contains(active));
-    },
-
-    focusCard(uid?: string): void {
-        if (!uid || !itemsGrid.value?.focusItem(uid)) {
-            pageSectionContent.value?.$el.focus({ preventScroll: true });
-        }
-    },
-
-    open(item: SpaceItem): void {
-        if (item.type === "folder") {
-            if (!props.isTrash) {
-                navigation.openLocation(item.uid, () => navigation.focusCard(itemsGrid.value?.orderedItems[0]?.uid));
-            }
-
-            return;
-        }
-
-        navigation.fileViewer.open(function () { return (props.items); }, item.uid, function (uid) { return (itemsGrid.value?.focusItem(uid) ?? false); });
-    },
-
-    openLocation(target: string, afterVisit?: () => void): void {
-        const destination = gridMove.destinations.get(target);
-        if (!destination) return;
-
-        const sameCollection = destination.collectionUid === props.selectedCollection?.uid;
-        const url = spaceShow.url(destination.folderUid ? `fo-${destination.folderUid}` : `co-${destination.collectionUid}`, {
-            mergeQuery: sameCollection && !props.isTrash ? {} : { search: null },
-        });
-
-        router.get(url, {}, {
-            preserveState: true,
-            viewTransition: false,
-            onSuccess: () => afterVisit && nextTick(afterVisit),
-            onError: toastFirstValidationError,
-        });
-    },
-});
-
 const search = reactive({
-    async focusGrid(): Promise<void> {
-        await nextTick();
-
-        const target = itemsGrid.value?.$el ?? pageSectionContent.value?.$el;
-
-        target?.focus({
-            preventScroll: true,
-        });
-    },
-
     clear(): void {
         const query = queryParams({
             mergeQuery: props.filters.types.length ? { types: null } : { search: null },
@@ -387,21 +135,6 @@ const search = reactive({
     },
 });
 
-watch(
-    itemsGrid,
-    function (gridView) {
-        const content = pageSectionContent.value?.$el;
-
-        if (gridView && content && content.ownerDocument.activeElement === content) {
-            gridView.$el.focus({
-                preventScroll: true,
-            });
-        }
-    },
-    {
-        flush: "post",
-    },
-);
 </script>
 
 <template>
@@ -489,43 +222,43 @@ watch(
                                     title="New Folder"
                                     aria-label="New Folder"
                                     :tooltip="false"
-                                    @trigger="dialogNewFolder?.show()" />
+                                    @trigger="navigation.newFolder" />
 
                                 <!-- Paste -->
                                 <ActionPaste
-                                    v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
+                                    v-if="clipboard.count && props.selectedCollection && !props.isTrash"
                                     ref="actionPaste"
                                     key="action-paste"
                                     type="dropdownMenuItem"
                                     title="Paste"
                                     aria-label="Paste"
                                     :tooltip="false"
-                                    :disabled="clipboard.service.processing"
-                                    @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
+                                    :disabled="clipboard.processing"
+                                    @trigger="clipboard.paste(props.selectedFolder?.uid ?? null)" />
 
                                 <!-- Move here -->
                                 <ActionMoveHere
-                                    v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
+                                    v-if="clipboard.count && props.selectedCollection && !props.isTrash"
                                     ref="actionMoveHere"
                                     key="action-move-here"
                                     type="dropdownMenuItem"
                                     title="Move here"
                                     aria-label="Move here"
                                     :tooltip="false"
-                                    :disabled="clipboard.service.processing"
-                                    @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)" />
+                                    :disabled="clipboard.processing"
+                                    @trigger="clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
 
                                 <!-- Clear clipboard -->
                                 <ActionClearClipboard
-                                    v-if="clipboard.service.count"
+                                    v-if="clipboard.count"
                                     ref="actionClearClipboard"
                                     key="action-clear-clipboard"
                                     type="dropdownMenuItem"
                                     title="Clear clipboard"
                                     aria-label="Clear clipboard"
                                     :tooltip="false"
-                                    :disabled="clipboard.service.processing"
-                                    @trigger="clipboard.service.clear()" />
+                                    :disabled="clipboard.processing"
+                                    @trigger="clipboard.clear()" />
 
                                 <!-- Empty Trash -->
                                 <ActionEmptyTrash
@@ -546,7 +279,7 @@ watch(
                         ref="spaceSearch"
                         :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
                         :search="props.filters.search"
-                        @exit="search.focusGrid" />
+                        @exit="navigation.focusGrid" />
                 </PageSectionHeading>
 
                 <!-- Space background actions -->
@@ -565,7 +298,7 @@ watch(
                                 ref="emptyCollection"
                                 key="empty-collection"
                                 :can-upload="uploadPanel?.canPick ?? false"
-                                @new-folder="dialogNewFolder?.show()"
+                                @new-folder="navigation.newFolder"
                                 @upload-files="uploadPanel?.openFilePicker()"
                                 @upload-folder="uploadPanel?.openFolderPicker()" />
 
@@ -574,7 +307,7 @@ watch(
                                 ref="emptyFolder"
                                 key="empty-folder"
                                 :can-upload="uploadPanel?.canPick ?? false"
-                                @new-folder="dialogNewFolder?.show()"
+                                @new-folder="navigation.newFolder"
                                 @upload-files="uploadPanel?.openFilePicker()"
                                 @upload-folder="uploadPanel?.openFolderPicker()" />
 
@@ -598,19 +331,15 @@ watch(
                                 :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
                                 :selected-folder="props.selectedFolder"
                                 :items="props.items"
-                                :clipboard-processing="clipboard.service.processing"
+                                :clipboard-processing="clipboard.processing"
                                 :can-move="gridMove.canMove"
-                                :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"
-                                @open="navigation.open"
-                                @enter-folder="navigation.openLocation"
-                                @copy="clipboard.service.copy"
+                                :can-paste="Boolean(clipboard.count && props.selectedCollection && !props.isTrash)"
+                                @copy="clipboard.copy"
                                 @move="gridMove.submit"
-                                @delete="deletion.confirm"
-                                @paste="clipboard.service.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
+                                @paste="clipboard.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
                                 @pointerover="spaceSidebar?.prefetch($event)"
                                 @pointerout="spaceSidebar?.prefetch($event)"
                                 :is-trash="props.isTrash"
-                                @rename="dialogRenameFile?.show($event)"
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @download="downloadFile"
@@ -619,29 +348,29 @@ watch(
                             <template #footer>
                                 <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
                                     <SpaceClipboardBar
-                                        v-if="clipboard.service.count"
+                                        v-if="clipboard.count"
                                         ref="spaceClipboardBar"
                                         key="space-clipboard-bar"
-                                        :count="clipboard.service.count"
-                                        :processing="clipboard.service.processing"
-                                        :can-paste="clipboard.service.canPasteInto(props.selectedFolder?.uid ?? null)"
-                                        @clear="clipboard.service.clear()"
-                                        @move="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)"
-                                        @paste="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
+                                        :count="clipboard.count"
+                                        :processing="clipboard.processing"
+                                        :can-paste="clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
+                                        @clear="clipboard.clear()"
+                                        @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
+                                        @paste="clipboard.paste(props.selectedFolder?.uid ?? null)" />
 
                                     <SpaceSelectionBar
-                                        v-if="itemsGrid?.hasSelection"
+                                        v-if="cards?.hasSelection"
                                         ref="spaceSelectionBar"
                                         key="space-selection-bar"
-                                        :selection-summary="itemsGrid.selectionSummary"
+                                        :selection-summary="cards.selectionSummary"
                                         :item-count="props.items.length"
                                         :is-trash="props.isTrash"
-                                        :clipboard-processing="clipboard.service.processing"
-                                        @select-all="itemsGrid?.selectAll()"
-                                        @copy="itemsGrid && clipboard.service.copy(itemsGrid.targetUids)"
-                                        @download="itemsGrid && downloadFiles(itemsGrid.targetUids)"
-                                        @delete="itemsGrid?.hasSelection && deletion.confirm(itemsGrid.targetUids)"
-                                        @clear="itemsGrid?.clearSelection()" />
+                                        :clipboard-processing="clipboard.processing"
+                                        @select-all="cards?.selectAll()"
+                                        @copy="cards && clipboard.copy(cards.targetUids)"
+                                        @download="cards && downloadFiles(cards.targetUids)"
+                                        @delete="navigation.deleteSelection"
+                                        @clear="cards?.clearSelection()" />
                                 </FloatingActionBarStack>
 
                                 <SpaceBottomBar
@@ -713,7 +442,7 @@ watch(
                                 title="New Folder"
                                 aria-label="New Folder"
                                 :tooltip="true"
-                                @trigger="dialogNewFolder?.show()" />
+                                @trigger="navigation.newFolder" />
 
                             <!-- Paste here -->
                             <ActionPaste
@@ -723,8 +452,8 @@ watch(
                                 title="Paste here"
                                 aria-label="Paste here"
                                 :tooltip="true"
-                                :disabled="!clipboard.service.count || !props.selectedCollection || props.isTrash || clipboard.service.processing"
-                                @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
+                                :disabled="!clipboard.count || !props.selectedCollection || props.isTrash || clipboard.processing"
+                                @trigger="clipboard.paste(props.selectedFolder?.uid ?? null)" />
                         </ContextMenuIconRow>
 
                         <!-- Separator -->
@@ -743,27 +472,27 @@ watch(
 
                         <!-- Move here -->
                         <ActionMoveHere
-                            v-if="clipboard.service.count && props.selectedCollection && !props.isTrash"
+                            v-if="clipboard.count && props.selectedCollection && !props.isTrash"
                             ref="actionMoveHereBackground"
                             key="action-move-here-background"
                             type="contextMenuItem"
                             title="Move here"
                             aria-label="Move here"
                             :tooltip="false"
-                            :disabled="clipboard.service.processing"
-                            @trigger="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)" />
+                            :disabled="clipboard.processing"
+                            @trigger="clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
 
                         <!-- Clear clipboard -->
                         <ActionClearClipboard
-                            v-if="clipboard.service.count"
+                            v-if="clipboard.count"
                             ref="actionClearClipboardBackground"
                             key="action-clear-clipboard-background"
                             type="contextMenuItem"
                             title="Clear clipboard"
                             aria-label="Clear clipboard"
                             :tooltip="false"
-                            :disabled="clipboard.service.processing"
-                            @trigger="clipboard.service.clear()" />
+                            :disabled="clipboard.processing"
+                            @trigger="clipboard.clear()" />
 
                         <!-- Empty Trash -->
                         <ActionEmptyTrash
@@ -799,42 +528,37 @@ watch(
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
-        :data-block-hotkeys="blockedHotkeys.overlay" />
+        v-bind="navigation.newFolderDialog" />
 
     <DialogRenameFile
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
-        @renamed="navigation.focusCard" />
+        v-bind="navigation.renameDialog" />
 
     <AlertDialogDeleteFile
         v-if="!props.isTrash"
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="deletion.restoreFocus" />
+        v-bind="navigation.deleteDialog" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="deletion.restoreFocus" />
+        v-bind="navigation.deleteDialog" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="deletion.restoreFocus" />
+        v-bind="navigation.deleteDialog" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="deletion.restoreFocus" />
+        v-bind="navigation.deleteDialog" />
 
     <UploadPanel
         ref="uploadPanel"

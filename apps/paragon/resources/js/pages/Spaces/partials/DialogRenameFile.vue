@@ -13,8 +13,6 @@ defineOptions({
     inheritAttrs: false,
 });
 
-const emit = defineEmits<{ renamed: [uid: string] }>();
-
 const renameFileDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -37,7 +35,6 @@ const renameFileDialog = useInertiaHelperForm({
                 preserveState: true,
 
                 onSuccess: function () {
-                    rename.savedUid = renameFileDialog.uid;
                     renameFileDialog.hide();
                 },
 
@@ -50,14 +47,6 @@ const renameFileDialog = useInertiaHelperForm({
 });
 const rename = reactive({
     suffix: "",
-    savedUid: null as string | null,
-
-    onCloseAutoFocus(event: Event): void {
-        if (!rename.savedUid) return;
-        event.preventDefault();
-        emit("renamed", rename.savedUid);
-        rename.savedUid = null;
-    },
 
     show(item: SpaceItem): void {
         const extensionStart = item.type === "folder" ? -1 : item.name.lastIndexOf(".");
@@ -84,7 +73,7 @@ defineExpose({
         :dismissible="!renameFileDialog.processing"
         :processing="renameFileDialog.processing"
         @update:open="renameFileDialog.setOpen">
-        <DialogContent v-bind="$attrs" @close-auto-focus="rename.onCloseAutoFocus">
+        <DialogContent v-bind="$attrs">
             <DialogHeader>
                 <DialogTitle>Rename</DialogTitle>
             </DialogHeader>

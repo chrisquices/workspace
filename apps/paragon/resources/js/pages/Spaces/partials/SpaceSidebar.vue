@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFolderHover } from "@/pages/Spaces/space-navigation";
 import { Link, router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
@@ -158,25 +159,10 @@ const folderNavigation = reactive({
     },
 });
 
-watch(
-    function () { return (props.hoveredFolderUid); },
-    function (uid, _, onCleanup) {
-        if (!uid || folderNavigation.expandedNodeUids.includes(uid) || !folderNavigation.find(uid)?.children.length) {
-            return;
-        }
-
-        const timer = setTimeout(
-            function () {
-                if (!folderNavigation.expandedNodeUids.includes(uid)) {
-                    folderNavigation.expandedNodeUids.push(uid);
-                }
-            },
-            2000,
-        );
-
-        onCleanup(function () { return (clearTimeout(timer)); });
-    },
-);
+useFolderHover(() => {
+    const uid = props.hoveredFolderUid;
+    return uid && !folderNavigation.expandedNodeUids.includes(uid) && folderNavigation.find(uid)?.children.length ? uid : null;
+}, uid => folderNavigation.expandedNodeUids.push(uid));
 
 watch(
     function () {

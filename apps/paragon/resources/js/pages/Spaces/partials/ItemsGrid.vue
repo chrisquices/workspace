@@ -1,11 +1,8 @@
 <script setup lang="ts">
-import { blockedHotkeys } from "@/pages/Spaces/hotkeys";
+import { blockedHotkeys, useFolderHover, useSpaceGrid } from "@/pages/Spaces/space-navigation";
 import { Download, FolderInput, Image, File } from "@lucide/vue";
-import { computed, nextTick, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
-import { useSelection } from "workspace-packages/ui-engines/selection/vue";
+import { computed, reactive, watch } from "vue";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
-import type { SelectionRect } from "workspace-packages/ui-engines/selection";
-import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -38,174 +35,16 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    "open": [item: SpaceItem]
-    "enter-folder": [uid: string]
     "copy": [uids: string[]]
     "move": [uids: string[], target: string]
     "paste": [item: SpaceItem]
     "generate-tags": [uid: string]
     "save-hash": [uid: string]
-    "rename": [item: SpaceItem]
-    "delete": [uids: string[]]
     "download": [uid: string, format: DownloadFormat]
     "download-zip": [uids: string[]]
 }>();
 
-// region --- Grid Virtualization --------------------------------------------------------------------------------------
-const virtualizer = reactive({
-    sections: [
-        {
-            label: "Folders",
-
-            include(item: SpaceItem) {
-                return item.type === "folder";
-            },
-        },
-        {
-            label: "Files",
-
-            include(item: SpaceItem) {
-                return item.type !== "folder";
-            },
-        },
-    ].map(function ({ label, include }) {
-        const items = computed(() => props.items.filter(include));
-        const element = shallowRef<HTMLElement | null>(null);
-        const { state, engine } = useVirtualizer<SpaceItem>({
-            element: element,
-
-            config: function () {
-                return (({
-                    items: {
-                        data: items.value,
-
-                        getItemKey: function (item) {
-                            return (item.uid);
-                        },
-                    },
-                    layout: {
-                        strategy: "virtual",
-                    },
-                    viewport: {
-                        scrollElement: element.value?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
-                    },
-                    events: {
-                        onError: function (error) {
-                            return (toast.error(error.message));
-                        },
-                    },
-                }));
-            },
-        });
-
-        function setElement(instance: Element | ComponentPublicInstance | null): void {
-            const root = instance && "$el" in instance ? instance.$el : instance;
-
-            element.value = root instanceof HTMLElement ? root : null;
-        }
-
-        return reactive({
-            label: label,
-            items: items,
-            state: state,
-            engine: engine,
-            element: element,
-            setElement: setElement,
-        });
-    }),
-
-    get visibleSections() {
-        return this.sections.filter(function (section) {
-            return (section.items.length > 0);
-        });
-    },
-});
-
-// endregion
-
-// region --- Selection ------------------------------------------------------------------------------------------------
-const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
-const orderedItems = computed(() => virtualizer.sections.flatMap(function (section) {
-    return (section.items);
-}));
-const indexByUid = computed(() => new Map(orderedItems.value.map((item, index) => [item.uid, index])));
-function itemIndex(uid: string | null): number {
-    return uid === null ? -1 : indexByUid.value.get(uid) ?? -1;
-}
-const selectionBindings = reactive(useSelection<string>({
-    element: gridRoot,
-
-    config: function () {
-        const items = orderedItems.value;
-
-        return {
-            items: {
-                count: items.length,
-
-                getItemKey: function (index) {
-                    return (items[index].uid);
-                },
-
-                selector: "[data-item-uid]",
-
-                getItemIndex: function (element) {
-                    return itemIndex(element.getAttribute("data-item-uid"));
-                },
-            },
-            shortcuts: {
-                enabled: false,
-                page: {
-                    enabled: false,
-                },
-            },
-            marquee: {
-                collectIndicesInRect(rect: SelectionRect): number[] {
-                    const root = gridRoot.value;
-
-                    if (!root) return [];
-
-                    const bounds = root.getBoundingClientRect();
-                    const hits: number[] = [];
-                    let offset = 0;
-
-                    for (const section of virtualizer.sections) {
-                        if (section.element && section.engine) {
-                            const grid = section.element.getBoundingClientRect();
-                            const indices = section.engine.getIndicesInRect({
-                                x: rect.x + bounds.left + root.clientLeft - root.scrollLeft - grid.left,
-                                y: rect.y + bounds.top + root.clientTop - root.scrollTop - grid.top,
-                                width: rect.width,
-                                height: rect.height,
-                            });
-
-                            for (const index of indices) hits.push(offset + index);
-                        }
-
-                        offset += section.items.length;
-                    }
-
-                    return hits;
-                },
-            },
-        };
-    },
-}));
-
-const selection = reactive({
-    uids: computed(() => new Set(selectionBindings.selected)),
-
-    includesMultiple(uid: string): boolean {
-        return this.uids.size > 1 && this.uids.has(uid);
-    },
-
-    targets(uid: string): string[] {
-        return this.includesMultiple(uid) ? selectionBindings.selected : [uid];
-    },
-
-    toggle(uid: string, clickCount = 1): void {
-        if (clickCount < 2) selectionBindings.engine?.toggle(itemIndex(uid));
-    },
-});
+const { virtualizer, gridRoot, cards, selection } = useSpaceGrid(props);
 
 function downloadOriginal(item: SpaceItem): void {
     const targets = selection.targets(item.uid);
@@ -215,19 +54,6 @@ function downloadOriginal(item: SpaceItem): void {
         emit("download", item.uid, "original");
     }
 }
-
-watch(
-    function () {
-        return (selectionBindings.state?.marqueeing);
-    },
-    function (active) {
-        if (active) {
-            gridRoot.value?.focus({
-                preventScroll: true,
-            });
-        }
-    },
-);
 
 defineExpose({
     get hoveredSidebarFolderUid(): string | undefined {
@@ -242,49 +68,8 @@ defineExpose({
         return enteredFolderUid.value !== null && moveFolderUid.value === enteredFolderUid.value;
     },
 
-    get hasSelection() {
-        return selection.uids.size > 0;
-    },
-
-    selectionSummary: computed(() => ({
-        count: selection.uids.size,
-        bytes: props.items.reduce(function (total, item) { return (total + (selection.uids.has(item.uid) ? item.size : 0)); }, 0),
-    })),
-
-    get targetUids(): string[] {
-        if (selectionBindings.selected.length) {
-            return selectionBindings.selected;
-        }
-
-        const uid = navigation.focusedUid();
-        return uid ? [uid] : [];
-    },
-
-    openFocused(): void {
-        const uid = navigation.focusedUid();
-        if (uid) {
-            const item = props.items.find(item => item.uid === uid);
-            if (item) emit("open", item);
-            return;
-        }
-
-        const first = virtualizer.visibleSections[0];
-        if (first) navigation.focusAt(first, 0);
-    },
-
-    focusItem,
-    orderedItems,
-
-    clearSelection: function () {
-        return selectionBindings.engine?.clear();
-    },
-
-    selectAll: function () {
-        return (selectionBindings.engine?.selectAll());
-    },
+    cards,
 });
-
-// endregion
 
 // region --- Drag to Move ---------------------------------------------------------------------------------------------
 type GridMovePayload = {
@@ -401,137 +186,11 @@ watch(
     },
 );
 
-watch(
-    moveFolderUid,
-    function (uid, _, onCleanup) {
-        if (!uid || uid === props.selectedFolder?.uid) return;
+useFolderHover(() => {
+    const uid = moveFolderUid.value;
+    return uid && uid !== props.selectedFolder?.uid && props.items.some(item => item.type === "folder" && item.uid === uid) ? uid : null;
+}, cards.enterFolder);
 
-        const timer = setTimeout(
-            function () {
-                const folder = props.items.find(function (item) { return (item.uid === uid && item.type === "folder"); });
-
-                if (folder && uid !== props.selectedFolder?.uid && dragMove.state?.canDropHere) {
-                    emit("enter-folder", folder.uid);
-                }
-            },
-            2000,
-        );
-
-        onCleanup(function () { return (clearTimeout(timer)); });
-    },
-);
-
-// endregion
-
-// region --- Keyboard Navigation --------------------------------------------------------------------------------------
-function focusItem(uid: string): boolean {
-    for (const section of virtualizer.visibleSections) {
-        const index = section.items.findIndex(item => item.uid === uid);
-        if (index >= 0) return navigation.focusAt(section, index);
-    }
-    return false;
-}
-
-const tabUid = computed(() => {
-    const index = selectionBindings.state?.focused ?? 0;
-    return orderedItems.value[index]?.uid ?? orderedItems.value[0]?.uid;
-});
-const tabOnRoot = computed(() => !!tabUid.value && !virtualizer.visibleSections.some(section =>
-    section.state?.items.some(({ item }) => item.uid === tabUid.value),
-));
-
-const navigation = reactive({
-    pendingUid: null as string | null,
-
-    focusedUid(): string | undefined {
-        return gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within")?.dataset.itemUid;
-    },
-
-    focusOnPointerClick(section: (typeof virtualizer.sections)[number], index: number, clickCount: number): void {
-        if (clickCount > 0) this.focusAt(section, index);
-    },
-
-    move(event: KeyboardEvent, section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1): void {
-        if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-        event.preventDefault();
-
-        const columns = section.state?.columns ?? 1;
-        const column = index % columns;
-        const rowStart = index - column + step * columns;
-        let target = section;
-        let next = axis === "row" ? rowStart : index + step;
-
-        if (next < 0 || next >= section.items.length) {
-            const sections = virtualizer.visibleSections;
-            const adjacent = sections[sections.indexOf(section) + step];
-
-            if (!adjacent) return;
-
-            target = adjacent;
-            const last = target.items.length - 1;
-            const width = target.state?.columns ?? 1;
-
-            next = step > 0 ? 0 : last;
-            if (axis === "row") next -= next % width;
-        }
-
-        if (axis === "row") {
-            const width = target.state?.columns ?? 1;
-
-            next = Math.min(next + Math.min(column, width - 1), target.items.length - 1);
-        }
-
-        if (this.focusAt(target, next) && event.shiftKey) {
-            const engine = selectionBindings.engine;
-            if (!engine) return;
-            if (selectionBindings.state?.anchor === null) engine.setAnchor(itemIndex(section.items[index].uid));
-            engine.select(itemIndex(target.items[next].uid), { shift: true });
-        }
-    },
-
-    focusAt(section: (typeof virtualizer.sections)[number], index: number): boolean {
-        this.pendingUid = null;
-        const uid = section.items[index].uid;
-        const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
-
-        if (card?.dataset.itemUid === uid) {
-            card.focus({
-                preventScroll: true,
-            });
-            card.scrollIntoView({
-                block: "nearest",
-                inline: "nearest",
-            });
-
-            return true;
-        }
-
-        this.pendingUid = uid;
-        if (section.engine) {
-            section.engine.scrollToIndex(index);
-        } else {
-            void nextTick(() => {
-                if (this.pendingUid === uid && section.items[index]?.uid === uid) {
-                    section.engine?.scrollToIndex(index);
-                }
-            });
-        }
-
-        return true;
-    },
-
-    focusOnMount(uid: string, element: unknown): void {
-        if (uid !== this.pendingUid || !(element instanceof HTMLElement)) {
-            return;
-        }
-
-        this.pendingUid = null;
-
-        element.focus({
-            preventScroll: true,
-        });
-    },
-});
 // endregion
 
 </script>
@@ -541,9 +200,7 @@ const navigation = reactive({
         ref="gridRoot"
         class="relative flex flex-col select-none outline-none"
         :class="{ 'flex-1': props.items.length }"
-        :tabindex="tabOnRoot ? 0 : -1"
-        @focus.self="tabOnRoot && tabUid && !selectionBindings.state?.marqueeing && focusItem(tabUid)"
-        @blur.self="navigation.pendingUid = null"
+        v-bind="cards.rootAttrs"
         @dragstart.prevent>
         <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
             <Dropzone type="fullscreen" :icon="null" label="Move here" class="pointer-events-none" />
@@ -591,26 +248,10 @@ const navigation = reactive({
                             }"
                             :style="style"
                             :selected="selection.uids.has(item.uid)"
-                            :data-item-index="index"
-                            :data-item-uid="item.uid"
+                            v-bind="cards.itemAttrs(item, index)"
                             :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
-                            :tabindex="item.uid === tabUid ? 0 : -1"
-                            @click.exact="selectionBindings.engine?.setAnchor(itemIndex(item.uid))"
-                            @click.shift.exact="selectionBindings.engine?.select(itemIndex(item.uid), { shift: true })"
-                            @click.meta.exact="selection.toggle(item.uid, $event.detail)"
-                            @dblclick.exact="emit('open', item)"
+                            @dblclick.exact="cards.open(item)"
                             @contextmenu.stop
-                            @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
-                            @keydown.left.self="navigation.move($event, section, index, 'column', -1)"
-                            @keydown.right.self="navigation.move($event, section, index, 'column', 1)"
-                            @keydown.up.self="navigation.move($event, section, index, 'row', -1)"
-                            @keydown.down.self="navigation.move($event, section, index, 'row', 1)"
-                            @keydown.enter.self.exact="emit('open', item)"
-                            @keydown.space.self.shift.exact.prevent="selection.toggle(item.uid)"
-                            @keydown.space.self.exact="if (item.type !== 'folder') {
-                                $event.preventDefault();
-                                emit('open', item);
-                            }"
                             @pointerdown.stop
                             @mousedown.shift.exact.prevent>
                             <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === props.hoveredFolderUid" class="pointer-events-none" />
@@ -625,14 +266,9 @@ const navigation = reactive({
 
                                 <!-- Select item -->
                                 <Checkbox
-                                    tabindex="-1"
+                                    v-bind="cards.checkboxAttrs(item)"
                                     class="absolute top-2 right-2 z-10 size-5 rounded-full"
-                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
-                                    :model-value="selection.uids.has(item.uid)"
-                                    :aria-label="`Select ${item.name}`"
-                                    @click.stop="navigation.focusOnPointerClick(section, index, $event.detail)"
-                                    @dblclick.stop
-                                    @update:model-value="selection.toggle(item.uid)" />
+                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }" />
 
                                 <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
                                     <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
@@ -680,7 +316,7 @@ const navigation = reactive({
                                 :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
                                 :tooltip="true"
                                 :disabled="props.isTrash && item.type === 'folder'"
-                                @trigger="emit('open', item)" />
+                                @trigger="cards.open(item)" />
 
                             <!-- Rename -->
                             <ActionRename
@@ -691,7 +327,7 @@ const navigation = reactive({
                                 title="Rename"
                                 aria-label="Rename"
                                 :tooltip="true"
-                                @trigger="emit('rename', item)" />
+                                @trigger="cards.rename(item)" />
 
                             <!-- Copy -->
                             <ActionCopy
@@ -809,7 +445,7 @@ const navigation = reactive({
                             title="Delete"
                             aria-label="Delete"
                             :tooltip="false"
-                            @trigger="emit('delete', selection.targets(item.uid))" />
+                            @trigger="cards.delete(item.uid)" />
 
                         <!-- Delete Permanently -->
                         <ActionDeletePermanently
@@ -820,7 +456,7 @@ const navigation = reactive({
                             title="Delete Permanently"
                             aria-label="Delete Permanently"
                             :tooltip="false"
-                            @trigger="emit('delete', selection.targets(item.uid))" />
+                            @trigger="cards.delete(item.uid)" />
                     </ContextMenuContent>
                 </ContextMenu>
             </Grid>
