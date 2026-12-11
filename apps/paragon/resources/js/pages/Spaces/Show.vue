@@ -275,9 +275,8 @@ const search = reactive({
                     </PageSectionHeadingTitle>
 
                     <SpaceSearch
-                        v-if="props.selectedCollection && !props.isTrash"
                         ref="spaceSearch"
-                        :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
+                        :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? `trash-${props.selectedSpace.uid}`}`"
                         :search="props.filters.search"
                         @exit="space.navigation.focusGrid" />
                 </PageSectionHeading>
