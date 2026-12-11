@@ -628,9 +628,7 @@ export function useSpaceNavigation(props: {
                         return false;
                     }
 
-                    navigation.focusCard(originUid);
-
-                    return;
+                    return navigation.focusCard(originUid);
                 }
 
                 for (let i = index + 1; i < items.length; i++) {
@@ -639,7 +637,7 @@ export function useSpaceNavigation(props: {
                 for (let i = index - 1; i >= 0; i--) {
                     if (remaining.has(items[i].uid)) return navigation.focusCard(items[i].uid);
                 }
-                navigation.focusCard();
+                return navigation.focusCard();
             };
 
             if (uids.length === 1) {
@@ -675,12 +673,14 @@ export function useSpaceNavigation(props: {
             return !!content && (active === content.ownerDocument.body || content.contains(active));
         },
 
-        focusCard(uid?: string): void {
-            if (!uid || !cards.value?.focusItem(uid)) {
-                pageSectionContent.value?.$el.focus({
-                    preventScroll: true,
-                });
-            }
+        focusCard(uid?: string): boolean {
+            if (uid && cards.value?.focusItem(uid)) return true;
+
+            const content = pageSectionContent.value?.$el;
+            if (!content) return false;
+
+            content.focus({ preventScroll: true });
+            return content.ownerDocument.activeElement === content;
         },
 
         open(item: SpaceItem): void {
