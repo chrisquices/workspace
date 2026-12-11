@@ -11,32 +11,52 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    "paste": []
-    "move": []
-    "clear": []
+    paste: []
+    move: []
+    clear: []
 }>();
 </script>
 
 <template>
     <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" aria-label="Clipboard">
         <span class="px-2 text-xs tabular-nums" role="status">{{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} copied</span>
+
+        <!-- Paste here -->
         <ActionPaste
             ref="actionPasteClipboard"
             key="action-paste-clipboard"
-            type="button" variant="secondary" size="sm" title="Paste here"
-            :tooltip="false" :disabled="!props.canPaste"
+            type="button"
+            variant="secondary"
+            size="sm"
+            title="Paste here"
+            :tooltip="false"
+            :disabled="!props.canPaste"
             @trigger="emit('paste')" />
+
+        <!-- Move here -->
         <ActionMoveHere
             ref="actionMoveHereClipboard"
             key="action-move-here-clipboard"
-            type="button" variant="secondary" size="sm" title="Move here"
-            :tooltip="false" :disabled="!props.canPaste"
+            type="button"
+            variant="secondary"
+            size="sm"
+            title="Move here"
+            :tooltip="false"
+            :disabled="!props.canPaste"
             @trigger="emit('move')" />
+
+        <!-- Clear clipboard -->
         <ActionClearClipboard
             ref="actionClearClipboardFloating"
             key="action-clear-clipboard-floating"
-            type="button" variant="ghost" size="sm" title="Clear clipboard"
-            :tooltip="false" :disabled="props.processing"
+            type="button"
+            variant="ghost"
+            size="sm"
+            title="Clear clipboard"
+            :tooltip="false"
+            :disabled="props.processing"
             @trigger="emit('clear')" />
     </FloatingActionBar>
 </template>
+
+<style></style>

@@ -1,31 +1,19 @@
 <script setup lang="ts">
-import {Download, FolderInput, Image, File} from "@lucide/vue";
-import {computed, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance} from "vue";
-import {useSelection} from "workspace-packages/ui-engines/selection/vue";
-import {useDroppable} from "workspace-packages/ui-engines/droppable/vue";
-import type {SelectionRect} from "workspace-packages/ui-engines/selection";
-import {useVirtualizer} from "workspace-packages/ui-engines/virtualize/vue";
-import {Caption} from "workspace-packages/ui/caption";
-import {Checkbox} from "workspace-packages/ui/checkbox";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuIconRow,
-  ContextMenuItem,
-  ContextMenuLabel,
-  ContextMenuLabelContainer,
-  ContextMenuSeparator,
-  ContextMenuSub,
-  ContextMenuSubContent,
-  ContextMenuSubTrigger,
-  ContextMenuTrigger
-} from "workspace-packages/ui/context-menu";
-import {Dropzone} from "workspace-packages/ui/dropzone";
-import {Grid, GridItem, GridItemContent, GridItemLabel} from "workspace-packages/ui/grid";
-import {TruncateMiddle} from "workspace-packages/ui/truncate-middle";
-import {toast} from "workspace-packages/ui/toast";
-import {FilePreview, FileSelectionPreview} from "@/components/File";
-import {mediaIcons} from "@/lib/media";
+import { Download, FolderInput, Image, File } from "@lucide/vue";
+import { computed, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
+import { useSelection } from "workspace-packages/ui-engines/selection/vue";
+import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
+import type { SelectionRect } from "workspace-packages/ui-engines/selection";
+import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
+import { Caption } from "workspace-packages/ui/caption";
+import { Checkbox } from "workspace-packages/ui/checkbox";
+import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
+import { Dropzone } from "workspace-packages/ui/dropzone";
+import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
+import { toast } from "workspace-packages/ui/toast";
+import { FilePreview, FileSelectionPreview } from "@/components/File";
+import { mediaIcons } from "@/lib/media";
 import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
 import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
 import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
@@ -35,103 +23,103 @@ import ActionGenerateTags from "@/pages/Spaces/partials/ActionGenerateTags.vue";
 import ActionSaveHash from "@/pages/Spaces/partials/ActionSaveHash.vue";
 import ActionDelete from "@/pages/Spaces/partials/ActionDelete.vue";
 import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
-import type {DownloadFormat, SpaceItem} from "@/types/space";
+import type { DownloadFormat, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-  items: SpaceItem[]
-  itemSize: number
-  hoveredFolderUid?: string
-  selectedFolder: SpaceItem | null
-  isTrash: boolean
-  canPaste: boolean
-  canMove: (uids: string[], target: string) => boolean
-  clipboardProcessing: boolean
+    items: SpaceItem[]
+    itemSize: number
+    hoveredFolderUid?: string
+    selectedFolder: SpaceItem | null
+    isTrash: boolean
+    canPaste: boolean
+    canMove: (uids: string[], target: string) => boolean
+    clipboardProcessing: boolean
 }>();
 
 const emit = defineEmits<{
-  "open": [item: SpaceItem]
-  "copy": [uids: string[]]
-  "move": [uids: string[], target: string]
-  "paste": [item: SpaceItem]
-  "generate-tags": [uid: string]
-  "save-hash": [uid: string]
-  "rename": [item: SpaceItem]
-  "delete": [item: Pick<SpaceItem, "uid" | "name">]
-  "delete-selection": [uids: string[]]
-  "delete-permanently": [item: Pick<SpaceItem, "uid" | "name">]
-  "delete-selection-permanently": [uids: string[]]
-  "download": [uid: string, format: DownloadFormat]
-  "download-zip": [uids: string[]]
+    "open": [item: SpaceItem]
+    "copy": [uids: string[]]
+    "move": [uids: string[], target: string]
+    "paste": [item: SpaceItem]
+    "generate-tags": [uid: string]
+    "save-hash": [uid: string]
+    "rename": [item: SpaceItem]
+    "delete": [item: Pick<SpaceItem, "uid" | "name">]
+    "delete-selection": [uids: string[]]
+    "delete-permanently": [item: Pick<SpaceItem, "uid" | "name">]
+    "delete-selection-permanently": [uids: string[]]
+    "download": [uid: string, format: DownloadFormat]
+    "download-zip": [uids: string[]]
 }>();
 
 // region --- Grid Virtualization --------------------------------------------------------------------------------------
 const virtualizer = reactive({
-  sections: [
-    {
-      label: "Folders",
+    sections: [
+        {
+            label: "Folders",
 
-      include(item: SpaceItem) {
-        return item.type === "folder";
-      },
-    },
-    {
-      label: "Files",
-
-      include(item: SpaceItem) {
-        return item.type !== "folder";
-      },
-    },
-  ].map(function ({label, include}) {
-    const items = computed(() => props.items.filter(include));
-    const element = shallowRef<HTMLElement | null>(null);
-    const {state, engine} = useVirtualizer<SpaceItem>({
-      element: element,
-
-      config: function () {
-        return (({
-          items: {
-            data: items.value,
-
-            getItemKey: function (item) {
-              return (item.uid);
+            include(item: SpaceItem) {
+                return item.type === "folder";
             },
-          },
-          layout: {
-            strategy: "virtual",
-          },
-          viewport: {
-            scrollElement: element.value?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
-          },
-          events: {
-            onError: function (error) {
-              return (toast.error(error.message));
+        },
+        {
+            label: "Files",
+
+            include(item: SpaceItem) {
+                return item.type !== "folder";
             },
-          },
-        }));
-      },
-    });
+        },
+    ].map(function ({ label, include }) {
+        const items = computed(() => props.items.filter(include));
+        const element = shallowRef<HTMLElement | null>(null);
+        const { state, engine } = useVirtualizer<SpaceItem>({
+            element: element,
 
-    function setElement(instance: Element | ComponentPublicInstance | null): void {
-      const root = instance && "$el" in instance ? instance.$el : instance;
+            config: function () {
+                return (({
+                    items: {
+                        data: items.value,
 
-      element.value = root instanceof HTMLElement ? root : null;
-    }
+                        getItemKey: function (item) {
+                            return (item.uid);
+                        },
+                    },
+                    layout: {
+                        strategy: "virtual",
+                    },
+                    viewport: {
+                        scrollElement: element.value?.closest<HTMLElement>("[data-slot=\"scroll-area-viewport\"]") ?? undefined,
+                    },
+                    events: {
+                        onError: function (error) {
+                            return (toast.error(error.message));
+                        },
+                    },
+                }));
+            },
+        });
 
-    return reactive({
-      label: label,
-      items: items,
-      state: state,
-      engine: engine,
-      element: element,
-      setElement: setElement,
-    });
-  }),
+        function setElement(instance: Element | ComponentPublicInstance | null): void {
+            const root = instance && "$el" in instance ? instance.$el : instance;
 
-  get visibleSections() {
-    return this.sections.filter(function (section) {
-      return (section.items.length > 0);
-    });
-  },
+            element.value = root instanceof HTMLElement ? root : null;
+        }
+
+        return reactive({
+            label: label,
+            items: items,
+            state: state,
+            engine: engine,
+            element: element,
+            setElement: setElement,
+        });
+    }),
+
+    get visibleSections() {
+        return this.sections.filter(function (section) {
+            return (section.items.length > 0);
+        });
+    },
 });
 
 // endregion
@@ -139,667 +127,724 @@ const virtualizer = reactive({
 // region --- Selection ------------------------------------------------------------------------------------------------
 const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
 const orderedItems = computed(() => virtualizer.sections.flatMap(function (section) {
-  return (section.items);
+    return (section.items);
 }));
 const selectionBindings = reactive(useSelection<string>({
-  element: gridRoot,
+    element: gridRoot,
 
-  config: function () {
-    const items = orderedItems.value;
+    config: function () {
+        const items = orderedItems.value;
 
-    return {
-      items: {
-        count: items.length,
+        return {
+            items: {
+                count: items.length,
 
-        getItemKey: function (index) {
-          return (items[index].uid);
-        },
+                getItemKey: function (index) {
+                    return (items[index].uid);
+                },
 
-        selector: "[data-item-uid]",
+                selector: "[data-item-uid]",
 
-        getItemIndex: function (element) {
-          return (items.findIndex(function (item) {
-            return (item.uid === element.getAttribute("data-item-uid"));
-          }));
-        },
-      },
-      shortcuts: {
-        enabled: false,
-        page: {
-          enabled: false,
-        },
-      },
-      marquee: {
-        collectIndicesInRect(rect: SelectionRect): number[] {
-          const root = gridRoot.value;
+                getItemIndex: function (element) {
+                    return (items.findIndex(function (item) {
+                        return (item.uid === element.getAttribute("data-item-uid"));
+                    }));
+                },
+            },
+            shortcuts: {
+                enabled: false,
+                page: {
+                    enabled: false,
+                },
+            },
+            marquee: {
+                collectIndicesInRect(rect: SelectionRect): number[] {
+                    const root = gridRoot.value;
 
-          if (!root) return [];
+                    if (!root) return [];
 
-          const bounds = root.getBoundingClientRect();
-          const hits: number[] = [];
-          let offset = 0;
+                    const bounds = root.getBoundingClientRect();
+                    const hits: number[] = [];
+                    let offset = 0;
 
-          for (const section of virtualizer.sections) {
-            if (section.element && section.engine) {
-              const grid = section.element.getBoundingClientRect();
-              const indices = section.engine.getIndicesInRect({
-                x: rect.x + bounds.left + root.clientLeft - root.scrollLeft - grid.left,
-                y: rect.y + bounds.top + root.clientTop - root.scrollTop - grid.top,
-                width: rect.width,
-                height: rect.height,
-              });
+                    for (const section of virtualizer.sections) {
+                        if (section.element && section.engine) {
+                            const grid = section.element.getBoundingClientRect();
+                            const indices = section.engine.getIndicesInRect({
+                                x: rect.x + bounds.left + root.clientLeft - root.scrollLeft - grid.left,
+                                y: rect.y + bounds.top + root.clientTop - root.scrollTop - grid.top,
+                                width: rect.width,
+                                height: rect.height,
+                            });
 
-              for (const index of indices) hits.push(offset + index);
-            }
+                            for (const index of indices) hits.push(offset + index);
+                        }
 
-            offset += section.items.length;
-          }
+                        offset += section.items.length;
+                    }
 
-          return hits;
-        },
-      },
-    };
-  },
+                    return hits;
+                },
+            },
+        };
+    },
 }));
 
 const selection = reactive({
-  uids: computed(() => new Set(selectionBindings.selected)),
-  anchorUid: null as string | null,
+    uids: computed(() => new Set(selectionBindings.selected)),
+    anchorUid: null as string | null,
 
-  includesMultiple(uid: string): boolean {
-    return this.uids.size > 1 && this.uids.has(uid);
-  },
+    includesMultiple(uid: string): boolean {
+        return this.uids.size > 1 && this.uids.has(uid);
+    },
 
-  anchor(uid: string): void {
-    this.anchorUid = uid;
-  },
+    anchor(uid: string): void {
+        this.anchorUid = uid;
+    },
 
-  toggle(uid: string, clickCount = 1): void {
-    if (clickCount > 1) return;
+    toggle(uid: string, clickCount = 1): void {
+        if (clickCount > 1) return;
 
-    this.anchor(uid);
+        this.anchor(uid);
 
-    const index = orderedItems.value.findIndex(function (item) {
-      return (item.uid === uid);
-    });
+        const index = orderedItems.value.findIndex(function (item) {
+            return (item.uid === uid);
+        });
 
-    selectionBindings.engine?.toggle(index);
-  },
+        selectionBindings.engine?.toggle(index);
+    },
 
-  selectRange(uid: string): void {
-    const items = orderedItems.value;
-    const end = items.findIndex(function (item) {
-      return (item.uid === uid);
-    });
+    selectRange(uid: string): void {
+        const items = orderedItems.value;
+        const end = items.findIndex(function (item) {
+            return (item.uid === uid);
+        });
 
-    if (end < 0) return;
+        if (end < 0) return;
 
-    const anchorUid = this.anchorUid;
-    const anchor = items.findIndex(function (item) {
-      return item.uid === anchorUid;
-    });
+        const anchorUid = this.anchorUid;
+        const anchor = items.findIndex(function (item) {
+            return item.uid === anchorUid;
+        });
 
-    if (anchor < 0) this.anchor(uid);
+        if (anchor < 0) this.anchor(uid);
 
-    selectionBindings.engine?.clear();
-    selectionBindings.engine?.selectRange(anchor < 0 ? end : anchor, end);
-  },
+        selectionBindings.engine?.clear();
+        selectionBindings.engine?.selectRange(anchor < 0 ? end : anchor, end);
+    },
 
-  clear(): void {
-    this.anchorUid = null;
+    clear(): void {
+        this.anchorUid = null;
 
-    selectionBindings.engine?.clear();
-  },
+        selectionBindings.engine?.clear();
+    },
 });
 
 watch(
     orderedItems,
     function (items) {
-      if (!items.some(function (item) {
-        return (item.uid === selection.anchorUid);
-      })) {
-        selection.anchorUid = null;
-      }
+        if (!items.some(function (item) {
+            return (item.uid === selection.anchorUid);
+        })) {
+            selection.anchorUid = null;
+        }
     },
 );
 
 watch(
     function () {
-      return (selectionBindings.state?.marqueeing);
+        return (selectionBindings.state?.marqueeing);
     },
     function (active) {
-      if (active) {
-        gridRoot.value?.focus({
-          preventScroll: true,
-        });
-      }
+        if (active) {
+            gridRoot.value?.focus({
+                preventScroll: true,
+            });
+        }
     },
 );
 
 defineExpose({
-  get hoveredSidebarFolderUid(): string | undefined {
-    return dragMove.state?.activeTarget?.dataset.treeId;
-  },
+    get hoveredSidebarFolderUid(): string | undefined {
+        return dragMove.state?.activeTarget?.dataset.treeId;
+    },
 
-  get dragging(): boolean {
-    return dragMove.state?.dragging === true;
-  },
+    get dragging(): boolean {
+        return dragMove.state?.dragging === true;
+    },
 
-  get movingToBackground(): boolean {
-    return enteredFolderUid.value !== null && moveFolderUid.value === enteredFolderUid.value;
-  },
+    get movingToBackground(): boolean {
+        return enteredFolderUid.value !== null && moveFolderUid.value === enteredFolderUid.value;
+    },
 
-  get hasSelection() {
-    return selection.uids.size > 0;
-  },
+    get hasSelection() {
+        return selection.uids.size > 0;
+    },
 
-  selectionSummary: computed(() => ({
-    count: selection.uids.size,
-    bytes: props.items.reduce((total, item) => total + (selection.uids.has(item.uid) ? item.size : 0), 0),
-  })),
+    selectionSummary: computed(() => ({
+        count: selection.uids.size,
+        bytes: props.items.reduce(function (total, item) { return (total + (selection.uids.has(item.uid) ? item.size : 0)); }, 0),
+    })),
 
-  get copyUids(): string[] {
-    if (selectionBindings.selected.length) {
-      return selectionBindings.selected;
-    }
+    get copyUids(): string[] {
+        if (selectionBindings.selected.length) {
+            return selectionBindings.selected;
+        }
 
-    const card = gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within");
+        const card = gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within");
 
-    return card?.dataset.itemUid ? [card.dataset.itemUid] : [];
-  },
+        return card?.dataset.itemUid ? [card.dataset.itemUid] : [];
+    },
 
-  focusItem(uid: string): boolean {
-    for (const section of virtualizer.visibleSections) {
-      const index = section.items.findIndex(function (item) {
-        return (item.uid === uid);
-      });
+    focusItem(uid: string): boolean {
+        for (const section of virtualizer.visibleSections) {
+            const index = section.items.findIndex(function (item) {
+                return (item.uid === uid);
+            });
 
-      if (index >= 0) {
-        return navigation.focusAt(section, index);
-      }
-    }
+            if (index >= 0) {
+                return navigation.focusAt(section, index);
+            }
+        }
 
-    return false;
-  },
+        return false;
+    },
 
-  clearSelection: function () {
-    return (selection.clear());
-  },
+    clearSelection: function () {
+        return (selection.clear());
+    },
 
-  selectAll: function () {
-    return (selectionBindings.engine?.selectAll());
-  },
+    selectAll: function () {
+        return (selectionBindings.engine?.selectAll());
+    },
 });
 
 // endregion
 
-// region --- Drag to Move --------------------------------------------------------------------------------------------
+// region --- Drag to Move ---------------------------------------------------------------------------------------------
 type GridMovePayload = {
-  items: SpaceItem[]
-  uids: string[]
-  sourceTarget: string
+    items: SpaceItem[]
+    uids: string[]
+    sourceTarget: string
 };
 
 function moveDestination(row: HTMLElement): string | undefined {
-  if (row.dataset.spaceCollection) return `co-${row.dataset.spaceCollection}`;
-  if (row.dataset.slot === "scroll-area-viewport") return props.selectedFolder?.uid;
-  return row.dataset.treeId ?? row.dataset.spaceFolder;
+    if (row.dataset.spaceCollection) {
+        return `co-${row.dataset.spaceCollection}`;
+    }
+
+    if (row.dataset.slot === "scroll-area-viewport") {
+        return props.selectedFolder?.uid;
+    }
+
+    return row.dataset.treeId ?? row.dataset.spaceFolder;
 }
 
 const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
-  element: () => gridRoot.value?.closest<HTMLElement>("[data-slot=page]"),
-  config: {
-    getPayload(event) {
-      if (props.isTrash || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return null;
-      if (!gridRoot.value?.contains(event.target)) return null;
-      if (event.target.closest("button, input, a, [role=checkbox]")) return null;
+    element: function () { return (gridRoot.value?.closest<HTMLElement>("[data-slot=page]")); },
 
-      const uid = event.target.closest<HTMLElement>("[data-item-uid]")?.dataset.itemUid;
-      if (!uid) return null;
-      const item = props.items.find(candidate => candidate.uid === uid);
-      if (!item) return null;
+    config: {
+        getPayload(event) {
+            if (props.isTrash || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
+                return null;
+            }
 
-      const items = selection.includesMultiple(item.uid)
-        ? [item, ...props.items.filter(candidate => candidate.uid !== item.uid && selection.uids.has(candidate.uid))]
-        : [item];
-      return { items, uids: items.map(candidate => candidate.uid), sourceTarget: props.selectedFolder?.uid ?? `co-${item.collectionUid}` };
+            if (!gridRoot.value?.contains(event.target)) {
+                return null;
+            }
+
+            if (event.target.closest("button, input, a, [role=checkbox]")) {
+                return null;
+            }
+
+            const uid = event.target.closest<HTMLElement>("[data-item-uid]")?.dataset.itemUid;
+
+            if (!uid) return null;
+
+            const item = props.items.find(function (candidate) { return (candidate.uid === uid); });
+
+            if (!item) return null;
+
+            const items = selection.includesMultiple(item.uid)
+                ? [item, ...props.items.filter(function (candidate) { return (candidate.uid !== item.uid && selection.uids.has(candidate.uid)); })]
+                : [item];
+
+            return {
+                items: items,
+                uids: items.map(function (candidate) { return (candidate.uid); }),
+                sourceTarget: props.selectedFolder?.uid ?? `co-${item.collectionUid}`,
+            };
+        },
+
+        canDrop(payload, row) {
+            const target = moveDestination(row);
+
+            return !!target && target !== payload.sourceTarget && props.canMove(payload.uids, target);
+        },
+
+        drag: {
+            suppressClick: true,
+            autoScroll: true,
+        },
+        events: {
+            onDrop(payload, row) {
+                const target = moveDestination(row);
+
+                if (target) emit("move", payload.uids, target);
+            },
+
+            onError: function (error) { return (toast.error(error.message)); },
+        },
     },
-    canDrop(payload, row) {
-      const target = moveDestination(row);
-      return !!target && target !== payload.sourceTarget && props.canMove(payload.uids, target);
-    },
-    drag: { suppressClick: true, autoScroll: true },
-    events: {
-      onDrop(payload, row) {
-        const target = moveDestination(row);
-        if (target) emit("move", payload.uids, target);
-      },
-      onError: error => toast.error(error.message),
-    },
-  },
 }));
 
-watch(() => dragMove.engine, (engine, _, onCleanup) => {
-  if (!engine) return;
+watch(
+    function () { return (dragMove.engine); },
+    function (engine, _, onCleanup) {
+        if (!engine) return;
 
-  onCleanup(engine.bindTargets({
-    selector: "[data-slot=grid] [data-space-folder], [data-space-folder-tree] [data-tree-id], [data-space-folder-tree] [data-space-collection]",
-    attributes: ["data-space-folder", "data-tree-id", "data-space-collection"],
-    getData: element => element,
-  }));
-});
+        onCleanup(engine.bindTargets({
+            selector: "[data-slot=grid] [data-space-folder], [data-space-folder-tree] [data-tree-id], [data-space-folder-tree] [data-space-collection]",
+            attributes: ["data-space-folder", "data-tree-id", "data-space-collection"],
+
+            getData: function (element) { return (element); },
+        }));
+    },
+);
 
 const moveRow = computed(() => dragMove.state?.canDropHere ? dragMove.state.activeTarget : null);
 const sidebarMoveRow = computed(() => moveRow.value?.closest("[data-space-folder-tree]") ? moveRow.value : null);
 const moveFolderUid = computed(() => moveRow.value && !sidebarMoveRow.value ? moveDestination(moveRow.value) : null);
 const enteredFolderUid = computed(() => {
-  const payload = dragMove.state?.payload;
-  const uid = props.selectedFolder?.uid;
-  return payload && uid && uid !== payload.sourceTarget ? uid : null;
+    const payload = dragMove.state?.payload;
+    const uid = props.selectedFolder?.uid;
+
+    return payload && uid && uid !== payload.sourceTarget ? uid : null;
 });
 
-watch(enteredFolderUid, (uid, _, onCleanup) => {
-  const viewport = gridRoot.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
-  if (uid && viewport && dragMove.engine) onCleanup(dragMove.engine.registerTarget(viewport, viewport));
-}, {flush: "post"});
+watch(
+    enteredFolderUid,
+    function (uid, _, onCleanup) {
+        const viewport = gridRoot.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
 
-watch(moveFolderUid, (uid, _, onCleanup) => {
-  if (!uid || uid === props.selectedFolder?.uid) return;
+        if (uid && viewport && dragMove.engine) {
+            onCleanup(dragMove.engine.registerTarget(viewport, viewport));
+        }
+    },
+    {
+        flush: "post",
+    },
+);
 
-  const timer = setTimeout(() => {
-    const folder = props.items.find(item => item.uid === uid && item.type === "folder");
-    if (folder && uid !== props.selectedFolder?.uid && dragMove.state?.canDropHere) emit("open", folder);
-  }, 2000);
-  onCleanup(() => clearTimeout(timer));
-});
+watch(
+    moveFolderUid,
+    function (uid, _, onCleanup) {
+        if (!uid || uid === props.selectedFolder?.uid) return;
+
+        const timer = setTimeout(
+            function () {
+                const folder = props.items.find(function (item) { return (item.uid === uid && item.type === "folder"); });
+
+                if (folder && uid !== props.selectedFolder?.uid && dragMove.state?.canDropHere) {
+                    emit("open", folder);
+                }
+            },
+            2000,
+        );
+
+        onCleanup(function () { return (clearTimeout(timer)); });
+    },
+);
+
 // endregion
 
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
 const navigation = reactive({
-  pendingUid: null as string | null,
+    pendingUid: null as string | null,
 
-  focusOnPointerClick(section: (typeof virtualizer.sections)[number], index: number, clickCount: number): void {
-    if (clickCount > 0) this.focusAt(section, index);
-  },
+    focusOnPointerClick(section: (typeof virtualizer.sections)[number], index: number, clickCount: number): void {
+        if (clickCount > 0) this.focusAt(section, index);
+    },
 
-  move(section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1): void {
-    const columns = section.state?.columns ?? 1;
-    const column = index % columns;
-    const rowStart = index - column + step * columns;
-    let target = section;
-    let next = axis === "row" ? rowStart : index + step;
+    move(section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1): void {
+        const columns = section.state?.columns ?? 1;
+        const column = index % columns;
+        const rowStart = index - column + step * columns;
+        let target = section;
+        let next = axis === "row" ? rowStart : index + step;
 
-    if (next < 0 || next >= section.items.length) {
-      const sections = virtualizer.visibleSections;
-      const adjacent = sections[sections.indexOf(section) + step];
+        if (next < 0 || next >= section.items.length) {
+            const sections = virtualizer.visibleSections;
+            const adjacent = sections[sections.indexOf(section) + step];
 
-      if (!adjacent) return;
+            if (!adjacent) return;
 
-      target = adjacent;
-      const last = target.items.length - 1;
-      const width = target.state?.columns ?? 1;
+            target = adjacent;
+            const last = target.items.length - 1;
+            const width = target.state?.columns ?? 1;
 
-      next = step > 0 ? 0 : last;
-      if (axis === "row") next -= next % width;
-    }
+            next = step > 0 ? 0 : last;
+            if (axis === "row") next -= next % width;
+        }
 
-    if (axis === "row") {
-      const width = target.state?.columns ?? 1;
+        if (axis === "row") {
+            const width = target.state?.columns ?? 1;
 
-      next = Math.min(next + Math.min(column, width - 1), target.items.length - 1);
-    }
+            next = Math.min(next + Math.min(column, width - 1), target.items.length - 1);
+        }
 
-    this.focusAt(target, next);
-  },
+        this.focusAt(target, next);
+    },
 
-  focusAt(section: (typeof virtualizer.sections)[number], index: number): boolean {
-    this.pendingUid = null;
-    const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
+    focusAt(section: (typeof virtualizer.sections)[number], index: number): boolean {
+        this.pendingUid = null;
+        const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
 
-    if (card) {
-      card.focus({
-        preventScroll: true,
-      });
-      card.scrollIntoView({
-        block: "nearest",
-        inline: "nearest",
-      });
+        if (card) {
+            card.focus({
+                preventScroll: true,
+            });
+            card.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+            });
 
-      return true;
-    }
+            return true;
+        }
 
-    if (!section.engine) return false;
+        if (!section.engine) return false;
 
-    this.pendingUid = section.items[index].uid;
+        this.pendingUid = section.items[index].uid;
 
-    section.engine.scrollToIndex(index);
+        section.engine.scrollToIndex(index);
 
-    return true;
-  },
+        return true;
+    },
 
-  focusOnMount(uid: string, element: unknown): void {
-    if (uid !== this.pendingUid || !(element instanceof HTMLElement)) {
-      return;
-    }
+    focusOnMount(uid: string, element: unknown): void {
+        if (uid !== this.pendingUid || !(element instanceof HTMLElement)) {
+            return;
+        }
 
-    this.pendingUid = null;
+        this.pendingUid = null;
 
-    element.focus({
-      preventScroll: true,
-    });
-  },
+        element.focus({
+            preventScroll: true,
+        });
+    },
 });
 // endregion
 
 </script>
 
 <template>
-  <div
-      ref="gridRoot"
-      class="relative flex flex-col select-none outline-none"
-      :class="{ 'flex-1': props.items.length }"
-      tabindex="-1"
-      @dragstart.prevent
-      @pointerup.capture.left.exact="!dragMove.state?.dragging && !selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
-    <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
-      <Dropzone type="fullscreen" :icon="null" label="Move here" class="pointer-events-none" />
-    </Teleport>
-    <Teleport to="body">
-      <div v-if="dragMove.state?.point && dragMove.state.payload" aria-hidden="true"
-           class="pointer-events-none fixed top-0 left-0 z-overlay w-24"
-           :style="{ transform: `translate(${dragMove.state.point.x + 12}px, ${dragMove.state.point.y + 12}px)` }">
-        <FileSelectionPreview :items="dragMove.state.payload.items" :show-item-count="dragMove.state.payload.items.length > 1" />
-      </div>
-    </Teleport>
-    <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
-      <div class="flex items-center gap-3">
+    <div
+        ref="gridRoot"
+        class="relative flex flex-col select-none outline-none"
+        :class="{ 'flex-1': props.items.length }"
+        tabindex="-1"
+        @pointerup.capture.left.exact="!dragMove.state?.dragging && !selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()"
+        @dragstart.prevent>
+        <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
+            <Dropzone type="fullscreen" :icon="null" label="Move here" class="pointer-events-none" />
+        </Teleport>
 
-        <!-- Item group -->
-        <Caption as="h2">
-          <span class="sr-only">Item group</span>
-          <span>{{ section.label }}</span>
-        </Caption>
+        <Teleport to="body">
+            <div v-if="dragMove.state?.point && dragMove.state.payload" class="pointer-events-none fixed top-0 left-0 z-overlay w-24"
+                 :style="{ transform: `translate(${dragMove.state.point.x + 12}px, ${dragMove.state.point.y + 12}px)` }"
+                 aria-hidden="true">
+                <FileSelectionPreview :items="dragMove.state.payload.items" :show-item-count="dragMove.state.payload.items.length > 1" />
+            </div>
+        </Teleport>
 
-        <span class="flex-1 border-t border-border-faint" aria-hidden="true"/>
-      </div>
+        <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
+            <div class="flex items-center gap-3">
 
-      <!-- Items in this group -->
-      <Grid
-          :ref="section.setElement"
-          as="ul"
-          :item-size="`${props.itemSize}rem`"
-          class="mt-2"
-          :style="section.state?.containerStyle">
+                <!-- Item group -->
+                <Caption as="h2">
+                    <span class="sr-only">Item group</span>
+                    <span>{{ section.label }}</span>
+                </Caption>
 
-        <!-- Item actions -->
-        <ContextMenu
-            v-for="{ item, index, style } in section.state?.items ?? []"
-            :key="item.uid">
-          <ContextMenuTrigger as-child>
-            <GridItem
-                as="li"
-                class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
-                :class="{
+                <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+            </div>
+
+            <!-- Items in this group -->
+            <Grid
+                :ref="section.setElement"
+                as="ul"
+                :item-size="`${props.itemSize}rem`"
+                class="mt-2"
+                :style="section.state?.containerStyle">
+
+                <!-- Item actions -->
+                <ContextMenu
+                    v-for="{ item, index, style } in section.state?.items ?? []"
+                    :key="item.uid">
+                    <ContextMenuTrigger as-child>
+                        <GridItem
+                            as="li"
+                            class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
+                            :class="{
                                 'focus:ring-1 focus:ring-accent/20': item.uid !== props.hoveredFolderUid,
                                 'brightness-50': selection.uids.size > 0 && !selection.uids.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
                             }"
-                :style="style"
-                :selected="selection.uids.has(item.uid)"
-                :data-item-index="index"
-                :data-item-uid="item.uid"
-                :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
-                tabindex="0"
-                @click.exact="selection.anchor(item.uid)"
-                @click.shift.exact="selection.selectRange(item.uid)"
-                @click.meta.exact="selection.toggle(item.uid, $event.detail)"
-                @dblclick.exact="emit('open', item)"
-                @contextmenu.stop
-                @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
-                @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
-                @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
-                @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
-                @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
-                @keydown.enter.self.exact="emit('open', item)"
-                @keydown.space.self.exact="if (item.type !== 'folder') {
+                            :style="style"
+                            :selected="selection.uids.has(item.uid)"
+                            :data-item-index="index"
+                            :data-item-uid="item.uid"
+                            :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
+                            tabindex="0"
+                            @click.exact="selection.anchor(item.uid)"
+                            @click.shift.exact="selection.selectRange(item.uid)"
+                            @click.meta.exact="selection.toggle(item.uid, $event.detail)"
+                            @dblclick.exact="emit('open', item)"
+                            @contextmenu.stop
+                            @vue:mounted="navigation.focusOnMount(item.uid, $event.el)"
+                            @keydown.left.self.exact.prevent="navigation.move(section, index, 'column', -1)"
+                            @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
+                            @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
+                            @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
+                            @keydown.enter.self.exact="emit('open', item)"
+                            @keydown.space.self.exact="if (item.type !== 'folder') {
                                 $event.preventDefault();
                                 emit('open', item);
                             }"
-                @pointerdown.stop
-                @mousedown.shift.exact.prevent>
+                            @pointerdown.stop
+                            @mousedown.shift.exact.prevent>
+                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === props.hoveredFolderUid" class="pointer-events-none" />
+                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === moveFolderUid" :icon="FolderInput" label="Move here" class="pointer-events-none" />
 
-              <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === props.hoveredFolderUid" class="pointer-events-none" />
-              <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === moveFolderUid" :icon="FolderInput" label="Move here" class="pointer-events-none" />
+                            <!-- Item preview and details -->
+                            <GridItemContent>
+                                <FilePreview
+                                    ref="filePreview"
+                                    :key="`file-preview-${item.uid}`"
+                                    :item="item" />
 
-              <!-- Item preview and details -->
-              <GridItemContent>
-                <FilePreview
-                    ref="filePreview"
-                    :key="`file-preview-${item.uid}`"
-                    :item="item"/>
+                                <!-- Select item -->
+                                <Checkbox
+                                    class="absolute top-2 right-2 z-10 size-5 rounded-full"
+                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
+                                    :model-value="selection.uids.has(item.uid)"
+                                    :aria-label="`Select ${item.name}`"
+                                    @click.stop="navigation.focusOnPointerClick(section, index, $event.detail)"
+                                    @dblclick.stop
+                                    @update:model-value="selection.toggle(item.uid)" />
 
-                <!-- Select item -->
-                <Checkbox
-                    class="absolute top-2 right-2 z-10 size-5 rounded-full"
-                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
-                    :model-value="selection.uids.has(item.uid)"
-                    :aria-label="`Select ${item.name}`"
-                    @click.stop="navigation.focusOnPointerClick(section, index, $event.detail)"
-                    @dblclick.stop
-                    @update:model-value="selection.toggle(item.uid)"/>
+                                <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
+                                    <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
+                                    <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
+                                    <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.dimensions }}</span>
+                                    <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
+                                </div>
+                            </GridItemContent>
 
-                <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
-                  <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
-                  <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
-                  <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.dimensions }}</span>
-                  <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
-                </div>
-              </GridItemContent>
+                            <!-- Item name -->
+                            <GridItemLabel variant="below" class="flex items-center gap-2 px-0.5">
+                                <component :is="mediaIcons[item.type]" class="size-3 shrink-0" aria-hidden="true" />
 
-              <!-- Item name -->
-              <GridItemLabel variant="below" class="flex items-center gap-2 px-0.5">
-                <component :is="mediaIcons[item.type]" class="size-3 shrink-0" aria-hidden="true"/>
+                                <!-- Item name -->
+                                <TruncateMiddle class="flex-1" optimize>{{ item.name }}</TruncateMiddle>
+                            </GridItemLabel>
+                        </GridItem>
+                    </ContextMenuTrigger>
 
-                <!-- Item name -->
-                <TruncateMiddle class="flex-1" optimize>{{ item.name }}</TruncateMiddle>
-              </GridItemLabel>
-            </GridItem>
-          </ContextMenuTrigger>
+                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
 
-          <ContextMenuContent data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
+                        <!-- Labels -->
+                        <ContextMenuLabelContainer>
 
-            <!-- Labels -->
-            <ContextMenuLabelContainer>
+                            <!-- Label -->
+                            <ContextMenuLabel>
+                                <component :is="mediaIcons[item.type]" />
+                                <span>{{ item.name }}</span>
+                            </ContextMenuLabel>
+                        </ContextMenuLabelContainer>
 
-              <!-- Label -->
-              <ContextMenuLabel>
-                <component :is="mediaIcons[item.type]"/>
-                <span>{{ item.name }}</span>
-              </ContextMenuLabel>
-            </ContextMenuLabelContainer>
+                        <!-- Separator -->
+                        <ContextMenuSeparator />
 
-            <!-- Separator -->
-            <ContextMenuSeparator/>
+                        <ContextMenuIconRow
+                            ref="contextMenuIconRow"
+                            :key="`context-menu-icon-row-${item.uid}`">
 
-            <ContextMenuIconRow
-                ref="contextMenuIconRow"
-                :key="`context-menu-icon-row-${item.uid}`">
+                            <!-- Open -->
+                            <ActionOpen
+                                ref="actionOpen"
+                                :key="`action-open-${item.uid}`"
+                                type="contextMenuItem"
+                                :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
+                                :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
+                                :tooltip="true"
+                                :disabled="props.isTrash && item.type === 'folder'"
+                                @trigger="emit('open', item)" />
 
-              <!-- Open -->
-              <ActionOpen
-                  ref="actionOpen"
-                  :key="`action-open-${item.uid}`"
-                  type="contextMenuItem"
-                  :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
-                  :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
-                  :tooltip="true"
-                  :disabled="props.isTrash && item.type === 'folder'"
-                  @trigger="emit('open', item)"/>
+                            <!-- Rename -->
+                            <ActionRename
+                                v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
+                                ref="actionRename"
+                                :key="`action-rename-${item.uid}`"
+                                type="contextMenuItem"
+                                title="Rename"
+                                aria-label="Rename"
+                                :tooltip="true"
+                                @trigger="emit('rename', item)" />
 
-              <!-- Rename -->
-              <ActionRename
-                  v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
-                  ref="actionRename"
-                  :key="`action-rename-${item.uid}`"
-                  type="contextMenuItem"
-                  title="Rename"
-                  aria-label="Rename"
-                  :tooltip="true"
-                  @trigger="emit('rename', item)"/>
+                            <!-- Copy -->
+                            <ActionCopy
+                                v-if="!props.isTrash"
+                                ref="actionCopy"
+                                :key="`action-copy-${item.uid}`"
+                                type="contextMenuItem"
+                                title="Copy"
+                                aria-label="Copy"
+                                :tooltip="true"
+                                :disabled="props.clipboardProcessing"
+                                @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])" />
 
-              <!-- Copy -->
-              <ActionCopy
-                  v-if="!props.isTrash"
-                  ref="actionCopy"
-                  :key="`action-copy-${item.uid}`"
-                  type="contextMenuItem"
-                  title="Copy"
-                  aria-label="Copy"
-                  :tooltip="true"
-                  :disabled="props.clipboardProcessing"
-                  @trigger="emit('copy', selection.includesMultiple(item.uid) ? [...selection.uids] : [item.uid])"/>
+                            <!-- Paste here -->
+                            <ActionPaste
+                                ref="actionPaste"
+                                :key="`action-paste-${item.uid}`"
+                                type="contextMenuItem"
+                                :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
+                                :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
+                                :tooltip="true"
+                                :disabled="!props.canPaste || props.clipboardProcessing"
+                                @trigger="emit('paste', item)" />
 
-              <!-- Paste here -->
-              <ActionPaste
-                  ref="actionPaste"
-                  :key="`action-paste-${item.uid}`"
-                  type="contextMenuItem"
-                  :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
-                  :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
-                  :tooltip="true"
-                  :disabled="!props.canPaste || props.clipboardProcessing"
-                  @trigger="emit('paste', item)"/>
+                            <!-- Download -->
+                            <ActionDownload
+                                v-if="!props.isTrash && !selection.includesMultiple(item.uid) && (item.type === 'folder' || !item.resolutions.length)"
+                                ref="actionDownload"
+                                :key="`action-download-${item.uid}`"
+                                type="contextMenuItem"
+                                title="Download"
+                                aria-label="Download"
+                                :tooltip="true"
+                                @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')" />
 
-              <!-- Download -->
-              <ActionDownload
-                  v-if="!props.isTrash && !selection.includesMultiple(item.uid) && (item.type === 'folder' || !item.resolutions.length)"
-                  ref="actionDownload"
-                  :key="`action-download-${item.uid}`"
-                  type="contextMenuItem"
-                  title="Download"
-                  aria-label="Download"
-                  :tooltip="true"
-                  @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')"/>
+                            <!-- Download -->
+                            <ActionDownload
+                                v-if="!props.isTrash && selection.includesMultiple(item.uid)"
+                                ref="actionDownloadSelection"
+                                :key="`action-download-selection-${item.uid}`"
+                                type="contextMenuItem"
+                                title="Download"
+                                aria-label="Download"
+                                :tooltip="true"
+                                @trigger="emit('download-zip', [...selection.uids])" />
+                        </ContextMenuIconRow>
 
-              <!-- Download selection -->
-              <ActionDownload
-                  v-if="!props.isTrash && selection.includesMultiple(item.uid)"
-                  ref="actionDownloadSelection"
-                  :key="`action-download-selection-${item.uid}`"
-                  type="contextMenuItem"
-                  title="Download"
-                  aria-label="Download"
-                  :tooltip="true"
-                  @trigger="emit('download-zip', [...selection.uids])"/>
-            </ContextMenuIconRow>
+                        <!-- Separator -->
+                        <ContextMenuSeparator />
 
-            <!-- Separator -->
-            <ContextMenuSeparator/>
+                        <!-- Download -->
+                        <ContextMenuSub v-if="!props.isTrash && !selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length">
+                            <ContextMenuSubTrigger title="Download options" aria-label="Download options">
+                                <Download aria-hidden="true" />
+                                <span>Download</span>
+                            </ContextMenuSubTrigger>
 
-            <!-- Download -->
-            <ContextMenuSub v-if="!props.isTrash && !selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length">
-              <ContextMenuSubTrigger title="Download options" aria-label="Download options">
-                <Download aria-hidden="true"/>
-                <span>Download</span>
-              </ContextMenuSubTrigger>
+                            <ContextMenuSubContent>
 
-              <ContextMenuSubContent>
+                                <!-- Source -->
+                                <ContextMenuItem @select="emit('download', item.uid, 'original')">
+                                    <File aria-hidden="true" />
+                                    <span class="sr-only">Source</span>
+                                    <span>Source · {{ item.extension }}</span>
+                                    <span class="ml-auto text-xs text-foreground-muted">{{ item.sizeFormatted }}</span>
+                                </ContextMenuItem>
 
-                <!-- Source -->
-                <ContextMenuItem @select="emit('download', item.uid, 'original')">
-                  <File aria-hidden="true"/>
-                  <span class="sr-only">Source</span>
-                  <span>Source · {{ item.extension }}</span>
-                  <span class="ml-auto text-xs text-foreground-muted">{{ item.sizeFormatted }}</span>
-                </ContextMenuItem>
+                                <!-- Separator -->
+                                <ContextMenuSeparator />
 
-                <!-- Separator -->
-                <ContextMenuSeparator/>
+                                <!-- Source resolution -->
+                                <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-source`" @select="emit('download', item.uid, `${resolution.value}-source`)">
+                                    <Image aria-hidden="true" />
+                                    <span class="sr-only">Source resolution</span>
+                                    <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · {{ item.extension }}</span>
+                                </ContextMenuItem>
 
-                <!-- Source resolution -->
-                <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-source`" @select="emit('download', item.uid, `${resolution.value}-source`)">
-                  <Image aria-hidden="true"/>
-                  <span class="sr-only">Source resolution</span>
-                  <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · {{ item.extension }}</span>
-                </ContextMenuItem>
+                                <!-- Separator -->
+                                <template v-if="!['jpg', 'jpeg'].includes(item.extension.toLowerCase())">
+                                    <ContextMenuSeparator />
 
-                <!-- Separator -->
-                <template v-if="!['jpg', 'jpeg'].includes(item.extension.toLowerCase())">
-                  <ContextMenuSeparator/>
+                                    <!-- Label -->
+                                    <ContextMenuLabel>
+                                        <Image aria-hidden="true" />
+                                        <span>JPG variants</span>
+                                    </ContextMenuLabel>
 
-                  <!-- Label -->
-                  <ContextMenuLabel>
-                    <Image aria-hidden="true"/>
-                    <span>JPG variants</span>
-                  </ContextMenuLabel>
+                                    <!-- JPG resolution -->
+                                    <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-jpg`" @select="emit('download', item.uid, `${resolution.value}-jpg`)">
+                                        <Image aria-hidden="true" />
+                                        <span class="sr-only">JPG resolution</span>
+                                        <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · JPG</span>
+                                    </ContextMenuItem>
+                                </template>
+                            </ContextMenuSubContent>
+                        </ContextMenuSub>
 
-                  <!-- JPG resolution -->
-                  <ContextMenuItem v-for="resolution in item.resolutions" :key="`${resolution.value}-jpg`" @select="emit('download', item.uid, `${resolution.value}-jpg`)">
-                    <Image aria-hidden="true"/>
-                    <span class="sr-only">JPG resolution</span>
-                    <span>{{ resolution.value }} · {{ resolution.width }} × {{ resolution.height }} · JPG</span>
-                  </ContextMenuItem>
-                </template>
-              </ContextMenuSubContent>
-            </ContextMenuSub>
+                        <!-- Generate Tags -->
+                        <ActionGenerateTags
+                            v-if="!props.isTrash && (item.type === 'image' || item.type === 'video') && !selection.includesMultiple(item.uid)"
+                            ref="actionGenerateTags"
+                            :key="`action-generate-tags-${item.uid}`"
+                            type="contextMenuItem"
+                            title="Generate Tags"
+                            aria-label="Generate Tags"
+                            :tooltip="false"
+                            @trigger="emit('generate-tags', item.uid)" />
 
-            <!-- Generate Tags -->
-            <ActionGenerateTags
-                v-if="!props.isTrash && (item.type === 'image' || item.type === 'video') && !selection.includesMultiple(item.uid)"
-                ref="actionGenerateTags"
-                :key="`action-generate-tags-${item.uid}`"
-                type="contextMenuItem"
-                title="Generate Tags"
-                aria-label="Generate Tags"
-                :tooltip="false"
-                @trigger="emit('generate-tags', item.uid)"/>
+                        <!-- Save Hash -->
+                        <ActionSaveHash
+                            v-if="!props.isTrash && item.type !== 'folder' && !selection.includesMultiple(item.uid)"
+                            ref="actionSaveHash"
+                            :key="`action-save-hash-${item.uid}`"
+                            type="contextMenuItem"
+                            title="Save Hash"
+                            aria-label="Save Hash"
+                            :tooltip="false"
+                            @trigger="emit('save-hash', item.uid)" />
 
-            <!-- Save Hash -->
-            <ActionSaveHash
-                v-if="!props.isTrash && item.type !== 'folder' && !selection.includesMultiple(item.uid)"
-                ref="actionSaveHash"
-                :key="`action-save-hash-${item.uid}`"
-                type="contextMenuItem"
-                title="Save Hash"
-                aria-label="Save Hash"
-                :tooltip="false"
-                @trigger="emit('save-hash', item.uid)"/>
-
-            <!-- Delete -->
-            <ActionDelete
-                v-if="!props.isTrash"
-                ref="actionDelete"
-                :key="`action-delete-${item.uid}`"
-                type="contextMenuItem"
-                title="Delete"
-                aria-label="Delete"
-                :tooltip="false"
-                @trigger="selection.includesMultiple(item.uid)
+                        <!-- Delete -->
+                        <ActionDelete
+                            v-if="!props.isTrash"
+                            ref="actionDelete"
+                            :key="`action-delete-${item.uid}`"
+                            type="contextMenuItem"
+                            title="Delete"
+                            aria-label="Delete"
+                            :tooltip="false"
+                            @trigger="selection.includesMultiple(item.uid)
                                 ? emit('delete-selection', [...selection.uids])
-                                : emit('delete', { uid: item.uid, name: item.name })"/>
+                                : emit('delete', { uid: item.uid, name: item.name })" />
 
-            <!-- Delete Permanently -->
-            <ActionDeletePermanently
-                v-if="props.isTrash"
-                ref="actionDeletePermanently"
-                :key="`action-delete-permanently-${item.uid}`"
-                type="contextMenuItem"
-                title="Delete Permanently"
-                aria-label="Delete Permanently"
-                :tooltip="false"
-                @trigger="selection.includesMultiple(item.uid)
+                        <!-- Delete Permanently -->
+                        <ActionDeletePermanently
+                            v-if="props.isTrash"
+                            ref="actionDeletePermanently"
+                            :key="`action-delete-permanently-${item.uid}`"
+                            type="contextMenuItem"
+                            title="Delete Permanently"
+                            aria-label="Delete Permanently"
+                            :tooltip="false"
+                            @trigger="selection.includesMultiple(item.uid)
                                 ? emit('delete-selection-permanently', [...selection.uids])
-                                : emit('delete-permanently', { uid: item.uid, name: item.name })"/>
-          </ContextMenuContent>
-        </ContextMenu>
-      </Grid>
-    </section>
+                                : emit('delete-permanently', { uid: item.uid, name: item.name })" />
+                    </ContextMenuContent>
+                </ContextMenu>
+            </Grid>
+        </section>
 
-    <div
-        v-if="selectionBindings.marquee"
-        class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5"
-        :style="{ left: selectionBindings.marquee.x + 'px', top: selectionBindings.marquee.y + 'px', width: selectionBindings.marquee.width + 'px', height: selectionBindings.marquee.height + 'px' }"
-        aria-hidden="true"/>
-  </div>
+        <div
+            v-if="selectionBindings.marquee"
+            class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5"
+            :style="{ left: selectionBindings.marquee.x + 'px', top: selectionBindings.marquee.y + 'px', width: selectionBindings.marquee.width + 'px', height: selectionBindings.marquee.height + 'px' }"
+            aria-hidden="true" />
+    </div>
 </template>
 
 <style></style>

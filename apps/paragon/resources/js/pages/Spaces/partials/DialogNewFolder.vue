@@ -33,6 +33,7 @@ const newFolderDialog = useInertiaHelperForm({
             if (this.processing) return;
 
             this.name = this.name.trim();
+
             this.submit();
         },
 
@@ -53,7 +54,7 @@ const newFolderDialog = useInertiaHelperForm({
 });
 
 defineExpose({
-    show: () => newFolderDialog.show(),
+    show: function () { return (newFolderDialog.show()); },
 });
 </script>
 

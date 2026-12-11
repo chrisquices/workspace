@@ -80,46 +80,64 @@ const grid = reactive({
     size: useLocalPreference("space.grid-size"),
 });
 
-// region --- Grid Moves ----------------------------------------------------------------------------------------------
+// region --- Grid Moves -----------------------------------------------------------------------------------------------
 const gridMove = reactive({
     processing: false,
+
     destinations: computed(() => {
         const destinations = new Map<string, { parentUid: string | null, collectionUid: string, folderUid: string | null }>();
 
         function index(children: SpaceFolder[], parentUid: string | null): void {
             for (const folder of children) {
-                destinations.set(folder.uid, { parentUid, collectionUid: folder.collectionUid, folderUid: folder.uid });
+                destinations.set(folder.uid, {
+                    parentUid: parentUid,
+                    collectionUid: folder.collectionUid,
+                    folderUid: folder.uid,
+                });
                 index(folder.children, folder.uid);
             }
         }
 
         for (const collection of props.selectedSpace.collections) {
-            destinations.set(`co-${collection.uid}`, { parentUid: null, collectionUid: collection.uid, folderUid: null });
+            destinations.set(`co-${collection.uid}`, {
+                parentUid: null,
+                collectionUid: collection.uid,
+                folderUid: null,
+            });
             index(collection.folders, null);
         }
+
         return destinations;
     }),
 
     canMove(uids: string[], target: string): boolean {
         const destination = gridMove.destinations.get(target);
-        if (gridMove.processing || props.isTrash || !destination) return false;
 
-        let ancestor: string | null = destination.folderUid;
-        while (ancestor !== null) {
-            if (uids.includes(ancestor)) return false;
-            ancestor = gridMove.destinations.get(ancestor)?.parentUid ?? null;
+        if (gridMove.processing || props.isTrash || !destination) {
+            return false;
         }
 
+        let ancestor: string | null = destination.folderUid;
+
+        while (ancestor !== null) {
+            if (uids.includes(ancestor)) return false;
+
+            ancestor = gridMove.destinations.get(ancestor)?.parentUid ?? null;
+        }
         return true;
     },
 
     submit(uids: string[], target: string): void {
         const destination = gridMove.destinations.get(target);
-        if (!destination || !gridMove.canMove(uids, target)) return;
+
+        if (!destination || !gridMove.canMove(uids, target)) {
+            return;
+        }
 
         gridMove.processing = true;
+
         router.patch(move.url(), {
-            uids,
+            uids: uids,
             sourceSpaceUid: props.selectedSpace.uid,
             destinationSpaceUid: props.selectedSpace.uid,
             destinationCollectionUid: destination.collectionUid,
@@ -130,10 +148,12 @@ const gridMove = reactive({
             preserveScroll: true,
             preserveState: true,
             onError: toastFirstValidationError,
-            onFinish: () => { gridMove.processing = false; },
+
+            onFinish: function () { gridMove.processing = false; },
         });
     },
 });
+
 // endregion
 
 const clipboard = reactive({
@@ -152,8 +172,10 @@ useHotkeys({
             keys: "meta+f",
             allowInControls: true,
             allowInEditable: true,
-            when: () => spaceSearch.value !== null,
-            handler: () => spaceSearch.value?.focus(),
+
+            when: function () { return (spaceSearch.value !== null); },
+
+            handler: function () { return (spaceSearch.value?.focus()); },
         },
         {
             id: "select-all-items",
@@ -214,19 +236,34 @@ useHotkeys({
 
             handler: function ({ event }) {
                 const uids = itemsGrid.value?.copyUids;
+
                 if (!uids?.length) return;
-                if (event.target !== document.body && !page.value?.$el.contains(event.target)) return;
+
+                if (event.target !== document.body && !page.value?.$el.contains(event.target)) {
+                    return;
+                }
 
                 event.preventDefault();
+
                 if (uids.length === 1) {
-                    const item = props.items.find(item => item.uid === uids[0]);
+                    const item = props.items.find(function (item) { return (item.uid === uids[0]); });
                     const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
-                    if (item) dialog.value?.show({ uid: item.uid, name: item.name });
+
+                    if (item) {
+                        dialog.value?.show({
+                            uid: item.uid,
+                            name: item.name,
+                        });
+                    }
+
                     return;
                 }
 
                 const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
-                dialog.value?.show({ uids: [...uids] });
+
+                dialog.value?.show({
+                    uids: [...uids],
+                });
             },
         },
         {
@@ -282,8 +319,12 @@ const navigation = reactive({
 const search = reactive({
     async focusGrid(): Promise<void> {
         await nextTick();
+
         const target = itemsGrid.value?.$el ?? pageSectionContent.value?.$el;
-        target?.focus({ preventScroll: true });
+
+        target?.focus({
+            preventScroll: true,
+        });
     },
 
     clear(): void {
@@ -301,10 +342,21 @@ const search = reactive({
     },
 });
 
-watch(itemsGrid, gridView => {
-    const content = pageSectionContent.value?.$el;
-    if (gridView && content && content.ownerDocument.activeElement === content) gridView.$el.focus({ preventScroll: true });
-}, { flush: "post" });
+watch(
+    itemsGrid,
+    function (gridView) {
+        const content = pageSectionContent.value?.$el;
+
+        if (gridView && content && content.ownerDocument.activeElement === content) {
+            gridView.$el.focus({
+                preventScroll: true,
+            });
+        }
+    },
+    {
+        flush: "post",
+    },
+);
 </script>
 
 <template>
@@ -443,6 +495,7 @@ watch(itemsGrid, gridView => {
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
+
                     <SpaceSearch
                         v-if="props.selectedCollection && !props.isTrash"
                         ref="spaceSearch"
@@ -527,11 +580,12 @@ watch(itemsGrid, gridView => {
                                         ref="spaceClipboardBar"
                                         key="space-clipboard-bar"
                                         :count="clipboard.service.count"
-                                        :can-paste="clipboard.service.canPasteInto(props.selectedFolder?.uid ?? null)"
                                         :processing="clipboard.service.processing"
-                                        @paste="clipboard.service.paste(props.selectedFolder?.uid ?? null)"
+                                        :can-paste="clipboard.service.canPasteInto(props.selectedFolder?.uid ?? null)"
+                                        @clear="clipboard.service.clear()"
                                         @move="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)"
-                                        @clear="clipboard.service.clear()" />
+                                        @paste="clipboard.service.paste(props.selectedFolder?.uid ?? null)" />
+
                                     <SpaceSelectionBar
                                         v-if="itemsGrid?.hasSelection"
                                         ref="spaceSelectionBar"
@@ -547,6 +601,7 @@ watch(itemsGrid, gridView => {
                                         @delete-permanently="itemsGrid?.hasSelection && alertDialogDeleteFilesPermanently?.show({ uids: [...itemsGrid.copyUids] })"
                                         @clear="itemsGrid?.clearSelection()" />
                                 </FloatingActionBarStack>
+
                                 <SpaceBottomBar
                                     ref="spaceBottomBar"
                                     key="space-bottom-bar"
@@ -555,6 +610,7 @@ watch(itemsGrid, gridView => {
                                     :item-count="props.items.length"
                                     :sort-by="props.filters.sortBy"
                                     :sort-direction="props.filters.sortDirection" />
+
                                 <Dropzone type="fullscreen" :visible="uploadPanel?.showAreaDropzone ?? false" class="pointer-events-none" />
                                 <Dropzone type="fullscreen" :visible="itemsGrid?.movingToBackground ?? false" :icon="FolderInput" label="Move here" class="pointer-events-none" />
                             </template>

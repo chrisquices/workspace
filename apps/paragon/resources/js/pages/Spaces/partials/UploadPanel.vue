@@ -150,7 +150,10 @@ const uploads = reactive({
 
     folderAt(target?: Element): SpaceItem | undefined {
         const uid = target?.closest<HTMLElement>("[data-slot=grid] [data-space-folder]")?.dataset.spaceFolder;
-        if (uid) return uploads.page.props.items?.find(item => item.uid === uid && item.type === "folder");
+
+        if (uid) {
+            return uploads.page.props.items?.find(function (item) { return (item.uid === uid && item.type === "folder"); });
+        }
     },
 
     add(state: DropzoneState): void {
@@ -347,7 +350,8 @@ const uploadQueue = reactive({
 
 const uploadIntake = reactive({
     bindings: shallowRef(useDropzone({
-        element: () => props.dropTarget,
+        element: function () { return (props.dropTarget); },
+
         config: reactive({
             get enabled() { return uploads.intake !== null || uploads.canDrop; },
 
@@ -372,7 +376,10 @@ const uploadIntake = reactive({
 
 const hoveredFolder = computed(() => {
     const state = uploadIntake.bindings.state.value;
-    if (state?.draggingOver && uploads.canDrop) return uploads.folderAt(state.dropTarget);
+
+    if (state?.draggingOver && uploads.canDrop) {
+        return uploads.folderAt(state.dropTarget);
+    }
 });
 
 // region --- Upload Pickers -------------------------------------------------------------------------------------------

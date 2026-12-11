@@ -158,14 +158,25 @@ const folderNavigation = reactive({
     },
 });
 
-watch(() => props.hoveredFolderUid, (uid, _, onCleanup) => {
-    if (!uid || folderNavigation.expandedNodeUids.includes(uid) || !folderNavigation.find(uid)?.children.length) return;
+watch(
+    function () { return (props.hoveredFolderUid); },
+    function (uid, _, onCleanup) {
+        if (!uid || folderNavigation.expandedNodeUids.includes(uid) || !folderNavigation.find(uid)?.children.length) {
+            return;
+        }
 
-    const timer = setTimeout(() => {
-        if (!folderNavigation.expandedNodeUids.includes(uid)) folderNavigation.expandedNodeUids.push(uid);
-    }, 2000);
-    onCleanup(() => clearTimeout(timer));
-});
+        const timer = setTimeout(
+            function () {
+                if (!folderNavigation.expandedNodeUids.includes(uid)) {
+                    folderNavigation.expandedNodeUids.push(uid);
+                }
+            },
+            2000,
+        );
+
+        onCleanup(function () { return (clearTimeout(timer)); });
+    },
+);
 
 watch(
     function () {
