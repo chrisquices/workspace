@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useSpaceGrid } from "@/pages/Spaces/space-grid";
 import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
-import { Download, FolderInput, Image, File } from "@lucide/vue";
+import { Download, FolderInput, Image, File, Files } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { Caption } from "workspace-packages/ui/caption";
@@ -303,8 +303,14 @@ useFolderHover(
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
 
-                            <!-- Label -->
-                            <ContextMenuLabel>
+                            <!-- Selected items -->
+                            <ContextMenuLabel v-if="grid.selection.includesMultiple(item.uid)">
+                                <Files />
+                                <span>{{ grid.selection.selectedCount }} selected items</span>
+                            </ContextMenuLabel>
+
+                            <!-- Item name -->
+                            <ContextMenuLabel v-if="!grid.selection.includesMultiple(item.uid)">
                                 <component :is="mediaIcons[item.type]" />
                                 <span>{{ item.name }}</span>
                             </ContextMenuLabel>
