@@ -19,6 +19,7 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger
 } from "workspace-packages/ui/context-menu";
+import {Dropzone} from "workspace-packages/ui/dropzone";
 import {Grid, GridItem, GridItemContent, GridItemLabel} from "workspace-packages/ui/grid";
 import {TruncateMiddle} from "workspace-packages/ui/truncate-middle";
 import {toast} from "workspace-packages/ui/toast";
@@ -426,7 +427,6 @@ const navigation = reactive({
                 as="li"
                 class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
                 :class="{
-                                'ring-shine *:brightness-70 after:brightness-70': item.uid === props.hoveredFolderUid,
                                 'focus:ring-1 focus:ring-accent/20': item.uid !== props.hoveredFolderUid,
                                 'brightness-50': selection.uids.size > 0 && !selection.uids.has(item.uid) && item.uid !== props.hoveredFolderUid,
                             }"
@@ -453,6 +453,8 @@ const navigation = reactive({
                             }"
                 @pointerdown.stop
                 @mousedown.shift.exact.prevent>
+
+              <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === props.hoveredFolderUid" class="pointer-events-none" />
 
               <!-- Item preview and details -->
               <GridItemContent>

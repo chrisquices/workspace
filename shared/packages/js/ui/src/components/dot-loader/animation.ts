@@ -1,8 +1,6 @@
-type Paint = (opacities: readonly string[]) => void
+type Paint = (position: number) => void
 type Subscriber = {
   paint: Paint
-  grid: typeof dots
-  startAtEdge: boolean
   startTime: number | null
 }
 
@@ -24,63 +22,49 @@ let frame: number | null = null
 let previous: number | null = null
 let elapsedTime = 0
 
-export const dots = Array.from({length: 35 * 35}, function (_, index) {
-  const column = index % 35
-  const row = Math.floor(index / 35)
-  const x = (column - 17) / 17
-  const y = (row - 17) / 17
-  const radius = Math.hypot(x, y)
-  const edge = Math.max(0, Math.min(1, (radius - 0.55) / (Math.SQRT2 - 0.55)))
-  return {
-    cx: 10 + column * 10,
-    cy: 10 + row * 10,
-    x: column / 34,
-    y: row / 34,
-    vignette: 1 - vignette * edge * edge * (3 - 2 * edge),
-  }
-})
+const initialPosition = -brushTilt / 2 - brushWidth
+const reducedMotionPosition = -brushTilt / 2 + (4 / period) * repeatDistance
 
-function getPosition(time: number): number {
-  return -brushTilt / 2 + (time % period) / period * repeatDistance
-}
+export function createDotGrid(width: number, height: number) {
+  if (width <= 0 || height <= 0) return []
 
-function getOpacities(time: number, grid = dots, startAtEdge = false): string[] {
-  const position = startAtEdge
-    ? -brushTilt / 2 - brushWidth + time / period * repeatDistance
-    : getPosition(time)
+  const spacing = 10
+  const columns = Math.max(1, Math.round(width / spacing))
+  const rows = Math.max(1, Math.round(height / spacing))
 
-  return grid.map(function (dot) {
-    const distance = dot.x - brushTilt * (dot.y - 0.5) - position
-    const offset = ((distance % repeatDistance) + repeatDistance) % repeatDistance
-    const fade = startAtEdge && distance > 0
-      ? Math.min(1, distance / brushWidth)
-      : Math.min(1, offset / brushWidth, (repeatDistance - offset) / trailWidth)
-    const intensity = 1 - fade * fade * (3 - 2 * fade)
-    return (brightness * (idleOpacity + (1 - idleOpacity) * intensity) * dot.vignette).toFixed(3)
+  return Array.from({length: columns * rows}, function (_, index) {
+    const x = (index % columns + 0.5) / columns
+    const y = (Math.floor(index / columns) + 0.5) / rows
+    const radius = Math.hypot(x * 2 - 1, y * 2 - 1)
+    const edge = Math.max(0, Math.min(1, (radius - 0.55) / (Math.SQRT2 - 0.55)))
+
+    return {
+      cx: x * width,
+      cy: y * height,
+      phase: x - brushTilt * (y - 0.5),
+      strength: brightness * (1 - vignette * edge * edge * (3 - 2 * edge)),
+    }
   })
 }
 
-function paintVisible(): void {
-  const frames = new Map<typeof dots, string[]>()
-  const staticFrame = reducedMotion?.matches
+export function dotOpacity(dot: ReturnType<typeof createDotGrid>[number], position: number): string {
+  const distance = dot.phase - position
+  const offset = ((distance % repeatDistance) + repeatDistance) % repeatDistance
+  const fade = distance > 0
+    ? Math.min(1, distance / brushWidth)
+    : Math.min(1, offset / brushWidth, (repeatDistance - offset) / trailWidth)
+  const intensity = 1 - fade * fade * (3 - 2 * fade)
+  return (dot.strength * (idleOpacity + (1 - idleOpacity) * intensity)).toFixed(3)
+}
 
+function paintVisible(): void {
   for (const element of visible) {
     const subscriber = subscribers.get(element)
     if (!subscriber) continue
 
-    const {grid, paint, startAtEdge} = subscriber
-    if (startAtEdge && !staticFrame) {
-      subscriber.startTime ??= elapsedTime
-      paint(getOpacities(elapsedTime - subscriber.startTime, grid, true))
-      continue
-    }
-
-    let opacities = frames.get(grid)
-    if (!opacities) {
-      opacities = getOpacities(staticFrame ? 4 : elapsedTime, grid)
-      frames.set(grid, opacities)
-    }
-    paint(opacities)
+    subscriber.startTime ??= elapsedTime
+    const position = initialPosition + (elapsedTime - subscriber.startTime) / period * repeatDistance
+    subscriber.paint(reducedMotion?.matches ? reducedMotionPosition : position)
   }
 }
 
@@ -115,7 +99,7 @@ function sync(): void {
   }
 }
 
-export function subscribeDotLoader(element: SVGSVGElement, paint: Paint, grid = dots, startAtEdge = false): () => void {
+export function subscribeDotLoader(element: SVGSVGElement, paint: Paint): () => void {
   if (subscribers.size === 0) {
     reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
     reducedMotion.addEventListener('change', sync)
@@ -136,11 +120,8 @@ export function subscribeDotLoader(element: SVGSVGElement, paint: Paint, grid = 
     }
   }
 
-  subscribers.set(element, {paint, grid, startAtEdge, startTime: null})
-  const staticFrame = reducedMotion?.matches
-  const edgeEntry = startAtEdge && !staticFrame
-  const time = staticFrame ? 4 : elapsedTime
-  paint(getOpacities(edgeEntry ? 0 : time, grid, edgeEntry))
+  subscribers.set(element, {paint, startTime: null})
+  paint(reducedMotion?.matches ? reducedMotionPosition : initialPosition)
 
   if (observer) {
     observer.observe(element)

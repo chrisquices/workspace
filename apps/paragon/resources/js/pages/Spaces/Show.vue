@@ -382,11 +382,6 @@ const search = reactive({
                                 :is-filtered="props.filters.types.length > 0"
                                 @clear="search.clear" />
 
-                          <div class="absolute w-full h-full bg-overlay z-90 ring-shine border-2 border-dashed border-accent/20 flex items-center justify-center flex-col gap-4">
-                            <DotLoader class="absolute inset-0" view-box="0 0 780 780" preserveAspectRatio="xMidYMid slice" start-at-edge />
-                            <CloudUpload class="relative z-10 size-10" aria-hidden="true" />
-                            <Caption class="relative z-10 text-foreground text-sm">Drop files here</Caption>
-                           </div>
                             <ItemsGrid
                                 v-if="(props.selectedCollection || props.isTrash) && props.items?.length"
                                 ref="itemsGrid"

@@ -1,73 +1,94 @@
 <script setup lang="ts">
 import type {HTMLAttributes} from "vue"
-import {computed, onBeforeUnmount, ref, watch} from "vue"
-import {dots, subscribeDotLoader} from "#ui/components/dot-loader/animation"
+import {ref, shallowRef, watch} from "vue"
+import {useResizeObserver} from "@vueuse/core"
+import {createDotGrid, dotOpacity, subscribeDotLoader} from "#ui/components/dot-loader/animation"
 import {cn} from "workspace-packages/ui/utils"
 
 const props = withDefaults(defineProps<{
+  animation?: "wave" | "breathe" | "ripple"
   class?: HTMLAttributes["class"]
   label?: string
-  viewBox?: string
-  startAtEdge?: boolean
 }>(), {
+  animation: "wave",
   label: "Loading",
-  viewBox: "10 10 260 260",
-})
-
-const gridDots = computed(function () {
-  if (props.viewBox === '10 10 260 260') return dots
-
-  const [left, top, width, height] = props.viewBox.trim().split(/[\s,]+/).map(Number)
-  if (![left, top, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return dots
-
-  const columns = Math.ceil(width / 10) + 1
-  const rows = Math.ceil(height / 10) + 1
-  return Array.from({length: columns * rows}, function (_, index) {
-    const column = index % columns
-    const row = Math.floor(index / columns)
-    const x = column / (columns - 1)
-    const y = row / (rows - 1)
-    const radius = Math.hypot(x * 2 - 1, y * 2 - 1)
-    const edge = Math.max(0, Math.min(1, (radius - 0.55) / (Math.SQRT2 - 0.55)))
-    return {
-      cx: left + x * width,
-      cy: top + y * height,
-      x: x,
-      y: y,
-      vignette: 1 - 0.3 * edge * edge * (3 - 2 * edge),
-    }
-  })
 })
 
 const element = ref<SVGSVGElement | null>(null)
-let unsubscribe: (() => void) | undefined
+const dots = shallowRef<ReturnType<typeof createDotGrid>>([])
+let circles: NodeListOf<SVGCircleElement> | undefined
+let lastPosition: number | undefined
 
-watch([element, gridDots, () => props.startAtEdge], function () {
-  unsubscribe?.()
-  if (!element.value) return
-
-  const circles = element.value.querySelectorAll('circle')
-  unsubscribe = subscribeDotLoader(element.value, function (opacities) {
-    circles.forEach(function (circle, index) {
-      circle.setAttribute('opacity', opacities[index])
-    })
-  }, gridDots.value, props.startAtEdge)
-}, {flush: 'post'})
-
-onBeforeUnmount(function () {
-  unsubscribe?.()
+useResizeObserver(element, ([entry]) => {
+  const {width, height} = entry.contentRect
+  dots.value = createDotGrid(width, height)
 })
+
+function paint(position: number) {
+  lastPosition = position
+  const grid = dots.value
+  circles?.forEach((circle, index) => {
+    circle.setAttribute("opacity", dotOpacity(grid[index], position))
+  })
+}
+
+watch([element, dots], () => {
+  // Refresh the node list after Vue renders the resized grid.
+  circles = element.value?.querySelectorAll("circle")
+  if (props.animation === "wave" && lastPosition !== undefined) paint(lastPosition)
+}, {flush: "post"})
+
+watch([element, () => props.animation], ([svg, animation], _, onCleanup) => {
+  if (svg && animation === "wave") onCleanup(subscribeDotLoader(svg, paint))
+}, {flush: "post"})
 </script>
 
 <template>
   <svg
     ref="element"
     data-slot="dot-loader"
-    :viewBox="props.viewBox"
     role="status"
     :aria-label="props.label"
-    :class="cn('pointer-events-none block size-full text-foreground', props.class)"
+    :class="cn('pointer-events-none absolute inset-0 block size-full text-foreground', props.class)"
   >
-    <circle v-for="(dot, index) in gridDots" :key="index" :cx="dot.cx" :cy="dot.cy" r="0.5" fill="currentColor" opacity="0" />
+    <g :class="`dot-loader-${props.animation}`">
+      <circle v-for="(dot, index) in dots" :key="index" :cx="dot.cx" :cy="dot.cy" :r="props.animation === 'ripple' ? 0.85 : 0.5" fill="currentColor" :opacity="props.animation === 'wave' ? 0 : dot.strength" />
+    </g>
   </svg>
 </template>
+
+<style scoped>
+@property --dot-loader-ripple-radius {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+.dot-loader-breathe {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dot-loader-breathe {
+    animation: dot-loader-breathe 4s ease-in-out infinite;
+  }
+
+  .dot-loader-ripple {
+    mask-image: repeating-radial-gradient(circle farthest-corner at center,
+      rgb(0 0 0 / 14%) calc(var(--dot-loader-ripple-radius) - 16%),
+      black var(--dot-loader-ripple-radius),
+      rgb(0 0 0 / 14%) calc(var(--dot-loader-ripple-radius) + 16%) calc(var(--dot-loader-ripple-radius) + 72%));
+    animation: dot-loader-ripple 2s linear infinite;
+  }
+}
+
+@keyframes dot-loader-ripple {
+  from { --dot-loader-ripple-radius: -16%; }
+  to { --dot-loader-ripple-radius: 72%; }
+}
+
+@keyframes dot-loader-breathe {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.75; }
+}
+</style>
