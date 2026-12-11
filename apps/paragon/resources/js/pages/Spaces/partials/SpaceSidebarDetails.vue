@@ -12,6 +12,7 @@ import { transparentSurface } from "workspace-packages/ui/utils";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview, FileProperties, FileSelectionSummary, FileTags } from "@/components/File";
 import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
+import ActionOpenInParagonAgent from "@/components/Actions/ActionOpenInParagonAgent.vue";
 import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
@@ -151,6 +152,17 @@ function setSectionOpen(section: string, open: boolean): void {
                                 :tooltip="true"
                                 :disabled="props.isTrash"
                                 @trigger="emit('rename', selectedFile)" />
+
+                            <!-- Open in Paragon Agent -->
+                            <ActionOpenInParagonAgent
+                                ref="actionOpenInParagonAgent"
+                                key="action-open-in-paragon-agent"
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                class="w-full"
+                                title="Open in Paragon Agent"
+                                :tooltip="true" />
 
                             <!-- Download -->
                             <ActionDownload
