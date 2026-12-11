@@ -250,7 +250,7 @@ useFolderHover(
                             class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
                             :class="{
                                 'focus:ring-1 focus:ring-accent/20': item.uid !== props.hoveredFolderUid,
-                                'brightness-50': selection.uids.size > 0 && !selection.uids.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
+                                'brightness-50': cards.hasSelection && !selection.uids.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
                             }"
                             :style="style"
                             :selected="selection.uids.has(item.uid)"
@@ -274,7 +274,7 @@ useFolderHover(
                                 <Checkbox
                                     v-bind="cards.checkboxAttrs(item)"
                                     class="absolute top-2 right-2 z-10 size-5 rounded-full"
-                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }" />
+                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !cards.hasSelection }" />
 
                                 <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
                                     <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>

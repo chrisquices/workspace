@@ -173,12 +173,9 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
     const selection = reactive({
         get marquee() { return selectionBindings.marquee; },
 
-        uids: computed(() => new Set(selectionBindings.selected)),
+        get uids() { return selectionBindings.selectedKeys; },
 
-        includesMultiple(uid: string): boolean {
-            return this.uids.size > 1 && this.uids.has(uid);
-        },
-
+        includesMultiple: selectionBindings.includesMultiple,
         targets: selectionBindings.targets,
 
         toggle(uid: string, clickCount = 1): void {
@@ -258,17 +255,10 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             }
 
             if (this.focusAt(target, next) && event.shiftKey) {
-                const engine = selectionBindings.engine;
-
-                if (!engine) return;
-
-                if (selectionBindings.state?.anchor === null) {
-                    engine.setAnchor(itemIndex(section.items[index].uid));
-                }
-
-                engine.select(itemIndex(target.items[next].uid), {
-                    shift: true,
-                });
+                selectionBindings.extendRange(
+                    itemIndex(section.items[index].uid),
+                    itemIndex(target.items[next].uid),
+                );
             }
         },
 
@@ -457,22 +447,16 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
         },
 
         get hasSelection() {
-            return selection.uids.size > 0;
+            return selectionBindings.selectedCount > 0;
         },
 
         selectionSummary: computed(() => ({
-            count: selection.uids.size,
+            count: selectionBindings.selectedCount,
             bytes: props.items.reduce(function (total, item) { return (total + (selection.uids.has(item.uid) ? item.size : 0)); }, 0),
         })),
 
         get targetUids(): string[] {
-            if (selectionBindings.selected.length) {
-                return selectionBindings.selected;
-            }
-
-            const uid = navigation.focusedUid();
-
-            return uid ? [uid] : [];
+            return selectionBindings.selectedOrFocused(navigation.focusedUid);
         },
 
         openFocused(): void {

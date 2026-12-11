@@ -87,14 +87,42 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         if (value && engine.value) Object.assign(engine.value.config, value);
     }, {flush: 'post'});
 
+    const selectedKeys = computed(() => new Set(state.value?.selected));
+
+    function includesMultiple(key: TKey): boolean {
+        return selectedKeys.value.size > 1 && selectedKeys.value.has(key);
+    }
+
     return {
         element: element,
         engine: shallowReadonly(engine),
         state: shallowReadonly(state),
         selected: computed(function () {return state.value?.selected ?? []; }),
-        targets(key: TKey): TKey[] {
+        selectedKeys,
+        selectedCount: computed(() => state.value?.selectedCount ?? 0),
+        includesMultiple,
+        selectedOrFocused(getFocusedKey: () => TKey | undefined): TKey[] {
             const selected = state.value?.selected;
-            return selected && selected.length > 1 && engine.value?.isSelected(key) ? selected : [key];
+            if (selected?.length) return selected;
+
+            const key = getFocusedKey();
+            return key === undefined ? [] : [key];
+        },
+        extendRange(fromIndex: number, toIndex: number): void {
+            const selection = engine.value;
+            if (!selection) return;
+
+            if (state.value?.anchor === null) {
+                selection.setAnchor(fromIndex);
+            }
+
+            selection.select(toIndex, { shift: true });
+        },
+        targets(key: TKey): TKey[] {
+            if (includesMultiple(key) && state.value) {
+                return state.value.selected;
+            }
+            return [key];
         },
         marquee: computed(function () {return state.value?.marquee ?? null; }),
     };
