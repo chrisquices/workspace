@@ -3,7 +3,7 @@ import { blockedHotkeys } from "@/pages/Spaces/space-navigation";
 import { Search, X } from "@lucide/vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
-import { onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
+import { onBeforeUnmount, reactive, useTemplateRef, watch } from "vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { Form } from "workspace-packages/ui/form";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "workspace-packages/ui/input-group";
@@ -16,54 +16,70 @@ const props = defineProps<{
 const emit = defineEmits<{ exit: [] }>();
 
 const inputGroupInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("inputGroupInput");
-const page = usePage();
-const query = ref(props.search);
-let cancelRequest: (() => void) | undefined;
-const delay = useTimeoutFn(function () { return (submit()); }, 300, {
-    immediate: false,
+const search = reactive({
+    page: usePage(),
+    query: props.search,
+    cancelRequest: undefined as (() => void) | undefined,
+
+    delay: useTimeoutFn(function (): void { search.submit(); }, 300, {
+        immediate: false,
+    }),
+
+    submit(value: string = search.query): void {
+        search.delay.stop();
+
+        search.query = value.trim();
+
+        search.cancelRequest?.();
+
+        if (search.query === props.search) return;
+
+        const params = queryParams({
+            mergeQuery: {
+                search: search.query || null,
+            },
+        });
+        let cancel: (() => void) | undefined;
+
+        router.get(window.location.pathname + params, {}, {
+            only: ["items", "filters"],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+
+            onCancelToken: function (token) {
+                cancel = token.cancel;
+                search.cancelRequest = cancel;
+            },
+
+            onFinish: function () {
+                if (search.cancelRequest === cancel) {
+                    search.cancelRequest = undefined;
+                }
+            },
+
+            onError: toastFirstValidationError,
+        });
+    },
+
+    update(value: string | number): void {
+        search.query = String(value);
+
+        search.cancelRequest?.();
+        search.delay.start();
+    },
+
+    exit(): void {
+        search.submit("");
+        emit("exit");
+    },
 });
 
-function submit(value = query.value): void {
-    delay.stop();
-
-    query.value = value.trim();
-
-    cancelRequest?.();
-
-    if (query.value === props.search) return;
-
-    const params = queryParams({
-        mergeQuery: {
-            search: query.value || null,
-        },
-    });
-
-    router.get(window.location.pathname + params, {}, {
-        only: ["items", "filters"],
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-
-        onCancelToken: function (token) { cancelRequest = token.cancel; },
-
-        onFinish: function () { cancelRequest = undefined; },
-
-        onError: toastFirstValidationError,
-    });
-}
-
-function update(value: string | number): void {
-    query.value = String(value);
-
-    cancelRequest?.();
-    delay.start();
-}
-
 watch(
-    [function () { return (props.search); }, function () { return (page.url); }],
+    [function () { return (props.search); }, function () { return (search.page.url); }],
     function () {
-        if (!delay.isPending.value) {
-            query.value = props.search;
+        if (!search.delay.isPending) {
+            search.query = props.search;
         }
     },
 );
@@ -72,17 +88,12 @@ onBeforeUnmount(router.on(
     "before",
     function ({ detail }) {
         if (!detail.visit.prefetch && !detail.visit.async) {
-            delay.stop();
+            search.delay.stop();
         }
     },
 ));
-useEventListener("popstate", delay.stop);
-onBeforeUnmount(function () { return (cancelRequest?.()); });
-
-function exitSearch(): void {
-    submit("");
-    emit("exit");
-}
+useEventListener("popstate", search.delay.stop);
+onBeforeUnmount(function () { return (search.cancelRequest?.()); });
 
 defineExpose({
     focus(): void {
@@ -97,7 +108,9 @@ defineExpose({
 </script>
 
 <template>
-    <Form class="w-64 min-w-0" :data-block-hotkeys="blockedHotkeys.search" role="search" @submit.prevent="submit()">
+
+    <!-- Search items -->
+    <Form class="w-64 min-w-0" :data-block-hotkeys="blockedHotkeys.search" role="search" @submit.prevent="search.submit()">
         <InputGroup size="sm">
             <InputGroupAddon>
                 <Search aria-hidden="true" />
@@ -107,15 +120,17 @@ defineExpose({
                 ref="inputGroupInput"
                 type="search"
                 class="[&::-webkit-search-cancel-button]:hidden"
-                :model-value="query"
+                :model-value="search.query"
                 placeholder="Search items…"
                 maxlength="255"
                 aria-label="Search items"
-                @update:model-value="update"
-                @keydown.esc.exact.stop.prevent="exitSearch()" />
+                @update:model-value="search.update"
+                @keydown.esc.exact.stop.prevent="search.exit()" />
 
-            <InputGroupAddon v-if="query" align="inline-end">
-                <InputGroupButton type="button" size="icon-xs" aria-label="Clear search" @click.exact="submit('')">
+            <InputGroupAddon v-if="search.query" align="inline-end">
+
+                <!-- Clear search -->
+                <InputGroupButton type="button" size="icon-xs" aria-label="Clear search" @click.exact="search.submit('')">
                     <X aria-hidden="true" />
                 </InputGroupButton>
             </InputGroupAddon>

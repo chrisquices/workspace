@@ -2,20 +2,22 @@
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 
 const props = defineProps<{
+    open: boolean
     errors: string[]
     description: string
 }>();
 
-const open = defineModel<boolean>("open", {
-    required: true,
-});
+const emit = defineEmits<{ "update:open": [open: boolean] }>();
 </script>
 
 <template>
 
     <!-- Errors -->
     <AlertDialog
-        v-model:open="open">
+        :open="props.open"
+        :dismissible="true"
+        :processing="false"
+        @update:open="emit('update:open', $event)">
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Errors</AlertDialogTitle>

@@ -13,6 +13,10 @@ defineOptions({
     inheritAttrs: false,
 });
 
+defineExpose({
+    get show() { return rename.show; },
+});
+
 const renameFileDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -58,10 +62,6 @@ const rename = reactive({
             name: extensionStart === -1 ? item.name : item.name.slice(0, extensionStart),
         });
     },
-});
-
-defineExpose({
-    show: rename.show,
 });
 </script>
 

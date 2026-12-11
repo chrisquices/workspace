@@ -9,7 +9,7 @@ import { toast } from "workspace-packages/ui/toast";
 import { useFileViewer } from "@/components/FileViewer";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
-import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/space";
+import type { SpaceFolder, SpaceGridSection, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import type { Page, PageSectionContent } from "@/components/Page";
 import type ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
@@ -40,52 +40,66 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
         function (uid, _, onCleanup) {
             if (!uid) return;
 
-            const timer = setTimeout(() => enter(uid), 2000);
+            const timer = setTimeout(function () { return (enter(uid)); }, 2000);
 
-            onCleanup(() => clearTimeout(timer));
+            onCleanup(function () { return (clearTimeout(timer)); });
         },
     );
 }
 
 function getGridArrowTarget(
-    sections: readonly { items: readonly SpaceItem[]; state: { columns: number } | null }[],
+    sections: readonly SpaceGridSection[],
     sectionIndex: number,
     itemIndex: number,
     key: string,
-): { sectionIndex: number; itemIndex: number } | undefined {
+): { sectionIndex: number, itemIndex: number } | undefined {
     const backward = key === "ArrowLeft" || key === "ArrowUp";
-    if (!backward && key !== "ArrowRight" && key !== "ArrowDown") return;
+
+    if (!backward && key !== "ArrowRight" && key !== "ArrowDown") {
+        return;
+    }
+
     const step = backward ? -1 : 1;
     const vertical = key === "ArrowUp" || key === "ArrowDown";
 
     const section = sections[sectionIndex];
-    if (!section || !Number.isInteger(itemIndex) || itemIndex < 0 || itemIndex >= section.items.length) return;
+
+    if (!section || !Number.isInteger(itemIndex) || itemIndex < 0 || itemIndex >= section.items.length) {
+        return;
+    }
+
     const columns = section.state?.columns ?? 1;
     const column = itemIndex % columns;
 
-    let next = vertical
-        ? itemIndex - column + step * columns
-        : itemIndex + step;
+    let next = vertical ? itemIndex - column + step * columns : itemIndex + step;
 
     if (next < 0 || next >= section.items.length) {
         sectionIndex += step;
         const adjacent = sections[sectionIndex];
+
         if (!adjacent) return;
 
         next = step > 0 ? 0 : adjacent.items.length - 1;
-        if (vertical) next -= next % (adjacent.state?.columns ?? 1);
+
+        if (vertical) {
+            next -= next % (adjacent.state?.columns ?? 1);
+        }
     }
 
     if (vertical) {
         const target = sections[sectionIndex];
+
         next += Math.min(column, (target.state?.columns ?? 1) - 1);
         next = Math.min(next, target.items.length - 1);
     }
 
-    return { sectionIndex, itemIndex: next };
+    return {
+        sectionIndex: sectionIndex,
+        itemIndex: next,
+    };
 }
 
-export function useSpaceGrid(props: { items: SpaceItem[] }) {
+export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
     const actions = inject(spaceActions);
 
     if (!actions) {
@@ -98,11 +112,17 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
         const files: SpaceItem[] = [];
 
         for (const item of props.items) {
-            if (item.type === "folder") folders.push(item);
-            else files.push(item);
+            if (item.type === "folder") {
+                folders.push(item);
+            } else {
+                files.push(item);
+            }
         }
 
-        return { Folders: folders, Files: files };
+        return {
+            Folders: folders,
+            Files: files,
+        };
     });
 
     const virtualizer = reactive({
@@ -117,7 +137,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
                         items: {
                             data: items.value,
 
-                            getItemKey: item => item.uid,
+                            getItemKey: function (item) { return (item.uid); },
                         },
                         layout: {
                             strategy: "virtual",
@@ -126,7 +146,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
                             scrollElement: element.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]") ?? undefined,
                         },
                         events: {
-                            onError: error => { toast.error(error.message); },
+                            onError: function (error) { toast.error(error.message); },
                         },
                     }));
                 },
@@ -139,24 +159,24 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             }
 
             return reactive({
-                label,
-                items,
-                state,
-                engine,
-                element,
-                setElement,
+                label: label,
+                items: items,
+                state: state,
+                engine: engine,
+                element: element,
+                setElement: setElement,
             });
         }),
 
         get visibleSections() {
-            return this.sections.filter(section => section.items.length > 0);
+            return this.sections.filter(function (section) { return (section.items.length > 0); });
         },
     });
 
     const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
-    const orderedItems = computed(() => virtualizer.sections.flatMap(section => section.items));
+    const orderedItems = computed(() => virtualizer.sections.flatMap(function (section) { return (section.items); }));
     const indexByUid = computed(() =>
-        new Map(orderedItems.value.map((item, index) => [item.uid, index]))
+        new Map(orderedItems.value.map(function (item, index) { return ([item.uid, index]); })),
     );
 
     function itemIndex(uid: string | null): number {
@@ -173,11 +193,11 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
                 items: {
                     count: items.length,
 
-                    getItemKey: index => items[index].uid,
+                    getItemKey: function (index) { return (items[index].uid); },
 
                     selector: "[data-item-uid]",
 
-                    getItemIndex: element => itemIndex(element.getAttribute("data-item-uid")),
+                    getItemIndex: function (element) { return (itemIndex(element.getAttribute("data-item-uid"))); },
                 },
                 shortcuts: {
                     enabled: false,
@@ -188,6 +208,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
                 marquee: {
                     collectIndicesInRect(rect: SelectionRect): number[] {
                         const root = gridRoot.value;
+
                         if (!root) return [];
 
                         const bounds = root.getBoundingClientRect();
@@ -205,10 +226,13 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
                                     width: rect.width,
                                     height: rect.height,
                                 });
+
                                 for (const index of indices) hits.push(offset + index);
                             }
+
                             offset += section.items.length;
                         }
+
                         return hits;
                     },
                 },
@@ -221,7 +245,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
     }
 
     watch(
-        () => selectionBindings.marqueeing,
+        function () { return (selectionBindings.marqueeing); },
         function (active) {
             if (active) {
                 gridRoot.value?.focus({
@@ -233,12 +257,14 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
 
     function focusItem(uid: string): boolean {
         let index = itemIndex(uid);
+
         if (index < 0) return false;
 
         for (const section of virtualizer.sections) {
             if (index < section.items.length) {
                 return navigation.focusAt(section, index);
             }
+
             index -= section.items.length;
         }
 
@@ -252,10 +278,10 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
     });
     const tabOnRoot = computed(() => {
         const uid = tabUid.value;
+
         if (!uid) return false;
 
-        return !virtualizer.visibleSections.some(section =>
-            section.state?.items.some(({ item }) => item.uid === uid)
+        return !virtualizer.visibleSections.some(function (section) { return (section.state?.items.some(function ({ item }) { return (item.uid === uid); })); },
         );
     });
 
@@ -276,9 +302,11 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
                 index,
                 event.key,
             );
+
             if (!target) return;
 
             const nextSection = sections[target.sectionIndex];
+
             if (this.focusAt(nextSection, target.itemIndex) && event.shiftKey) {
                 selectionBindings.extendRange(
                     itemIndex(section.items[index].uid),
@@ -309,8 +337,8 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             if (section.engine) {
                 section.engine.scrollToIndex(index);
             } else {
-                void nextTick(() => {
-                    if (this.pendingUid === uid && section.items[index]?.uid === uid) {
+                void nextTick(function () {
+                    if (navigation.pendingUid === uid && section.items[index]?.uid === uid) {
                         section.engine?.scrollToIndex(index);
                     }
                 });
@@ -372,6 +400,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             case "ArrowUp":
             case "ArrowDown":
                 navigation.move(event, section, index);
+
                 break;
             case "Enter":
                 if (!event.shiftKey) open(item);
@@ -404,9 +433,13 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
         rootAttrs: computed(() => ({
             tabindex: tabOnRoot.value ? 0 : -1,
             onKeydown: keydown,
+
             onClick(event: MouseEvent) {
                 const hit = cardAt(event.target);
-                if (hit) selectionBindings.selectFromClick(itemIndex(hit.item.uid), event);
+
+                if (hit) {
+                    selectionBindings.selectFromClick(itemIndex(hit.item.uid), event);
+                }
             },
 
             onFocus() {
@@ -442,7 +475,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
 
                 onDblclick(event: MouseEvent) { event.stopPropagation(); },
 
-                "onUpdate:modelValue": () => toggleItem(item.uid),
+                "onUpdate:modelValue": function () { return (toggleItem(item.uid)); },
             };
         },
 
@@ -453,7 +486,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
         selectionSummary: computed(() => ({
             count: selectionBindings.selectedCount,
             bytes: selectionBindings.selected.reduce(
-                (total, uid) => total + (orderedItems.value[itemIndex(uid)]?.size ?? 0),
+                function (total, uid) { return (total + (orderedItems.value[itemIndex(uid)]?.size ?? 0)); },
                 0,
             ),
         })),
@@ -474,6 +507,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             }
 
             const first = orderedItems.value[0];
+
             if (first) focusItem(first.uid);
         },
 
@@ -496,7 +530,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
 
 function dialogFocus() {
     const binding = {
-        onClose: undefined as (() => boolean | void) | undefined,
+        onClose: undefined as (() => boolean) | undefined,
         attrs: {
             "data-block-hotkeys": blockedHotkeys.overlay,
 
@@ -505,7 +539,7 @@ function dialogFocus() {
 
                 binding.onClose = undefined;
 
-                if (restore && restore() !== false) {
+                if (restore?.()) {
                     event.preventDefault();
                 }
             },
@@ -515,13 +549,7 @@ function dialogFocus() {
     return binding;
 }
 
-export function useSpaceNavigation(props: {
-    items: SpaceItem[]
-    selectedSpace: SelectedSpace
-    selectedCollection: SpaceCollection | null
-    selectedFolder: SpaceItem | null
-    isTrash: boolean
-}) {
+export function useSpaceNavigation(props: SpaceNavigationProps) {
     const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
     const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
     const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
@@ -562,7 +590,7 @@ export function useSpaceNavigation(props: {
         return destinations;
     });
 
-    const itemUids = computed(() => new Set(props.items.map(item => item.uid)));
+    const itemUids = computed(() => new Set(props.items.map(function (item) { return (item.uid); })));
     const deleteDialog = dialogFocus();
     const renameDialog = dialogFocus();
     const folderDialog = dialogFocus();
@@ -574,7 +602,8 @@ export function useSpaceNavigation(props: {
         deleteDialog: deleteDialog.attrs,
         renameDialog: renameDialog.attrs,
         newFolderDialog: {
-            ...folderDialog.attrs,
+            "data-block-hotkeys": folderDialog.attrs["data-block-hotkeys"],
+            "onCloseAutoFocus": folderDialog.attrs.onCloseAutoFocus,
 
             onSubmitCapture() {
                 previousFolderUids = itemUids.value;
@@ -582,12 +611,20 @@ export function useSpaceNavigation(props: {
 
             onCreated(name: string) {
                 let uid: string | undefined;
+
                 for (const item of props.items) {
-                    if (item.type !== "folder" || item.name !== name || previousFolderUids.has(item.uid)) continue;
+                    if (item.type !== "folder" || item.name !== name || previousFolderUids.has(item.uid)) {
+                        continue;
+                    }
+
                     if (uid !== undefined) return;
+
                     uid = item.uid;
                 }
-                if (uid !== undefined) folderDialog.onClose = () => navigation.focusCard(uid);
+
+                if (uid !== undefined) {
+                    folderDialog.onClose = function () { return (navigation.focusCard(uid)); };
+                }
             },
         },
 
@@ -610,7 +647,7 @@ export function useSpaceNavigation(props: {
         deleteItems(uids: string[], originUid?: string): void {
             const items = cards.value?.orderedItems ?? [];
             const removed = new Set(uids);
-            const index = items.findIndex(item => removed.has(item.uid));
+            const index = items.findIndex(function (item) { return (removed.has(item.uid)); });
 
             if (index < 0) return;
 
@@ -632,11 +669,17 @@ export function useSpaceNavigation(props: {
                 }
 
                 for (let i = index + 1; i < items.length; i++) {
-                    if (remaining.has(items[i].uid)) return navigation.focusCard(items[i].uid);
+                    if (remaining.has(items[i].uid)) {
+                        return navigation.focusCard(items[i].uid);
+                    }
                 }
+
                 for (let i = index - 1; i >= 0; i--) {
-                    if (remaining.has(items[i].uid)) return navigation.focusCard(items[i].uid);
+                    if (remaining.has(items[i].uid)) {
+                        return navigation.focusCard(items[i].uid);
+                    }
                 }
+
                 return navigation.focusCard();
             };
 
@@ -674,12 +717,18 @@ export function useSpaceNavigation(props: {
         },
 
         focusCard(uid?: string): boolean {
-            if (uid && cards.value?.focusItem(uid)) return true;
+            if (uid && cards.value?.focusItem(uid)) {
+                return true;
+            }
 
             const content = pageSectionContent.value?.$el;
+
             if (!content) return false;
 
-            content.focus({ preventScroll: true });
+            content.focus({
+                preventScroll: true,
+            });
+
             return content.ownerDocument.activeElement === content;
         },
 

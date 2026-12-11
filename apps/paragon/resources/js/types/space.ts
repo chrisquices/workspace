@@ -145,3 +145,22 @@ export type SpaceItemSection = {
 export type SpaceDragPoint = { x: number, y: number };
 
 export type RestoreFolderOption = { uid: string, label: string };
+
+export type GridMovePayload = {
+    items: SpaceItem[]
+    uids: string[]
+    sourceTarget: string
+};
+
+export type SpaceGridSection = {
+    items: readonly SpaceItem[]
+    state: { columns: number } | null
+};
+
+export type SpaceNavigationProps = {
+    items: SpaceItem[]
+    selectedSpace: SelectedSpace
+    selectedCollection: SpaceCollection | null
+    selectedFolder: SpaceItem | null
+    isTrash: boolean
+};

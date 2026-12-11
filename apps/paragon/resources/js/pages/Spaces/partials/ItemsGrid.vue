@@ -7,7 +7,7 @@ import { Caption } from "workspace-packages/ui/caption";
 import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Dropzone } from "workspace-packages/ui/dropzone";
-import { Grid, GridItem, GridItemContent, GridItemLabel } from "workspace-packages/ui/grid";
+import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { toast } from "workspace-packages/ui/toast";
 import { FilePreview, FileSelectionPreview } from "@/components/File";
@@ -21,7 +21,7 @@ import ActionGenerateTags from "@/components/Actions/ActionGenerateTags.vue";
 import ActionSaveHash from "@/components/Actions/ActionSaveHash.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
-import type { DownloadFormat, SpaceItem } from "@/types/space";
+import type { DownloadFormat, GridMovePayload, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     items: SpaceItem[]
@@ -44,17 +44,19 @@ const emit = defineEmits<{
     "download-zip": [uids: string[]]
 }>();
 
-const { virtualizer, gridRoot, cards, selection } = useSpaceGrid(props);
+const grid = reactive(useSpaceGrid(props));
 
-function downloadOriginal(item: SpaceItem): void {
-    const targets = selection.targets(item.uid);
+const downloads = reactive({
+    original(item: SpaceItem): void {
+        const targets = grid.selection.targets(item.uid);
 
-    if (item.type === "folder" || targets.length > 1) {
-        emit("download-zip", targets);
-    } else {
-        emit("download", item.uid, "original");
-    }
-}
+        if (item.type === "folder" || targets.length > 1) {
+            emit("download-zip", targets);
+        } else {
+            emit("download", item.uid, "original");
+        }
+    },
+});
 
 defineExpose({
     get hoveredSidebarFolderUid(): string | undefined {
@@ -69,30 +71,26 @@ defineExpose({
         return enteredFolderUid.value !== null && moveFolderUid.value === enteredFolderUid.value;
     },
 
-    cards: cards,
+    cards: grid.cards,
 });
 
 // region --- Drag to Move ---------------------------------------------------------------------------------------------
-type GridMovePayload = {
-    items: SpaceItem[]
-    uids: string[]
-    sourceTarget: string
-};
+const dropTarget = reactive({
+    destination(row: HTMLElement): string | undefined {
+        if (row.dataset.spaceCollection) {
+            return `co-${row.dataset.spaceCollection}`;
+        }
 
-function moveDestination(row: HTMLElement): string | undefined {
-    if (row.dataset.spaceCollection) {
-        return `co-${row.dataset.spaceCollection}`;
-    }
+        if (row.dataset.slot === "scroll-area-viewport") {
+            return props.selectedFolder?.uid;
+        }
 
-    if (row.dataset.slot === "scroll-area-viewport") {
-        return props.selectedFolder?.uid;
-    }
-
-    return row.dataset.treeId ?? row.dataset.spaceFolder;
-}
+        return row.dataset.treeId ?? row.dataset.spaceFolder;
+    },
+});
 
 const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
-    element: function () { return (gridRoot.value?.closest<HTMLElement>("[data-slot=page]")); },
+    element: function () { return (grid.gridRoot?.closest<HTMLElement>("[data-slot=page]")); },
 
     config: {
         getPayload(event) {
@@ -100,7 +98,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
                 return null;
             }
 
-            if (!gridRoot.value?.contains(event.target)) {
+            if (!grid.gridRoot?.contains(event.target)) {
                 return null;
             }
 
@@ -116,8 +114,8 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
 
             if (!item) return null;
 
-            const items = selection.includesMultiple(item.uid)
-                ? [item, ...props.items.filter(function (candidate) { return (candidate.uid !== item.uid && selection.selectedKeys.has(candidate.uid)); })]
+            const items = grid.selection.includesMultiple(item.uid)
+                ? [item, ...props.items.filter(function (candidate) { return (candidate.uid !== item.uid && grid.selection.selectedKeys.has(candidate.uid)); })]
                 : [item];
 
             return {
@@ -128,7 +126,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
         },
 
         canDrop(payload, row) {
-            const target = moveDestination(row);
+            const target = dropTarget.destination(row);
 
             return !!target && target !== payload.sourceTarget && props.canMove(payload.uids, target);
         },
@@ -139,7 +137,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
         },
         events: {
             onDrop(payload, row) {
-                const target = moveDestination(row);
+                const target = dropTarget.destination(row);
 
                 if (target) {
                     emit("move", payload.uids, target);
@@ -167,7 +165,7 @@ watch(
 
 const moveRow = computed(() => dragMove.state?.canDropHere ? dragMove.state.activeTarget : null);
 const sidebarMoveRow = computed(() => moveRow.value?.closest("[data-space-folder-tree]") ? moveRow.value : null);
-const moveFolderUid = computed(() => moveRow.value && !sidebarMoveRow.value ? moveDestination(moveRow.value) : null);
+const moveFolderUid = computed(() => moveRow.value && !sidebarMoveRow.value ? dropTarget.destination(moveRow.value) : null);
 const enteredFolderUid = computed(() => {
     const payload = dragMove.state?.payload;
     const uid = props.selectedFolder?.uid;
@@ -178,7 +176,7 @@ const enteredFolderUid = computed(() => {
 watch(
     enteredFolderUid,
     function (uid, _, onCleanup) {
-        const viewport = gridRoot.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
+        const viewport = grid.gridRoot?.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
 
         if (uid && viewport && dragMove.engine) {
             onCleanup(dragMove.engine.registerTarget(viewport, viewport));
@@ -195,7 +193,7 @@ useFolderHover(
 
         return uid && uid !== props.selectedFolder?.uid && props.items.some(function (item) { return (item.type === "folder" && item.uid === uid); }) ? uid : null;
     },
-    cards.enterFolder,
+    grid.cards.enterFolder,
 );
 // endregion
 
@@ -206,7 +204,7 @@ useFolderHover(
         ref="gridRoot"
         class="relative flex flex-col select-none outline-none"
         :class="{ 'flex-1': props.items.length }"
-        v-bind="cards.rootAttrs"
+        v-bind="grid.cards.rootAttrs"
         @dragstart.prevent>
         <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
             <Dropzone type="fullscreen" class="pointer-events-none" :icon="null" label="Move here" />
@@ -220,7 +218,7 @@ useFolderHover(
             </div>
         </Teleport>
 
-        <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
+        <section v-for="section in grid.virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
             <div class="flex items-center gap-3">
 
                 <!-- Item group -->
@@ -250,18 +248,16 @@ useFolderHover(
                             class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
                             :class="{
                                 'focus:ring-1 focus:ring-accent/20': item.uid !== props.hoveredFolderUid,
-                                'brightness-50': cards.hasSelection && !selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
+                                'brightness-50': grid.cards.hasSelection && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
                             }"
                             :style="style"
-                            :selected="selection.selectedKeys.has(item.uid)"
-                            v-bind="cards.itemAttrs(item, index)"
+                            v-bind="grid.cards.itemAttrs(item, index)"
+                            :selected="grid.selection.selectedKeys.has(item.uid)"
                             :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
-                            @dblclick.exact="cards.open(item)"
+                            @dblclick.exact="grid.cards.open(item)"
                             @contextmenu.stop
                             @pointerdown.stop
                             @mousedown.shift.exact.prevent>
-                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" class="pointer-events-none" :visible="item.uid === props.hoveredFolderUid" />
-                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="item.uid === moveFolderUid" />
 
                             <!-- Item preview and details -->
                             <GridItemContent>
@@ -272,9 +268,9 @@ useFolderHover(
 
                                 <!-- Select item -->
                                 <Checkbox
-                                    v-bind="cards.checkboxAttrs(item)"
                                     class="absolute top-2 right-2 z-10 size-5 rounded-full"
-                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !cards.hasSelection }" />
+                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !grid.cards.hasSelection }"
+                                    v-bind="grid.cards.checkboxAttrs(item)" />
 
                                 <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
                                     <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
@@ -283,6 +279,12 @@ useFolderHover(
                                     <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
                                 </div>
                             </GridItemContent>
+
+                            <!-- Folder drop targets -->
+                            <GridItemOverlay v-if="item.type === 'folder'" class="contents pointer-events-none">
+                                <Dropzone type="fullscreen" class="pointer-events-none" :visible="item.uid === props.hoveredFolderUid" />
+                                <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="item.uid === moveFolderUid" />
+                            </GridItemOverlay>
 
                             <!-- Item name -->
                             <GridItemLabel variant="below" class="flex items-center gap-2 px-0.5">
@@ -322,18 +324,18 @@ useFolderHover(
                                 :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
                                 :tooltip="true"
                                 :disabled="props.isTrash && item.type === 'folder'"
-                                @trigger="cards.open(item)" />
+                                @trigger="grid.cards.open(item)" />
 
                             <!-- Rename -->
                             <ActionRename
-                                v-if="!props.isTrash && !selection.includesMultiple(item.uid)"
+                                v-if="!props.isTrash && !grid.selection.includesMultiple(item.uid)"
                                 ref="actionRename"
                                 :key="`action-rename-${item.uid}`"
                                 type="contextMenuItem"
                                 title="Rename"
                                 aria-label="Rename"
                                 :tooltip="true"
-                                @trigger="cards.rename(item)" />
+                                @trigger="grid.cards.rename(item)" />
 
                             <!-- Copy -->
                             <ActionCopy
@@ -345,7 +347,7 @@ useFolderHover(
                                 aria-label="Copy"
                                 :tooltip="true"
                                 :disabled="props.clipboardProcessing"
-                                @trigger="emit('copy', selection.targets(item.uid))" />
+                                @trigger="emit('copy', grid.selection.targets(item.uid))" />
 
                             <!-- Paste here -->
                             <ActionPaste
@@ -360,21 +362,21 @@ useFolderHover(
 
                             <!-- Download -->
                             <ActionDownload
-                                v-if="!props.isTrash && (selection.includesMultiple(item.uid) || item.type === 'folder' || !item.resolutions.length)"
+                                v-if="!props.isTrash && (grid.selection.includesMultiple(item.uid) || item.type === 'folder' || !item.resolutions.length)"
                                 ref="actionDownload"
                                 :key="`action-download-${item.uid}`"
                                 type="contextMenuItem"
                                 title="Download"
                                 aria-label="Download"
                                 :tooltip="true"
-                                @trigger="downloadOriginal(item)" />
+                                @trigger="downloads.original(item)" />
                         </ContextMenuIconRow>
 
                         <!-- Separator -->
                         <ContextMenuSeparator />
 
                         <!-- Download -->
-                        <ContextMenuSub v-if="!props.isTrash && !selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length">
+                        <ContextMenuSub v-if="!props.isTrash && !grid.selection.includesMultiple(item.uid) && item.type !== 'folder' && item.resolutions.length">
                             <ContextMenuSubTrigger title="Download options" aria-label="Download options">
                                 <Download aria-hidden="true" />
                                 <span>Download</span>
@@ -422,7 +424,7 @@ useFolderHover(
 
                         <!-- Generate Tags -->
                         <ActionGenerateTags
-                            v-if="!props.isTrash && (item.type === 'image' || item.type === 'video') && !selection.includesMultiple(item.uid)"
+                            v-if="!props.isTrash && (item.type === 'image' || item.type === 'video') && !grid.selection.includesMultiple(item.uid)"
                             ref="actionGenerateTags"
                             :key="`action-generate-tags-${item.uid}`"
                             type="contextMenuItem"
@@ -433,7 +435,7 @@ useFolderHover(
 
                         <!-- Save Hash -->
                         <ActionSaveHash
-                            v-if="!props.isTrash && item.type !== 'folder' && !selection.includesMultiple(item.uid)"
+                            v-if="!props.isTrash && item.type !== 'folder' && !grid.selection.includesMultiple(item.uid)"
                             ref="actionSaveHash"
                             :key="`action-save-hash-${item.uid}`"
                             type="contextMenuItem"
@@ -451,7 +453,7 @@ useFolderHover(
                             title="Delete"
                             aria-label="Delete"
                             :tooltip="false"
-                            @trigger="cards.delete(item.uid)" />
+                            @trigger="grid.cards.delete(item.uid)" />
 
                         <!-- Delete Permanently -->
                         <ActionDeletePermanently
@@ -462,16 +464,16 @@ useFolderHover(
                             title="Delete Permanently"
                             aria-label="Delete Permanently"
                             :tooltip="false"
-                            @trigger="cards.delete(item.uid)" />
+                            @trigger="grid.cards.delete(item.uid)" />
                     </ContextMenuContent>
                 </ContextMenu>
             </Grid>
         </section>
 
         <div
-            v-if="selection.marquee"
+            v-if="grid.selection.marquee"
             class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5"
-            :style="{ left: selection.marquee.x + 'px', top: selection.marquee.y + 'px', width: selection.marquee.width + 'px', height: selection.marquee.height + 'px' }"
+            :style="{ left: grid.selection.marquee.x + 'px', top: grid.selection.marquee.y + 'px', width: grid.selection.marquee.width + 'px', height: grid.selection.marquee.height + 'px' }"
             aria-hidden="true" />
     </div>
 </template>

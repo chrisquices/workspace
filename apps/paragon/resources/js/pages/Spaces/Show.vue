@@ -60,7 +60,8 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const { navigation, itemsGrid, cards, clipboard, pageSectionContent } = useSpaceNavigation(props);
+const space = reactive(useSpaceNavigation(props));
+
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
@@ -74,7 +75,7 @@ const gridMove = reactive({
     processing: false,
 
     canMove(uids: string[], target: string): boolean {
-        const destination = navigation.destinations.get(target);
+        const destination = space.navigation.destinations.get(target);
 
         if (gridMove.processing || props.isTrash || !destination) {
             return false;
@@ -85,13 +86,13 @@ const gridMove = reactive({
         while (ancestor !== null) {
             if (uids.includes(ancestor)) return false;
 
-            ancestor = navigation.destinations.get(ancestor)?.parentUid ?? null;
+            ancestor = space.navigation.destinations.get(ancestor)?.parentUid ?? null;
         }
         return true;
     },
 
     submit(uids: string[], target: string): void {
-        const destination = navigation.destinations.get(target);
+        const destination = space.navigation.destinations.get(target);
 
         if (!destination || !gridMove.canMove(uids, target)) {
             return;
@@ -145,8 +146,8 @@ const search = reactive({
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
-                :hovered-folder-uid="itemsGrid?.hoveredSidebarFolderUid"
-                @open-folder="navigation.openLocation"
+                :hovered-folder-uid="space.itemsGrid?.hoveredSidebarFolderUid"
+                @open-folder="space.navigation.openLocation"
                 :is-trash="props.isTrash"
                 @empty-trash="alertDialogEmptyTrash?.show()" />
         </PageAside>
@@ -221,43 +222,43 @@ const search = reactive({
                                     title="New Folder"
                                     aria-label="New Folder"
                                     :tooltip="false"
-                                    @trigger="navigation.newFolder" />
+                                    @trigger="space.navigation.newFolder" />
 
                                 <!-- Paste -->
                                 <ActionPaste
-                                    v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                                    v-if="space.clipboard.count && props.selectedCollection && !props.isTrash"
                                     ref="actionPaste"
                                     key="action-paste"
                                     type="dropdownMenuItem"
                                     title="Paste"
                                     aria-label="Paste"
                                     :tooltip="false"
-                                    :disabled="clipboard.processing"
-                                    @trigger="clipboard.paste(props.selectedFolder?.uid ?? null)" />
+                                    :disabled="space.clipboard.processing"
+                                    @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
 
                                 <!-- Move here -->
                                 <ActionMoveHere
-                                    v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                                    v-if="space.clipboard.count && props.selectedCollection && !props.isTrash"
                                     ref="actionMoveHere"
                                     key="action-move-here"
                                     type="dropdownMenuItem"
                                     title="Move here"
                                     aria-label="Move here"
                                     :tooltip="false"
-                                    :disabled="clipboard.processing"
-                                    @trigger="clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
+                                    :disabled="space.clipboard.processing"
+                                    @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
 
                                 <!-- Clear clipboard -->
                                 <ActionClearClipboard
-                                    v-if="clipboard.count"
+                                    v-if="space.clipboard.count"
                                     ref="actionClearClipboard"
                                     key="action-clear-clipboard"
                                     type="dropdownMenuItem"
                                     title="Clear clipboard"
                                     aria-label="Clear clipboard"
                                     :tooltip="false"
-                                    :disabled="clipboard.processing"
-                                    @trigger="clipboard.clear()" />
+                                    :disabled="space.clipboard.processing"
+                                    @trigger="space.clipboard.clear()" />
 
                                 <!-- Empty Trash -->
                                 <ActionEmptyTrash
@@ -278,7 +279,7 @@ const search = reactive({
                         ref="spaceSearch"
                         :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
                         :search="props.filters.search"
-                        @exit="navigation.focusGrid" />
+                        @exit="space.navigation.focusGrid" />
                 </PageSectionHeading>
 
                 <!-- Space background actions -->
@@ -297,7 +298,7 @@ const search = reactive({
                                 ref="emptyCollection"
                                 key="empty-collection"
                                 :can-upload="uploadPanel?.canPick ?? false"
-                                @new-folder="navigation.newFolder"
+                                @new-folder="space.navigation.newFolder"
                                 @upload-files="uploadPanel?.openFilePicker()"
                                 @upload-folder="uploadPanel?.openFolderPicker()" />
 
@@ -306,7 +307,7 @@ const search = reactive({
                                 ref="emptyFolder"
                                 key="empty-folder"
                                 :can-upload="uploadPanel?.canPick ?? false"
-                                @new-folder="navigation.newFolder"
+                                @new-folder="space.navigation.newFolder"
                                 @upload-files="uploadPanel?.openFilePicker()"
                                 @upload-folder="uploadPanel?.openFolderPicker()" />
 
@@ -323,19 +324,19 @@ const search = reactive({
                                 @clear="search.clear" />
 
                             <ItemsGrid
-                                v-if="(props.selectedCollection || props.isTrash) && (props.items.length || itemsGrid?.dragging)"
+                                v-if="(props.selectedCollection || props.isTrash) && (props.items.length || space.itemsGrid?.dragging)"
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :item-size="grid.size[0]"
                                 :items="props.items"
                                 :selected-folder="props.selectedFolder"
                                 :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
-                                :clipboard-processing="clipboard.processing"
-                                :can-paste="Boolean(clipboard.count && props.selectedCollection && !props.isTrash)"
+                                :clipboard-processing="space.clipboard.processing"
+                                :can-paste="Boolean(space.clipboard.count && props.selectedCollection && !props.isTrash)"
                                 :can-move="gridMove.canMove"
-                                @copy="clipboard.copy"
+                                @copy="space.clipboard.copy"
                                 @move="gridMove.submit"
-                                @paste="clipboard.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
+                                @paste="space.clipboard.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
                                 @pointerover="spaceSidebar?.prefetch($event)"
                                 @pointerout="spaceSidebar?.prefetch($event)"
                                 :is-trash="props.isTrash"
@@ -347,34 +348,34 @@ const search = reactive({
                             <template #footer>
                                 <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
                                     <FloatingActionBarClipboard
-                                        v-if="clipboard.count"
-                                        ref="spaceClipboardBar"
-                                        key="space-clipboard-bar"
-                                        :count="clipboard.count"
-                                        :processing="clipboard.processing"
-                                        :can-paste="clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
-                                        @clear="clipboard.clear()"
-                                        @move="clipboard.paste(props.selectedFolder?.uid ?? null, true)"
-                                        @paste="clipboard.paste(props.selectedFolder?.uid ?? null)" />
+                                        v-if="space.clipboard.count"
+                                        ref="floatingActionBarClipboard"
+                                        key="floating-action-bar-clipboard-space-clipboard-bar"
+                                        :count="space.clipboard.count"
+                                        :processing="space.clipboard.processing"
+                                        :can-paste="space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
+                                        @clear="space.clipboard.clear()"
+                                        @move="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)"
+                                        @paste="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
 
                                     <SpaceSelectionBar
-                                        v-if="cards?.hasSelection"
+                                        v-if="space.cards?.hasSelection"
                                         ref="spaceSelectionBar"
                                         key="space-selection-bar"
                                         :item-count="props.items.length"
-                                        :selection-summary="cards.selectionSummary"
-                                        :clipboard-processing="clipboard.processing"
-                                        @select-all="cards?.selectAll()"
-                                        @clear="cards?.clear()"
-                                        @copy="cards && clipboard.copy(cards.targetUids)"
+                                        :selection-summary="space.cards.selectionSummary"
+                                        :clipboard-processing="space.clipboard.processing"
+                                        @select-all="space.cards?.selectAll()"
+                                        @clear="space.cards?.clear()"
+                                        @copy="space.cards && space.clipboard.copy(space.cards.targetUids)"
                                         :is-trash="props.isTrash"
-                                        @download="cards && downloadFiles(cards.targetUids)"
-                                        @delete="navigation.deleteSelection" />
+                                        @download="space.cards && downloadFiles(space.cards.targetUids)"
+                                        @delete="space.navigation.deleteSelection" />
                                 </FloatingActionBarStack>
 
                                 <SpaceStatusBar
-                                    ref="spaceBottomBar"
-                                    key="space-bottom-bar"
+                                    ref="spaceStatusBar"
+                                    key="space-status-bar-space-bottom-bar"
                                     :types="props.filters.types"
                                     v-model:grid-size="grid.size"
                                     :item-count="props.items.length"
@@ -382,7 +383,7 @@ const search = reactive({
                                     :sort-direction="props.filters.sortDirection" />
 
                                 <Dropzone type="fullscreen" class="pointer-events-none" :visible="uploadPanel?.showAreaDropzone ?? false" />
-                                <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="itemsGrid?.movingToBackground ?? false" />
+                                <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="space.itemsGrid?.movingToBackground ?? false" />
                             </template>
                         </PageSectionContent>
                     </ContextMenuTrigger>
@@ -441,7 +442,7 @@ const search = reactive({
                                 title="New Folder"
                                 aria-label="New Folder"
                                 :tooltip="true"
-                                @trigger="navigation.newFolder" />
+                                @trigger="space.navigation.newFolder" />
 
                             <!-- Paste here -->
                             <ActionPaste
@@ -451,8 +452,8 @@ const search = reactive({
                                 title="Paste here"
                                 aria-label="Paste here"
                                 :tooltip="true"
-                                :disabled="!clipboard.count || !props.selectedCollection || props.isTrash || clipboard.processing"
-                                @trigger="clipboard.paste(props.selectedFolder?.uid ?? null)" />
+                                :disabled="!space.clipboard.count || !props.selectedCollection || props.isTrash || space.clipboard.processing"
+                                @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
                         </ContextMenuIconRow>
 
                         <!-- Separator -->
@@ -471,27 +472,27 @@ const search = reactive({
 
                         <!-- Move here -->
                         <ActionMoveHere
-                            v-if="clipboard.count && props.selectedCollection && !props.isTrash"
+                            v-if="space.clipboard.count && props.selectedCollection && !props.isTrash"
                             ref="actionMoveHereBackground"
                             key="action-move-here-background"
                             type="contextMenuItem"
                             title="Move here"
                             aria-label="Move here"
                             :tooltip="false"
-                            :disabled="clipboard.processing"
-                            @trigger="clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
+                            :disabled="space.clipboard.processing"
+                            @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
 
                         <!-- Clear clipboard -->
                         <ActionClearClipboard
-                            v-if="clipboard.count"
+                            v-if="space.clipboard.count"
                             ref="actionClearClipboardBackground"
                             key="action-clear-clipboard-background"
                             type="contextMenuItem"
                             title="Clear clipboard"
                             aria-label="Clear clipboard"
                             :tooltip="false"
-                            :disabled="clipboard.processing"
-                            @trigger="clipboard.clear()" />
+                            :disabled="space.clipboard.processing"
+                            @trigger="space.clipboard.clear()" />
 
                         <!-- Empty Trash -->
                         <ActionEmptyTrash
@@ -524,40 +525,40 @@ const search = reactive({
         v-if="props.selectedCollection && !props.isTrash"
         ref="dialogNewFolder"
         :key="`dialog-new-folder-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
+        v-bind="space.navigation.newFolderDialog"
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
-        :selected-folder="props.selectedFolder"
-        v-bind="navigation.newFolderDialog" />
+        :selected-folder="props.selectedFolder" />
 
     <DialogRenameFile
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        v-bind="navigation.renameDialog" />
+        v-bind="space.navigation.renameDialog" />
 
     <AlertDialogDeleteFile
         v-if="!props.isTrash"
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-        v-bind="navigation.deleteDialog" />
+        v-bind="space.navigation.deleteDialog" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        v-bind="navigation.deleteDialog" />
+        v-bind="space.navigation.deleteDialog" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-        v-bind="navigation.deleteDialog" />
+        v-bind="space.navigation.deleteDialog" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-        v-bind="navigation.deleteDialog" />
+        v-bind="space.navigation.deleteDialog" />
 
     <UploadPanel
         ref="uploadPanel"
@@ -565,7 +566,7 @@ const search = reactive({
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
-        :drop-target="pageSectionContent?.$el ?? null"
+        :drop-target="space.pageSectionContent?.$el ?? null"
         :can-upload="!props.isTrash && props.selectedCollection !== null" />
 </template>
 

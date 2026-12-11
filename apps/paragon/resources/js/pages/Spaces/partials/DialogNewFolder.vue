@@ -20,6 +20,10 @@ defineOptions({
     inheritAttrs: false,
 });
 
+defineExpose({
+    show: function () { return (newFolderDialog.show()); },
+});
+
 const newFolderDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -56,10 +60,6 @@ const newFolderDialog = useInertiaHelperForm({
             });
         },
     },
-});
-
-defineExpose({
-    show: function () { return (newFolderDialog.show()); },
 });
 </script>
 

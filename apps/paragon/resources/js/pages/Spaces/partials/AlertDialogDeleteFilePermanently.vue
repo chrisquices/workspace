@@ -9,6 +9,10 @@ defineOptions({
     inheritAttrs: false,
 });
 
+defineExpose({
+    get show() { return deleteFilePermanentlyAlertDialog.show; },
+});
+
 const deleteFilePermanentlyAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -42,10 +46,6 @@ const deleteFilePermanentlyAlertDialog = useInertiaHelperForm({
             });
         },
     },
-});
-
-defineExpose({
-    show: deleteFilePermanentlyAlertDialog.show,
 });
 </script>
 

@@ -16,6 +16,10 @@ defineOptions({
     inheritAttrs: false,
 });
 
+defineExpose({
+    get show() { return newCollectionDialog.show; },
+});
+
 const newCollectionDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -47,10 +51,6 @@ const newCollectionDialog = useInertiaHelperForm({
             });
         },
     },
-});
-
-defineExpose({
-    show: newCollectionDialog.show,
 });
 </script>
 
