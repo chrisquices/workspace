@@ -15,7 +15,15 @@ export const structure = [
             flags: ['required', 'blank-line-between-children'],
             attributes: {collapsible: ['required'], size: ['required']},
             children: [
-                {SidebarHeader: {flags: ['optional']}},
+                {
+                    SidebarHeader: {
+                        flags: ['optional'],
+                        children: [
+                            {SidebarHeaderTitle: {flags: ['optional', 'non-empty']}},
+                            {SidebarHeaderAction: {flags: ['optional', 'non-empty']}},
+                        ],
+                    },
+                },
                 {Comment: {flags: ['required', 'text:Separator']}},
                 {SidebarSeparator: {flags: ['optional', 'single-liner']}},
                 {SidebarContent: {flags: ['required', 'non-empty', 'blank-line-between-children', 'single-liner-attributes']}},
@@ -120,6 +128,12 @@ export const menuStructure = [
 
 const uiRuleOrChecks = combineUiRules('Require Sidebar family structure, props, attributes, comments, spacing, and layout conventions.', {
     ...createComponentRules(structure, {
+        allowAdditionalChild(context, parent, child) {
+            // SidebarHeader also accepts custom content through its default slot.
+            return matchesVueComponentName(parent, 'SidebarHeader')
+                && !matchesVueComponentName(child, 'SidebarHeaderTitle')
+                && !matchesVueComponentName(child, 'SidebarHeaderAction');
+        },
         allowAdditionalParent(node) {
             if (!matchesVueComponentName(node, 'SidebarSeparator')) {
                 return false;
