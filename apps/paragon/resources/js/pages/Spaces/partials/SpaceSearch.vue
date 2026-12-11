@@ -111,7 +111,7 @@ defineExpose({
 
     <!-- Search items -->
     <Form class="w-64 min-w-0" :data-block-hotkeys="blockedHotkeys.search" role="search" @submit.prevent="search.submit()">
-        <InputGroup size="sm">
+        <InputGroup>
             <InputGroupAddon>
                 <Search aria-hidden="true" />
             </InputGroupAddon>
@@ -130,7 +130,7 @@ defineExpose({
             <InputGroupAddon v-if="search.query" align="inline-end">
 
                 <!-- Clear search -->
-                <InputGroupButton type="button" size="icon-xs" aria-label="Clear search" @click.exact="search.submit('')">
+                <InputGroupButton type="button" size="icon" aria-label="Clear search" @click.exact="search.submit('')">
                     <X aria-hidden="true" />
                 </InputGroupButton>
             </InputGroupAddon>
