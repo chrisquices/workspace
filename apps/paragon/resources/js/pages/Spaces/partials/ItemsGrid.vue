@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import {Download, Image, File} from "@lucide/vue";
+import {Download, FolderInput, Image, File} from "@lucide/vue";
 import {computed, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance} from "vue";
 import {useSelection} from "workspace-packages/ui-engines/selection/vue";
+import {useDroppable} from "workspace-packages/ui-engines/droppable/vue";
 import type {SelectionRect} from "workspace-packages/ui-engines/selection";
 import {useVirtualizer} from "workspace-packages/ui-engines/virtualize/vue";
 import {Caption} from "workspace-packages/ui/caption";
@@ -43,12 +44,14 @@ const props = defineProps<{
   hoveredFolderUid?: string
   isTrash: boolean
   canPaste: boolean
+  canMove: (uids: string[], folderUid: string) => boolean
   clipboardProcessing: boolean
 }>();
 
 const emit = defineEmits<{
   "open": [item: SpaceItem]
   "copy": [uids: string[]]
+  "move": [uids: string[], folderUid: string]
   "paste": [item: SpaceItem]
   "generate-tags": [uid: string]
   "save-hash": [uid: string]
@@ -313,6 +316,41 @@ defineExpose({
 
 // endregion
 
+// region --- Drag to Move --------------------------------------------------------------------------------------------
+const dragMove = reactive(useDroppable<string[], string>({
+  element: gridRoot,
+  config: {
+    getPayload(event) {
+      if (props.isTrash || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return null;
+      if (event.target.closest("button, input, a, [role=checkbox]")) return null;
+
+      const uid = event.target.closest<HTMLElement>("[data-item-uid]")?.dataset.itemUid;
+      if (!uid) return null;
+
+      return selection.uids.has(uid) ? [...selection.uids] : [uid];
+    },
+    canDrop: (uids, folderUid) => props.canMove(uids, folderUid),
+    drag: { suppressClick: true, autoScroll: true },
+    events: {
+      onDrop: (uids, folderUid) => emit("move", uids, folderUid),
+      onError: error => toast.error(error.message),
+    },
+  },
+}));
+
+watch(() => dragMove.engine, (engine, _, onCleanup) => {
+  if (!engine) return;
+
+  onCleanup(engine.bindTargets({
+    selector: "[data-space-folder]",
+    attributes: ["data-space-folder"],
+    getData: element => element.dataset.spaceFolder,
+  }));
+});
+
+const moveFolderUid = computed(() => dragMove.state?.canDropHere ? dragMove.state.activeTarget : null);
+// endregion
+
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
 const navigation = reactive({
   pendingUid: null as string | null,
@@ -397,7 +435,8 @@ const navigation = reactive({
       ref="gridRoot"
       class="relative flex flex-1 flex-col select-none outline-none"
       tabindex="-1"
-      @pointerup.capture.left.exact="!selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
+      @dragstart.prevent
+      @pointerup.capture.left.exact="!dragMove.state?.dragging && !selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
     <section v-for="section in virtualizer.visibleSections" :key="section.label" class="mx-4 mb-4">
       <div class="flex items-center gap-3">
 
@@ -428,7 +467,7 @@ const navigation = reactive({
                 class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
                 :class="{
                                 'focus:ring-1 focus:ring-accent/20': item.uid !== props.hoveredFolderUid,
-                                'brightness-50': selection.uids.size > 0 && !selection.uids.has(item.uid) && item.uid !== props.hoveredFolderUid,
+                                'brightness-50': selection.uids.size > 0 && !selection.uids.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
                             }"
                 :style="style"
                 :selected="selection.uids.has(item.uid)"
@@ -455,6 +494,7 @@ const navigation = reactive({
                 @mousedown.shift.exact.prevent>
 
               <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === props.hoveredFolderUid" class="pointer-events-none" />
+              <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === moveFolderUid" :icon="FolderInput" label="Move here" class="pointer-events-none" />
 
               <!-- Item preview and details -->
               <GridItemContent>

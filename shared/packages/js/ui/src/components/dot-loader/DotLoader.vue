@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type {HTMLAttributes} from "vue"
-import {ref, shallowRef, watch} from "vue"
+import {computed, ref, shallowRef, useId, watch} from "vue"
 import {useResizeObserver} from "@vueuse/core"
 import {createDotGrid, dotOpacity, subscribeDotLoader} from "#ui/components/dot-loader/animation"
 import {cn} from "workspace-packages/ui/utils"
@@ -15,11 +15,12 @@ const props = withDefaults(defineProps<{
 })
 
 const element = ref<SVGSVGElement | null>(null)
+const ripplePatternId = useId()
 const dots = shallowRef<ReturnType<typeof createDotGrid>>([])
 let circles: NodeListOf<SVGCircleElement> | undefined
 let lastPosition: number | undefined
 
-useResizeObserver(element, ([entry]) => {
+useResizeObserver(computed(() => props.animation === "ripple" ? null : element.value), ([entry]) => {
   const {width, height} = entry.contentRect
   dots.value = createDotGrid(width, height)
 })
@@ -32,9 +33,9 @@ function paint(position: number) {
   })
 }
 
-watch([element, dots], () => {
+watch([element, dots, () => props.animation], () => {
   // Refresh the node list after Vue renders the resized grid.
-  circles = element.value?.querySelectorAll("circle")
+  circles = props.animation === "wave" ? element.value?.querySelectorAll("circle") : undefined
   if (props.animation === "wave" && lastPosition !== undefined) paint(lastPosition)
 }, {flush: "post"})
 
@@ -51,8 +52,14 @@ watch([element, () => props.animation], ([svg, animation], _, onCleanup) => {
     :aria-label="props.label"
     :class="cn('pointer-events-none absolute inset-0 block size-full text-foreground', props.class)"
   >
-    <g :class="`dot-loader-${props.animation}`">
-      <circle v-for="(dot, index) in dots" :key="index" :cx="dot.cx" :cy="dot.cy" :r="props.animation === 'ripple' ? 0.85 : 0.5" fill="currentColor" :opacity="props.animation === 'wave' ? 0 : dot.strength" />
+    <defs v-if="props.animation === 'ripple'">
+      <pattern :id="ripplePatternId" patternUnits="userSpaceOnUse" width="10" height="10">
+        <circle cx="5" cy="5" r="0.85" fill="currentColor" opacity="0.5" />
+      </pattern>
+    </defs>
+    <rect v-if="props.animation === 'ripple'" class="dot-loader-ripple" width="100%" height="100%" :fill="`url(#${ripplePatternId})`" />
+    <g v-else :class="`dot-loader-${props.animation}`">
+      <circle v-for="(dot, index) in dots" :key="index" :cx="dot.cx" :cy="dot.cy" r="0.5" fill="currentColor" :opacity="props.animation === 'wave' ? 0 : dot.strength" />
     </g>
   </svg>
 </template>

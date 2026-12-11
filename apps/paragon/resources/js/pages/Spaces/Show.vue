@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { reactive, useTemplateRef } from "vue";
+import { computed, reactive, useTemplateRef } from "vue";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
-import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
+import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
@@ -14,7 +14,7 @@ import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
+import type { SelectedSpace, Space, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
@@ -74,6 +74,58 @@ const page = useTemplateRef<InstanceType<typeof Page>>("page");
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
 });
+
+// region --- Grid Moves ----------------------------------------------------------------------------------------------
+const gridMove = reactive({
+    processing: false,
+    folders: computed(() => {
+        const folders = new Map<string, { parentUid: string | null, collectionUid: string }>();
+
+        function index(children: SpaceFolder[], parentUid: string | null): void {
+            for (const folder of children) {
+                folders.set(folder.uid, { parentUid, collectionUid: folder.collectionUid });
+                index(folder.children, folder.uid);
+            }
+        }
+
+        for (const collection of props.selectedSpace.collections) index(collection.folders, null);
+        return folders;
+    }),
+
+    canMove(uids: string[], folderUid: string): boolean {
+        if (gridMove.processing || props.isTrash || !gridMove.folders.has(folderUid)) return false;
+
+        let ancestor: string | null = folderUid;
+        while (ancestor !== null) {
+            if (uids.includes(ancestor)) return false;
+            ancestor = gridMove.folders.get(ancestor)?.parentUid ?? null;
+        }
+
+        return true;
+    },
+
+    submit(uids: string[], folderUid: string): void {
+        const folder = gridMove.folders.get(folderUid);
+        if (!folder || !gridMove.canMove(uids, folderUid)) return;
+
+        gridMove.processing = true;
+        router.patch(move.url(), {
+            uids,
+            sourceSpaceUid: props.selectedSpace.uid,
+            destinationSpaceUid: props.selectedSpace.uid,
+            destinationCollectionUid: folder.collectionUid,
+            destinationFolderUid: folderUid,
+        }, {
+            only: ["items", "selectedSpace", "selectedCollection"],
+            invalidateCacheTags: ["space"],
+            preserveScroll: true,
+            preserveState: true,
+            onError: toastFirstValidationError,
+            onFinish: () => { gridMove.processing = false; },
+        });
+    },
+});
+// endregion
 
 const clipboard = reactive({
     service: useParagonClipboard(),
@@ -390,9 +442,11 @@ const search = reactive({
                                 :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
                                 :items="props.items"
                                 :clipboard-processing="clipboard.service.processing"
+                                :can-move="gridMove.canMove"
                                 :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"
                                 @open="navigation.open"
                                 @copy="clipboard.service.copy"
+                                @move="gridMove.submit"
                                 @move-to-trash="alertDialogDeleteFile?.show($event)"
                                 @move-selection-to-trash="alertDialogDeleteFiles?.show({ uids: $event })"
                                 @paste="clipboard.service.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"

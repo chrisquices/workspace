@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
+import type { Component, HTMLAttributes } from "vue"
 import { CloudUpload } from "@lucide/vue"
 import { Caption } from "workspace-packages/ui/caption"
 import { DotLoader } from "workspace-packages/ui/dot-loader"
@@ -7,18 +7,21 @@ import { cn } from "workspace-packages/ui/utils"
 
 const props = withDefaults(defineProps<{
   type: "fullscreen"
+  icon?: Component
+  label?: string
   visible?: boolean
   class?: HTMLAttributes["class"]
 }>(), {
   visible: true,
+  label: "Drop files here",
 })
 </script>
 
 <template>
   <Transition
     appear
-    enter-active-class="motion-safe:transition-opacity motion-safe:duration-150"
-    leave-active-class="motion-safe:transition-opacity motion-safe:duration-150"
+    enter-active-class="motion-safe:transition-opacity motion-safe:duration-400"
+    leave-active-class="motion-safe:transition-opacity motion-safe:duration-400"
     enter-from-class="motion-safe:opacity-0"
     leave-to-class="motion-safe:opacity-0"
   >
@@ -28,8 +31,8 @@ const props = withDefaults(defineProps<{
       :class="cn('@container absolute inset-0 z-90 flex size-full flex-col items-center justify-center gap-4 bg-overlay', props.class)"
     >
       <DotLoader animation="ripple" aria-hidden="true" />
-      <CloudUpload class="relative z-10 size-8 @min-[9rem]:size-10" aria-hidden="true" />
-      <Caption variant="foreground" class="relative z-10 hidden whitespace-nowrap text-sm @min-[9rem]:block">Drop files here</Caption>
+      <component :is="props.icon ?? CloudUpload" class="relative z-10 size-8 @min-[9rem]:size-10" aria-hidden="true" />
+      <Caption variant="foreground" class="relative z-10 hidden whitespace-nowrap text-sm @min-[9rem]:block">{{ props.label }}</Caption>
     </div>
   </Transition>
 </template>
