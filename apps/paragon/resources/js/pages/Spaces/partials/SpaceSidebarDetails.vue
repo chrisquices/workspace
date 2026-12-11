@@ -2,6 +2,7 @@
 import { Info, X } from "@lucide/vue";
 import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
+import { Caption } from "workspace-packages/ui/caption";
 import { CardFan } from "workspace-packages/ui/card-fan";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { Grid, GridItem, GridItemContent, GridItemOverlay } from "workspace-packages/ui/grid";
@@ -9,7 +10,7 @@ import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
-import FilePreview from "@/components/File/FilePreview.vue";
+import { FilePreview, FileProperties, FileTags } from "@/components/File";
 import { formatFileSize } from "@/lib/file-size";
 import type { SpaceItem } from "@/types/space";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
@@ -57,6 +58,23 @@ const folderCount = computed(() => props.selectedItems.filter(item => item.type 
             <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
           </GridItem>
         </Grid>
+
+        <Caption v-if="singleItem">Properties</Caption>
+        <FileProperties
+            v-if="singleItem"
+            ref="fileProperties"
+            key="file-properties"
+            :properties="singleItem.metadata" />
+
+        <Caption v-if="singleItem">Tags</Caption>
+        <FileTags
+            v-if="singleItem"
+            ref="fileTags"
+            :key="`file-tags-${singleItem.uid}`"
+            :tags="singleItem.tags"
+            collapsible
+            :is-active="false"
+            :disabled="false" />
 
         <CardFan
             v-if="props.selectedItems.length > 1"

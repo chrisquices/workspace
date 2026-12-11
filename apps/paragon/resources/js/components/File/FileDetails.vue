@@ -186,7 +186,7 @@ watch(
                         @download="emit('download', $event.uid)"
                         @delete-file="emit('delete-file', $event.uid)" />
 
-                    <FileProperties v-else-if="section.id === 'properties'" :entries="props.file.metadata ?? { Name: props.file.name }" />
+                    <FileProperties v-else-if="section.id === 'properties'" :properties="props.file.metadata ?? { Name: props.file.name }" />
                     <FileTags
                         v-else-if="section.id === 'tags'"
                         :key="props.file.uid"
