@@ -478,9 +478,8 @@ const search = reactive({
                                     v-if="itemsGrid?.hasSelection"
                                     ref="floatingActionBar"
                                     key="floating-action-bar"
-                                    class="absolute bottom-header-height-sm left-1/2 z-20 mb-2 w-max max-w-full -translate-x-1/2 flex-wrap justify-center shadow-lg"
                                     aria-label="Grid selection">
-                                    <span class="text-xs tabular-nums" role="status">{{ itemsGrid.selectionSummary.count }} of {{ props.items.length }} selected · {{ formatFileSize(itemsGrid.selectionSummary.bytes) }}</span>
+                                    <span class="text-xs tabular-nums  pl-1 pr-2" role="status">{{ itemsGrid.selectionSummary.count }} of {{ props.items.length }} selected · {{ formatFileSize(itemsGrid.selectionSummary.bytes) }}</span>
                                     <Button type="button" variant="secondary" size="sm" :disabled="itemsGrid.selectionSummary.count === props.items.length" @click.exact="itemsGrid?.selectAll()">
                                         <SquareCheck aria-hidden="true" />
                                         <span>Select all</span>
