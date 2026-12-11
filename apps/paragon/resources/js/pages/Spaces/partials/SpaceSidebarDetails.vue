@@ -15,6 +15,8 @@ import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
 import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
+import ActionDelete from "@/components/Actions/ActionDelete.vue";
+import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
@@ -31,6 +33,7 @@ const emit = defineEmits<{
     open: [file: SpaceItem]
     rename: [file: SpaceItem]
     download: [file: SpaceItem]
+    delete: [uid: string]
 }>();
 
 const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
@@ -161,6 +164,32 @@ function setSectionOpen(section: string, open: boolean): void {
                                 :tooltip="true"
                                 :disabled="props.isTrash"
                                 @trigger="emit('download', selectedFile)" />
+
+                            <!-- Delete -->
+                            <ActionDelete
+                                v-if="!props.isTrash"
+                                ref="actionDelete"
+                                key="action-delete"
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                class="w-full"
+                                title="Delete"
+                                :tooltip="true"
+                                @trigger="emit('delete', selectedFile.uid)" />
+
+                            <!-- Delete Permanently -->
+                            <ActionDeletePermanently
+                                v-if="props.isTrash"
+                                ref="actionDeletePermanently"
+                                key="action-delete-permanently"
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                class="w-full"
+                                title="Delete Permanently"
+                                :tooltip="true"
+                                @trigger="emit('delete', selectedFile.uid)" />
                         </div>
 
                         <FileSelectionSummary
