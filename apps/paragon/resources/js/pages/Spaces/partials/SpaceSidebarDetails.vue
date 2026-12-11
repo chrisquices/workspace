@@ -11,6 +11,7 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHea
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview, FileProperties, FileTags } from "@/components/File";
+import DialogAddFileTags from "@/components/File/DialogAddFileTags.vue";
 import { formatFileSize } from "@/lib/file-size";
 import type { SpaceItem } from "@/types/space";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
@@ -66,7 +67,14 @@ const folderCount = computed(() => props.selectedItems.filter(item => item.type 
             key="file-properties"
             :properties="singleItem.metadata" />
 
-        <Caption v-if="singleItem">Tags</Caption>
+        <div v-if="singleItem" class="flex items-center justify-between">
+          <Caption>Tags</Caption>
+          <DialogAddFileTags
+              ref="dialogAddFileTags"
+              :key="`dialog-add-file-tags-${singleItem.uid}`"
+              :uid="singleItem.uid"
+              :disabled="false" />
+        </div>
         <FileTags
             v-if="singleItem"
             ref="fileTags"

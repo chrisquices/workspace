@@ -25,11 +25,11 @@ class FileTagService
     /** @return Collection<int, Tag> */
     public function searchAvailable(int $userId, string $uid, ?string $search): Collection
     {
-        $fileRaw = $this->fileService->getFile(userId: $userId, uid: $uid);
-
-        if ($fileRaw->mime_type === 'inode/directory') {
-            return new Collection;
-        }
+        $fileRaw = File::query()
+            ->withTrashed()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->firstOrFail(['id']);
 
         $attached = DB::table('file_tags')->select(['tag_id'])->where('file_id', $fileRaw->id);
         $query = Tag::query()
@@ -63,14 +63,11 @@ class FileTagService
     {
         DB::transaction(function () use ($userId, $uid, $tagIds): void {
             $file = File::query()
+                ->withTrashed()
                 ->where('user_id', $userId)
                 ->where('uid', $uid)
                 ->lockForUpdate()
                 ->firstOrFail();
-
-            if ($file->mime_type === 'inode/directory') {
-                throw new InvalidArgumentException('Choose a file to add tags.');
-            }
 
             if (in_array($file->tag_status, ['queued', 'generating'], true)) {
                 throw new InvalidArgumentException('Wait for tag generation to finish before adding tags.');
