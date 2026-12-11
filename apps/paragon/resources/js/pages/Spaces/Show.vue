@@ -6,7 +6,7 @@ import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/Fil
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
+import { downloadFile, downloadFiles, useParagonClipboard } from "@/lib/paragon";
 import { useFileViewer } from "@/components/FileViewer";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { show as spaceShow } from "@/routes/spaces";
@@ -168,6 +168,23 @@ useHotkeys({
     },
     bindings: [
         {
+            id: "open-parent-folder",
+            keys: "meta+arrowup",
+            allowInControls: true,
+            when: () => !props.isTrash && !!props.selectedFolder && navigation.inGrid(),
+            handler: () => {
+                const folder = props.selectedFolder && gridMove.destinations.get(props.selectedFolder.uid);
+                if (folder) navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`);
+            },
+        },
+        {
+            id: "open-focused-item",
+            keys: "meta+arrowdown",
+            allowInControls: true,
+            when: () => !!props.items.length && navigation.inGrid(),
+            handler: () => itemsGrid.value?.openFocused(),
+        },
+        {
             id: "focus-item-search",
             keys: "meta+f",
             allowInControls: true,
@@ -285,10 +302,16 @@ useHotkeys({
 const navigation = reactive({
     fileViewer: useFileViewer(),
 
+    inGrid(): boolean {
+        const content = pageSectionContent.value?.$el;
+        const active = content?.ownerDocument.activeElement;
+        return !!content && (active === content.ownerDocument.body || content.contains(active));
+    },
+
     open(item: SpaceItem): void {
         if (item.type === "folder") {
             if (!props.isTrash) {
-                navigation.openFolder(item.uid);
+                navigation.openLocation(item.uid);
             }
 
             return;
@@ -297,14 +320,12 @@ const navigation = reactive({
         navigation.fileViewer.open(function () { return (props.items); }, item.uid, function (uid) { return (itemsGrid.value?.focusItem(uid) ?? false); });
     },
 
-    openFolder(uid: string): void {
-        const roots = props.selectedSpace.collections.flatMap(function (collection) { return (collection.folders); });
-        const folder = getFolderPath(roots, uid).at(-1);
+    openLocation(target: string): void {
+        const destination = gridMove.destinations.get(target);
+        if (!destination) return;
 
-        if (!folder) return;
-
-        const sameCollection = folder.collectionUid === props.selectedCollection?.uid;
-        const url = spaceShow.url(`fo-${uid}`, {
+        const sameCollection = destination.collectionUid === props.selectedCollection?.uid;
+        const url = spaceShow.url(destination.folderUid ? `fo-${destination.folderUid}` : `co-${destination.collectionUid}`, {
             mergeQuery: sameCollection && !props.isTrash ? {} : { search: null },
         });
 
@@ -369,7 +390,7 @@ watch(
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
-                @open-folder="navigation.openFolder"
+                @open-folder="navigation.openLocation"
                 :is-trash="props.isTrash"
                 @empty-trash="alertDialogEmptyTrash?.show()" />
         </PageAside>
@@ -617,7 +638,7 @@ watch(
                         </PageSectionContent>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
+                    <ContextMenuContent data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
@@ -748,7 +769,7 @@ watch(
         ref="dialogNewCollection"
         :key="`dialog-new-collection-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
-        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <DialogNewFolder
         v-if="props.selectedCollection && !props.isTrash"
@@ -757,37 +778,37 @@ watch(
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
-        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <DialogRenameFile
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFile
         v-if="!props.isTrash"
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <UploadPanel
         ref="uploadPanel"

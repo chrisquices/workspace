@@ -291,9 +291,20 @@ defineExpose({
             return selectionBindings.selected;
         }
 
-        const card = gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within");
+        const uid = navigation.focusedUid();
+        return uid ? [uid] : [];
+    },
 
-        return card?.dataset.itemUid ? [card.dataset.itemUid] : [];
+    openFocused(): void {
+        const uid = navigation.focusedUid();
+        if (uid) {
+            const item = props.items.find(item => item.uid === uid);
+            if (item) emit("open", item);
+            return;
+        }
+
+        const first = virtualizer.visibleSections[0];
+        if (first) navigation.focusAt(first, 0);
     },
 
     focusItem(uid: string): boolean {
@@ -461,6 +472,10 @@ watch(
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
 const navigation = reactive({
     pendingUid: null as string | null,
+
+    focusedUid(): string | undefined {
+        return gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within")?.dataset.itemUid;
+    },
 
     focusOnPointerClick(section: (typeof virtualizer.sections)[number], index: number, clickCount: number): void {
         if (clickCount > 0) this.focusAt(section, index);
@@ -650,7 +665,7 @@ const navigation = reactive({
                         </GridItem>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
+                    <ContextMenuContent data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
