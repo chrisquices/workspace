@@ -6,7 +6,6 @@ const props = defineProps<{
     description: string
 }>();
 
-
 const open = defineModel<boolean>("open", { required: true });
 </script>
 
