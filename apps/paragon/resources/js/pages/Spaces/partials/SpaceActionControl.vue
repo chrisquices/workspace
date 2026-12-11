@@ -6,6 +6,7 @@ import { actionControls } from "@/pages/Spaces/partials/action-controls";
 const props = defineProps<{
     type: keyof typeof actionControls
     title: string
+    ariaLabel?: string
     tooltip: boolean
 }>();
 
@@ -23,7 +24,7 @@ const control = computed(() => actionControls[props.type]);
     <!-- Action tooltip -->
     <Tooltip v-if="props.tooltip">
         <TooltipTrigger as-child>
-            <component :is="control.component" :type="props.type === 'button' ? 'button' : undefined" v-bind="$attrs" @[control.event]="emit('trigger')">
+            <component :is="control.component" :type="props.type === 'button' ? 'button' : undefined" v-bind="$attrs" :aria-label="props.ariaLabel ?? props.title" @[control.event]="emit('trigger')">
                 <slot />
             </component>
         </TooltipTrigger>
@@ -31,7 +32,7 @@ const control = computed(() => actionControls[props.type]);
         <TooltipContent>{{ props.title }}</TooltipContent>
     </Tooltip>
 
-    <component v-else :is="control.component" :type="props.type === 'button' ? 'button' : undefined" v-bind="$attrs" @[control.event]="emit('trigger')">
+    <component v-else :is="control.component" :type="props.type === 'button' ? 'button' : undefined" v-bind="$attrs" :aria-label="props.ariaLabel ?? props.title" @[control.event]="emit('trigger')">
         <slot />
     </component>
 </template>

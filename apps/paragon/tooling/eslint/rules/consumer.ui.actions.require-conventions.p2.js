@@ -16,7 +16,7 @@ export const structure = [
                 key: ['required'],
                 type: ['required', 'non-empty'],
                 title: ['required', 'non-empty'],
-                'aria-label': ['required', 'non-empty'],
+                'aria-label': ['non-empty'],
                 tooltip: ['required'],
                 '@trigger': ['required'],
             },
