@@ -43,9 +43,9 @@ const preferences: { [Key in keyof LocalPreferences]: PreferenceDefinition<Local
     },
     "file-tags.expanded": defaultFalsePreference,
     "spaces.sidebar-details.is-open": defaultFalsePreference,
-    "file-viewer.sidebar-details.is-open": defaultFalsePreference,
+    "preview.sidebar-details.is-open": defaultFalsePreference,
     "spaces.sidebar-details.collapsed-sections": collapsedSectionsPreference,
-    "file-viewer.sidebar-details.collapsed-sections": collapsedSectionsPreference,
+    "preview.sidebar-details.collapsed-sections": collapsedSectionsPreference,
     "space.expanded-folder-uids": {
         defaultValue: [],
 

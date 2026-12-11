@@ -5,7 +5,7 @@ import { Button } from "workspace-packages/ui/button";
 import { LayoutDashboard, LibraryBig, LogOut } from "@lucide/vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
-import { FileViewerProvider, provideFileViewer } from "@/components/FileViewer";
+import { PreviewProvider, providePreview } from "@/components/Preview";
 import { destroy as logout } from "@/routes/logout";
 import { index as dashboard } from "@/routes/dashboard";
 import { show as space } from "@/routes/spaces";
@@ -18,15 +18,15 @@ const navigation = reactive({
 
 // endregion
 
-// region --- File Viewer ----------------------------------------------------------------------------------------------
-provideFileViewer();
+// region --- Preview ----------------------------------------------------------------------------------------------
+providePreview();
 // endregion
 
 </script>
 
 <template>
     <Toast position="top-center" />
-    <FileViewerProvider />
+    <PreviewProvider />
     <SidebarProvider class="relative isolate flex-col flex overflow-hidden bg-background solid-surface noise-texture" :class="{ 'h-dvh': navigation.page.component === 'Spaces/Show' }">
 
         <!-- Topbar -->

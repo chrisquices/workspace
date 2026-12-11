@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter } from "vue";
 import type { FileTag } from "@/types/space";
 
-export interface FileViewerItem {
+export interface PreviewItem {
     uid: string
     name: string
     artist?: string | null
@@ -11,18 +11,18 @@ export interface FileViewerItem {
     tags?: readonly FileTag[]
 }
 
-export interface FileViewerItemSlot {
-    file: FileViewerItem
+export interface PreviewItemSlot {
+    file: PreviewItem
     index: number
 }
 
-export interface FileViewerSourceItem extends Omit<FileViewerItem, "type"> {
-    type?: FileViewerItem["type"] | "folder"
+export interface PreviewSourceItem extends Omit<PreviewItem, "type"> {
+    type?: PreviewItem["type"] | "folder"
 }
 
-export type FileViewerSource = MaybeRefOrGetter<readonly FileViewerSourceItem[]>;
+export type PreviewSource = MaybeRefOrGetter<readonly PreviewSourceItem[]>;
 
-export interface FileViewerActions {
+export interface PreviewActions {
     isTrash: boolean
     rename: (uid: string) => void
     download: (uid: string) => void

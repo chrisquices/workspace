@@ -23,7 +23,7 @@ const pagination = reactive({
 </script>
 
 <template>
-    <nav v-if="props.count > 1" class="flex items-center gap-1 sm:gap-2" data-slot="file-viewer-paginator" aria-label="Browse files">
+    <nav v-if="props.count > 1" class="flex items-center gap-1 sm:gap-2" data-slot="preview-paginator" aria-label="Browse files">
 
         <!-- Previous -->
         <Tooltip>

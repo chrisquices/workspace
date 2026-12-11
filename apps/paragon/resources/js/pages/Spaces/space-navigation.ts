@@ -3,7 +3,7 @@ import { router } from "@inertiajs/vue3";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
-import { useFileViewer } from "@/components/FileViewer";
+import { usePreview } from "@/components/Preview";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
 import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
@@ -72,7 +72,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
 
     const cards = computed(() => itemsGrid.value?.cards);
     const clipboard = useParagonClipboard();
-    const fileViewer = useFileViewer();
+    const preview = usePreview();
     const destinations = computed(() => {
         const destinations = new Map<string, { parentUid: string | null, collectionUid: string, folderUid: string | null }>();
 
@@ -248,7 +248,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 return;
             }
 
-            fileViewer.open(function () { return (props.items); }, item.uid, function (uid) { return (cards.value?.focusItem(uid) ?? false); });
+            preview.open(function () { return (props.items); }, item.uid, function (uid) { return (cards.value?.focusItem(uid) ?? false); });
         },
 
         openLocation(target: string, afterVisit?: () => void): void {

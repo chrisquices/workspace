@@ -18,7 +18,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "update:collapsedSections": [value: string[]]
-    "open-file-viewer": [uid: string]
+    "open-preview": [uid: string]
     "rename": [uid: string]
     "download": [uid: string]
     "delete-file": [uid: string]
@@ -82,7 +82,7 @@ const detailsSections = reactive({
                     <FileActions
                         v-if="section.id === 'actions'"
                         :file="props.file"
-                        @open-file-viewer="emit('open-file-viewer', $event)"
+                        @open-preview="emit('open-preview', $event)"
                         :is-trash="props.isTrash"
                         @rename="emit('rename', $event.uid)"
                         @download="emit('download', $event.uid)"

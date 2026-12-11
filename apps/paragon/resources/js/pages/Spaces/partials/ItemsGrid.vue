@@ -14,7 +14,8 @@ import { toast } from "workspace-packages/ui/toast";
 import { CardFan } from "workspace-packages/ui/card-fan";
 import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
-import ActionOpen from "@/components/Actions/ActionOpen.vue";
+import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
+import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
 import ActionPaste from "@/components/Actions/ActionPaste.vue";
@@ -322,15 +323,25 @@ useFolderHover(
                             ref="contextMenuIconRow"
                             :key="`context-menu-icon-row-${item.uid}`">
 
-                            <!-- Open -->
-                            <ActionOpen
-                                ref="actionOpen"
-                                :key="`action-open-${item.uid}`"
+                            <!-- Open Folder -->
+                            <ActionOpenFolder
+                                v-if="item.type === 'folder'"
+                                ref="actionOpenFolder"
+                                :key="`action-open-folder-${item.uid}`"
                                 type="contextMenuItem"
-                                :title="item.type === 'folder' ? 'Open folder' : 'Preview file'"
-                                :aria-label="item.type === 'folder' ? 'Open folder' : 'Preview file'"
+                                title="Open Folder"
                                 :tooltip="true"
-                                :disabled="props.isTrash && item.type === 'folder'"
+                                :disabled="props.isTrash"
+                                @trigger="grid.cards.open(item)" />
+
+                            <!-- Open Preview -->
+                            <ActionOpenPreview
+                                v-if="item.type !== 'folder'"
+                                ref="actionOpenPreview"
+                                :key="`action-open-preview-${item.uid}`"
+                                type="contextMenuItem"
+                                title="Open Preview"
+                                :tooltip="true"
                                 @trigger="grid.cards.open(item)" />
 
                             <!-- Rename -->

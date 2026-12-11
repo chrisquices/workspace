@@ -4,9 +4,9 @@ export interface LocalPreferences {
     "space.grid-size": number[]
     "space.table-size": number[]
     "spaces.sidebar-details.is-open": boolean
-    "file-viewer.sidebar-details.is-open": boolean
+    "preview.sidebar-details.is-open": boolean
     "spaces.sidebar-details.collapsed-sections": string[]
-    "file-viewer.sidebar-details.collapsed-sections": string[]
+    "preview.sidebar-details.collapsed-sections": string[]
     "space.expanded-folder-uids": string[]
 }
 

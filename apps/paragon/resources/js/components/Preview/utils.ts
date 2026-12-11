@@ -1,23 +1,23 @@
 import { createContext } from "reka-ui";
 import { reactive, toValue } from "vue";
-import type { FileViewerSourceItem, FileViewerActions, FileViewerItem, FileViewerSource } from "@/components/FileViewer/types";
+import type { PreviewSourceItem, PreviewActions, PreviewItem, PreviewSource } from "@/components/Preview/types";
 
-function createFileViewer() {
+function createPreview() {
     return reactive({
         isOpen: false,
 
-        source: function (): readonly FileViewerSourceItem[] {
+        source: function (): readonly PreviewSourceItem[] {
             return [];
         },
 
         currentUid: null as string | null,
         onCloseFocus: null as ((uid: string) => boolean) | null,
-        actions: null as FileViewerActions | null,
+        actions: null as PreviewActions | null,
 
-        get files(): readonly FileViewerItem[] {
+        get files(): readonly PreviewItem[] {
             return this
                 .source()
-                .filter(function (file): file is FileViewerItem {
+                .filter(function (file): file is PreviewItem {
                     return file.type !== "folder";
                 });
         },
@@ -38,7 +38,7 @@ function createFileViewer() {
             }
         },
 
-        open(source: FileViewerSource, uid: string, onCloseFocus?: (uid: string) => boolean, actions?: FileViewerActions): void {
+        open(source: PreviewSource, uid: string, onCloseFocus?: (uid: string) => boolean, actions?: PreviewActions): void {
             if (!toValue(source).some(function (file) {
                 return file.uid === uid && file.type !== "folder";
             })) {
@@ -60,8 +60,8 @@ function createFileViewer() {
     });
 }
 
-export const [useFileViewer, provideFileViewerContext] = createContext<ReturnType<typeof createFileViewer>>("FileViewer");
+export const [usePreview, providePreviewContext] = createContext<ReturnType<typeof createPreview>>("Preview");
 
-export function provideFileViewer(): void {
-    provideFileViewerContext(createFileViewer());
+export function providePreview(): void {
+    providePreviewContext(createPreview());
 }

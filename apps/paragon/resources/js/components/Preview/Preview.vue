@@ -6,21 +6,21 @@ import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { show } from "@/actions/App/Http/Controllers/FileController";
-import type { FileViewerItem, FileViewerItemSlot } from "@/components/FileViewer/types";
-import FileViewerCloseButton from "@/components/FileViewer/FileViewerCloseButton.vue";
-import FileViewerContainer from "@/components/FileViewer/FileViewerContainer.vue";
-import FileViewerContent from "@/components/FileViewer/FileViewerContent.vue";
-import FileViewerDetails from "@/components/FileViewer/FileViewerDetails.vue";
-import FileViewerFooter from "@/components/FileViewer/FileViewerFooter.vue";
-import FileViewerHeader from "@/components/FileViewer/FileViewerHeader.vue";
-import FileViewerHeaderActions from "@/components/FileViewer/FileViewerHeaderActions.vue";
-import FileViewerHeaderTitle from "@/components/FileViewer/FileViewerHeaderTitle.vue";
-import FileViewerPaginator from "@/components/FileViewer/FileViewerPaginator.vue";
-import FileViewerRenderer from "@/components/FileViewer/FileViewerRenderer.vue";
+import type { PreviewItem, PreviewItemSlot } from "@/components/Preview/types";
+import PreviewCloseButton from "@/components/Preview/PreviewCloseButton.vue";
+import PreviewContainer from "@/components/Preview/PreviewContainer.vue";
+import PreviewContent from "@/components/Preview/PreviewContent.vue";
+import PreviewDetails from "@/components/Preview/PreviewDetails.vue";
+import PreviewFooter from "@/components/Preview/PreviewFooter.vue";
+import PreviewHeader from "@/components/Preview/PreviewHeader.vue";
+import PreviewHeaderActions from "@/components/Preview/PreviewHeaderActions.vue";
+import PreviewHeaderTitle from "@/components/Preview/PreviewHeaderTitle.vue";
+import PreviewPaginator from "@/components/Preview/PreviewPaginator.vue";
+import PreviewRenderer from "@/components/Preview/PreviewRenderer.vue";
 import { useLocalPreference } from "@/lib/local-preferences";
 
 const props = defineProps<{
-    files: readonly FileViewerItem[]
+    files: readonly PreviewItem[]
     open: boolean
     modelValue: number
     isTrash?: boolean
@@ -30,14 +30,14 @@ const emit = defineEmits<{
     "closeAutoFocus": [event: Event]
     "update:open": [value: boolean]
     "update:modelValue": [value: number]
-    "open-file-viewer": [uid: string]
+    "open-preview": [uid: string]
     "rename": [uid: string]
     "download": [uid: string]
     "delete-file": [uid: string]
 }>();
 
 defineSlots<{
-    default?: (props: FileViewerItemSlot) => unknown
+    default?: (props: PreviewItemSlot) => unknown
 }>();
 
 // region --- Current file ---------------------------------------------------------------------------------------------
@@ -66,7 +66,7 @@ const currentFile = reactive({
 
 // region --- File details ---------------------------------------------------------------------------------------------
 const fileDetails = reactive({
-    open: useLocalPreference("file-viewer.sidebar-details.is-open"),
+    open: useLocalPreference("preview.sidebar-details.is-open"),
     id: useId(),
 
     toggle(): void {
@@ -85,9 +85,9 @@ const afterControlsTarget = useTemplateRef<HTMLElement>("afterControlsTarget");
 // endregion
 
 // region --- Dialog lifecycle and keyboard navigation -----------------------------------------------------------------
-const fileViewerContainer = useTemplateRef<InstanceType<typeof FileViewerContainer>>("fileViewerContainer");
-const viewerDialog = computed(function () {
-    const element: unknown = fileViewerContainer.value?.$el;
+const previewContainer = useTemplateRef<InstanceType<typeof PreviewContainer>>("previewContainer");
+const previewDialog = computed(function () {
+    const element: unknown = previewContainer.value?.$el;
 
     return element instanceof HTMLElement ? element.closest<HTMLElement>("[data-slot=\"dialog-content\"]") : null;
 });
@@ -96,16 +96,16 @@ const open = computed({
 
     set: function (value) { emit("update:open", value); },
 });
-const viewerLoad = reactive({
+const previewLoad = reactive({
     mediaReady: false,
 });
 
 watch(
-    [open, viewerDialog],
+    [open, previewDialog],
     async function ([isOpen, dialog], _previous, onCleanup) {
         if (!isOpen) return;
 
-        viewerLoad.mediaReady = false;
+        previewLoad.mediaReady = false;
         if (!dialog) return;
 
         let cancelled = false;
@@ -123,7 +123,7 @@ watch(
             return animation.finished;
         }));
 
-        if (!cancelled) viewerLoad.mediaReady = true;
+        if (!cancelled) previewLoad.mediaReady = true;
     },
     {
         flush: "sync",
@@ -134,14 +134,14 @@ useHotkeys({
     config: function () {
         return {
             input: {
-                target: open.value && file.value ? viewerDialog.value : null,
+                target: open.value && file.value ? previewDialog.value : null,
             },
         };
     },
 
     bindings: [
         {
-            id: "toggle-file-viewer-details",
+            id: "toggle-preview-details",
             keys: "i",
             allowInControls: true,
             handler: fileDetails.toggle,
@@ -149,12 +149,12 @@ useHotkeys({
     ],
 });
 
-const viewerActions = reactive({
-    closeFileViewer(): void {
+const previewActions = reactive({
+    closePreview(): void {
         emit("update:open", false);
     },
 
-    focusFileViewer(event: Event): void {
+    focusPreview(event: Event): void {
         if (event.target instanceof HTMLElement) {
             event.preventDefault();
             event.target.focus();
@@ -166,7 +166,7 @@ const viewerActions = reactive({
             return;
         }
 
-        if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=slider], [data-file-viewer-keyboard], audio, video")) {
+        if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=slider], [data-preview-keyboard], audio, video")) {
             return;
         }
 
@@ -176,7 +176,7 @@ const viewerActions = reactive({
             }
 
             event.preventDefault();
-            viewerActions.closeFileViewer();
+            previewActions.closePreview();
         } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
             currentFile.navigate(event.key === "ArrowLeft" ? -1 : 1);
@@ -189,25 +189,25 @@ const viewerActions = reactive({
 
 <template>
 
-    <!-- File Viewer Dialog -->
+    <!-- Preview Dialog -->
     <Dialog
         v-model:open="open">
         <DialogContent
             class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden bg-background rounded-none border-0 p-0 focus:outline-none sm:max-w-none motion-reduce:animate-none"
             overlay-class="motion-reduce:animate-none"
             :show-close-button="false"
-            @open-auto-focus="viewerActions.focusFileViewer"
+            @open-auto-focus="previewActions.focusPreview"
             @close-auto-focus="emit('closeAutoFocus', $event)"
-            @keydown="viewerActions.handleKeydown">
+            @keydown="previewActions.handleKeydown">
             <DialogHeader class="sr-only">
-                <DialogTitle>{{ file?.name ?? 'File Viewer' }}</DialogTitle>
+                <DialogTitle>{{ file?.name ?? 'Preview' }}</DialogTitle>
             </DialogHeader>
 
             <div class="contents">
-                <FileViewerContainer ref="fileViewerContainer">
-                    <FileViewerHeader>
-                        <FileViewerHeaderTitle :file-name="file?.name" aria-hidden="true" />
-                        <FileViewerHeaderActions>
+                <PreviewContainer ref="previewContainer">
+                    <PreviewHeader>
+                        <PreviewHeaderTitle :file-name="file?.name" aria-hidden="true" />
+                        <PreviewHeaderActions>
 
                             <!-- File details -->
                             <Tooltip v-if="file">
@@ -221,15 +221,15 @@ const viewerActions = reactive({
                                 <TooltipContent>{{ detailsToggleLabel }}</TooltipContent>
                             </Tooltip>
 
-                            <FileViewerCloseButton @close="viewerActions.closeFileViewer" />
-                        </FileViewerHeaderActions>
-                    </FileViewerHeader>
+                            <PreviewCloseButton @close="previewActions.closePreview" />
+                        </PreviewHeaderActions>
+                    </PreviewHeader>
 
-                    <FileViewerContent v-if="file">
-                        <slot v-if="viewerLoad.mediaReady" :index="index" :file="file">
-                            <FileViewerRenderer
+                    <PreviewContent v-if="file">
+                        <slot v-if="previewLoad.mediaReady" :index="index" :file="file">
+                            <PreviewRenderer
                                 :source="source"
-                                :player-id="`file-viewer-${file.uid}`"
+                                :player-id="`preview-${file.uid}`"
                                 autoplay
                                 :file="file"
                                 :before-controls-target="beforeControlsTarget"
@@ -243,30 +243,30 @@ const viewerActions = reactive({
                                 enter-from-class="opacity-0"
                                 leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
                                 leave-to-class="opacity-0">
-                                <FileViewerDetails
+                                <PreviewDetails
                                     v-show="fileDetails.open"
                                     :id="fileDetails.id"
                                     :file="file"
-                                    @open-file-viewer="emit('open-file-viewer', $event)"
+                                    @open-preview="emit('open-preview', $event)"
                                     :is-trash="props.isTrash ?? false"
                                     @rename="emit('rename', $event)"
                                     @download="emit('download', $event)"
                                     @delete-file="emit('delete-file', $event)" />
                             </Transition>
                         </template>
-                    </FileViewerContent>
+                    </PreviewContent>
 
-                    <FileViewerFooter v-if="file">
+                    <PreviewFooter v-if="file">
                         <template #before>
                             <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                         </template>
 
-                        <FileViewerPaginator v-model="index" :count="props.files.length" />
+                        <PreviewPaginator v-model="index" :count="props.files.length" />
                         <template #after>
                             <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                         </template>
-                    </FileViewerFooter>
-                </FileViewerContainer>
+                    </PreviewFooter>
+                </PreviewContainer>
             </div>
         </DialogContent>
     </Dialog>

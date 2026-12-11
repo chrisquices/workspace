@@ -1,7 +1,7 @@
 <script setup lang="ts"></script>
 
 <template>
-    <div class="relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden mx-6 rounded-2xl shadow-surface" data-slot="file-viewer-content">
+    <div class="relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden mx-6 rounded-2xl shadow-surface" data-slot="preview-content">
         <div class="relative flex min-h-0 min-w-0 flex-1">
             <slot />
         </div>

@@ -165,7 +165,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
 </script>
 
 <template>
-    <div class="relative isolate size-full overflow-hidden" data-slot="file-viewer-renderer-image" @click.self="emit('backgroundClick')">
+    <div class="relative isolate size-full overflow-hidden" data-slot="preview-renderer-image" @click.self="emit('backgroundClick')">
         <img
             v-if="state?.loaded"
             :src="props.source"
@@ -214,7 +214,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
         </div>
 
         <Teleport v-if="imageViewport.engine && props.interactive && props.beforeControlsTarget" :to="props.beforeControlsTarget">
-            <div class="flex max-w-full flex-wrap items-center justify-end-safe gap-1" data-slot="file-viewer-image-view-controls">
+            <div class="flex max-w-full flex-wrap items-center justify-end-safe gap-1" data-slot="preview-image-view-controls">
 
                 <ButtonGroup aria-label="Image fit">
 
@@ -344,7 +344,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     </Tooltip>
                 </ButtonGroup>
 
-                <ButtonGroup data-slot="file-viewer-image-display-actions" aria-label="Image display">
+                <ButtonGroup data-slot="preview-image-display-actions" aria-label="Image display">
 
                     <!-- Reset Image View -->
                     <Tooltip>

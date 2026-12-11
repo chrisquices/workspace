@@ -529,8 +529,8 @@ const settings = reactive({
         ref="player"
         class="group/audio-player relative isolate size-full min-h-0 min-w-0 overflow-hidden bg-surface-muted outline-hidden"
         :style="cover.ready ? undefined : { backgroundColor: cover.placeholder?.bg }"
-        data-slot="file-viewer-renderer-audio"
-        data-file-viewer-keyboard
+        data-slot="preview-renderer-audio"
+        data-preview-keyboard
         tabindex="0"
         @pointerdown="controls.show()"
         @pointermove="controls.show()"

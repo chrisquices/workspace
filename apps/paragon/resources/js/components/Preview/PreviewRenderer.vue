@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { FileViewerItem } from "@/components/FileViewer/types";
-import FileViewerRendererAudio from "@/components/FileViewer/FileViewerRendererAudio.vue";
-import FileViewerRendererImage from "@/components/FileViewer/FileViewerRendererImage.vue";
-import FileViewerRendererUnsupportedFile from "@/components/FileViewer/FileViewerRendererUnsupportedFile.vue";
-import FileViewerRendererVideo from "@/components/FileViewer/FileViewerRendererVideo.vue";
+import type { PreviewItem } from "@/components/Preview/types";
+import PreviewRendererAudio from "@/components/Preview/PreviewRendererAudio.vue";
+import PreviewRendererImage from "@/components/Preview/PreviewRendererImage.vue";
+import PreviewRendererUnsupportedFile from "@/components/Preview/PreviewRendererUnsupportedFile.vue";
+import PreviewRendererVideo from "@/components/Preview/PreviewRendererVideo.vue";
 
 const props = defineProps<{
-    file: FileViewerItem
+    file: PreviewItem
     source: string
     playerId: string
     interactive: boolean
@@ -19,8 +19,8 @@ const emit = defineEmits<{ backgroundClick: [] }>();
 </script>
 
 <template>
-    <div class="relative flex size-full min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-border" data-slot="file-viewer-renderer" @click.self="emit('backgroundClick')">
-        <FileViewerRendererImage
+    <div class="relative flex size-full min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-2xl border border-border" data-slot="preview-renderer" @click.self="emit('backgroundClick')">
+        <PreviewRendererImage
             v-if="props.file.type === 'image'"
             :key="props.file.uid"
             :name="props.file.name"
@@ -31,7 +31,7 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :interactive="props.interactive"
             @background-click="emit('backgroundClick')" />
 
-        <FileViewerRendererVideo
+        <PreviewRendererVideo
             v-else-if="props.file.type === 'video'"
             :key="props.file.uid"
             :source="props.source"
@@ -40,7 +40,7 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :autoplay="props.autoplay"
             :interactive="props.interactive" />
 
-        <FileViewerRendererAudio
+        <PreviewRendererAudio
             v-else-if="props.file.type === 'audio'"
             :key="props.file.uid"
             :uid="props.file.uid"
@@ -52,7 +52,7 @@ const emit = defineEmits<{ backgroundClick: [] }>();
             :artist="props.file.artist"
             :interactive="props.interactive" />
 
-        <FileViewerRendererUnsupportedFile
+        <PreviewRendererUnsupportedFile
             v-else
             :name="props.file.name"
             :thumbnail-url="props.file.thumbnailUrl" />

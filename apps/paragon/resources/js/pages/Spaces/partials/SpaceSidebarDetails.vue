@@ -11,6 +11,8 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHea
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview, FileProperties, FileSelectionSummary, FileTags } from "@/components/File";
+import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
+import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
@@ -19,9 +21,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/t
 const props = defineProps<{
     selectedFiles: SpaceItem[]
     selectedBytes: number
+    isTrash: boolean
 }>();
 
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: [], open: [file: SpaceItem] }>();
 
 const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
 const folderCount = computed(() => props.selectedFiles.filter(function (item) { return (item.type === "folder"); }).length);
@@ -88,7 +91,7 @@ function setSectionOpen(section: string, open: boolean): void {
 
                 <div v-if="props.selectedFiles.length" class="flex flex-col gap-4">
                     <Collapsible
-                        v-for="(label, section) in selectedFile ? { properties: 'Properties', tags: `Tags (${selectedFile.tags.length})` } : { selectionSummary: 'Summary' }"
+                        v-for="(label, section) in selectedFile ? { actions: 'Actions', properties: 'Properties', tags: `Tags (${selectedFile.tags.length})` } : { selectionSummary: 'Summary' }"
                         :key="section"
                         :open="!collapsedSections.includes(section)"
                         @update:open="setSectionOpen(section, $event)">
@@ -99,6 +102,23 @@ function setSectionOpen(section: string, open: boolean): void {
                         </CollapsibleTrigger>
 
                         <CollapsibleContent class="pt-4 motion-reduce:animate-none">
+                            <div v-if="section === 'actions' && selectedFile" class="grid grid-cols-5 gap-2">
+                                <ActionOpenFolder
+                                    v-if="selectedFile.type === 'folder'"
+                                    ref="actionOpenFolder"
+                                    key="action-open-folder"
+                                    type="button" variant="secondary" size="icon" class="w-full"
+                                    title="Open Folder" :tooltip="true" :disabled="props.isTrash"
+                                    @trigger="emit('open', selectedFile)" />
+                                <ActionOpenPreview
+                                    v-if="selectedFile.type !== 'folder'"
+                                    ref="actionOpenPreview"
+                                    key="action-open-preview"
+                                    type="button" variant="secondary" size="icon" class="w-full"
+                                    title="Open Preview" :tooltip="true"
+                                    @trigger="emit('open', selectedFile)" />
+                            </div>
+
                             <FileSelectionSummary
                                 v-if="section === 'selectionSummary' && !selectedFile && props.selectedFiles.length > 1"
                                 ref="fileSelectionSummary"

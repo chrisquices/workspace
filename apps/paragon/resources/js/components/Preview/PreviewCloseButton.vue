@@ -8,16 +8,16 @@ const emit = defineEmits<{ close: [] }>();
 
 <template>
 
-    <!-- Close File Viewer -->
+    <!-- Close Preview -->
     <Tooltip>
         <TooltipTrigger as-child>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label="Close File Viewer" @click.exact="emit('close')">
+            <Button type="button" variant="ghost" size="icon-sm" aria-label="Close Preview" @click.exact="emit('close')">
                 <X aria-hidden="true" />
-                <span class="sr-only">Close File Viewer</span>
+                <span class="sr-only">Close Preview</span>
             </Button>
         </TooltipTrigger>
 
-        <TooltipContent side="top">Close File Viewer</TooltipContent>
+        <TooltipContent side="top">Close Preview</TooltipContent>
     </Tooltip>
 </template>
 
