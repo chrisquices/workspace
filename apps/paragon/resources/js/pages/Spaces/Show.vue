@@ -8,10 +8,9 @@ import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
 import { useFileViewer } from "@/components/FileViewer";
-import { FloatingActionBar } from "@/components/FloatingActionBar";
-import { formatFileSize } from "@/lib/file-size";
+import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { show as spaceShow } from "@/routes/spaces";
-import { ChevronDown, Trash2, Layers, SquareCheck, X } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -26,6 +25,8 @@ import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import SpaceBottomBar from "@/pages/Spaces/partials/SpaceBottomBar.vue";
+import SpaceClipboardBar from "@/pages/Spaces/partials/SpaceClipboardBar.vue";
+import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
@@ -40,10 +41,6 @@ import ActionNewCollection from "@/pages/Spaces/partials/ActionNewCollection.vue
 import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
 import ActionMoveHere from "@/pages/Spaces/partials/ActionMoveHere.vue";
 import ActionClearClipboard from "@/pages/Spaces/partials/ActionClearClipboard.vue";
-import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
-import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
-import ActionDelete from "@/pages/Spaces/partials/ActionDelete.vue";
-import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
 import ActionEmptyTrash from "@/pages/Spaces/partials/ActionEmptyTrash.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
@@ -474,49 +471,32 @@ const search = reactive({
                                 @delete-selection-permanently="alertDialogDeleteFilesPermanently?.show({ uids: $event })" />
 
                             <template #footer>
-                                <FloatingActionBar
-                                    v-if="itemsGrid?.hasSelection"
-                                    ref="floatingActionBar"
-                                    key="floating-action-bar"
-                                    aria-label="Grid selection">
-                                    <span class="text-xs tabular-nums  pl-1 pr-2" role="status">{{ itemsGrid.selectionSummary.count }} of {{ props.items.length }} selected · {{ formatFileSize(itemsGrid.selectionSummary.bytes) }}</span>
-                                    <Button type="button" variant="secondary" size="sm" :disabled="itemsGrid.selectionSummary.count === props.items.length" @click.exact="itemsGrid?.selectAll()">
-                                        <SquareCheck aria-hidden="true" />
-                                        <span>Select all</span>
-                                    </Button>
-                                    <ActionCopy
-                                        v-if="!props.isTrash"
-                                        ref="actionCopy"
-                                        key="action-copy"
-                                        type="button" variant="secondary" size="sm" title="Copy"
-                                        :tooltip="false" :disabled="clipboard.service.processing"
-                                        @trigger="itemsGrid && clipboard.service.copy(itemsGrid.copyUids)" />
-                                    <ActionDownload
-                                        v-if="!props.isTrash"
-                                        ref="actionDownload"
-                                        key="action-download"
-                                        type="button" variant="secondary" size="sm" title="Download"
-                                        :tooltip="false"
-                                        @trigger="itemsGrid && downloadFiles(itemsGrid.copyUids)" />
-                                    <ActionDelete
-                                        v-if="!props.isTrash"
-                                        ref="actionDelete"
-                                        key="action-delete"
-                                        type="button" variant="destructive" size="sm" title="Delete"
-                                        :tooltip="false"
-                                        @trigger="itemsGrid?.hasSelection && alertDialogDeleteFiles?.show({ uids: [...itemsGrid.copyUids] })" />
-                                    <ActionDeletePermanently
-                                        v-if="props.isTrash"
-                                        ref="actionDeletePermanently"
-                                        key="action-delete-permanently"
-                                        type="button" variant="destructive" size="sm" title="Delete Permanently"
-                                        :tooltip="false"
-                                        @trigger="itemsGrid?.hasSelection && alertDialogDeleteFilesPermanently?.show({ uids: [...itemsGrid.copyUids] })" />
-                                    <Button type="button" variant="ghost" size="sm" @click.exact="itemsGrid?.clearSelection()">
-                                        <X aria-hidden="true" />
-                                        <span>Clear selection</span>
-                                    </Button>
-                                </FloatingActionBar>
+                                <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
+                                    <SpaceClipboardBar
+                                        v-if="clipboard.service.count"
+                                        ref="spaceClipboardBar"
+                                        key="space-clipboard-bar"
+                                        :count="clipboard.service.count"
+                                        :can-paste="clipboard.service.canPasteInto(props.selectedFolder?.uid ?? null)"
+                                        :processing="clipboard.service.processing"
+                                        @paste="clipboard.service.paste(props.selectedFolder?.uid ?? null)"
+                                        @move="clipboard.service.paste(props.selectedFolder?.uid ?? null, true)"
+                                        @clear="clipboard.service.clear()" />
+                                    <SpaceSelectionBar
+                                        v-if="itemsGrid?.hasSelection"
+                                        ref="spaceSelectionBar"
+                                        key="space-selection-bar"
+                                        :selection-summary="itemsGrid.selectionSummary"
+                                        :item-count="props.items.length"
+                                        :is-trash="props.isTrash"
+                                        :clipboard-processing="clipboard.service.processing"
+                                        @select-all="itemsGrid?.selectAll()"
+                                        @copy="itemsGrid && clipboard.service.copy(itemsGrid.copyUids)"
+                                        @download="itemsGrid && downloadFiles(itemsGrid.copyUids)"
+                                        @delete="itemsGrid?.hasSelection && alertDialogDeleteFiles?.show({ uids: [...itemsGrid.copyUids] })"
+                                        @delete-permanently="itemsGrid?.hasSelection && alertDialogDeleteFilesPermanently?.show({ uids: [...itemsGrid.copyUids] })"
+                                        @clear="itemsGrid?.clearSelection()" />
+                                </FloatingActionBarStack>
                                 <SpaceBottomBar
                                     ref="spaceBottomBar"
                                     key="space-bottom-bar"

@@ -119,7 +119,15 @@ export function useParagonClipboard() {
         moveFiles.cancel();
     });
 
+    const canPaste = computed(() => !newFiles.processing && !moveFiles.processing && clipboardContents.uids.length > 0
+        && !!clipboardContents.spaceUid && !!page.props.selectedSpace && !!page.props.selectedCollection && !page.props.isTrash);
+
+    function canPasteInto(folderUid: string | null): boolean {
+        return canPaste.value && (folderUid === null || !clipboardContents.uids.includes(folderUid));
+    }
+
     return reactive({
+        canPasteInto,
         count: computed(function () { return clipboardContents.uids.length; }),
         processing: computed(function () { return newFiles.processing || moveFiles.processing; }),
 
@@ -141,12 +149,12 @@ export function useParagonClipboard() {
         },
 
         paste(destinationFolderUid: string | null, move: boolean = false): void {
-            const { selectedSpace, selectedCollection, isTrash } = page.props;
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.uids.length || !clipboardContents.spaceUid || !selectedSpace || !selectedCollection || isTrash) {
+            const { selectedSpace, selectedCollection } = page.props;
+            if (!canPaste.value || !clipboardContents.spaceUid || !selectedSpace || !selectedCollection) {
                 return;
             }
 
-            if (destinationFolderUid !== null && clipboardContents.uids.includes(destinationFolderUid)) {
+            if (!canPasteInto(destinationFolderUid)) {
                 toast.error("Choose a destination outside the copied folders.");
 
                 return;
