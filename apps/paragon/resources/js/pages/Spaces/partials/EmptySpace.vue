@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Layers, LibraryBig } from "@lucide/vue";
-import { Button } from "workspace-packages/ui/button";
+import { LibraryBig } from "@lucide/vue";
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "workspace-packages/ui/empty";
+import ActionNewCollection from "@/components/Actions/ActionNewCollection.vue";
 
 const props = defineProps<{
     hasCollections: boolean
@@ -26,10 +26,15 @@ const emit = defineEmits<{ newCollection: [] }>();
         <EmptyContent v-if="!props.hasCollections">
 
             <!-- New Collection -->
-            <Button type="button" variant="primary" size="default" @click.exact="emit('newCollection')">
-                <Layers aria-hidden="true" />
-                <span>New Collection</span>
-            </Button>
+            <ActionNewCollection
+                ref="actionNewCollection"
+                key="action-new-collection"
+                type="button"
+                variant="primary"
+                size="default"
+                title="New Collection"
+                :tooltip="false"
+                @trigger="emit('newCollection')" />
         </EmptyContent>
     </Empty>
 </template>

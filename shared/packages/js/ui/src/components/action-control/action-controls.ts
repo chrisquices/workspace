@@ -16,3 +16,5 @@ export const actionControls = {
         event: "select",
     },
 } as const;
+
+export type ActionControlType = keyof typeof actionControls;

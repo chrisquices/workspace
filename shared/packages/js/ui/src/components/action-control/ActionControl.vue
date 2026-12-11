@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
-import { actionControls } from "@/pages/Spaces/partials/action-controls";
+import { actionControls } from "#ui/components/action-control/action-controls";
 
 const props = defineProps<{
     type: keyof typeof actionControls

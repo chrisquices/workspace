@@ -5,6 +5,7 @@
 // comment ownership, and ambiguous automatic-semicolon boundaries stay manual.
 
 import { getVuePropsMacroName } from '#eslint/helpers/get-vue-props-macro-name.js';
+import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
 import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 
 const sections = ['imports', 'types/interfaces', 'defineProps', 'other statements'];
@@ -12,11 +13,12 @@ const sections = ['imports', 'types/interfaces', 'defineProps', 'other statement
 export default {
     meta: {
         type: 'suggestion',
-        description: 'Order Vue script imports, types and interfaces, props, then other statements.',
+        description: 'Order Vue script imports, types and interfaces, and props. In synchronous script setup, place defineExpose immediately after defineOptions when both are present.',
         includeInReadme: true,
         fixable: 'code',
         schema: [],
         messages: {
+            exposeAfterOptions: 'Place defineExpose() immediately after defineOptions(). Preserve initialization order for exposed values when moving the call.',
             order: 'Move {{section}} before {{previous}} in this script block. The required order is imports, types/interfaces, defineProps, then other statements. Keep comments attached and review initialization dependencies and side effects before reordering manually.',
         },
     },
@@ -32,6 +34,15 @@ export default {
         const scripts = document.children.filter(function (node) {
             return node.type === 'VElement' && node.rawName === 'script';
         });
+        const setup = scripts.find(script => script.startTag.attributes.some(attr => !attr.directive && attr.key.name === 'setup'));
+        let hasSetupAwait = false;
+
+        function isMacroCall(statement, name) {
+            if (statement.type !== 'ExpressionStatement') return false;
+            const call = unwrapExpression(statement.expression);
+            return call?.type === 'CallExpression' && !call.optional && call.callee.type === 'Identifier'
+                && call.callee.name === name && !resolveVariableBinding(call.callee, sourceCode)?.defs.length;
+        }
 
         function isPropsExpression(expression) {
             const node = unwrapExpression(expression);
@@ -73,12 +84,23 @@ export default {
         }
 
         return {
+            'AwaitExpression, ForOfStatement[await=true]'(node) {
+                if (setup && node.range[0] >= setup.startTag.range[1] && node.range[1] <= setup.range[1]
+                    && sourceCode.getScope(node).variableScope.block.type === 'Program') hasSetupAwait = true;
+            },
             'Program:exit'(program) {
                 for (const script of scripts) {
                     let highestSection = 0;
                     const contentEnd = script.endTag?.range[0] ?? script.range[1];
                     const statements = program.body.filter((statement) => statement.range[0] >= script.startTag.range[1]
                         && statement.range[1] <= contentEnd);
+                    if (script === setup && !hasSetupAwait) {
+                        const options = statements.findIndex(statement => isMacroCall(statement, 'defineOptions'));
+                        const expose = statements.findIndex(statement => isMacroCall(statement, 'defineExpose'));
+                        if (options !== -1 && expose !== -1 && expose !== options + 1) {
+                            context.report({node: statements[expose], messageId: 'exposeAfterOptions'});
+                        }
+                    }
                     const imports = statements.filter((statement) => statement.type === 'ImportDeclaration');
                     const types = statements.filter((statement) => sectionOf(statement) === 1);
                     const movable = new Set([...imports, ...types]);

@@ -18,7 +18,7 @@ import { getFolderPath } from "@/lib/paragon";
 import DialogEditSpace from "@/pages/Spaces/partials/DialogEditSpace.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
-import ActionEmptyTrash from "@/pages/Spaces/partials/ActionEmptyTrash.vue";
+import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
 import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -40,7 +40,6 @@ const spaceEditing = reactive({
         dialogEditSpace.value?.show({
             uid: props.selectedSpace.uid,
             name: props.selectedSpace.name,
-            allowedExtensions: props.selectedSpace.allowedExtensions.join(", "),
         });
     },
 });

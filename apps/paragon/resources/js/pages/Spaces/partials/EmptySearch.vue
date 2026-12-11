@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Search } from "@lucide/vue";
-import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
+import ActionClearFilters from "@/components/Actions/ActionClearFilters.vue";
+import ActionClearSearch from "@/components/Actions/ActionClearSearch.vue";
 
 const props = defineProps<{
     isFiltered: boolean
@@ -27,15 +28,29 @@ const emit = defineEmits<{
 
         <EmptyContent>
 
-            <!-- Clear Filters -->
-            <Button v-if="props.isFiltered" type="button" variant="secondary" size="default" @click.exact="emit('clear')">
-                <span>Clear Filters</span>
-            </Button>
-
             <!-- Clear Search -->
-            <Button v-else type="button" variant="secondary" size="default" @click.exact="emit('clear')">
-                <span>Clear Search</span>
-            </Button>
+            <ActionClearSearch
+                v-if="!props.isFiltered"
+                ref="actionClearSearch"
+                key="action-clear-search"
+                type="button"
+                variant="secondary"
+                size="default"
+                title="Clear Search"
+                :tooltip="false"
+                @trigger="emit('clear')" />
+
+            <!-- Clear Filters -->
+            <ActionClearFilters
+                v-if="props.isFiltered"
+                ref="actionClearFilters"
+                key="action-clear-filters"
+                type="button"
+                variant="secondary"
+                size="default"
+                title="Clear Filters"
+                :tooltip="false"
+                @trigger="emit('clear')" />
         </EmptyContent>
     </Empty>
 </template>

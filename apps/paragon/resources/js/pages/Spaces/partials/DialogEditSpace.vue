@@ -2,7 +2,7 @@
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
-import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspace-packages/ui/field";
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { update } from "@/actions/App/Http/Controllers/SpaceController";
@@ -15,24 +15,16 @@ const editSpaceDialog = useInertiaHelperForm({
     form: {
         uid: "",
         name: "",
-        allowedExtensions: "",
 
         handleSubmit(): void {
             if (this.processing) return;
 
             this.name = this.name.trim();
 
-            this.transform(function (data) {
-                return {
-                    name: data.name,
-                    allowedExtensions: Array.from(new Set(data.allowedExtensions
-                        .toLowerCase()
-                        .split(/[,\s]+/)
-                        .map(function (extension) {
-                            return extension.replace(/^\./, "");
-                        })
-                        .filter(Boolean))),
-                };
+            this.transform(function ({ name }) {
+                return (({
+                    name: name,
+                }));
             });
             this.submit();
         },
@@ -88,22 +80,6 @@ defineExpose({
                                 :disabled="editSpaceDialog.processing" />
 
                             <FieldError v-if="editSpaceDialog.errors.name" :errors="[editSpaceDialog.errors.name]" />
-                        </FieldContent>
-                    </Field>
-
-                    <!-- Allowed extensions -->
-                    <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.allowedExtensions)">
-                        <FieldLabel for="edit-space-dialog-form-allowed-extensions">Allowed extensions</FieldLabel>
-                        <FieldContent>
-                            <Input
-                                id="edit-space-dialog-form-allowed-extensions"
-                                type="text"
-                                v-model="editSpaceDialog.allowedExtensions"
-                                placeholder="jpg, png, pdf"
-                                :disabled="editSpaceDialog.processing" />
-
-                            <FieldDescription>Separate extensions with commas. Leave empty to allow all supported extensions.</FieldDescription>
-                            <FieldError v-if="editSpaceDialog.errors.allowedExtensions" :errors="[editSpaceDialog.errors.allowedExtensions]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>
