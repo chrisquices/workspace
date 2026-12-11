@@ -13,6 +13,8 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview, FileProperties, FileSelectionSummary, FileTags } from "@/components/File";
 import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
 import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
+import ActionRename from "@/components/Actions/ActionRename.vue";
+import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
@@ -24,7 +26,12 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const emit = defineEmits<{ close: [], open: [file: SpaceItem] }>();
+const emit = defineEmits<{
+    close: []
+    open: [file: SpaceItem]
+    rename: [file: SpaceItem]
+    download: [file: SpaceItem]
+}>();
 
 const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
 const folderCount = computed(() => props.selectedFiles.filter(function (item) { return (item.type === "folder"); }).length);
@@ -128,6 +135,32 @@ function setSectionOpen(section: string, open: boolean): void {
                                 title="Open Preview"
                                 :tooltip="true"
                                 @trigger="emit('open', selectedFile)" />
+
+                            <!-- Rename -->
+                            <ActionRename
+                                ref="actionRename"
+                                key="action-rename"
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                class="w-full"
+                                title="Rename"
+                                :tooltip="true"
+                                :disabled="props.isTrash"
+                                @trigger="emit('rename', selectedFile)" />
+
+                            <!-- Download -->
+                            <ActionDownload
+                                ref="actionDownload"
+                                key="action-download"
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                class="w-full"
+                                title="Download"
+                                :tooltip="true"
+                                :disabled="props.isTrash"
+                                @trigger="emit('download', selectedFile)" />
                         </div>
 
                         <FileSelectionSummary

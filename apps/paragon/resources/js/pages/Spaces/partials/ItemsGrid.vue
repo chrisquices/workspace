@@ -77,6 +77,7 @@ defineExpose({
     },
 
     cards: grid.cards,
+    downloadOriginal: downloads.original,
 });
 
 // region --- Drag to Move ---------------------------------------------------------------------------------------------

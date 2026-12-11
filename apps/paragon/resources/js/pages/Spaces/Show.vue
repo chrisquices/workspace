@@ -517,6 +517,8 @@ const search = reactive({
                 :selected-bytes="space.cards?.selectionSummary.bytes ?? 0"
                 :is-trash="props.isTrash"
                 @open="space.navigation.open"
+                @rename="space.navigation.rename"
+                @download="space.itemsGrid?.downloadOriginal($event)"
                 @close="detailsOpen = false" />
         </PageAside>
     </Page>
