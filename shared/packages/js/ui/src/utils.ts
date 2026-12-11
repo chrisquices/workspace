@@ -5,6 +5,8 @@ export {cva} from "class-variance-authority"
 
 export type {VariantProps} from "class-variance-authority"
 
+export const transparentSurface = "bg-transparent solid-surface-none noise-texture-none"
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }

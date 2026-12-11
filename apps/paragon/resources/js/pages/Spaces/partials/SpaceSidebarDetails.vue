@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Files, Info, X } from "@lucide/vue";
+import { Info, X } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
-import { Sidebar, SidebarContent, SidebarHeader } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
+import { transparentSurface } from "workspace-packages/ui/utils";
 import {show as spaceShow} from "@/routes/spaces";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 
@@ -13,24 +14,25 @@ const emit = defineEmits<{ close: [] }>();
 <template>
 
     <!-- Details sidebar -->
-    <Sidebar id="space-details-sidebar" size="default" side="right" class="bg-transparent solid-surface-none noise-texture-none border-l border-border" collapsible="none">
+    <Sidebar id="space-details-sidebar" side="right" :class="[transparentSurface, 'border-l border-border']" collapsible="none">
       <SidebarHeader>
-        <div class="flex items-center gap-2">
-            <Info class="text-foreground-muted" aria-hidden="true" />
-            <h2 class="text-sm">{{ props.selectedCount > 1 ? `${props.selectedCount} items selected` : 'Details' }}</h2>
-        </div>
+        <SidebarHeaderTitle :icon="Info">
+          {{ props.selectedCount > 1 ? `${props.selectedCount} items selected` : 'Details' }}
+        </SidebarHeaderTitle>
 
         <!-- Close Details -->
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" title="Close Details" aria-label="Close Details" @click.exact="emit('close')">
-              <X class="text-foreground-muted" />
-              <span class="sr-only">Close Details</span>
-            </Button>
-          </TooltipTrigger>
+        <SidebarHeaderAction>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" title="Close Details" aria-label="Close Details" @click.exact="emit('close')">
+                <X class="text-foreground-muted" />
+                <span class="sr-only">Close Details</span>
+              </Button>
+            </TooltipTrigger>
 
-          <TooltipContent>Close Details</TooltipContent>
-        </Tooltip>
+            <TooltipContent>Close Details</TooltipContent>
+          </Tooltip>
+        </SidebarHeaderAction>
       </SidebarHeader>
 
       <SidebarContent>

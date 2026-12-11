@@ -28,6 +28,10 @@ export { default as SidebarGroupLabel } from "#ui/components/sidebar/SidebarGrou
 
 export { default as SidebarHeader } from "#ui/components/sidebar/SidebarHeader.vue"
 
+export { default as SidebarHeaderAction } from "#ui/components/sidebar/SidebarHeaderAction.vue"
+
+export { default as SidebarHeaderTitle } from "#ui/components/sidebar/SidebarHeaderTitle.vue"
+
 export { default as SidebarInput } from "#ui/components/sidebar/SidebarInput.vue"
 
 export { default as SidebarInset } from "#ui/components/sidebar/SidebarInset.vue"

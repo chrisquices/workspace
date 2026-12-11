@@ -10,7 +10,8 @@ import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
+import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
@@ -215,26 +216,25 @@ defineExpose({
 <template>
 
     <!-- Navigation sidebar -->
-    <Sidebar size="default" class="bg-transparent solid-surface-none noise-texture-none border-r border-border" collapsible="none">
+    <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
         <SidebarHeader>
-            <div class="flex items-center gap-2">
-                <LibraryBig class="text-foreground-muted" />
-                <span class="text-sm" :title="props.selectedSpace.name">
-                    <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.selectedSpace.name }}</Link>
-                </span>
-            </div>
+            <SidebarHeaderTitle :icon="LibraryBig">
+                <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" :title="props.selectedSpace.name" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.selectedSpace.name }}</Link>
+            </SidebarHeaderTitle>
 
             <!-- Edit Space -->
-            <Tooltip>
-                <TooltipTrigger as-child>
-                    <Button type="button" variant="ghost" size="icon-sm" @click.exact="spaceEditing.show()">
-                        <MoreHorizontal class="text-foreground-muted" />
-                        <span class="sr-only">Edit Space</span>
-                    </Button>
-                </TooltipTrigger>
+            <SidebarHeaderAction>
+                <Tooltip>
+                    <TooltipTrigger as-child>
+                        <Button type="button" variant="ghost" size="icon-sm" @click.exact="spaceEditing.show()">
+                            <MoreHorizontal class="text-foreground-muted" />
+                            <span class="sr-only">Edit Space</span>
+                        </Button>
+                    </TooltipTrigger>
 
-                <TooltipContent>Edit Space</TooltipContent>
-            </Tooltip>
+                    <TooltipContent>Edit Space</TooltipContent>
+                </Tooltip>
+            </SidebarHeaderAction>
         </SidebarHeader>
 
         <SidebarContent class="gap-2" data-space-folder-tree>
