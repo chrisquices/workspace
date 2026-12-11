@@ -199,6 +199,8 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
         },
     }));
 
+    const selectedItems = computed(() => selectionBindings.selected.map(itemByUid).filter((item): item is SpaceItem => item !== undefined));
+
     function toggleItem(uid: string): void {
         selectionBindings.toggle(itemIndex(uid));
     }
@@ -437,12 +439,10 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
             return selectionBindings.selectedCount > 0;
         },
 
+        selectedItems,
         selectionSummary: computed(() => ({
             count: selectionBindings.selectedCount,
-            bytes: selectionBindings.selected.reduce(
-                (total, uid) => total + (itemByUid(uid)?.size ?? 0),
-                0,
-            ),
+            bytes: selectedItems.value.reduce((total, item) => total + item.size, 0),
         })),
 
         get targetUids(): string[] {
