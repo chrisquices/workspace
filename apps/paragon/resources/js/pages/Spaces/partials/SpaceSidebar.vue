@@ -247,10 +247,10 @@ defineExpose({
 
         <SidebarContent class="gap-2" data-space-folder-tree>
             <section v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid" class="min-w-0">
-                <div class="flex items-center px-4 gap-1">
+                <div class="relative flex items-center px-4 gap-1" :data-space-collection="entry.uid">
 
                     <!-- Collection -->
-                    <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground" :data-space-collection="entry.uid">
+                    <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground">
                         <Link :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
                             <span class="sr-only" aria-hidden="true">Collection</span>
                             <span class="truncate">{{ entry.name }}</span>
@@ -299,7 +299,7 @@ defineExpose({
 
                 <!-- Folder navigation -->
                 <Tree
-                    class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:rounded-none"
+                    class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:relative [&_[data-tree-id]]:rounded-none"
                     v-model:expanded-ids="folderNavigation.expandedNodeUids"
                     :nodes="folderNavigation.nodes(entry.folders)"
                     :selected-node-id="props.selectedFolder?.uid"

@@ -7,7 +7,7 @@ import { cn } from "workspace-packages/ui/utils"
 
 const props = withDefaults(defineProps<{
   type: "fullscreen"
-  icon?: Component
+  icon?: Component | null
   label?: string
   visible?: boolean
   class?: HTMLAttributes["class"]
@@ -31,8 +31,8 @@ const props = withDefaults(defineProps<{
       :class="cn('@container absolute inset-0 z-90 flex size-full flex-col items-center justify-center gap-4 bg-overlay', props.class)"
     >
       <DotLoader animation="ripple" aria-hidden="true" />
-      <component :is="props.icon ?? CloudUpload" class="relative z-10 size-8 @min-[9rem]:size-10" aria-hidden="true" />
-      <Caption variant="foreground" class="relative z-10 hidden whitespace-nowrap text-sm @min-[9rem]:block">{{ props.label }}</Caption>
+      <component v-if="props.icon !== null" :is="props.icon ?? CloudUpload" class="relative z-10 size-8 @min-[9rem]:size-10" aria-hidden="true" />
+      <Caption variant="foreground" class="relative z-10 whitespace-nowrap text-sm" :class="{ 'hidden @min-[9rem]:block': props.icon !== null }">{{ props.label }}</Caption>
     </div>
   </Transition>
 </template>

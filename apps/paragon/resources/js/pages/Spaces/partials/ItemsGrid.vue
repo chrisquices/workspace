@@ -45,14 +45,14 @@ const props = defineProps<{
   selectedFolder: SpaceItem | null
   isTrash: boolean
   canPaste: boolean
-  canMove: (uids: string[], folderUid: string) => boolean
+  canMove: (uids: string[], target: string) => boolean
   clipboardProcessing: boolean
 }>();
 
 const emit = defineEmits<{
   "open": [item: SpaceItem]
   "copy": [uids: string[]]
-  "move": [uids: string[], folderUid: string]
+  "move": [uids: string[], target: string]
   "paste": [item: SpaceItem]
   "generate-tags": [uid: string]
   "save-hash": [uid: string]
@@ -329,14 +329,21 @@ defineExpose({
 type GridMovePayload = {
   items: SpaceItem[]
   uids: string[]
-  sourceFolderUid: string | null
+  sourceTarget: string
 };
 
-const dragMove = reactive(useDroppable<GridMovePayload, string>({
-  element: gridRoot,
+function moveDestination(row: HTMLElement): string | undefined {
+  if (row.dataset.spaceCollection) return `co-${row.dataset.spaceCollection}`;
+  if (row.dataset.slot === "scroll-area-viewport") return props.selectedFolder?.uid;
+  return row.dataset.treeId ?? row.dataset.spaceFolder;
+}
+
+const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
+  element: () => gridRoot.value?.closest<HTMLElement>("[data-slot=page]"),
   config: {
     getPayload(event) {
       if (props.isTrash || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return null;
+      if (!gridRoot.value?.contains(event.target)) return null;
       if (event.target.closest("button, input, a, [role=checkbox]")) return null;
 
       const uid = event.target.closest<HTMLElement>("[data-item-uid]")?.dataset.itemUid;
@@ -347,12 +354,18 @@ const dragMove = reactive(useDroppable<GridMovePayload, string>({
       const items = selection.includesMultiple(item.uid)
         ? [item, ...props.items.filter(candidate => candidate.uid !== item.uid && selection.uids.has(candidate.uid))]
         : [item];
-      return { items, uids: items.map(candidate => candidate.uid), sourceFolderUid: props.selectedFolder?.uid ?? null };
+      return { items, uids: items.map(candidate => candidate.uid), sourceTarget: props.selectedFolder?.uid ?? `co-${item.collectionUid}` };
     },
-    canDrop: (payload, folderUid) => props.canMove(payload.uids, folderUid),
+    canDrop(payload, row) {
+      const target = moveDestination(row);
+      return !!target && target !== payload.sourceTarget && props.canMove(payload.uids, target);
+    },
     drag: { suppressClick: true, autoScroll: true },
     events: {
-      onDrop: (payload, folderUid) => emit("move", payload.uids, folderUid),
+      onDrop(payload, row) {
+        const target = moveDestination(row);
+        if (target) emit("move", payload.uids, target);
+      },
       onError: error => toast.error(error.message),
     },
   },
@@ -362,22 +375,24 @@ watch(() => dragMove.engine, (engine, _, onCleanup) => {
   if (!engine) return;
 
   onCleanup(engine.bindTargets({
-    selector: "[data-space-folder]",
-    attributes: ["data-space-folder"],
-    getData: element => element.dataset.spaceFolder,
+    selector: "[data-slot=grid] [data-space-folder], [data-space-folder-tree] [data-tree-id], [data-space-folder-tree] [data-space-collection]",
+    attributes: ["data-space-folder", "data-tree-id", "data-space-collection"],
+    getData: element => element,
   }));
 });
 
-const moveFolderUid = computed(() => dragMove.state?.canDropHere ? dragMove.state.activeTarget : null);
+const moveRow = computed(() => dragMove.state?.canDropHere ? dragMove.state.activeTarget : null);
+const sidebarMoveRow = computed(() => moveRow.value?.closest("[data-space-folder-tree]") ? moveRow.value : null);
+const moveFolderUid = computed(() => moveRow.value && !sidebarMoveRow.value ? moveDestination(moveRow.value) : null);
 const enteredFolderUid = computed(() => {
   const payload = dragMove.state?.payload;
   const uid = props.selectedFolder?.uid;
-  return payload && uid && uid !== payload.sourceFolderUid ? uid : null;
+  return payload && uid && uid !== payload.sourceTarget ? uid : null;
 });
 
 watch(enteredFolderUid, (uid, _, onCleanup) => {
   const viewport = gridRoot.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
-  if (uid && viewport && dragMove.engine) onCleanup(dragMove.engine.registerTarget(viewport, uid));
+  if (uid && viewport && dragMove.engine) onCleanup(dragMove.engine.registerTarget(viewport, viewport));
 }, {flush: "post"});
 
 watch(moveFolderUid, (uid, _, onCleanup) => {
@@ -478,6 +493,9 @@ const navigation = reactive({
       tabindex="-1"
       @dragstart.prevent
       @pointerup.capture.left.exact="!dragMove.state?.dragging && !selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()">
+    <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
+      <Dropzone type="fullscreen" :icon="null" label="Move here" class="pointer-events-none" />
+    </Teleport>
     <Teleport to="body">
       <div v-if="dragMove.state?.point && dragMove.state.payload" aria-hidden="true"
            class="pointer-events-none fixed top-0 left-0 z-overlay w-24"

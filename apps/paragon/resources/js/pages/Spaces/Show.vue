@@ -78,43 +78,47 @@ const grid = reactive({
 // region --- Grid Moves ----------------------------------------------------------------------------------------------
 const gridMove = reactive({
     processing: false,
-    folders: computed(() => {
-        const folders = new Map<string, { parentUid: string | null, collectionUid: string }>();
+    destinations: computed(() => {
+        const destinations = new Map<string, { parentUid: string | null, collectionUid: string, folderUid: string | null }>();
 
         function index(children: SpaceFolder[], parentUid: string | null): void {
             for (const folder of children) {
-                folders.set(folder.uid, { parentUid, collectionUid: folder.collectionUid });
+                destinations.set(folder.uid, { parentUid, collectionUid: folder.collectionUid, folderUid: folder.uid });
                 index(folder.children, folder.uid);
             }
         }
 
-        for (const collection of props.selectedSpace.collections) index(collection.folders, null);
-        return folders;
+        for (const collection of props.selectedSpace.collections) {
+            destinations.set(`co-${collection.uid}`, { parentUid: null, collectionUid: collection.uid, folderUid: null });
+            index(collection.folders, null);
+        }
+        return destinations;
     }),
 
-    canMove(uids: string[], folderUid: string): boolean {
-        if (gridMove.processing || props.isTrash || !gridMove.folders.has(folderUid)) return false;
+    canMove(uids: string[], target: string): boolean {
+        const destination = gridMove.destinations.get(target);
+        if (gridMove.processing || props.isTrash || !destination) return false;
 
-        let ancestor: string | null = folderUid;
+        let ancestor: string | null = destination.folderUid;
         while (ancestor !== null) {
             if (uids.includes(ancestor)) return false;
-            ancestor = gridMove.folders.get(ancestor)?.parentUid ?? null;
+            ancestor = gridMove.destinations.get(ancestor)?.parentUid ?? null;
         }
 
         return true;
     },
 
-    submit(uids: string[], folderUid: string): void {
-        const folder = gridMove.folders.get(folderUid);
-        if (!folder || !gridMove.canMove(uids, folderUid)) return;
+    submit(uids: string[], target: string): void {
+        const destination = gridMove.destinations.get(target);
+        if (!destination || !gridMove.canMove(uids, target)) return;
 
         gridMove.processing = true;
         router.patch(move.url(), {
             uids,
             sourceSpaceUid: props.selectedSpace.uid,
             destinationSpaceUid: props.selectedSpace.uid,
-            destinationCollectionUid: folder.collectionUid,
-            destinationFolderUid: folderUid,
+            destinationCollectionUid: destination.collectionUid,
+            destinationFolderUid: destination.folderUid,
         }, {
             only: ["items", "selectedSpace", "selectedCollection"],
             invalidateCacheTags: ["space"],
