@@ -2,21 +2,24 @@
 import { Info, X } from "@lucide/vue";
 import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
+import { CardFan } from "workspace-packages/ui/card-fan";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
+import { Grid, GridItem, GridItemContent, GridItemOverlay } from "workspace-packages/ui/grid";
 import { KeyValueList } from "workspace-packages/ui/key-value-list";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
-import { FileSelectionPreview } from "@/components/File";
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
+import FilePreview from "@/components/File/FilePreview.vue";
 import { formatFileSize } from "@/lib/file-size";
 import type { SpaceItem } from "@/types/space";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
-import FilePreview from "../../../components/File/FilePreview.vue";
 
 const props = defineProps<{
     selectedItems: SpaceItem[]
     selectedBytes: number
 }>();
 const emit = defineEmits<{ close: [] }>();
+const singleItem = computed(() => props.selectedItems.length === 1 ? props.selectedItems[0] : undefined);
 const folderCount = computed(() => props.selectedItems.filter(item => item.type === "folder").length);
 </script>
 
@@ -26,7 +29,8 @@ const folderCount = computed(() => props.selectedItems.filter(item => item.type 
     <Sidebar id="space-details-sidebar" side="right" :class="[transparentSurface, 'border-l border-border']" collapsible="none">
       <SidebarHeader>
         <SidebarHeaderTitle :icon="Info">
-          {{ props.selectedItems.length > 1 ? `${props.selectedItems.length} items selected` : 'Details' }}
+          <TruncateMiddle v-if="singleItem" optimize>{{ singleItem.name }}</TruncateMiddle>
+          <span v-if="!singleItem">{{ props.selectedItems.length > 1 ? `${props.selectedItems.length} items selected` : 'Details' }}</span>
         </SidebarHeaderTitle>
 
         <!-- Close Details -->
@@ -45,11 +49,20 @@ const folderCount = computed(() => props.selectedItems.filter(item => item.type 
       </SidebarHeader>
 
       <SidebarContent>
+        <Grid v-if="singleItem">
+          <GridItem class="pointer-events-none">
+            <GridItemContent>
+              <FilePreview :item="singleItem" />
+            </GridItemContent>
+            <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
+          </GridItem>
+        </Grid>
+
         <CardFan
             v-if="props.selectedItems.length > 1"
             v-slot="{ item }"
             :items="props.selectedItems"
-            :item-key="selectionPreview.itemKey"
+            :item-key="item => item.uid"
             :visible-previews="5"
             :show-item-count="true">
           <FilePreview :item="item" />

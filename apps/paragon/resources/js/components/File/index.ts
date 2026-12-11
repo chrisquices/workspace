@@ -6,7 +6,6 @@ export { default as FilePreview } from "@/components/File/FilePreview.vue";
 
 export { default as FileProperties } from "@/components/File/FileProperties.vue";
 
-export { default as FileSelectionPreview } from "@/components/File/FileSelectionPreview.vue";
 
 export { default as FileTags } from "@/components/File/FileTags.vue";
 

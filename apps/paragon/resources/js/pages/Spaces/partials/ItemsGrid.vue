@@ -11,7 +11,8 @@ import { Dropzone } from "workspace-packages/ui/dropzone";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { toast } from "workspace-packages/ui/toast";
-import { FilePreview, FileSelectionPreview } from "@/components/File";
+import { CardFan } from "workspace-packages/ui/card-fan";
+import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
 import ActionOpen from "@/components/Actions/ActionOpen.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
@@ -213,7 +214,13 @@ useFolderHover(
             <div v-if="dragMove.state?.point && dragMove.state.payload" class="pointer-events-none fixed top-0 left-0 z-overlay w-24"
                  :style="{ transform: `translate(${dragMove.state.point.x + 12}px, ${dragMove.state.point.y + 12}px)` }"
                  aria-hidden="true">
-                <FileSelectionPreview :items="dragMove.state.payload.items" :show-item-count="dragMove.state.payload.items.length > 1" />
+                <CardFan
+                    v-slot="{ item }"
+                    :items="dragMove.state.payload.items"
+                    :item-key="item => item.uid"
+                    :show-item-count="dragMove.state.payload.items.length > 1">
+                    <FilePreview :item="item" />
+                </CardFan>
             </div>
         </Teleport>
 
