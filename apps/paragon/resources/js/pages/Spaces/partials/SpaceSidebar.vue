@@ -131,23 +131,6 @@ const folderNavigation = reactive({
         });
     },
 
-    openCollection(uid: string, dragging: boolean = false): void {
-        if (!props.selectedSpace.collections.some(function (collection) {
-            return collection.uid === uid;
-        })) {
-            return;
-        }
-
-        router.get(spaceShow.url(`co-${uid}`), {}, {
-            preserveState: true,
-            viewTransition: !dragging,
-
-            onError: function (errors) {
-                toastFirstValidationError(errors);
-            },
-        });
-    },
-
     target(target: EventTarget | null): HTMLElement | null {
         return target instanceof Element ? target.closest<HTMLElement>("[data-slot=grid] [data-space-folder], [data-space-folder-tree] [data-tree-id]") : null;
     },
@@ -225,7 +208,6 @@ const prefetching = reactive({
 });
 
 defineExpose({
-    openCollection: folderNavigation.openCollection,
     prefetch: folderNavigation.prefetch,
 });
 </script>

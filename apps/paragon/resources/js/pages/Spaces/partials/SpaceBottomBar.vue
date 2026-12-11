@@ -68,7 +68,7 @@ const options = computed(() => [
         types: ["folder"],
         value: "folder",
     },
-    ...(listing.page.props.config?.fileTypeGroups ?? [])
+    ...listing.page.props.config.fileTypeGroups
         .filter(function (group) { return (group.formats.length); })
         .map(function (group) {
             return (({

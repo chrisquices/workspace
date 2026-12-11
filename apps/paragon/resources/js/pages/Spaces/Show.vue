@@ -432,7 +432,7 @@ watch(itemsGrid, gridView => {
 
                                 <!-- Empty Trash -->
                                 <ActionEmptyTrash
-                                    v-if="props.isTrash && props.items?.length"
+                                    v-if="props.isTrash && props.items.length"
                                     ref="actionEmptyTrash"
                                     key="action-empty-trash"
                                     type="dropdownMenuItem"
@@ -463,7 +463,7 @@ watch(itemsGrid, gridView => {
                                 @new-collection="dialogNewCollection?.show()" />
 
                             <EmptyCollection
-                                v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
+                                v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
                                 ref="emptyCollection"
                                 key="empty-collection"
                                 :can-upload="uploadPanel?.canPick ?? false"
@@ -472,7 +472,7 @@ watch(itemsGrid, gridView => {
                                 @upload-folder="uploadPanel?.openFolderPicker()" />
 
                             <EmptyFolder
-                                v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
+                                v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
                                 ref="emptyFolder"
                                 key="empty-folder"
                                 :can-upload="uploadPanel?.canPick ?? false"
@@ -481,25 +481,25 @@ watch(itemsGrid, gridView => {
                                 @upload-folder="uploadPanel?.openFolderPicker()" />
 
                             <EmptyTrash
-                                v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items?.length === 0"
+                                v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
                                 ref="emptyTrash"
                                 key="empty-trash" />
 
                             <EmptySearch
-                                v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || props.filters.types.length > 0) && props.items?.length === 0"
+                                v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || props.filters.types.length > 0) && props.items.length === 0"
                                 ref="emptySearch"
                                 key="empty-search"
                                 :is-filtered="props.filters.types.length > 0"
                                 @clear="search.clear" />
 
                             <ItemsGrid
-                                v-if="(props.selectedCollection || props.isTrash) && (props.items?.length || itemsGrid?.dragging)"
+                                v-if="(props.selectedCollection || props.isTrash) && (props.items.length || itemsGrid?.dragging)"
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :item-size="grid.size[0]"
                                 :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
                                 :selected-folder="props.selectedFolder"
-                                :items="props.items ?? []"
+                                :items="props.items"
                                 :clipboard-processing="clipboard.service.processing"
                                 :can-move="gridMove.canMove"
                                 :can-paste="Boolean(clipboard.service.count && props.selectedCollection && !props.isTrash)"
@@ -552,7 +552,7 @@ watch(itemsGrid, gridView => {
                                     key="space-bottom-bar"
                                     :types="props.filters.types"
                                     v-model:grid-size="grid.size"
-                                    :item-count="props.items?.length ?? 0"
+                                    :item-count="props.items.length"
                                     :sort-by="props.filters.sortBy"
                                     :sort-direction="props.filters.sortDirection" />
                                 <Dropzone type="fullscreen" :visible="uploadPanel?.showAreaDropzone ?? false" class="pointer-events-none" />
@@ -669,7 +669,7 @@ watch(itemsGrid, gridView => {
 
                         <!-- Empty Trash -->
                         <ActionEmptyTrash
-                            v-if="props.isTrash && props.items?.length"
+                            v-if="props.isTrash && props.items.length"
                             ref="actionEmptyTrashBackground"
                             key="action-empty-trash-background"
                             type="contextMenuItem"
@@ -713,8 +713,6 @@ watch(itemsGrid, gridView => {
         v-if="!props.isTrash"
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-        :selected-space="props.selectedSpace"
-        :selected-folder="props.selectedFolder"
         data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFiles

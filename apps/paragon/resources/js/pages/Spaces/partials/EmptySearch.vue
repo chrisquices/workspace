@@ -4,7 +4,7 @@ import { Button } from "workspace-packages/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 
 const props = defineProps<{
-    isFiltered?: boolean
+    isFiltered: boolean
 }>();
 
 const emit = defineEmits<{

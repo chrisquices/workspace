@@ -26,21 +26,13 @@ const newFolderDialog = useInertiaHelperForm({
     form: {
         name: "",
         spaceUid: props.selectedSpace.uid,
-        collectionUid: "",
-        parentUid: undefined as string | null | undefined,
+        collectionUid: props.selectedCollection.uid,
+        parentUid: props.selectedFolder?.uid ?? null,
 
         handleSubmit(): void {
             if (this.processing) return;
 
             this.name = this.name.trim();
-            this.spaceUid = props.selectedSpace.uid;
-            this.collectionUid = this.collectionUid || props.selectedCollection?.uid || "";
-            if (!this.collectionUid) return;
-
-            if (this.parentUid === undefined) {
-                this.parentUid = props.selectedFolder?.uid ?? null;
-            }
-
             this.submit();
         },
 
@@ -61,7 +53,7 @@ const newFolderDialog = useInertiaHelperForm({
 });
 
 defineExpose({
-    show: newFolderDialog.show,
+    show: () => newFolderDialog.show(),
 });
 </script>
 
