@@ -417,6 +417,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
     );
 
     return {
+        canPasteHere: computed(canPasteItems),
         navigation: navigation,
         itemsGrid: itemsGrid,
         cards: cards,

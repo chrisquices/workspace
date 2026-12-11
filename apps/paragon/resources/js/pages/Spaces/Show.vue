@@ -233,7 +233,7 @@ const search = reactive({
                                     title="Paste"
                                     aria-label="Paste"
                                     :tooltip="false"
-                                    :disabled="!space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
+                                    :disabled="!space.canPasteHere"
                                     @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
 
                                 <!-- Move here -->
@@ -245,7 +245,7 @@ const search = reactive({
                                     title="Move here"
                                     aria-label="Move here"
                                     :tooltip="false"
-                                    :disabled="!space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
+                                    :disabled="!space.canPasteHere"
                                     @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
 
                                 <!-- Clear clipboard -->
@@ -353,7 +353,7 @@ const search = reactive({
                                         key="floating-action-bar-clipboard-space-clipboard-bar"
                                         :count="space.clipboard.count"
                                         :processing="space.clipboard.processing"
-                                        :can-paste="space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
+                                        :can-paste="space.canPasteHere"
                                         @clear="space.clipboard.clear()"
                                         @move="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)"
                                         @paste="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
@@ -452,7 +452,7 @@ const search = reactive({
                                 title="Paste here"
                                 aria-label="Paste here"
                                 :tooltip="true"
-                                :disabled="!space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
+                                :disabled="!space.canPasteHere"
                                 @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
                         </ContextMenuIconRow>
 
@@ -479,7 +479,7 @@ const search = reactive({
                             title="Move here"
                             aria-label="Move here"
                             :tooltip="false"
-                            :disabled="!space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
+                            :disabled="!space.canPasteHere"
                             @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
 
                         <!-- Clear clipboard -->
