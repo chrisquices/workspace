@@ -8,7 +8,7 @@ import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { downloadFile, downloadFiles } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
-import { ChevronDown, Info, Trash2, Layers } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -42,6 +42,7 @@ import ActionPaste from "@/components/Actions/ActionPaste.vue";
 import ActionMoveHere from "@/components/Actions/ActionMoveHere.vue";
 import ActionClearClipboard from "@/components/Actions/ActionClearClipboard.vue";
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
+import ActionToggleDetails from "@/components/Actions/ActionToggleDetails.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
 import { Folder, FolderInput } from "@lucide/vue";
@@ -284,10 +285,17 @@ const search = reactive({
                         @exit="space.navigation.focusGrid" />
 
                     <!-- Details -->
-                    <Button type="button" variant="secondary" size="sm" aria-controls="space-details-sidebar" :aria-expanded="detailsOpen" @click.exact="detailsOpen = !detailsOpen">
-                        <Info aria-hidden="true" />
-                        <span>Details</span>
-                    </Button>
+                    <ActionToggleDetails
+                        ref="actionToggleDetails"
+                        key="action-toggle-details"
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        title="Details"
+                        aria-controls="space-details-sidebar"
+                        :aria-expanded="detailsOpen"
+                        :tooltip="false"
+                        @click.exact="detailsOpen = !detailsOpen" />
                 </PageSectionHeading>
 
                 <!-- Space background actions -->
@@ -509,19 +517,25 @@ const search = reactive({
             </PageSection>
         </PageMain>
 
-        <PageAside v-if="detailsOpen">
-            <SpaceSidebarDetails
-                ref="spaceSidebarDetails"
-                :key="`space-sidebar-details-${props.selectedSpace.uid}`"
-                :selected-files="space.cards?.selectedFiles ?? []"
-                :selected-bytes="space.cards?.selectionSummary.bytes ?? 0"
-                :is-trash="props.isTrash"
-                @open="space.navigation.open"
-                @rename="space.navigation.rename"
-                @download="space.itemsGrid?.downloadOriginal($event)"
-                @delete="space.navigation.deleteItems([$event])"
-                @close="detailsOpen = false" />
-        </PageAside>
+        <Transition
+            enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
+            enter-from-class="w-0! opacity-0"
+            leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
+            leave-to-class="w-0! opacity-0">
+            <PageAside v-if="detailsOpen" class="w-sidebar-width max-w-full overflow-hidden">
+                <SpaceSidebarDetails
+                    ref="spaceSidebarDetails"
+                    :key="`space-sidebar-details-${props.selectedSpace.uid}`"
+                    :selected-files="space.cards?.selectedFiles ?? []"
+                    :selected-bytes="space.cards?.selectionSummary.bytes ?? 0"
+                    :is-trash="props.isTrash"
+                    @open="space.navigation.open"
+                    @rename="space.navigation.rename"
+                    @download="space.itemsGrid?.downloadOriginal($event)"
+                    @delete="space.navigation.deleteItems([$event])"
+                    @close="detailsOpen = false" />
+            </PageAside>
+        </Transition>
     </Page>
 
     <AlertDialogEmptyTrash

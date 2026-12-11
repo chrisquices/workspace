@@ -78,7 +78,7 @@ function setSectionOpen(section: string, open: boolean): void {
             </SidebarHeaderAction>
         </SidebarHeader>
 
-        <SidebarContent class="px-4 pb-4 gap-4">
+        <SidebarContent class="px-4 pb-4 gap-4 overscroll-y-contain">
             <Grid
                 v-if="selectedFile">
                 <GridItem
