@@ -180,7 +180,7 @@ watch(() => props.hoveredFolderUid, (uid, _, onCleanup) => {
 
     const timer = setTimeout(() => {
         if (!folderNavigation.expandedNodeUids.includes(uid)) folderNavigation.expandedNodeUids.push(uid);
-    }, 3000);
+    }, 2000);
     onCleanup(() => clearTimeout(timer));
 });
 

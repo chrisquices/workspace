@@ -31,10 +31,9 @@ import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
 import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
 import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
 import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
-import ActionDownloadZip from "@/pages/Spaces/partials/ActionDownloadZip.vue";
 import ActionGenerateTags from "@/pages/Spaces/partials/ActionGenerateTags.vue";
 import ActionSaveHash from "@/pages/Spaces/partials/ActionSaveHash.vue";
-import ActionMoveToTrash from "@/pages/Spaces/partials/ActionMoveToTrash.vue";
+import ActionDelete from "@/pages/Spaces/partials/ActionDelete.vue";
 import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
 import type {DownloadFormat, SpaceItem} from "@/types/space";
 
@@ -57,8 +56,8 @@ const emit = defineEmits<{
   "generate-tags": [uid: string]
   "save-hash": [uid: string]
   "rename": [item: SpaceItem]
-  "move-to-trash": [item: Pick<SpaceItem, "uid" | "name">]
-  "move-selection-to-trash": [uids: string[]]
+  "delete": [item: Pick<SpaceItem, "uid" | "name">]
+  "delete-selection": [uids: string[]]
   "delete-permanently": [item: Pick<SpaceItem, "uid" | "name">]
   "delete-selection-permanently": [uids: string[]]
   "download": [uid: string, format: DownloadFormat]
@@ -294,6 +293,11 @@ defineExpose({
     return selection.uids.size > 0;
   },
 
+  selectionSummary: computed(() => ({
+    count: selection.uids.size,
+    bytes: props.items.reduce((total, item) => total + (selection.uids.has(item.uid) ? item.size : 0), 0),
+  })),
+
   get copyUids(): string[] {
     if (selectionBindings.selected.length) {
       return selectionBindings.selected;
@@ -405,7 +409,7 @@ watch(moveFolderUid, (uid, _, onCleanup) => {
   const timer = setTimeout(() => {
     const folder = props.items.find(item => item.uid === uid && item.type === "folder");
     if (folder && uid !== props.selectedFolder?.uid && dragMove.state?.canDropHere) emit("open", folder);
-  }, 3000);
+  }, 2000);
   onCleanup(() => clearTimeout(timer));
 });
 // endregion
@@ -676,14 +680,14 @@ const navigation = reactive({
                   :tooltip="true"
                   @trigger="item.type === 'folder' ? emit('download-zip', [item.uid]) : emit('download', item.uid, 'original')"/>
 
-              <!-- Download ZIP -->
-              <ActionDownloadZip
+              <!-- Download selection -->
+              <ActionDownload
                   v-if="!props.isTrash && selection.includesMultiple(item.uid)"
-                  ref="actionDownloadZip"
-                  :key="`action-download-zip-${item.uid}`"
+                  ref="actionDownloadSelection"
+                  :key="`action-download-selection-${item.uid}`"
                   type="contextMenuItem"
-                  title="Download ZIP"
-                  aria-label="Download ZIP"
+                  title="Download"
+                  aria-label="Download"
                   :tooltip="true"
                   @trigger="emit('download-zip', [...selection.uids])"/>
             </ContextMenuIconRow>
@@ -760,27 +764,27 @@ const navigation = reactive({
                 :tooltip="false"
                 @trigger="emit('save-hash', item.uid)"/>
 
-            <!-- Move to Trash -->
-            <ActionMoveToTrash
+            <!-- Delete -->
+            <ActionDelete
                 v-if="!props.isTrash"
-                ref="actionMoveToTrash"
-                :key="`action-move-to-trash-${item.uid}`"
+                ref="actionDelete"
+                :key="`action-delete-${item.uid}`"
                 type="contextMenuItem"
-                title="Move to Trash"
-                aria-label="Move to Trash"
+                title="Delete"
+                aria-label="Delete"
                 :tooltip="false"
                 @trigger="selection.includesMultiple(item.uid)
-                                ? emit('move-selection-to-trash', [...selection.uids])
-                                : emit('move-to-trash', { uid: item.uid, name: item.name })"/>
+                                ? emit('delete-selection', [...selection.uids])
+                                : emit('delete', { uid: item.uid, name: item.name })"/>
 
-            <!-- Delete permanently -->
+            <!-- Delete Permanently -->
             <ActionDeletePermanently
                 v-if="props.isTrash"
                 ref="actionDeletePermanently"
                 :key="`action-delete-permanently-${item.uid}`"
                 type="contextMenuItem"
-                title="Delete permanently"
-                aria-label="Delete permanently"
+                title="Delete Permanently"
+                aria-label="Delete Permanently"
                 :tooltip="false"
                 @trigger="selection.includesMultiple(item.uid)
                                 ? emit('delete-selection-permanently', [...selection.uids])

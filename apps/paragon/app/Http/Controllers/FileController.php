@@ -354,12 +354,12 @@ class FileController extends Controller
         return back();
     }
 
-    public function purge(Request $request, string $uid): RedirectResponse
+    public function deletePermanently(Request $request, string $uid): RedirectResponse
     {
         $user = $request->user();
 
         try {
-            $this->fileService->purge(userId: $user->id, uid: $uid);
+            $this->fileService->deletePermanently(userId: $user->id, uid: $uid);
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
                 'file' => 'This item is no longer in Trash.',
@@ -375,12 +375,12 @@ class FileController extends Controller
         return back();
     }
 
-    public function purgeMultiple(DeleteMultipleFileRequest $request): RedirectResponse
+    public function deleteMultiplePermanently(DeleteMultipleFileRequest $request): RedirectResponse
     {
         $user = $request->user();
 
         try {
-            $this->fileService->purgeMultiple(userId: $user->id, uids: $request->validated(key: 'uids'));
+            $this->fileService->deleteMultiplePermanently(userId: $user->id, uids: $request->validated(key: 'uids'));
         } catch (ModelNotFoundException) {
             return back()->withErrors(provider: [
                 'uids' => 'One or more selected items are no longer in Trash.',

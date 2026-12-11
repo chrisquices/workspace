@@ -1277,25 +1277,25 @@ class FileService
             ->get();
     }
 
-    public function purge(int $userId, string $uid): void
+    public function deletePermanently(int $userId, string $uid): void
     {
-        $this->purgeMultiple(userId: $userId, uids: [$uid]);
+        $this->deleteMultiplePermanently(userId: $userId, uids: [$uid]);
     }
 
     /** @param list<string> $uids */
-    public function purgeMultiple(int $userId, array $uids): void
+    public function deleteMultiplePermanently(int $userId, array $uids): void
     {
-        $this->purgeTrash(userId: $userId, uids: $uids, spaceId: null);
+        $this->deleteTrashedFilesPermanently(userId: $userId, uids: $uids, spaceId: null);
     }
 
     public function emptyTrash(int $userId, string $spaceUid): void
     {
         $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
-        $this->purgeTrash(userId: $userId, uids: null, spaceId: $spaceRaw->id);
+        $this->deleteTrashedFilesPermanently(userId: $userId, uids: null, spaceId: $spaceRaw->id);
     }
 
     /** @param list<string>|null $uids */
-    private function purgeTrash(int $userId, ?array $uids, ?int $spaceId): void
+    private function deleteTrashedFilesPermanently(int $userId, ?array $uids, ?int $spaceId): void
     {
         Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids, $spaceId): void {
             $query = File::query()

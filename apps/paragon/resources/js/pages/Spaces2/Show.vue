@@ -25,8 +25,8 @@ import SidebarSpace from "@/pages/Spaces/partials/SidebarSpace.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
-import AlertDialogPurgeFile from "@/pages/Spaces/partials/AlertDialogPurgeFile.vue";
-import AlertDialogPurgeFiles from "@/pages/Spaces/partials/AlertDialogPurgeFiles.vue";
+import AlertDialogDeleteFilePermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilePermanently.vue";
+import AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilesPermanently.vue";
 import FilesStatusBar from "@/pages/Spaces/partials/FilesStatusBar.vue";
 import { Button } from "workspace-packages/ui/button";
 import { Slider } from "workspace-packages/ui/slider";
@@ -502,8 +502,8 @@ const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("di
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
 const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
 const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
-const purgeFileAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("purgeFileAlertDialog");
-const purgeFilesAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("purgeFilesAlertDialog");
+const deleteFilePermanentlyAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("deleteFilePermanentlyAlertDialog");
+const deleteFilesPermanentlyAlertDialog = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("deleteFilesPermanentlyAlertDialog");
 const fileActions = computed<SpaceFileActions>(function () {
     const uploadDisabled = !uploadPanel.value?.canPick;
 
@@ -574,7 +574,7 @@ const viewerActions = reactive({
 
                 void nextTick(function () {
                     if (props.isTrash) {
-                        purgeFileAlertDialog.value?.show(file);
+                        deleteFilePermanentlyAlertDialog.value?.show(file);
                     } else {
                         alertDialogDeleteFile.value?.show(file);
                     }
@@ -598,8 +598,8 @@ const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$p
     return {
         "processingDeleteFile": alertDialogDeleteFile.value?.processing ?? false,
         "processingDeleteFiles": alertDialogDeleteFiles.value?.processing ?? false,
-        "processingPurgeFile": purgeFileAlertDialog.value?.processing ?? false,
-        "processingPurgeFiles": purgeFilesAlertDialog.value?.processing ?? false,
+        "processingDeleteFilePermanently": deleteFilePermanentlyAlertDialog.value?.processing ?? false,
+        "processingDeleteFilesPermanently": deleteFilesPermanentlyAlertDialog.value?.processing ?? false,
         "processingRename": dialogRenameFile.value?.processing ?? false,
         "clipboardProcessing": fileClipboard.service.processing,
         "selectedUids": filesSelection.value?.selected ?? [],
@@ -633,9 +633,9 @@ const fileItemMenu = computed<Omit<InstanceType<typeof ContextMenuFileItems>["$p
 
         "onDelete-files": function (files) { alertDialogDeleteFiles.value?.show(files); },
 
-        "onPurge-file": function (file) { purgeFileAlertDialog.value?.show(file); },
+        "onDelete-file-permanently": function (file) { deleteFilePermanentlyAlertDialog.value?.show(file); },
 
-        "onPurge-files": function (files) { purgeFilesAlertDialog.value?.show(files); },
+        "onDelete-files-permanently": function (files) { deleteFilesPermanentlyAlertDialog.value?.show(files); },
     };
 });
 const folderItemMenu = computed(function () {
@@ -643,8 +643,8 @@ const folderItemMenu = computed(function () {
         selectedUids: [],
         isTrash: false,
         processingDeleteFiles: false,
-        processingPurgeFile: false,
-        processingPurgeFiles: false,
+        processingDeleteFilePermanently: false,
+        processingDeleteFilesPermanently: false,
     });
 });
 const spaceShortcuts = reactive({
@@ -1164,7 +1164,7 @@ watch(
                     :item-count="fileList.loadedItems.length"
                     :selected-count="filesSelection?.selected.length ?? 0"
                     :processing="{
-                        purge: purgeFilesAlertDialog?.processing ?? false,
+                        deletePermanently: deleteFilesPermanentlyAlertDialog?.processing ?? false,
                         delete: alertDialogDeleteFiles?.processing ?? false,
                     }"
                     :clipboard-processing="fileClipboard.service.processing"
@@ -1175,7 +1175,7 @@ watch(
                     :is-trash="props.isTrash"
                     @download="downloadFiles(filesSelection?.selected ?? [])"
                     @delete="alertDialogDeleteFiles?.show({uids: [...(filesSelection?.selected ?? [])]})"
-                    @purge="purgeFilesAlertDialog?.show({uids: [...(filesSelection?.selected ?? [])]})" />
+                    @delete-permanently="deleteFilesPermanentlyAlertDialog?.show({uids: [...(filesSelection?.selected ?? [])]})" />
             </TransitionGroup>
         </PageMain>
 
@@ -1190,7 +1190,7 @@ watch(
                 :is-trash="props.isTrash"
                 @rename="dialogRenameFile?.show($event)"
                 @download="$event.type === 'folder' ? downloadFiles([$event.uid]) : downloadFile($event.uid, 'original')"
-                @delete-file="props.isTrash ? purgeFileAlertDialog?.show($event) : alertDialogDeleteFile?.show($event)" />
+                @delete-file="props.isTrash ? deleteFilePermanentlyAlertDialog?.show($event) : alertDialogDeleteFile?.show($event)" />
         </PageAside>
 
         <FilesDragAndDrop :key="`FilesDragAndDrop-${props.selectedSpace.uid}`" :element="spacePage ?? null" :items="fileList.loadedItems" :folders="props.folders" :collection="props.selectedCollection" :collections="props.collections" :space-uid="props.selectedSpace.uid" :selected-folder="props.selectedFolder"
@@ -1198,8 +1198,8 @@ watch(
 
         <AlertDialogDeleteFile ref="alertDialogDeleteFile" :key="`AlertDialogDeleteFile-${props.selectedSpace.uid}`" :folders="props.folders" :selected-folder="props.selectedFolder" />
         <AlertDialogDeleteFiles ref="alertDialogDeleteFiles" :key="`AlertDialogDeleteFiles-${props.selectedSpace.uid}`" />
-        <AlertDialogPurgeFile ref="purgeFileAlertDialog" :key="`AlertDialogPurgeFile-${props.selectedSpace.uid}`" />
-        <AlertDialogPurgeFiles ref="purgeFilesAlertDialog" :key="`AlertDialogPurgeFiles-${props.selectedSpace.uid}`" />
+        <AlertDialogDeleteFilePermanently ref="deleteFilePermanentlyAlertDialog" :key="`AlertDialogDeleteFilePermanently-${props.selectedSpace.uid}`" />
+        <AlertDialogDeleteFilesPermanently ref="deleteFilesPermanentlyAlertDialog" :key="`AlertDialogDeleteFilesPermanently-${props.selectedSpace.uid}`" />
         <DialogRenameFile ref="dialogRenameFile" :key="`DialogRenameFile-${props.selectedSpace.uid}`" />
         <DialogNewFolder
             ref="dialogNewFolder"

@@ -9,7 +9,7 @@ const props = defineProps<{
     selectedSpace: SelectedSpace
 }>();
 
-const purgeTrashAlertDialog = useInertiaHelperForm({
+const emptyTrashAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
         minimumLoading: true,
@@ -29,7 +29,7 @@ const purgeTrashAlertDialog = useInertiaHelperForm({
                 preserveState: true,
 
                 onSuccess: function () {
-                    purgeTrashAlertDialog.hide();
+                    emptyTrashAlertDialog.hide();
                 },
 
                 onError: function (errors) {
@@ -41,7 +41,7 @@ const purgeTrashAlertDialog = useInertiaHelperForm({
 });
 
 defineExpose({
-    show: purgeTrashAlertDialog.show,
+    show: emptyTrashAlertDialog.show,
 });
 </script>
 
@@ -49,10 +49,10 @@ defineExpose({
 
     <!-- Empty Trash? -->
     <AlertDialog
-        :open="purgeTrashAlertDialog.isOpen"
-        :dismissible="!purgeTrashAlertDialog.processing"
-        :processing="purgeTrashAlertDialog.processing"
-        @update:open="purgeTrashAlertDialog.setOpen">
+        :open="emptyTrashAlertDialog.isOpen"
+        :dismissible="!emptyTrashAlertDialog.processing"
+        :processing="emptyTrashAlertDialog.processing"
+        @update:open="emptyTrashAlertDialog.setOpen">
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Empty Trash?</AlertDialogTitle>
@@ -62,13 +62,13 @@ defineExpose({
             <AlertDialogFooter>
 
                 <!-- Empty Trash -->
-                <AlertDialogAction as-child variant="destructive" @click.prevent="purgeTrashAlertDialog.handleSubmit()">
-                    <Button type="button" variant="destructive" size="default" :loading="purgeTrashAlertDialog.processing">
+                <AlertDialogAction as-child variant="destructive" @click.prevent="emptyTrashAlertDialog.handleSubmit()">
+                    <Button type="button" variant="destructive" size="default" :loading="emptyTrashAlertDialog.processing">
                         <span>Empty Trash</span>
                     </Button>
                 </AlertDialogAction>
 
-                <AlertDialogCancel type="button" variant="outline" :disabled="purgeTrashAlertDialog.processing">
+                <AlertDialogCancel type="button" variant="outline" :disabled="emptyTrashAlertDialog.processing">
                     Cancel
                 </AlertDialogCancel>
             </AlertDialogFooter>

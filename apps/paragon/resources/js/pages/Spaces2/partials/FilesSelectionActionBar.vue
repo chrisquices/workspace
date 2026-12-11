@@ -14,7 +14,7 @@ const props = defineProps<{
     items: SpaceItem[]
     isTrash: boolean
     processing: {
-        purge: boolean
+        deletePermanently: boolean
         delete: boolean
     }
 }>();
@@ -22,7 +22,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     "select-all": []
     "clear": []
-    "purge": []
+    "delete-permanently": []
     "delete": []
     "download": []
     "copy": []
@@ -76,7 +76,7 @@ const selectedSize = computed(function (): string {
         <ButtonGroup v-if="props.isTrash">
 
             <!-- Delete permanently -->
-            <Button type="button" variant="destructive" size="sm" :disabled="props.processing.purge" title="Delete permanently" aria-label="Delete permanently" @click.exact="emit('purge')">
+            <Button type="button" variant="destructive" size="sm" :disabled="props.processing.deletePermanently" title="Delete permanently" aria-label="Delete permanently" @click.exact="emit('delete-permanently')">
                 <Trash2 />
                 <span>Delete permanently</span>
             </Button>

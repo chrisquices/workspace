@@ -8,8 +8,10 @@ import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
 import { useFileViewer } from "@/components/FileViewer";
+import { FloatingActionBar } from "@/components/FloatingActionBar";
+import { formatFileSize } from "@/lib/file-size";
 import { show as spaceShow } from "@/routes/spaces";
-import { ChevronDown, Trash2, Layers } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers, SquareCheck, X } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -29,8 +31,8 @@ import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
 import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
-import AlertDialogPurgeFile from "@/pages/Spaces/partials/AlertDialogPurgeFile.vue";
-import AlertDialogPurgeFiles from "@/pages/Spaces/partials/AlertDialogPurgeFiles.vue";
+import AlertDialogDeleteFilePermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilePermanently.vue";
+import AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilesPermanently.vue";
 import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
 import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
@@ -38,6 +40,10 @@ import ActionNewCollection from "@/pages/Spaces/partials/ActionNewCollection.vue
 import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
 import ActionMoveHere from "@/pages/Spaces/partials/ActionMoveHere.vue";
 import ActionClearClipboard from "@/pages/Spaces/partials/ActionClearClipboard.vue";
+import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
+import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
+import ActionDelete from "@/pages/Spaces/partials/ActionDelete.vue";
+import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
 import ActionEmptyTrash from "@/pages/Spaces/partials/ActionEmptyTrash.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
 import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
@@ -63,8 +69,8 @@ const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("di
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
 const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
 const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
-const alertDialogPurgeFile = useTemplateRef<InstanceType<typeof AlertDialogPurgeFile>>("alertDialogPurgeFile");
-const alertDialogPurgeFiles = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("alertDialogPurgeFiles");
+const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("alertDialogDeleteFilePermanently");
+const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
@@ -453,8 +459,8 @@ const search = reactive({
                                 @open="navigation.open"
                                 @copy="clipboard.service.copy"
                                 @move="gridMove.submit"
-                                @move-to-trash="alertDialogDeleteFile?.show($event)"
-                                @move-selection-to-trash="alertDialogDeleteFiles?.show({ uids: $event })"
+                                @delete="alertDialogDeleteFile?.show($event)"
+                                @delete-selection="alertDialogDeleteFiles?.show({ uids: $event })"
                                 @paste="clipboard.service.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
                                 @pointerover="spaceSidebar?.prefetch($event)"
                                 @pointerout="spaceSidebar?.prefetch($event)"
@@ -464,10 +470,54 @@ const search = reactive({
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @download="downloadFile"
                                 @download-zip="downloadFiles"
-                                @delete-permanently="alertDialogPurgeFile?.show($event)"
-                                @delete-selection-permanently="alertDialogPurgeFiles?.show({ uids: $event })" />
+                                @delete-permanently="alertDialogDeleteFilePermanently?.show($event)"
+                                @delete-selection-permanently="alertDialogDeleteFilesPermanently?.show({ uids: $event })" />
 
                             <template #footer>
+                                <FloatingActionBar
+                                    v-if="itemsGrid?.hasSelection"
+                                    ref="floatingActionBar"
+                                    key="floating-action-bar"
+                                    class="absolute bottom-header-height-sm left-1/2 z-20 mb-2 w-max max-w-full -translate-x-1/2 flex-wrap justify-center shadow-lg"
+                                    aria-label="Grid selection">
+                                    <span class="text-xs tabular-nums" role="status">{{ itemsGrid.selectionSummary.count }} of {{ props.items.length }} selected · {{ formatFileSize(itemsGrid.selectionSummary.bytes) }}</span>
+                                    <Button type="button" variant="secondary" size="sm" :disabled="itemsGrid.selectionSummary.count === props.items.length" @click.exact="itemsGrid?.selectAll()">
+                                        <SquareCheck aria-hidden="true" />
+                                        <span>Select all</span>
+                                    </Button>
+                                    <ActionCopy
+                                        v-if="!props.isTrash"
+                                        ref="actionCopy"
+                                        key="action-copy"
+                                        type="button" variant="secondary" size="sm" title="Copy"
+                                        :tooltip="false" :disabled="clipboard.service.processing"
+                                        @trigger="itemsGrid && clipboard.service.copy(itemsGrid.copyUids)" />
+                                    <ActionDownload
+                                        v-if="!props.isTrash"
+                                        ref="actionDownload"
+                                        key="action-download"
+                                        type="button" variant="secondary" size="sm" title="Download"
+                                        :tooltip="false"
+                                        @trigger="itemsGrid && downloadFiles(itemsGrid.copyUids)" />
+                                    <ActionDelete
+                                        v-if="!props.isTrash"
+                                        ref="actionDelete"
+                                        key="action-delete"
+                                        type="button" variant="destructive" size="sm" title="Delete"
+                                        :tooltip="false"
+                                        @trigger="itemsGrid?.hasSelection && alertDialogDeleteFiles?.show({ uids: [...itemsGrid.copyUids] })" />
+                                    <ActionDeletePermanently
+                                        v-if="props.isTrash"
+                                        ref="actionDeletePermanently"
+                                        key="action-delete-permanently"
+                                        type="button" variant="destructive" size="sm" title="Delete Permanently"
+                                        :tooltip="false"
+                                        @trigger="itemsGrid?.hasSelection && alertDialogDeleteFilesPermanently?.show({ uids: [...itemsGrid.copyUids] })" />
+                                    <Button type="button" variant="ghost" size="sm" @click.exact="itemsGrid?.clearSelection()">
+                                        <X aria-hidden="true" />
+                                        <span>Clear selection</span>
+                                    </Button>
+                                </FloatingActionBar>
                                 <SpaceBottomBar
                                     ref="spaceBottomBar"
                                     key="space-bottom-bar"
@@ -644,16 +694,16 @@ const search = reactive({
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
         data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
-    <AlertDialogPurgeFile
+    <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
-        ref="alertDialogPurgeFile"
-        :key="`alert-dialog-purge-file-${props.selectedSpace.uid}`"
+        ref="alertDialogDeleteFilePermanently"
+        :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
         data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
-    <AlertDialogPurgeFiles
+    <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
-        ref="alertDialogPurgeFiles"
-        :key="`alert-dialog-purge-files-${props.selectedSpace.uid}`"
+        ref="alertDialogDeleteFilesPermanently"
+        :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
         data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
 
     <UploadPanel

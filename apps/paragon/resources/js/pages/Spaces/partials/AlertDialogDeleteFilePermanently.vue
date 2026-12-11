@@ -9,7 +9,7 @@ defineOptions({
     inheritAttrs: false,
 });
 
-const purgeFileAlertDialog = useInertiaHelperForm({
+const deleteFilePermanentlyAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
         minimumLoading: false,
@@ -25,7 +25,7 @@ const purgeFileAlertDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            this.delete(FileController.purge(this.uid).url, {
+            this.delete(FileController.deletePermanently(this.uid).url, {
                 invalidateCacheTags: ["space"],
                 only: ["items", "selectedSpace"],
                 showProgress: false,
@@ -33,7 +33,7 @@ const purgeFileAlertDialog = useInertiaHelperForm({
                 preserveState: true,
 
                 onSuccess: function () {
-                    purgeFileAlertDialog.hide();
+                    deleteFilePermanentlyAlertDialog.hide();
                 },
 
                 onError: function (errors) {
@@ -45,7 +45,7 @@ const purgeFileAlertDialog = useInertiaHelperForm({
 });
 
 defineExpose({
-    show: purgeFileAlertDialog.show,
+    show: deleteFilePermanentlyAlertDialog.show,
 });
 </script>
 
@@ -53,11 +53,11 @@ defineExpose({
 
     <!-- This action cannot be undone. -->
     <AlertDialog
-        :open="purgeFileAlertDialog.isOpen"
-        :dismissible="!purgeFileAlertDialog.processing"
-        :processing="purgeFileAlertDialog.processing"
-        @update:open="open => { if (!purgeFileAlertDialog.processing) {
-            purgeFileAlertDialog.setOpen(open);
+        :open="deleteFilePermanentlyAlertDialog.isOpen"
+        :dismissible="!deleteFilePermanentlyAlertDialog.processing"
+        :processing="deleteFilePermanentlyAlertDialog.processing"
+        @update:open="open => { if (!deleteFilePermanentlyAlertDialog.processing) {
+            deleteFilePermanentlyAlertDialog.setOpen(open);
         } }">
         <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader class="min-w-0">
@@ -65,7 +65,7 @@ defineExpose({
                     <span class="shrink-0">Delete permanently&nbsp;</span>
 
                     <!-- File name -->
-                    <TruncateMiddle class="min-w-0 max-w-56" optimize>"{{ purgeFileAlertDialog.name }}"?</TruncateMiddle>
+                    <TruncateMiddle class="min-w-0 max-w-56" optimize>"{{ deleteFilePermanentlyAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
@@ -73,14 +73,14 @@ defineExpose({
 
             <AlertDialogFooter>
 
-                <!-- Delete permanently -->
-                <AlertDialogAction as-child variant="destructive" @click.prevent="purgeFileAlertDialog.handleSubmit()">
-                    <Button type="button" variant="destructive" size="default" :loading="purgeFileAlertDialog.processing" title="Delete permanently" aria-label="Delete permanently">
-                        <span>Delete permanently</span>
+                <!-- Delete Permanently -->
+                <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFilePermanentlyAlertDialog.handleSubmit()">
+                    <Button type="button" variant="destructive" size="default" :loading="deleteFilePermanentlyAlertDialog.processing" title="Delete Permanently" aria-label="Delete Permanently">
+                        <span>Delete Permanently</span>
                     </Button>
                 </AlertDialogAction>
 
-                <AlertDialogCancel type="button" variant="primary" :disabled="purgeFileAlertDialog.processing">
+                <AlertDialogCancel type="button" variant="primary" :disabled="deleteFilePermanentlyAlertDialog.processing">
                     Cancel
                 </AlertDialogCancel>
             </AlertDialogFooter>

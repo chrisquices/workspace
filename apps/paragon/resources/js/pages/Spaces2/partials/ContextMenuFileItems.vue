@@ -13,8 +13,8 @@ const props = defineProps<{
     processingRename: boolean
     processingDeleteFile: boolean
     processingDeleteFiles: boolean
-    processingPurgeFile: boolean
-    processingPurgeFiles: boolean
+    processingDeleteFilePermanently: boolean
+    processingDeleteFilesPermanently: boolean
 }>();
 
 const emit = defineEmits<{
@@ -28,8 +28,8 @@ const emit = defineEmits<{
     "download-zip": [uids: string[]]
     "delete-file": [item: Pick<SpaceItem, "uid" | "name">]
     "delete-files": [files: { uids: string[] }]
-    "purge-file": [item: Pick<SpaceItem, "uid" | "name">]
-    "purge-files": [files: { uids: string[] }]
+    "delete-file-permanently": [item: Pick<SpaceItem, "uid" | "name">]
+    "delete-files-permanently": [files: { uids: string[] }]
 }>();
 </script>
 
@@ -71,13 +71,13 @@ const emit = defineEmits<{
         </ContextMenuItem>
 
         <!-- Delete permanently -->
-        <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && props.isTrash" :disabled="props.processingPurgeFiles" @select="emit('purge-files', {uids: [...props.selectedUids]})">
+        <ContextMenuItem v-if="props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid) && props.isTrash" :disabled="props.processingDeleteFilesPermanently" @select="emit('delete-files-permanently', {uids: [...props.selectedUids]})">
             <Trash2 />
             <span>Delete permanently</span>
         </ContextMenuItem>
 
         <!-- Delete permanently -->
-        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && props.isTrash" :disabled="props.processingPurgeFile" @select="emit('purge-file', {uid: props.item.uid, name: props.item.name})">
+        <ContextMenuItem v-if="!(props.selectedUids.length > 1 && props.selectedUids.includes(props.item.uid)) && props.isTrash" :disabled="props.processingDeleteFilePermanently" @select="emit('delete-file-permanently', {uid: props.item.uid, name: props.item.name})">
             <Trash2 />
             <span>Delete permanently</span>
         </ContextMenuItem>

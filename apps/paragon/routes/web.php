@@ -98,7 +98,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/move', [FileController::class, 'move'])->name('move');
         Route::post('/copy', [FileController::class, 'copy'])->name('copy');
         Route::delete('/delete-multiple', [FileController::class, 'deleteMultiple'])->name('delete-multiple');
-        Route::delete('/purge-multiple', [FileController::class, 'purgeMultiple'])->name('purge-multiple');
+        Route::delete('/delete-multiple-permanently', [FileController::class, 'deleteMultiplePermanently'])->name('delete-multiple-permanently');
         Route::get('/download-multiple', [FileController::class, 'downloadMultiple'])->name('download-multiple');
         Route::patch('/{uid}/update', [FileController::class, 'update'])->name('update');
         Route::patch('/{uid}/update-tags', [FileController::class, 'updateTags'])->name('update-tags');
@@ -109,7 +109,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{uid}/save-hash', [FileController::class, 'saveHash'])->name('save-hash');
         Route::get('/{uid}/download', [FileController::class, 'download'])->name('download');
         Route::delete('/{uid}/delete', [FileController::class, 'delete'])->name('delete');
-        Route::delete('/{uid}/purge', [FileController::class, 'purge'])->name('purge');
+        Route::delete('/{uid}/delete-permanently', [FileController::class, 'deletePermanently'])->name('delete-permanently');
         Route::get('/{uid}/thumbnail', [FileController::class, 'thumbnail'])->name('thumbnail');
         Route::get('/{uid}/thumbnail-animated', [FileController::class, 'thumbnailAnimated'])->name('thumbnail-animated');
     });
