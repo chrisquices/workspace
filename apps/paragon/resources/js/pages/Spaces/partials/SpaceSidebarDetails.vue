@@ -94,7 +94,6 @@ function setSectionOpen(section: string, open: boolean): void {
                         @update:open="setSectionOpen(section, $event)">
                         <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
                             <Caption>{{ label }}</Caption>
-
                             <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
                             <ChevronDown class="size-4 shrink-0 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                         </CollapsibleTrigger>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Trash2 } from "@lucide/vue";
 import { computed } from "vue";
 import { Badge, type BadgeVariants } from "workspace-packages/ui/badge";
 import { useLocalPreference } from "@/lib/local-preferences";
@@ -7,7 +6,6 @@ import type { FileTag } from "@/types/space";
 
 const props = defineProps<{
     tags: readonly FileTag[]
-    onRemove?: (tag: FileTag) => void
 }>();
 
 const expanded = useLocalPreference("file-tags.expanded");
@@ -89,15 +87,8 @@ const visibleTagGroups = computed(function () {
             <Badge
                 v-for="tag in group.tags"
                 :key="tag.name"
-                :as="props.onRemove ? 'button' : 'span'"
-                :type="props.onRemove ? 'button' : undefined"
-                :variant="group.variant"
-                class="group/tag relative"
-                :class="{ 'editing-tag cursor-pointer': props.onRemove }"
-                :aria-label="props.onRemove ? `Remove ${tag.name}` : undefined"
-                @click.exact="props.onRemove?.(tag)">
+                :variant="group.variant">
                 {{ tag.name }}
-                <Trash2 v-if="props.onRemove" class="pointer-events-none absolute inset-0 z-10 size-full! bg-overlay p-1 text-foreground-muted opacity-0 group-hover/tag:opacity-100 group-focus-visible/tag:opacity-100" aria-hidden="true" />
             </Badge>
         </TransitionGroup>
 

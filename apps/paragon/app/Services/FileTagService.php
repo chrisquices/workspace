@@ -310,42 +310,6 @@ class FileTagService
         }
     }
 
-    /** @param list<array{name: string, category: string}> $tags */
-    public function remove(int $userId, string $uid, array $tags): void
-    {
-        $tagsByCategory = [];
-
-        foreach ($tags as $tag) {
-            $tagsByCategory[$tag['category']][$tag['name']] = true;
-        }
-
-        DB::transaction(function () use ($userId, $uid, $tagsByCategory): void {
-            $file = File::query()
-                ->where('user_id', $userId)
-                ->where('uid', $uid)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (in_array($file->tag_status, ['queued', 'generating'], true)) {
-                throw new InvalidArgumentException('Wait for tag generation to finish before removing tags.');
-            }
-
-            $attachedTags = $file->tags()->get();
-            $tagIds = [];
-
-            foreach ($attachedTags as $tag) {
-                if (isset($tagsByCategory[$tag->category][$tag->name])) {
-                    $tagIds[] = $tag->id;
-                }
-            }
-
-            if ($tagIds !== []) {
-                $file->tags()->detach($tagIds);
-                SpaceItemUpdateService::publish($file->user_id, $file->space_id);
-            }
-        }, attempts: 3);
-    }
-
     public function generate(int $fileId, bool $retry = false): void
     {
         $claimed = File::query()

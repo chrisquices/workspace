@@ -4,8 +4,7 @@ import FileTagList from "@/components/File/FileTagList.vue";
 import type { FileTag, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    selectedFile: Pick<SpaceItem, "uid" | "tags">
-    onRemove?: (tag: FileTag) => void
+    selectedFile: Pick<SpaceItem, "uid"> & { tags: readonly FileTag[] }
 }>();
 </script>
 
@@ -20,7 +19,6 @@ const props = defineProps<{
             ref="fileTagList"
             key="file-tag-list"
             class="w-full"
-            :tags="props.selectedFile.tags"
-            :on-remove="props.onRemove" />
+            :tags="props.selectedFile.tags" />
     </div>
 </template>
