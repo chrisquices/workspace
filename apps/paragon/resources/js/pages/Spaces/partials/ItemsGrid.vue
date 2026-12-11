@@ -463,9 +463,9 @@ useFolderHover(() => {
         </section>
 
         <div
-            v-if="selectionBindings.marquee"
+            v-if="selection.marquee"
             class="pointer-events-none absolute z-30 rounded-md border border-accent/50 bg-accent/5"
-            :style="{ left: selectionBindings.marquee.x + 'px', top: selectionBindings.marquee.y + 'px', width: selectionBindings.marquee.width + 'px', height: selectionBindings.marquee.height + 'px' }"
+            :style="{ left: selection.marquee.x + 'px', top: selection.marquee.y + 'px', width: selection.marquee.width + 'px', height: selection.marquee.height + 'px' }"
             aria-hidden="true" />
     </div>
 </template>

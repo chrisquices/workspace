@@ -19,7 +19,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <FolderInput aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Move here</span>
+        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Move Here</span>
     </SpaceActionControl>
 </template>
 

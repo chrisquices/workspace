@@ -140,6 +140,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
     }));
 
     const selection = reactive({
+        get marquee() { return selectionBindings.marquee; },
         uids: computed(() => new Set(selectionBindings.selected)),
 
         includesMultiple(uid: string): boolean {
