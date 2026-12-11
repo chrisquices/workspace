@@ -103,6 +103,26 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         selectedKeys,
         selectedCount,
         includesMultiple,
+        clear() {
+            return engine.value?.clear();
+        },
+        selectAll() {
+            return engine.value?.selectAll();
+        },
+        selectFromClick(index: number, event: MouseEvent): void {
+            if (event.altKey || event.ctrlKey || (event.shiftKey && event.metaKey)) return;
+
+            if (event.shiftKey) {
+                engine.value?.select(index, { shift: true });
+            } else if (event.metaKey) {
+                if (event.detail < 2) engine.value?.toggle(index);
+            } else {
+                engine.value?.setAnchor(index);
+            }
+        },
+        toggle(index: number) {
+            return engine.value?.toggle(index);
+        },
         selectedOrFocused(getFocusedKey: () => TKey | undefined): TKey[] {
             if (selectedCount.value > 0) return selected.value;
 
@@ -122,6 +142,8 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         targets(key: TKey): TKey[] {
             return includesMultiple(key) ? selected.value : [key];
         },
+        focusedIndex: computed(() => state.value?.focused ?? null),
+        marqueeing: computed(() => state.value?.marqueeing ?? false),
         marquee: computed(function () {return state.value?.marquee ?? null; }),
     };
 }

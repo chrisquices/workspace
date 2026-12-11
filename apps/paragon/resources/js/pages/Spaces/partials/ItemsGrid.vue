@@ -117,7 +117,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
             if (!item) return null;
 
             const items = selection.includesMultiple(item.uid)
-                ? [item, ...props.items.filter(function (candidate) { return (candidate.uid !== item.uid && selection.uids.has(candidate.uid)); })]
+                ? [item, ...props.items.filter(function (candidate) { return (candidate.uid !== item.uid && selection.selectedKeys.has(candidate.uid)); })]
                 : [item];
 
             return {
@@ -250,10 +250,10 @@ useFolderHover(
                             class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
                             :class="{
                                 'focus:ring-1 focus:ring-accent/20': item.uid !== props.hoveredFolderUid,
-                                'brightness-50': cards.hasSelection && !selection.uids.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
+                                'brightness-50': cards.hasSelection && !selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
                             }"
                             :style="style"
-                            :selected="selection.uids.has(item.uid)"
+                            :selected="selection.selectedKeys.has(item.uid)"
                             v-bind="cards.itemAttrs(item, index)"
                             :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
                             @dblclick.exact="cards.open(item)"
