@@ -22,6 +22,7 @@ import ActionGenerateTags from "@/components/Actions/ActionGenerateTags.vue";
 import ActionSaveHash from "@/components/Actions/ActionSaveHash.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
+import type { ParagonClipboard } from "@/lib/paragon";
 import type { DownloadFormat, GridMovePayload, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -30,15 +31,12 @@ const props = defineProps<{
     hoveredFolderUid?: string
     selectedFolder: SpaceItem | null
     isTrash: boolean
-    canPasteInto: (folderUid: string | null) => boolean
+    clipboard: ParagonClipboard
     canMove: (uids: string[], target: string) => boolean
-    clipboardProcessing: boolean
 }>();
 
 const emit = defineEmits<{
-    "copy": [uids: string[]]
     "move": [uids: string[], target: string]
-    "paste": [folderUid: string | null]
     "generate-tags": [uid: string]
     "save-hash": [uid: string]
     "download": [uid: string, format: DownloadFormat]
@@ -347,8 +345,8 @@ useFolderHover(
                                 title="Copy"
                                 aria-label="Copy"
                                 :tooltip="true"
-                                :disabled="props.clipboardProcessing"
-                                @trigger="emit('copy', grid.selection.targets(item.uid))" />
+                                :disabled="!props.clipboard.canCopy"
+                                @trigger="props.clipboard.copy(grid.selection.targets(item.uid))" />
 
                             <!-- Paste here -->
                             <ActionPaste
@@ -358,8 +356,8 @@ useFolderHover(
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :tooltip="true"
-                                :disabled="!props.canPasteInto(pasteDestination(item))"
-                                @trigger="emit('paste', pasteDestination(item))" />
+                                :disabled="!props.clipboard.canPasteInto(pasteDestination(item))"
+                                @trigger="props.clipboard.pasteInto(pasteDestination(item))" />
 
                             <!-- Download -->
                             <ActionDownload

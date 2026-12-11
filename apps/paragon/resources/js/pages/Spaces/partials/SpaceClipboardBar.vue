@@ -1,25 +1,18 @@
 <script setup lang="ts">
+import type { ParagonClipboard } from "@/lib/paragon";
 import { FloatingActionBar } from "@/components/FloatingActionBar";
 import ActionPaste from "@/components/Actions/ActionPaste.vue";
 import ActionMoveHere from "@/components/Actions/ActionMoveHere.vue";
 import ActionClearClipboard from "@/components/Actions/ActionClearClipboard.vue";
 
 const props = defineProps<{
-    count: number
-    canPaste: boolean
-    processing: boolean
-}>();
-
-const emit = defineEmits<{
-    paste: []
-    move: []
-    clear: []
+    clipboard: ParagonClipboard
 }>();
 </script>
 
 <template>
     <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" aria-label="Clipboard">
-        <span class="px-2 text-xs tabular-nums" role="status">{{ props.count }} {{ props.count === 1 ? 'item' : 'items' }} copied</span>
+        <span class="px-2 text-xs tabular-nums" role="status">{{ props.clipboard.count }} {{ props.clipboard.count === 1 ? 'item' : 'items' }} copied</span>
 
         <!-- Paste here -->
         <ActionPaste
@@ -30,8 +23,8 @@ const emit = defineEmits<{
             size="sm"
             title="Paste here"
             :tooltip="false"
-            :disabled="!props.canPaste"
-            @trigger="emit('paste')" />
+            :disabled="!props.clipboard.canPasteHere"
+            @trigger="props.clipboard.pasteHere" />
 
         <!-- Move here -->
         <ActionMoveHere
@@ -42,8 +35,8 @@ const emit = defineEmits<{
             size="sm"
             title="Move here"
             :tooltip="false"
-            :disabled="!props.canPaste"
-            @trigger="emit('move')" />
+            :disabled="!props.clipboard.canPasteHere"
+            @trigger="props.clipboard.moveHere" />
 
         <!-- Clear clipboard -->
         <ActionClearClipboard
@@ -54,8 +47,8 @@ const emit = defineEmits<{
             size="sm"
             title="Clear clipboard"
             :tooltip="false"
-            :disabled="props.processing"
-            @trigger="emit('clear')" />
+            :disabled="props.clipboard.processing"
+            @trigger="props.clipboard.clear" />
     </FloatingActionBar>
 </template>
 

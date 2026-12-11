@@ -12,7 +12,7 @@ const props = defineProps<{
     selectionSummary: { count: number, bytes: number }
     itemCount: number
     isTrash: boolean
-    clipboardProcessing: boolean
+    canCopy: boolean
 }>();
 
 const emit = defineEmits<{
@@ -44,7 +44,7 @@ const emit = defineEmits<{
             size="sm"
             title="Copy"
             :tooltip="false"
-            :disabled="props.clipboardProcessing"
+            :disabled="!props.canCopy"
             @trigger="emit('copy')" />
 
         <!-- Download -->

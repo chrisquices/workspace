@@ -226,27 +226,27 @@ const search = reactive({
 
                                 <!-- Paste -->
                                 <ActionPaste
-                                    v-if="space.clipboard.count && props.selectedCollection && !props.isTrash"
+                                    v-if="space.clipboard.showPasteActions"
                                     ref="actionPaste"
                                     key="action-paste"
                                     type="dropdownMenuItem"
                                     title="Paste"
                                     aria-label="Paste"
                                     :tooltip="false"
-                                    :disabled="!space.canPasteHere"
-                                    @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
+                                    :disabled="!space.clipboard.canPasteHere"
+                                    @trigger="space.clipboard.pasteHere" />
 
                                 <!-- Move here -->
                                 <ActionMoveHere
-                                    v-if="space.clipboard.count && props.selectedCollection && !props.isTrash"
+                                    v-if="space.clipboard.showPasteActions"
                                     ref="actionMoveHere"
                                     key="action-move-here"
                                     type="dropdownMenuItem"
                                     title="Move here"
                                     aria-label="Move here"
                                     :tooltip="false"
-                                    :disabled="!space.canPasteHere"
-                                    @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
+                                    :disabled="!space.clipboard.canPasteHere"
+                                    @trigger="space.clipboard.moveHere" />
 
                                 <!-- Clear clipboard -->
                                 <ActionClearClipboard
@@ -331,12 +331,9 @@ const search = reactive({
                                 :items="props.items"
                                 :selected-folder="props.selectedFolder"
                                 :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
-                                :clipboard-processing="space.clipboard.processing"
-                                :can-paste-into="space.clipboard.canPasteInto"
+                                :clipboard="space.clipboard"
                                 :can-move="gridMove.canMove"
-                                @copy="space.clipboard.copy"
                                 @move="gridMove.submit"
-                                @paste="space.clipboard.paste"
                                 @pointerover="spaceSidebar?.prefetch($event)"
                                 @pointerout="spaceSidebar?.prefetch($event)"
                                 :is-trash="props.isTrash"
@@ -351,12 +348,7 @@ const search = reactive({
                                         v-if="space.clipboard.count"
                                         ref="floatingActionBarClipboard"
                                         key="floating-action-bar-clipboard-space-clipboard-bar"
-                                        :count="space.clipboard.count"
-                                        :processing="space.clipboard.processing"
-                                        :can-paste="space.canPasteHere"
-                                        @clear="space.clipboard.clear()"
-                                        @move="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)"
-                                        @paste="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
+                                        :clipboard="space.clipboard" />
 
                                     <SpaceSelectionBar
                                         v-if="space.cards?.hasSelection"
@@ -364,10 +356,10 @@ const search = reactive({
                                         key="space-selection-bar"
                                         :item-count="props.items.length"
                                         :selection-summary="space.cards.selectionSummary"
-                                        :clipboard-processing="space.clipboard.processing"
+                                        :can-copy="space.clipboard.canCopy"
                                         @select-all="space.cards?.selectAll()"
                                         @clear="space.cards?.clear()"
-                                        @copy="space.cards && space.clipboard.copy(space.cards.targetUids)"
+                                        @copy="space.navigation.copySelection"
                                         :is-trash="props.isTrash"
                                         @download="space.cards && downloadFiles(space.cards.targetUids)"
                                         @delete="space.navigation.deleteSelection" />
@@ -452,8 +444,8 @@ const search = reactive({
                                 title="Paste here"
                                 aria-label="Paste here"
                                 :tooltip="true"
-                                :disabled="!space.canPasteHere"
-                                @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
+                                :disabled="!space.clipboard.canPasteHere"
+                                @trigger="space.clipboard.pasteHere" />
                         </ContextMenuIconRow>
 
                         <!-- Separator -->
@@ -472,15 +464,15 @@ const search = reactive({
 
                         <!-- Move here -->
                         <ActionMoveHere
-                            v-if="space.clipboard.count && props.selectedCollection && !props.isTrash"
+                            v-if="space.clipboard.showPasteActions"
                             ref="actionMoveHereBackground"
                             key="action-move-here-background"
                             type="contextMenuItem"
                             title="Move here"
                             aria-label="Move here"
                             :tooltip="false"
-                            :disabled="!space.canPasteHere"
-                            @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
+                            :disabled="!space.clipboard.canPasteHere"
+                            @trigger="space.clipboard.moveHere" />
 
                         <!-- Clear clipboard -->
                         <ActionClearClipboard

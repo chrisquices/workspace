@@ -1,179 +1,111 @@
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import type { DownloadFormat, Space, SpaceCollection, SpaceFolder } from "@/types/space";
-import { computed, onBeforeUnmount, reactive, watch } from "vue";
+import type { DownloadFormat, SpaceFolder, SpaceNavigationProps } from "@/types/space";
+import { computed, onBeforeUnmount, reactive, shallowRef, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { toast } from "workspace-packages/ui/toast";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 
-const clipboardContents = reactive({
-    userId: null as number | null,
-    uids: [] as string[],
-    spaceUid: null as string | null,
-});
+const clipboardContents = shallowRef<{
+    userId: number
+    spaceUid: string
+    uids: ReadonlySet<string>
+} | null>(null);
 
 export function useParagonClipboard() {
-    const page = usePage<{ selectedSpace?: Space, selectedCollection?: SpaceCollection | null }>();
-    const newFiles = useInertiaHelperForm({
-        config: {
-            openable: false,
-            minimumLoading: false,
-        },
+    const page = usePage<Pick<SpaceNavigationProps, "selectedSpace" | "selectedCollection" | "selectedFolder" | "isTrash">>();
+    const form = useInertiaHelperForm({
+        config: { openable: false, minimumLoading: false },
         form: {
             uids: [] as string[],
             sourceSpaceUid: "",
             destinationSpaceUid: "",
             destinationCollectionUid: "",
             destinationFolderUid: null as string | null,
-
-            handleSubmit(): void {
-                if (this.processing) return;
-
-                this.submit();
-            },
-
-            submit(): void {
-                const count = this.uids.length;
-
-                this.post(FileController.copy.url(), {
-                    invalidateCacheTags: ["space"],
-                    only: ["items", "selectedSpace", "selectedCollection"],
-                    preserveScroll: true,
-                    preserveState: true,
-
-                    onSuccess: function () {
-                        clipboardContents.uids = [];
-
-                        toast.success(`Copied ${count} ${count === 1 ? "item" : "items"} successfully`);
-                    },
-
-                    onError: function (errors) {
-                        toastFirstValidationError(errors);
-                    },
-                });
-            },
-        },
-    });
-    const moveFiles = useInertiaHelperForm({
-        config: {
-            openable: false,
-            minimumLoading: false,
-        },
-        form: {
-            uids: [] as string[],
-            sourceSpaceUid: "",
-            destinationSpaceUid: "",
-            destinationCollectionUid: "",
-            destinationFolderUid: null as string | null,
-
-            handleSubmit(): void {
-                if (this.processing) return;
-
-                this.submit();
-            },
-
-            submit(): void {
-                const count = this.uids.length;
-
-                this.patch(FileController.move.url(), {
-                    invalidateCacheTags: ["space"],
-                    only: ["items", "selectedSpace", "selectedCollection"],
-                    preserveScroll: true,
-                    preserveState: true,
-
-                    onSuccess: function () {
-                        clipboardContents.uids = [];
-
-                        toast.success(`Moved ${count} ${count === 1 ? "item" : "items"} successfully`);
-                    },
-
-                    onError: function (errors) {
-                        toastFirstValidationError(errors);
-                    },
-                });
-            },
         },
     });
 
     watch(
-        function () {
-            return page.props.auth.user?.id ?? null;
+        () => page.props.auth.user?.id ?? null,
+        userId => {
+            if (clipboardContents.value && clipboardContents.value.userId !== userId) {
+                form.cancel();
+                clipboardContents.value = null;
+            }
         },
-        function (userId) {
-            if (clipboardContents.userId === userId) return;
-
-            newFiles.cancel();
-            moveFiles.cancel();
-
-            clipboardContents.uids = [];
-            clipboardContents.userId = userId;
-            clipboardContents.spaceUid = null;
-        },
-        {
-            immediate: true,
-            flush: "sync",
-        },
+        { immediate: true, flush: "sync" },
     );
+    onBeforeUnmount(() => form.cancel());
 
-    onBeforeUnmount(function () {
-        newFiles.cancel();
-        moveFiles.cancel();
-    });
-
-    const canPaste = computed(() => !newFiles.processing && !moveFiles.processing && clipboardContents.uids.length > 0
-        && !!clipboardContents.spaceUid && !!page.props.selectedSpace && !!page.props.selectedCollection && !page.props.isTrash);
-
-    const copiedUids = computed(() => new Set(clipboardContents.uids));
+    const currentFolderUid = computed(() => page.props.selectedFolder?.uid ?? null);
+    const canCopy = computed(() => !form.processing && !!page.props.auth.user && !!page.props.selectedSpace && !page.props.isTrash);
+    const showPasteActions = computed(() => !!clipboardContents.value && !!page.props.selectedCollection && !page.props.isTrash);
 
     function canPasteInto(folderUid: string | null): boolean {
-        return canPaste.value && (folderUid === null || !copiedUids.value.has(folderUid));
+        const contents = clipboardContents.value;
+        return !!contents && showPasteActions.value && !!page.props.selectedSpace && !form.processing
+            && (folderUid === null || !contents.uids.has(folderUid));
+    }
+
+    function transfer(operation: "copy" | "move", folderUid: string | null): void {
+        const contents = clipboardContents.value;
+        const { selectedSpace, selectedCollection } = page.props;
+        if (!contents || !selectedSpace || !selectedCollection || !showPasteActions.value || form.processing) return;
+        if (!canPasteInto(folderUid)) {
+            toast.error("Choose a destination outside the copied folders.");
+            return;
+        }
+
+        form.uids = Array.from(contents.uids);
+        form.sourceSpaceUid = contents.spaceUid;
+        form.destinationSpaceUid = selectedSpace.uid;
+        form.destinationCollectionUid = selectedCollection.uid;
+        form.destinationFolderUid = folderUid;
+        const route = FileController[operation]();
+        form.submit(route.method, route.url, {
+            invalidateCacheTags: ["space"],
+            only: ["items", "selectedSpace", "selectedCollection"],
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess() {
+                if (clipboardContents.value !== contents) return;
+                clipboardContents.value = null;
+                const count = contents.uids.size;
+                toast.success(`${operation === "move" ? "Moved" : "Copied"} ${count} ${count === 1 ? "item" : "items"} successfully`);
+            },
+            onError: toastFirstValidationError,
+        });
     }
 
     return reactive({
+        canCopy,
+        showPasteActions,
         canPasteInto,
-        count: computed(function () { return clipboardContents.uids.length; }),
-        processing: computed(function () { return newFiles.processing || moveFiles.processing; }),
+        canPasteHere: computed(() => canPasteInto(currentFolderUid.value)),
+        count: computed(() => clipboardContents.value?.uids.size ?? 0),
+        processing: computed(() => form.processing),
 
-        copy(uids: string[]): void {
-            if (newFiles.processing || moveFiles.processing || !clipboardContents.userId || !page.props.selectedSpace || !uids.length) {
-                return;
-            }
-
-            clipboardContents.uids = Array.from(new Set(uids));
-            clipboardContents.spaceUid = page.props.selectedSpace.uid;
+        copy(uids: string[]): boolean {
+            const { auth, selectedSpace } = page.props;
+            if (!canCopy.value || !auth.user || !selectedSpace || !uids.length) return false;
+            clipboardContents.value = { userId: auth.user.id, spaceUid: selectedSpace.uid, uids: new Set(uids) };
+            return true;
         },
-
         clear(): void {
-            if (newFiles.processing || moveFiles.processing) {
-                return;
-            }
-
-            clipboardContents.uids = [];
+            if (!form.processing) clipboardContents.value = null;
         },
-
-        paste(destinationFolderUid: string | null, move: boolean = false): void {
-            const { selectedSpace, selectedCollection } = page.props;
-            if (!canPaste.value || !clipboardContents.spaceUid || !selectedSpace || !selectedCollection) {
-                return;
-            }
-
-            if (!canPasteInto(destinationFolderUid)) {
-                toast.error("Choose a destination outside the copied folders.");
-
-                return;
-            }
-
-            const form = move ? moveFiles : newFiles;
-
-            form.uids = clipboardContents.uids.slice();
-            form.sourceSpaceUid = clipboardContents.spaceUid;
-            form.destinationSpaceUid = selectedSpace.uid;
-            form.destinationCollectionUid = selectedCollection.uid;
-            form.destinationFolderUid = destinationFolderUid;
-
-            form.handleSubmit();
+        pasteInto(folderUid: string | null): void {
+            transfer("copy", folderUid);
+        },
+        pasteHere(): void {
+            transfer("copy", currentFolderUid.value);
+        },
+        moveHere(): void {
+            transfer("move", currentFolderUid.value);
         },
     });
 }
+
+export type ParagonClipboard = ReturnType<typeof useParagonClipboard>;
 
 export function getFolderPath(folders: SpaceFolder[], uid: string | null): SpaceFolder[] {
     if (uid === null) return [];

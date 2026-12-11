@@ -150,6 +150,10 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
             dialogRenameFile.value?.show(item);
         },
 
+        copySelection(): boolean {
+            return clipboard.copy(cards.value?.targetUids ?? []);
+        },
+
         deleteSelection(): void {
             if (cards.value?.hasSelection) {
                 navigation.deleteItems(cards.value.targetUids);
@@ -266,10 +270,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
 
     provide(spaceActions, navigation);
 
-    function canPasteItems(): boolean {
-        return clipboard.canPasteInto(props.selectedFolder?.uid ?? null);
-    }
-
     useHotkeys({
         config: {
             input: {
@@ -329,15 +329,10 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 allowInControls: true,
                 preventDefault: false,
 
-                when: function () { return (!props.isTrash && !clipboard.processing); },
+                when: () => clipboard.canCopy,
 
                 handler: function ({ event }) {
-                    const uids = cards.value?.targetUids;
-
-                    if (!uids?.length) return;
-
-                    event.preventDefault();
-                    clipboard.copy(uids);
+                    if (navigation.copySelection()) event.preventDefault();
                 },
             },
             {
@@ -345,9 +340,9 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 keys: "meta+v",
                 allowInControls: true,
 
-                when: canPasteItems,
+                when: () => clipboard.canPasteHere,
 
-                handler: function () { return (clipboard.paste(props.selectedFolder?.uid ?? null)); },
+                handler: clipboard.pasteHere,
             },
             {
                 id: "move-items-here",
@@ -357,13 +352,13 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 allowInControls: true,
                 preventDefault: false,
 
-                when: canPasteItems,
+                when: () => clipboard.canPasteHere,
 
                 handler: function ({ event }) {
                     if (event.shiftKey) return;
 
                     event.preventDefault();
-                    clipboard.paste(props.selectedFolder?.uid ?? null, true);
+                    clipboard.moveHere();
                 },
             },
             {
@@ -417,7 +412,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
     );
 
     return {
-        canPasteHere: computed(canPasteItems),
         navigation: navigation,
         itemsGrid: itemsGrid,
         cards: cards,
