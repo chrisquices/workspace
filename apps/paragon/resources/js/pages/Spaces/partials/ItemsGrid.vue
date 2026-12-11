@@ -264,7 +264,6 @@ useFolderHover(
                             :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
                             @dblclick.exact="grid.cards.open(item)"
                             @contextmenu.stop
-                            @pointerdown.stop
                             @mousedown.shift.exact.prevent>
 
                             <!-- Item preview and details -->
@@ -312,7 +311,7 @@ useFolderHover(
                             <!-- Item name -->
                             <ContextMenuLabel v-if="!grid.selection.includesMultiple(item.uid)">
                                 <component :is="mediaIcons[item.type]" />
-                                <span>{{ item.name }}</span>
+                                <TruncateMiddle>{{ item.name }}</TruncateMiddle>
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
 
@@ -325,7 +324,7 @@ useFolderHover(
 
                             <!-- Open Folder -->
                             <ActionOpenFolder
-                                v-if="item.type === 'folder'"
+                                v-if="item.type === 'folder' && !grid.selection.includesMultiple(item.uid)"
                                 ref="actionOpenFolder"
                                 :key="`action-open-folder-${item.uid}`"
                                 type="contextMenuItem"
@@ -336,7 +335,7 @@ useFolderHover(
 
                             <!-- Open Preview -->
                             <ActionOpenPreview
-                                v-if="item.type !== 'folder'"
+                                v-if="item.type !== 'folder' && !grid.selection.includesMultiple(item.uid)"
                                 ref="actionOpenPreview"
                                 :key="`action-open-preview-${item.uid}`"
                                 type="contextMenuItem"
