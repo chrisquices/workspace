@@ -41,6 +41,7 @@ const newFolderDialog = useInertiaHelperForm({
 
         submit(): void {
             const name = this.name;
+
             this.post(store.url(), {
                 invalidateCacheTags: ["space"],
 

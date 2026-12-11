@@ -35,29 +35,51 @@ const spaceActions: InjectionKey<{
 }> = Symbol("space grid actions");
 
 export function useFolderHover(target: () => string | null | undefined, enter: (uid: string) => void): void {
-    watch(target, (uid, _, onCleanup) => {
-        if (!uid) return;
-        const timer = setTimeout(() => enter(uid), 2000);
-        onCleanup(() => clearTimeout(timer));
-    });
+    watch(
+        target,
+        function (uid, _, onCleanup) {
+            if (!uid) return;
+
+            const timer = setTimeout(function () { return (enter(uid)); }, 2000);
+
+            onCleanup(function () { return (clearTimeout(timer)); });
+        },
+    );
 }
 
 export function useSpaceGrid(props: { items: SpaceItem[] }) {
     const actions = inject(spaceActions);
-    if (!actions) throw new Error("ItemsGrid requires useSpaceNavigation in its parent.");
+
+    if (!actions) {
+        throw new Error("ItemsGrid requires useSpaceNavigation in its parent.");
+    }
+
     const { open, rename, deleteItems, openLocation } = actions;
     const virtualizer = reactive({
-        sections: ["Folders", "Files"].map(label => {
-            const items = computed(() => props.items.filter(item => (item.type === "folder") === (label === "Folders")));
+        sections: ["Folders", "Files"].map(function (label) {
+            const items = computed(() => props.items.filter(function (item) { return ((item.type === "folder") === (label === "Folders")); }));
             const element = shallowRef<HTMLElement | null>(null);
             const { state, engine } = useVirtualizer<SpaceItem>({
-                element,
-                config: () => ({
-                    items: { data: items.value, getItemKey: item => item.uid },
-                    layout: { strategy: "virtual" },
-                    viewport: { scrollElement: element.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]") ?? undefined },
-                    events: { onError: error => { toast.error(error.message); } },
-                }),
+                element: element,
+
+                config: function () {
+                    return (({
+                        items: {
+                            data: items.value,
+
+                            getItemKey: function (item) { return (item.uid); },
+                        },
+                        layout: {
+                            strategy: "virtual",
+                        },
+                        viewport: {
+                            scrollElement: element.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]") ?? undefined,
+                        },
+                        events: {
+                            onError: function (error) { toast.error(error.message); },
+                        },
+                    }));
+                },
             });
 
             function setElement(instance: Element | ComponentPublicInstance | null): void {
@@ -66,20 +88,29 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
                 element.value = root instanceof HTMLElement ? root : null;
             }
 
-            return reactive({ label, items, state, engine, element, setElement });
+            return reactive({
+                label: label,
+                items: items,
+                state: state,
+                engine: engine,
+                element: element,
+                setElement: setElement,
+            });
         }),
 
         get visibleSections() {
-            return this.sections.filter(section => section.items.length > 0);
+            return this.sections.filter(function (section) { return (section.items.length > 0); });
         },
     });
 
     const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
-    const orderedItems = computed(() => virtualizer.sections.flatMap(section => section.items));
-    const indexByUid = computed(() => new Map(orderedItems.value.map((item, index) => [item.uid, index])));
+    const orderedItems = computed(() => virtualizer.sections.flatMap(function (section) { return (section.items); }));
+    const indexByUid = computed(() => new Map(orderedItems.value.map(function (item, index) { return ([item.uid, index]); })));
+
     function itemIndex(uid: string | null): number {
         return uid === null ? -1 : indexByUid.value.get(uid) ?? -1;
     }
+
     const selectionBindings = reactive(useSelection<string>({
         element: gridRoot,
 
@@ -141,6 +172,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
 
     const selection = reactive({
         get marquee() { return selectionBindings.marquee; },
+
         uids: computed(() => new Set(selectionBindings.selected)),
 
         includesMultiple(uid: string): boolean {
@@ -152,7 +184,9 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
         },
 
         toggle(uid: string, clickCount = 1): void {
-            if (clickCount < 2) selectionBindings.engine?.toggle(itemIndex(uid));
+            if (clickCount < 2) {
+                selectionBindings.engine?.toggle(itemIndex(uid));
+            }
         },
     });
 
@@ -171,18 +205,22 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
 
     function focusItem(uid: string): boolean {
         for (const section of virtualizer.visibleSections) {
-            const index = section.items.findIndex(item => item.uid === uid);
-            if (index >= 0) return navigation.focusAt(section, index);
+            const index = section.items.findIndex(function (item) { return (item.uid === uid); });
+
+            if (index >= 0) {
+                return navigation.focusAt(section, index);
+            }
         }
+
         return false;
     }
 
     const tabUid = computed(() => {
         const index = selectionBindings.state?.focused ?? 0;
+
         return orderedItems.value[index]?.uid ?? orderedItems.value[0]?.uid;
     });
-    const tabOnRoot = computed(() => !!tabUid.value && !virtualizer.visibleSections.some(section =>
-        section.state?.items.some(({ item }) => item.uid === tabUid.value),
+    const tabOnRoot = computed(() => !!tabUid.value && !virtualizer.visibleSections.some(function (section) { return (section.state?.items.some(function ({ item }) { return (item.uid === tabUid.value); })); },
     ));
 
     const navigation = reactive({
@@ -223,9 +261,16 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
 
             if (this.focusAt(target, next) && event.shiftKey) {
                 const engine = selectionBindings.engine;
+
                 if (!engine) return;
-                if (selectionBindings.state?.anchor === null) engine.setAnchor(itemIndex(section.items[index].uid));
-                engine.select(itemIndex(target.items[next].uid), { shift: true });
+
+                if (selectionBindings.state?.anchor === null) {
+                    engine.setAnchor(itemIndex(section.items[index].uid));
+                }
+
+                engine.select(itemIndex(target.items[next].uid), {
+                    shift: true,
+                });
             }
         },
 
@@ -247,6 +292,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             }
 
             this.pendingUid = uid;
+
             if (section.engine) {
                 section.engine.scrollToIndex(index);
             } else {
@@ -275,58 +321,112 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
 
     function cardAt(target: EventTarget | null) {
         if (!(target instanceof Element)) return;
+
         const card = target.closest<HTMLElement>("[data-item-uid]");
-        if (!card || !gridRoot.value?.contains(card)) return;
-        const section = virtualizer.visibleSections.find(section => section.element?.contains(card));
+
+        if (!card || !gridRoot.value?.contains(card)) {
+            return;
+        }
+
+        const section = virtualizer.visibleSections.find(function (section) { return (section.element?.contains(card)); });
         const index = Number(card.dataset.itemIndex);
         const item = section?.items[index];
-        if (section && item && item.uid === card.dataset.itemUid) return { card, section, item, index };
+
+        if (section && item && item.uid === card.dataset.itemUid) {
+            return {
+                card: card,
+                section: section,
+                item: item,
+                index: index,
+            };
+        }
     }
 
     function keydown(event: KeyboardEvent): void {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
+            return;
+        }
+
         const hit = cardAt(event.target);
+
         if (!hit || event.target !== hit.card) return;
+
         const { section, item, index } = hit;
+
         switch (event.key) {
-            case "ArrowLeft": navigation.move(event, section, index, "column", -1); break;
-            case "ArrowRight": navigation.move(event, section, index, "column", 1); break;
-            case "ArrowUp": navigation.move(event, section, index, "row", -1); break;
-            case "ArrowDown": navigation.move(event, section, index, "row", 1); break;
+            case "ArrowLeft": navigation.move(event, section, index, "column", -1);
+
+                break;
+            case "ArrowRight": navigation.move(event, section, index, "column", 1);
+
+                break;
+            case "ArrowUp": navigation.move(event, section, index, "row", -1);
+
+                break;
+            case "ArrowDown": navigation.move(event, section, index, "row", 1);
+
+                break;
             case "Enter":
                 if (!event.shiftKey) open(item);
+
                 break;
             case " ":
-                if (!event.shiftKey && item.type === "folder") return;
+                if (!event.shiftKey && item.type === "folder") {
+                    return;
+                }
+
                 event.preventDefault();
-                if (event.shiftKey) selection.toggle(item.uid);
-                else open(item);
+
+                if (event.shiftKey) {
+                    selection.toggle(item.uid);
+                } else {
+                    open(item);
+                }
+
                 break;
         }
     }
 
     function click(event: MouseEvent): void {
-        if (event.altKey || event.ctrlKey || (event.shiftKey && event.metaKey)) return;
+        if (event.altKey || event.ctrlKey || (event.shiftKey && event.metaKey)) {
+            return;
+        }
+
         const hit = cardAt(event.target);
+
         if (!hit) return;
+
         const uid = hit.item.uid;
-        if (event.shiftKey) selectionBindings.engine?.select(itemIndex(uid), { shift: true });
-        else if (event.metaKey) selection.toggle(uid, event.detail);
-        else selectionBindings.engine?.setAnchor(itemIndex(uid));
+
+        if (event.shiftKey) {
+            selectionBindings.engine?.select(itemIndex(uid), {
+                shift: true,
+            });
+        } else if (event.metaKey) {
+            selection.toggle(uid, event.detail);
+        } else {
+            selectionBindings.engine?.setAnchor(itemIndex(uid));
+        }
     }
 
     const cards = reactive({
-        open,
-        rename,
+        open: open,
+        rename: rename,
         enterFolder: openLocation,
+
         delete(uid: string) { deleteItems(selection.targets(uid), uid); },
+
         rootAttrs: computed(() => ({
             tabindex: tabOnRoot.value ? 0 : -1,
             onKeydown: keydown,
             onClick: click,
+
             onFocus() {
-                if (tabOnRoot.value && tabUid.value && !selectionBindings.state?.marqueeing) focusItem(tabUid.value);
+                if (tabOnRoot.value && tabUid.value && !selectionBindings.state?.marqueeing) {
+                    focusItem(tabUid.value);
+                }
             },
+
             onBlur() { navigation.pendingUid = null; },
         })),
 
@@ -334,22 +434,27 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             return {
                 "data-item-uid": item.uid,
                 "data-item-index": index,
-                tabindex: item.uid === tabUid.value ? 0 : -1,
+                "tabindex": item.uid === tabUid.value ? 0 : -1,
+
                 onVnodeMounted(node: VNode) { navigation.focusOnMount(item.uid, node.el); },
             };
         },
 
         checkboxAttrs(item: SpaceItem) {
             return {
-                tabindex: -1,
-                modelValue: selection.uids.has(item.uid),
+                "tabindex": -1,
+                "modelValue": selection.uids.has(item.uid),
                 "aria-label": `Select ${item.name}`,
+
                 onClick(event: MouseEvent) {
                     event.stopPropagation();
+
                     if (event.detail) focusItem(item.uid);
                 },
+
                 onDblclick(event: MouseEvent) { event.stopPropagation(); },
-                "onUpdate:modelValue": () => selection.toggle(item.uid),
+
+                "onUpdate:modelValue": function () { return (selection.toggle(item.uid)); },
             };
         },
 
@@ -368,24 +473,29 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             }
 
             const uid = navigation.focusedUid();
+
             return uid ? [uid] : [];
         },
 
         openFocused(): void {
             const uid = navigation.focusedUid();
+
             if (uid) {
-                const item = props.items.find(item => item.uid === uid);
+                const item = props.items.find(function (item) { return (item.uid === uid); });
+
                 if (item) open(item);
+
                 return;
             }
 
             const first = virtualizer.visibleSections[0];
+
             if (first) navigation.focusAt(first, 0);
         },
 
         focusedUid: navigation.focusedUid,
-        focusItem,
-        orderedItems,
+        focusItem: focusItem,
+        orderedItems: orderedItems,
 
         clearSelection: function () {
             return selectionBindings.engine?.clear();
@@ -396,7 +506,12 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
         },
     });
 
-    return { virtualizer, gridRoot, cards, selection };
+    return {
+        virtualizer: virtualizer,
+        gridRoot: gridRoot,
+        cards: cards,
+        selection: selection,
+    };
 }
 
 function dialogFocus() {
@@ -404,13 +519,19 @@ function dialogFocus() {
         onClose: undefined as (() => boolean | void) | undefined,
         attrs: {
             "data-block-hotkeys": blockedHotkeys.overlay,
+
             onCloseAutoFocus(event: Event) {
                 const restore = binding.onClose;
+
                 binding.onClose = undefined;
-                if (restore && restore() !== false) event.preventDefault();
+
+                if (restore && restore() !== false) {
+                    event.preventDefault();
+                }
             },
         },
     };
+
     return binding;
 }
 
@@ -468,16 +589,22 @@ export function useSpaceNavigation(props: {
 
     const navigation = {
         get destinations() { return destinations.value; },
+
         deleteDialog: deleteDialog.attrs,
         renameDialog: renameDialog.attrs,
         newFolderDialog: {
             ...folderDialog.attrs,
+
             onSubmitCapture() {
-                previousFolderUids = new Set(props.items.map(item => item.uid));
+                previousFolderUids = new Set(props.items.map(function (item) { return (item.uid); }));
             },
+
             onCreated(name: string) {
-                const matches = props.items.filter(item => item.type === "folder" && item.name === name && !previousFolderUids.has(item.uid));
-                if (matches.length === 1) folderDialog.onClose = () => navigation.focusCard(matches[0].uid);
+                const matches = props.items.filter(function (item) { return (item.type === "folder" && item.name === name && !previousFolderUids.has(item.uid)); });
+
+                if (matches.length === 1) {
+                    folderDialog.onClose = function () { return (navigation.focusCard(matches[0].uid)); };
+                }
             },
         },
 
@@ -486,43 +613,68 @@ export function useSpaceNavigation(props: {
         },
 
         rename(item: SpaceItem): void {
-            renameDialog.onClose = () => navigation.focusCard(item.uid);
+            renameDialog.onClose = function () { return (navigation.focusCard(item.uid)); };
+
             dialogRenameFile.value?.show(item);
         },
 
         deleteSelection(): void {
-            if (cards.value?.hasSelection) navigation.deleteItems(cards.value.targetUids);
+            if (cards.value?.hasSelection) {
+                navigation.deleteItems(cards.value.targetUids);
+            }
         },
 
         deleteItems(uids: string[], originUid?: string): void {
             const items = cards.value?.orderedItems ?? [];
-            const order = items.map(item => item.uid);
+            const order = items.map(function (item) { return (item.uid); });
             const removed = new Set(uids);
-            const index = order.findIndex(uid => removed.has(uid));
+            const index = order.findIndex(function (uid) { return (removed.has(uid)); });
+
             if (index < 0) return;
 
             const location = window.location.href;
-            deleteDialog.onClose = () => {
-                if (window.location.href !== location) return false;
 
-                const remaining = new Set(props.items.map(item => item.uid));
-                if (uids.some(uid => remaining.has(uid))) {
-                    if (!originUid || !remaining.has(originUid)) return false;
+            deleteDialog.onClose = function () {
+                if (window.location.href !== location) {
+                    return false;
+                }
+
+                const remaining = new Set(props.items.map(function (item) { return (item.uid); }));
+
+                if (uids.some(function (uid) { return (remaining.has(uid)); })) {
+                    if (!originUid || !remaining.has(originUid)) {
+                        return false;
+                    }
+
                     navigation.focusCard(originUid);
+
                     return;
                 }
 
-                const next = order.slice(index + 1).find(uid => remaining.has(uid))
-                    ?? order.slice(0, index).reverse().find(uid => remaining.has(uid));
+                const next = order
+                    .slice(index + 1)
+                    .find(function (uid) { return (remaining.has(uid)); })
+                    ?? order
+                        .slice(0, index)
+                        .reverse()
+                        .find(function (uid) { return (remaining.has(uid)); });
+
                 navigation.focusCard(next);
             };
 
             if (uids.length === 1) {
                 const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
-                dialog.value?.show({ uid: uids[0], name: items[index].name });
+
+                dialog.value?.show({
+                    uid: uids[0],
+                    name: items[index].name,
+                });
             } else {
                 const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
-                dialog.value?.show({ uids: [...uids] });
+
+                dialog.value?.show({
+                    uids: [...uids],
+                });
             }
         },
 
@@ -539,19 +691,22 @@ export function useSpaceNavigation(props: {
         inGrid(): boolean {
             const content = pageSectionContent.value?.$el;
             const active = content?.ownerDocument.activeElement;
+
             return !!content && (active === content.ownerDocument.body || content.contains(active));
         },
 
         focusCard(uid?: string): void {
             if (!uid || !cards.value?.focusItem(uid)) {
-                pageSectionContent.value?.$el.focus({ preventScroll: true });
+                pageSectionContent.value?.$el.focus({
+                    preventScroll: true,
+                });
             }
         },
 
         open(item: SpaceItem): void {
             if (item.type === "folder") {
                 if (!props.isTrash) {
-                    navigation.openLocation(item.uid, () => navigation.focusCard(cards.value?.orderedItems[0]?.uid));
+                    navigation.openLocation(item.uid, function () { return (navigation.focusCard(cards.value?.orderedItems[0]?.uid)); });
                 }
 
                 return;
@@ -562,6 +717,7 @@ export function useSpaceNavigation(props: {
 
         openLocation(target: string, afterVisit?: () => void): void {
             const destination = destinations.value.get(target);
+
             if (!destination) return;
 
             const sameCollection = destination.collectionUid === props.selectedCollection?.uid;
@@ -572,7 +728,9 @@ export function useSpaceNavigation(props: {
             router.get(url, {}, {
                 preserveState: true,
                 viewTransition: false,
-                onSuccess: () => afterVisit && nextTick(afterVisit),
+
+                onSuccess: function () { return (afterVisit && nextTick(afterVisit)); },
+
                 onError: toastFirstValidationError,
             });
         },
@@ -591,20 +749,29 @@ export function useSpaceNavigation(props: {
                 id: "open-parent-folder",
                 keys: "meta+arrowup",
                 allowInControls: true,
-                when: () => !props.isTrash && !!props.selectedFolder && navigation.inGrid(),
-                handler: () => {
+
+                when: function () { return (!props.isTrash && !!props.selectedFolder && navigation.inGrid()); },
+
+                handler: function () {
                     const uid = props.selectedFolder?.uid;
+
                     if (!uid) return;
+
                     const folder = navigation.destinations.get(uid);
-                    if (folder) navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`, () => navigation.focusCard(uid));
+
+                    if (folder) {
+                        navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`, function () { return (navigation.focusCard(uid)); });
+                    }
                 },
             },
             {
                 id: "open-focused-item",
                 keys: "meta+arrowdown",
                 allowInControls: true,
-                when: () => !!props.items.length && navigation.inGrid(),
-                handler: () => cards.value?.openFocused(),
+
+                when: function () { return (!!props.items.length && navigation.inGrid()); },
+
+                handler: function () { return (cards.value?.openFocused()); },
             },
             {
                 id: "focus-item-search",
@@ -719,5 +886,11 @@ export function useSpaceNavigation(props: {
         },
     );
 
-    return { navigation, itemsGrid, cards, clipboard, pageSectionContent };
+    return {
+        navigation: navigation,
+        itemsGrid: itemsGrid,
+        cards: cards,
+        clipboard: clipboard,
+        pageSectionContent: pageSectionContent,
+    };
 }

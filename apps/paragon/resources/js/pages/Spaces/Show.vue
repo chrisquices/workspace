@@ -134,7 +134,6 @@ const search = reactive({
         });
     },
 });
-
 </script>
 
 <template>

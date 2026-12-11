@@ -48,6 +48,7 @@ const { virtualizer, gridRoot, cards, selection } = useSpaceGrid(props);
 
 function downloadOriginal(item: SpaceItem): void {
     const targets = selection.targets(item.uid);
+
     if (item.type === "folder" || targets.length > 1) {
         emit("download-zip", targets);
     } else {
@@ -68,7 +69,7 @@ defineExpose({
         return enteredFolderUid.value !== null && moveFolderUid.value === enteredFolderUid.value;
     },
 
-    cards,
+    cards: cards,
 });
 
 // region --- Drag to Move ---------------------------------------------------------------------------------------------
@@ -140,7 +141,9 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
             onDrop(payload, row) {
                 const target = moveDestination(row);
 
-                if (target) emit("move", payload.uids, target);
+                if (target) {
+                    emit("move", payload.uids, target);
+                }
             },
 
             onError: function (error) { return (toast.error(error.message)); },
@@ -186,11 +189,14 @@ watch(
     },
 );
 
-useFolderHover(() => {
-    const uid = moveFolderUid.value;
-    return uid && uid !== props.selectedFolder?.uid && props.items.some(item => item.type === "folder" && item.uid === uid) ? uid : null;
-}, cards.enterFolder);
+useFolderHover(
+    function () {
+        const uid = moveFolderUid.value;
 
+        return uid && uid !== props.selectedFolder?.uid && props.items.some(function (item) { return (item.type === "folder" && item.uid === uid); }) ? uid : null;
+    },
+    cards.enterFolder,
+);
 // endregion
 
 </script>

@@ -159,10 +159,14 @@ const folderNavigation = reactive({
     },
 });
 
-useFolderHover(() => {
-    const uid = props.hoveredFolderUid;
-    return uid && !folderNavigation.expandedNodeUids.includes(uid) && folderNavigation.find(uid)?.children.length ? uid : null;
-}, uid => folderNavigation.expandedNodeUids.push(uid));
+useFolderHover(
+    function () {
+        const uid = props.hoveredFolderUid;
+
+        return uid && !folderNavigation.expandedNodeUids.includes(uid) && folderNavigation.find(uid)?.children.length ? uid : null;
+    },
+    function (uid) { return (folderNavigation.expandedNodeUids.push(uid)); },
+);
 
 watch(
     function () {

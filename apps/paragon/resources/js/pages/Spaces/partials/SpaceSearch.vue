@@ -59,9 +59,12 @@ function update(value: string | number): void {
     delay.start();
 }
 
-watch([() => props.search, () => page.url], () => {
-    if (!delay.isPending.value) query.value = props.search;
-});
+watch(
+    [function () { return (props.search); }, function () { return (page.url); }],
+    function () {
+        if (!delay.isPending.value) query.value = props.search;
+    },
+);
 
 onBeforeUnmount(router.on(
     "before",
