@@ -209,7 +209,7 @@ useFolderHover(
         v-bind="cards.rootAttrs"
         @dragstart.prevent>
         <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
-            <Dropzone type="fullscreen" :icon="null" label="Move here" class="pointer-events-none" />
+            <Dropzone type="fullscreen" class="pointer-events-none" :icon="null" label="Move here" />
         </Teleport>
 
         <Teleport to="body">
@@ -260,8 +260,8 @@ useFolderHover(
                             @contextmenu.stop
                             @pointerdown.stop
                             @mousedown.shift.exact.prevent>
-                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === props.hoveredFolderUid" class="pointer-events-none" />
-                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" :visible="item.uid === moveFolderUid" :icon="FolderInput" label="Move here" class="pointer-events-none" />
+                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" class="pointer-events-none" :visible="item.uid === props.hoveredFolderUid" />
+                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="item.uid === moveFolderUid" />
 
                             <!-- Item preview and details -->
                             <GridItemContent>

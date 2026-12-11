@@ -142,10 +142,10 @@ const search = reactive({
             <SpaceSidebar
                 ref="spaceSidebar"
                 :key="`space-sidebar-${props.selectedSpace.uid}`"
-                :hovered-folder-uid="itemsGrid?.hoveredSidebarFolderUid"
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
+                :hovered-folder-uid="itemsGrid?.hoveredSidebarFolderUid"
                 @open-folder="navigation.openLocation"
                 :is-trash="props.isTrash"
                 @empty-trash="alertDialogEmptyTrash?.show()" />
@@ -327,12 +327,12 @@ const search = reactive({
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :item-size="grid.size[0]"
-                                :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
-                                :selected-folder="props.selectedFolder"
                                 :items="props.items"
+                                :selected-folder="props.selectedFolder"
+                                :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
                                 :clipboard-processing="clipboard.processing"
-                                :can-move="gridMove.canMove"
                                 :can-paste="Boolean(clipboard.count && props.selectedCollection && !props.isTrash)"
+                                :can-move="gridMove.canMove"
                                 @copy="clipboard.copy"
                                 @move="gridMove.submit"
                                 @paste="clipboard.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
@@ -361,15 +361,15 @@ const search = reactive({
                                         v-if="cards?.hasSelection"
                                         ref="spaceSelectionBar"
                                         key="space-selection-bar"
-                                        :selection-summary="cards.selectionSummary"
                                         :item-count="props.items.length"
-                                        :is-trash="props.isTrash"
+                                        :selection-summary="cards.selectionSummary"
                                         :clipboard-processing="clipboard.processing"
                                         @select-all="cards?.selectAll()"
+                                        @clear="cards?.clearSelection()"
                                         @copy="cards && clipboard.copy(cards.targetUids)"
+                                        :is-trash="props.isTrash"
                                         @download="cards && downloadFiles(cards.targetUids)"
-                                        @delete="navigation.deleteSelection"
-                                        @clear="cards?.clearSelection()" />
+                                        @delete="navigation.deleteSelection" />
                                 </FloatingActionBarStack>
 
                                 <SpaceBottomBar
@@ -381,8 +381,8 @@ const search = reactive({
                                     :sort-by="props.filters.sortBy"
                                     :sort-direction="props.filters.sortDirection" />
 
-                                <Dropzone type="fullscreen" :visible="uploadPanel?.showAreaDropzone ?? false" class="pointer-events-none" />
-                                <Dropzone type="fullscreen" :visible="itemsGrid?.movingToBackground ?? false" :icon="FolderInput" label="Move here" class="pointer-events-none" />
+                                <Dropzone type="fullscreen" class="pointer-events-none" :visible="uploadPanel?.showAreaDropzone ?? false" />
+                                <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="itemsGrid?.movingToBackground ?? false" />
                             </template>
                         </PageSectionContent>
                     </ContextMenuTrigger>
@@ -562,10 +562,10 @@ const search = reactive({
     <UploadPanel
         ref="uploadPanel"
         key="upload-panel"
-        :drop-target="pageSectionContent?.$el ?? null"
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
+        :drop-target="pageSectionContent?.$el ?? null"
         :can-upload="!props.isTrash && props.selectedCollection !== null" />
 </template>
 

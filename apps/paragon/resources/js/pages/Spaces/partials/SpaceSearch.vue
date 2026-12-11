@@ -62,7 +62,9 @@ function update(value: string | number): void {
 watch(
     [function () { return (props.search); }, function () { return (page.url); }],
     function () {
-        if (!delay.isPending.value) query.value = props.search;
+        if (!delay.isPending.value) {
+            query.value = props.search;
+        }
     },
 );
 
@@ -104,11 +106,11 @@ defineExpose({
             <InputGroupInput
                 ref="inputGroupInput"
                 type="search"
-                aria-label="Search items"
-                placeholder="Search items…"
-                maxlength="255"
                 class="[&::-webkit-search-cancel-button]:hidden"
                 :model-value="query"
+                placeholder="Search items…"
+                maxlength="255"
+                aria-label="Search items"
                 @update:model-value="update"
                 @keydown.esc.exact.stop.prevent="exitSearch()" />
 
