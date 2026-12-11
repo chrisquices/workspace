@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, useTemplateRef } from "vue";
+import { computed, nextTick, reactive, useTemplateRef, watch } from "vue";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { router } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
@@ -24,6 +24,7 @@ import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
+import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 import SpaceBottomBar from "@/pages/Spaces/partials/SpaceBottomBar.vue";
 import SpaceClipboardBar from "@/pages/Spaces/partials/SpaceClipboardBar.vue";
 import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
@@ -72,6 +73,7 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
+const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
 const spaceSidebar = useTemplateRef<InstanceType<typeof SpaceSidebar>>("spaceSidebar");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
 const grid = reactive({
@@ -146,6 +148,14 @@ useHotkeys({
     },
     bindings: [
         {
+            id: "focus-item-search",
+            keys: "meta+f",
+            allowInControls: true,
+            allowInEditable: true,
+            when: () => spaceSearch.value !== null,
+            handler: () => spaceSearch.value?.focus(),
+        },
+        {
             id: "select-all-items",
             keys: "meta+a",
             allowInControls: true,
@@ -194,6 +204,29 @@ useHotkeys({
 
                 event.preventDefault();
                 clipboard.service.paste(props.selectedFolder?.uid ?? null, true);
+            },
+        },
+        {
+            id: "delete-items",
+            keys: "meta+backspace",
+            allowInControls: true,
+            preventDefault: false,
+
+            handler: function ({ event }) {
+                const uids = itemsGrid.value?.copyUids;
+                if (!uids?.length) return;
+                if (event.target !== document.body && !page.value?.$el.contains(event.target)) return;
+
+                event.preventDefault();
+                if (uids.length === 1) {
+                    const item = props.items.find(item => item.uid === uids[0]);
+                    const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
+                    if (item) dialog.value?.show({ uid: item.uid, name: item.name });
+                    return;
+                }
+
+                const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
+                dialog.value?.show({ uids: [...uids] });
             },
         },
         {
@@ -247,6 +280,12 @@ const navigation = reactive({
 });
 
 const search = reactive({
+    async focusGrid(): Promise<void> {
+        await nextTick();
+        const target = itemsGrid.value?.$el ?? pageSectionContent.value?.$el;
+        target?.focus({ preventScroll: true });
+    },
+
     clear(): void {
         const query = queryParams({
             mergeQuery: props.filters.types.length ? { types: null } : { search: null },
@@ -261,6 +300,11 @@ const search = reactive({
         });
     },
 });
+
+watch(itemsGrid, gridView => {
+    const content = pageSectionContent.value?.$el;
+    if (gridView && content && content.ownerDocument.activeElement === content) gridView.$el.focus({ preventScroll: true });
+}, { flush: "post" });
 </script>
 
 <template>
@@ -399,12 +443,18 @@ const search = reactive({
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
+                    <SpaceSearch
+                        v-if="props.selectedCollection && !props.isTrash"
+                        ref="spaceSearch"
+                        :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
+                        :search="props.filters.search"
+                        @exit="search.focusGrid" />
                 </PageSectionHeading>
 
                 <!-- Space background actions -->
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
-                        <PageSectionContent ref="pageSectionContent" key="page-section-content" class="relative">
+                        <PageSectionContent ref="pageSectionContent" key="page-section-content" class="relative" tabindex="-1">
                             <EmptySpace
                                 v-if="!props.isTrash && !props.selectedCollection"
                                 ref="emptySpace"
@@ -511,7 +561,7 @@ const search = reactive({
                         </PageSectionContent>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items paste-items move-items-here">
+                    <ContextMenuContent data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search">
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
@@ -642,7 +692,7 @@ const search = reactive({
         ref="dialogNewCollection"
         :key="`dialog-new-collection-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
-        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
+        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <DialogNewFolder
         v-if="props.selectedCollection && !props.isTrash"
@@ -651,13 +701,13 @@ const search = reactive({
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
-        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
+        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <DialogRenameFile
         v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
+        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFile
         v-if="!props.isTrash"
@@ -665,25 +715,25 @@ const search = reactive({
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
         :selected-space="props.selectedSpace"
         :selected-folder="props.selectedFolder"
-        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
+        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
+        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
+        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-        data-block-hotkeys="select-all-items copy-items paste-items move-items-here" />
+        data-block-hotkeys="select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
 
     <UploadPanel
         ref="uploadPanel"
