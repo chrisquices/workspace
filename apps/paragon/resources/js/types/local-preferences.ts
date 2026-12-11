@@ -1,4 +1,5 @@
 export interface LocalPreferences {
+    "file-tags.expanded": boolean
     "space.view-mode": "grid" | "table"
     "space.grid-size": number[]
     "space.table-size": number[]

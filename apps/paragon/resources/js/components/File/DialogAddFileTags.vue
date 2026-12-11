@@ -2,11 +2,11 @@
 import { Check, Plus } from "@lucide/vue";
 import { computed, reactive, useTemplateRef, watch } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
+import { Badge } from "workspace-packages/ui/badge";
 import { Button } from "workspace-packages/ui/button";
 import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxList, ComboboxViewport } from "workspace-packages/ui/combobox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { toast } from "workspace-packages/ui/toast";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { addTags, tagOptions } from "@/actions/App/Http/Controllers/FileController";
 import FileTags from "@/components/File/FileTags.vue";
 import type { FileTagOption } from "@/types/space";
@@ -16,7 +16,7 @@ const props = defineProps<{
     disabled: boolean
 }>();
 
-const button = useTemplateRef<InstanceType<typeof Button>>("button");
+const addTagBadge = useTemplateRef<InstanceType<typeof Badge>>("addTagBadge");
 const searchPanel = useTemplateRef<HTMLElement>("searchPanel");
 const newFileTagsDialog = useInertiaHelperForm({
     config: {
@@ -76,7 +76,7 @@ const tagPicker = reactive({
     },
 
     restoreFocus(event: Event): void {
-        const trigger = button.value?.$el;
+        const trigger = addTagBadge.value?.$el;
 
         if (trigger instanceof HTMLElement && trigger.isConnected) {
             event.preventDefault();
@@ -155,18 +155,10 @@ watch(
 <template>
 
     <!-- Add Tag -->
-    <Tooltip>
-        <TooltipTrigger as-child>
-
-            <!-- Add Tag -->
-            <Button ref="button" type="button" variant="ghost" variant-on-hover="ghost" size="icon-2xs" class="size-4 rounded-sm text-foreground-subtle" :disabled="props.disabled" aria-label="Add Tag" aria-haspopup="dialog" @click.exact="tagPicker.open">
-                <Plus class="size-3.5" aria-hidden="true" />
-                <span class="sr-only">Add Tag</span>
-            </Button>
-        </TooltipTrigger>
-
-        <TooltipContent>Add Tag</TooltipContent>
-    </Tooltip>
+    <Badge ref="addTagBadge" as="button" type="button" variant="outline" variant-on-hover="primary" :disabled="props.disabled" aria-haspopup="dialog" @click.exact="tagPicker.open">
+        <Plus aria-hidden="true" />
+        <span>Add Tag</span>
+    </Badge>
 
     <!-- New File Tags Dialog -->
     <Dialog

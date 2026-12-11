@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Info, X } from "@lucide/vue";
+import { ChevronDown, Info, X } from "@lucide/vue";
 import { computed } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { CardFan } from "workspace-packages/ui/card-fan";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { Grid, GridItem, GridItemContent, GridItemOverlay } from "workspace-packages/ui/grid";
 import { KeyValueList } from "workspace-packages/ui/key-value-list";
@@ -11,18 +12,27 @@ import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHea
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview, FileProperties, FileTags } from "@/components/File";
-import DialogAddFileTags from "@/components/File/DialogAddFileTags.vue";
 import { formatFileSize } from "@/lib/file-size";
+import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 
 const props = defineProps<{
-    selectedItems: SpaceItem[]
+    selectedFiles: SpaceItem[]
     selectedBytes: number
 }>();
 const emit = defineEmits<{ close: [] }>();
-const singleItem = computed(() => props.selectedItems.length === 1 ? props.selectedItems[0] : undefined);
-const folderCount = computed(() => props.selectedItems.filter(item => item.type === "folder").length);
+const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
+const folderCount = computed(() => props.selectedFiles.filter(item => item.type === "folder").length);
+const collapsedSections = useLocalPreference("spaces.sidebar-details.collapsed-sections");
+
+function setSectionOpen(section: string, open: boolean): void {
+    if (open) {
+        collapsedSections.value = collapsedSections.value.filter(id => id !== section);
+    } else if (!collapsedSections.value.includes(section)) {
+        collapsedSections.value.push(section);
+    }
+}
 </script>
 
 <template>
@@ -31,8 +41,8 @@ const folderCount = computed(() => props.selectedItems.filter(item => item.type 
     <Sidebar id="space-details-sidebar" side="right" :class="[transparentSurface, 'border-l border-border']" collapsible="none">
       <SidebarHeader>
         <SidebarHeaderTitle :icon="Info">
-          <TruncateMiddle v-if="singleItem" optimize>{{ singleItem.name }}</TruncateMiddle>
-          <span v-if="!singleItem">{{ props.selectedItems.length > 1 ? `${props.selectedItems.length} items selected` : 'Details' }}</span>
+          <TruncateMiddle v-if="selectedFile" optimize>{{ selectedFile.name }}</TruncateMiddle>
+          <span v-if="!selectedFile">{{ props.selectedFiles.length > 1 ? `${props.selectedFiles.length} items selected` : 'Details' }}</span>
         </SidebarHeaderTitle>
 
         <!-- Close Details -->
@@ -50,44 +60,49 @@ const folderCount = computed(() => props.selectedItems.filter(item => item.type 
         </SidebarHeaderAction>
       </SidebarHeader>
 
-      <SidebarContent>
-        <Grid v-if="singleItem">
+      <SidebarContent class="px-4 pb-4 gap-4">
+        <Grid v-if="selectedFile">
           <GridItem class="pointer-events-none">
             <GridItemContent>
-              <FilePreview :item="singleItem" />
+              <FilePreview :item="selectedFile" />
             </GridItemContent>
             <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
           </GridItem>
         </Grid>
 
-        <Caption v-if="singleItem">Properties</Caption>
-        <FileProperties
-            v-if="singleItem"
-            ref="fileProperties"
-            key="file-properties"
-            :properties="singleItem.metadata" />
-
-        <div v-if="singleItem" class="flex items-center justify-between">
-          <Caption>Tags</Caption>
-          <DialogAddFileTags
-              ref="dialogAddFileTags"
-              :key="`dialog-add-file-tags-${singleItem.uid}`"
-              :uid="singleItem.uid"
-              :disabled="false" />
+        <div v-if="selectedFile" class="flex flex-col gap-4">
+          <Collapsible
+              v-for="(label, section) in { properties: 'Properties', tags: 'Tags' }"
+              :key="section"
+              :open="!collapsedSections.includes(section)"
+              @update:open="setSectionOpen(section, $event)">
+            <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
+              <Caption>{{ section === 'tags' ? `${label} (${selectedFile.tags.length})` : label }}</Caption>
+              <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+              <ChevronDown class="size-4 shrink-0 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </CollapsibleTrigger>
+            <CollapsibleContent class="pt-4 motion-reduce:animate-none">
+              <FileProperties
+                  v-if="section === 'properties'"
+                  ref="fileProperties"
+                  key="file-properties"
+                  :properties="selectedFile.metadata" />
+              <FileTags
+                  v-if="section === 'tags'"
+                  ref="fileTags"
+                  :key="`file-tags-${selectedFile.uid}`"
+                  :selected-file="selectedFile"
+                  :tags="selectedFile.tags"
+                  :is-active="false"
+                  :disabled="false" />
+            </CollapsibleContent>
+          </Collapsible>
         </div>
-        <FileTags
-            v-if="singleItem"
-            ref="fileTags"
-            :key="`file-tags-${singleItem.uid}`"
-            :tags="singleItem.tags"
-            collapsible
-            :is-active="false"
-            :disabled="false" />
 
         <CardFan
-            v-if="props.selectedItems.length > 1"
+            v-if="props.selectedFiles.length > 1"
             v-slot="{ item }"
-            :items="props.selectedItems"
+            :items="props.selectedFiles"
             :item-key="item => item.uid"
             :visible-previews="5"
             :show-item-count="true">
@@ -95,16 +110,16 @@ const folderCount = computed(() => props.selectedItems.filter(item => item.type 
         </CardFan>
 
         <KeyValueList
-            v-if="props.selectedItems.length > 1"
+            v-if="props.selectedFiles.length > 1"
             :entries="{
-                Items: props.selectedItems.length,
-                Files: props.selectedItems.length - folderCount,
+                Items: props.selectedFiles.length,
+                Files: props.selectedFiles.length - folderCount,
                 Folders: folderCount,
                 'Total size': formatFileSize(props.selectedBytes),
             }" />
 
         <!-- No file selected -->
-        <Empty v-if="props.selectedItems.length === 0">
+        <Empty v-if="props.selectedFiles.length === 0">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <Info aria-hidden="true" />

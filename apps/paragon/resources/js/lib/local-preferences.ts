@@ -1,7 +1,7 @@
 import { useStorage } from "@vueuse/core";
 import type { LocalPreferences, PreferenceDefinition } from "@/types/local-preferences";
 
-const sidebarDetailsPreference: PreferenceDefinition<boolean> = {
+const defaultFalsePreference: PreferenceDefinition<boolean> = {
     defaultValue: false,
 
     validate(value: unknown): value is boolean {
@@ -41,8 +41,9 @@ const preferences: { [Key in keyof LocalPreferences]: PreferenceDefinition<Local
             return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 0 && value[0] <= 6;
         },
     },
-    "spaces.sidebar-details.is-open": sidebarDetailsPreference,
-    "file-viewer.sidebar-details.is-open": sidebarDetailsPreference,
+    "file-tags.expanded": defaultFalsePreference,
+    "spaces.sidebar-details.is-open": defaultFalsePreference,
+    "file-viewer.sidebar-details.is-open": defaultFalsePreference,
     "spaces.sidebar-details.collapsed-sections": collapsedSectionsPreference,
     "file-viewer.sidebar-details.collapsed-sections": collapsedSectionsPreference,
     "space.expanded-folder-uids": {

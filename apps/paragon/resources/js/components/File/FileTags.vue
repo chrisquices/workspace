@@ -1,27 +1,23 @@
 <script setup lang="ts">
 import { Trash2 } from "@lucide/vue";
-import { computed, reactive } from "vue";
+import { computed } from "vue";
 import { Badge, type BadgeVariants } from "workspace-packages/ui/badge";
-import type { FileTag } from "@/types/space";
+import DialogAddFileTags from "@/components/File/DialogAddFileTags.vue";
+import { useLocalPreference } from "@/lib/local-preferences";
+import type { FileTag, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
+    selectedFile?: Pick<SpaceItem, "uid">
     tags: readonly FileTag[]
     isActive: boolean
     disabled: boolean
-    collapsible?: boolean
 }>();
 
 const emit = defineEmits<{
     select: [tag: FileTag]
 }>();
 
-const tagList = reactive({
-    expanded: false,
-
-    toggle(): void {
-        tagList.expanded = !tagList.expanded;
-    },
-});
+const expanded = useLocalPreference("file-tags.expanded");
 
 const hiddenTagCount = computed(function () {
     return Math.max(0, props.tags.length - 12);
@@ -60,7 +56,7 @@ const tagGroups = computed(function () {
     });
 });
 const visibleTagGroups = computed(function () {
-    if (!props.collapsible || tagList.expanded) {
+    if (expanded.value || hiddenTagCount.value === 0) {
         return tagGroups.value;
     }
 
@@ -86,12 +82,18 @@ const visibleTagGroups = computed(function () {
 </script>
 
 <template>
-    <TransitionGroup :name="props.collapsible ? 'file-tags' : undefined" class="flex flex-col gap-1.5" tag="div">
-        <p v-if="props.tags.length === 0" key="empty" class="text-sm text-foreground-subtle">No tags</p>
+    <TransitionGroup name="file-tags" class="flex flex-col gap-1.5" tag="div">
+        <div v-if="props.selectedFile" key="add-tag" class="flex flex-wrap gap-1.5">
+            <DialogAddFileTags
+                ref="dialogAddFileTags"
+                :key="`dialog-add-file-tags-${props.selectedFile.uid}`"
+                :uid="props.selectedFile.uid"
+                :disabled="props.disabled" />
+        </div>
         <TransitionGroup
             v-for="group in visibleTagGroups"
             :key="`category-${group.category}`"
-            :name="props.collapsible ? 'file-tags' : undefined"
+            name="file-tags"
             class="flex flex-wrap gap-1.5"
             tag="div"
             role="group"
@@ -116,17 +118,17 @@ const visibleTagGroups = computed(function () {
 
         <!-- Expand or collapse tags -->
         <Badge
-            v-if="props.collapsible && hiddenTagCount > 0"
+            v-if="hiddenTagCount > 0"
             key="toggle"
             as="button"
             type="button"
             variant="outline"
             variant-on-hover="secondary"
             class="transition-[background-color,border-color,color,box-shadow] duration-100 ease-out motion-reduce:transition-none"
-            :aria-label="tagList.expanded ? 'Show less' : `Show ${hiddenTagCount} more tags`"
-            :aria-expanded="tagList.expanded"
-            @click.exact="tagList.toggle">
-            {{ tagList.expanded ? "Show less" : `Show ${hiddenTagCount} more` }}
+            :aria-label="expanded ? 'Show less' : `Show ${hiddenTagCount} more tags`"
+            :aria-expanded="expanded"
+            @click.exact="expanded = !expanded">
+            {{ expanded ? "Show less" : `Show ${hiddenTagCount} more` }}
         </Badge>
     </TransitionGroup>
 </template>

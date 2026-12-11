@@ -513,7 +513,7 @@ const search = reactive({
             <SpaceSidebarDetails
                 ref="spaceSidebarDetails"
                 :key="`space-sidebar-details-${props.selectedSpace.uid}`"
-                :selected-items="space.cards?.selectedItems ?? []"
+                :selected-files="space.cards?.selectedFiles ?? []"
                 :selected-bytes="space.cards?.selectionSummary.bytes ?? 0"
                 @close="detailsOpen = false" />
         </PageAside>

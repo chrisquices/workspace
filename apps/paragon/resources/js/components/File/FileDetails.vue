@@ -9,7 +9,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-p
 import { toast } from "workspace-packages/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { updateTags } from "@/actions/App/Http/Controllers/FileController";
-import DialogAddFileTags from "@/components/File/DialogAddFileTags.vue";
 import FileActions from "@/components/File/FileActions.vue";
 import FileProperties from "@/components/File/FileProperties.vue";
 import FileTags from "@/components/File/FileTags.vue";
@@ -102,9 +101,6 @@ const visibleTags = computed(function () {
         });
     });
 });
-const showAddTags = computed(function () {
-    return !props.isTrash && props.file.type !== "folder" && !props.collapsedSections.includes("tags");
-});
 const detailsSections = reactive({
     entries: [
         {
@@ -190,8 +186,8 @@ watch(
                     <FileTags
                         v-else-if="section.id === 'tags'"
                         :key="props.file.uid"
+                        :selected-file="props.file"
                         :tags="visibleTags"
-                        collapsible
                         :is-active="tagEditing.active"
                         :disabled="tagEditing.saving"
                         @select="tagEditing.remove" />
@@ -200,13 +196,7 @@ watch(
                 </CollapsibleContent>
             </Collapsible>
 
-            <div v-if="section.id === 'tags' && (showAddTags || props.tags.length > 0)" class="col-start-2 row-start-1 z-10 flex items-center gap-2 has-[button]:ml-3">
-                <DialogAddFileTags
-                    v-if="showAddTags"
-                    :key="props.file.uid"
-                    :uid="props.file.uid"
-                    :disabled="tagEditing.saving" />
-
+            <div v-if="section.id === 'tags' && props.tags.length > 0" class="col-start-2 row-start-1 z-10 flex items-center gap-2 has-[button]:ml-3">
                 <!-- Remove tags -->
                 <Tooltip v-if="props.tags.length > 0">
                     <Transition
