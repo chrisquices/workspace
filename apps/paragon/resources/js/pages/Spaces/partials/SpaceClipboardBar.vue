@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { FloatingActionBar } from "@/components/FloatingActionBar";
-import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
-import ActionMoveHere from "@/pages/Spaces/partials/ActionMoveHere.vue";
-import ActionClearClipboard from "@/pages/Spaces/partials/ActionClearClipboard.vue";
+import ActionPaste from "@/components/Actions/ActionPaste.vue";
+import ActionMoveHere from "@/components/Actions/ActionMoveHere.vue";
+import ActionClearClipboard from "@/components/Actions/ActionClearClipboard.vue";
 
 const props = defineProps<{
     count: number

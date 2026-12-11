@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Folder } from "@lucide/vue";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
-import ActionNewFolder from "@/pages/Spaces/partials/ActionNewFolder.vue";
-import ActionUploadFiles from "@/pages/Spaces/partials/ActionUploadFiles.vue";
-import ActionUploadFolder from "@/pages/Spaces/partials/ActionUploadFolder.vue";
+import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
+import ActionUploadFiles from "@/components/Actions/ActionUploadFiles.vue";
+import ActionUploadFolder from "@/components/Actions/ActionUploadFolder.vue";
 
 const props = defineProps<{
     canUpload: boolean

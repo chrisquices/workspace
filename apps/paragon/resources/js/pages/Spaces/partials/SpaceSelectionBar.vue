@@ -3,10 +3,10 @@ import { SquareCheck, X } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { FloatingActionBar } from "@/components/FloatingActionBar";
 import { formatFileSize } from "@/lib/file-size";
-import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
-import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
-import ActionDelete from "@/pages/Spaces/partials/ActionDelete.vue";
-import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
+import ActionCopy from "@/components/Actions/ActionCopy.vue";
+import ActionDownload from "@/components/Actions/ActionDownload.vue";
+import ActionDelete from "@/components/Actions/ActionDelete.vue";
+import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
 
 const props = defineProps<{
     selectionSummary: { count: number, bytes: number }

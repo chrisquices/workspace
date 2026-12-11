@@ -12,15 +12,15 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { toast } from "workspace-packages/ui/toast";
 import { FilePreview, FileSelectionPreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
-import ActionOpen from "@/pages/Spaces/partials/ActionOpen.vue";
-import ActionRename from "@/pages/Spaces/partials/ActionRename.vue";
-import ActionCopy from "@/pages/Spaces/partials/ActionCopy.vue";
-import ActionPaste from "@/pages/Spaces/partials/ActionPaste.vue";
-import ActionDownload from "@/pages/Spaces/partials/ActionDownload.vue";
-import ActionGenerateTags from "@/pages/Spaces/partials/ActionGenerateTags.vue";
-import ActionSaveHash from "@/pages/Spaces/partials/ActionSaveHash.vue";
-import ActionDelete from "@/pages/Spaces/partials/ActionDelete.vue";
-import ActionDeletePermanently from "@/pages/Spaces/partials/ActionDeletePermanently.vue";
+import ActionOpen from "@/components/Actions/ActionOpen.vue";
+import ActionRename from "@/components/Actions/ActionRename.vue";
+import ActionCopy from "@/components/Actions/ActionCopy.vue";
+import ActionPaste from "@/components/Actions/ActionPaste.vue";
+import ActionDownload from "@/components/Actions/ActionDownload.vue";
+import ActionGenerateTags from "@/components/Actions/ActionGenerateTags.vue";
+import ActionSaveHash from "@/components/Actions/ActionSaveHash.vue";
+import ActionDelete from "@/components/Actions/ActionDelete.vue";
+import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
 import type { DownloadFormat, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
