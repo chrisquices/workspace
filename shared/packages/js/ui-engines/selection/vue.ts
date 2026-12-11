@@ -92,6 +92,10 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         engine: shallowReadonly(engine),
         state: shallowReadonly(state),
         selected: computed(function () {return state.value?.selected ?? []; }),
+        targets(key: TKey): TKey[] {
+            const selected = state.value?.selected;
+            return selected && selected.length > 1 && engine.value?.isSelected(key) ? selected : [key];
+        },
         marquee: computed(function () {return state.value?.marquee ?? null; }),
     };
 }

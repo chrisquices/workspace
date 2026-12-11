@@ -23,8 +23,8 @@ import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import SpaceBottomBar from "@/pages/Spaces/partials/SpaceBottomBar.vue";
-import SpaceClipboardBar from "@/pages/Spaces/partials/SpaceClipboardBar.vue";
+import SpaceStatusBar from "@/pages/Spaces/partials/SpaceStatusBar.vue";
+import FloatingActionBarClipboard from "@/pages/Spaces/partials/SpaceClipboardBar.vue";
 import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
@@ -346,7 +346,7 @@ const search = reactive({
 
                             <template #footer>
                                 <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
-                                    <SpaceClipboardBar
+                                    <FloatingActionBarClipboard
                                         v-if="clipboard.count"
                                         ref="spaceClipboardBar"
                                         key="space-clipboard-bar"
@@ -372,7 +372,7 @@ const search = reactive({
                                         @delete="navigation.deleteSelection" />
                                 </FloatingActionBarStack>
 
-                                <SpaceBottomBar
+                                <SpaceStatusBar
                                     ref="spaceBottomBar"
                                     key="space-bottom-bar"
                                     :types="props.filters.types"

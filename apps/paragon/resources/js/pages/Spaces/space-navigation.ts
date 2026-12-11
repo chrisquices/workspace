@@ -179,9 +179,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             return this.uids.size > 1 && this.uids.has(uid);
         },
 
-        targets(uid: string): string[] {
-            return this.includesMultiple(uid) ? selectionBindings.selected : [uid];
-        },
+        targets: selectionBindings.targets,
 
         toggle(uid: string, clickCount = 1): void {
             if (clickCount < 2) {
