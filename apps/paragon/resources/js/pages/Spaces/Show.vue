@@ -8,7 +8,7 @@ import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { downloadFile, downloadFiles } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
-import { ChevronDown, Trash2, Layers } from "@lucide/vue";
+import { ChevronDown, Info, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -16,6 +16,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspac
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
+import SpaceSidebarDetails from "@/pages/Spaces/partials/SpaceSidebarDetails.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
@@ -61,6 +62,7 @@ const props = defineProps<{
 }>();
 
 const space = reactive(useSpaceNavigation(props));
+const detailsOpen = useLocalPreference("spaces.sidebar-details.is-open");
 
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
@@ -277,8 +279,15 @@ const search = reactive({
                     <SpaceSearch
                         ref="spaceSearch"
                         :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? `trash-${props.selectedSpace.uid}`}`"
+                        class="ms-auto"
                         :search="props.filters.search"
                         @exit="space.navigation.focusGrid" />
+
+                    <!-- Details -->
+                    <Button type="button" variant="secondary" size="sm" aria-controls="space-details-sidebar" :aria-expanded="detailsOpen" @click.exact="detailsOpen = !detailsOpen">
+                        <Info aria-hidden="true" />
+                        <span class="sr-only">Details</span>
+                    </Button>
                 </PageSectionHeading>
 
                 <!-- Space background actions -->
@@ -499,6 +508,14 @@ const search = reactive({
                 </ContextMenu>
             </PageSection>
         </PageMain>
+
+        <PageAside v-if="detailsOpen">
+            <SpaceSidebarDetails
+                ref="spaceSidebarDetails"
+                :key="`space-sidebar-details-${props.selectedSpace.uid}`"
+                :selected-count="space.cards?.selectionSummary.count ?? 0"
+                @close="detailsOpen = false" />
+        </PageAside>
     </Page>
 
     <AlertDialogEmptyTrash
