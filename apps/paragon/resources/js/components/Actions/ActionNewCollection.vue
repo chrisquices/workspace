@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Layers aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">New Collection</span>
+        <span>New Collection</span>
     </ActionControl>
 </template>
 

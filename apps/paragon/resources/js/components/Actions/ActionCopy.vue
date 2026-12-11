@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Copy aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Copy</span>
+        <span>Copy</span>
     </ActionControl>
 </template>
 

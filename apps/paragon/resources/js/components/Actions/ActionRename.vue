@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Pencil aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Rename</span>
+        <span>Rename</span>
     </ActionControl>
 </template>
 

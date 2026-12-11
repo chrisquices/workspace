@@ -24,7 +24,7 @@ const control = computed(() => actionControls[props.type]);
     <!-- Action tooltip -->
     <Tooltip v-if="props.tooltip">
         <TooltipTrigger as-child>
-            <component :is="control.component" :type="props.type === 'button' ? 'button' : undefined" v-bind="$attrs" :aria-label="props.ariaLabel ?? props.title" @[control.event]="emit('trigger')">
+            <component :is="control.component" :type="props.type === 'button' ? 'button' : undefined" v-bind="$attrs" class="[&[data-size^=icon]>span]:sr-only" :aria-label="props.ariaLabel ?? props.title" @[control.event]="emit('trigger')">
                 <slot />
             </component>
         </TooltipTrigger>
@@ -32,7 +32,7 @@ const control = computed(() => actionControls[props.type]);
         <TooltipContent>{{ props.title }}</TooltipContent>
     </Tooltip>
 
-    <component v-else :is="control.component" :type="props.type === 'button' ? 'button' : undefined" v-bind="$attrs" :aria-label="props.ariaLabel ?? props.title" @[control.event]="emit('trigger')">
+    <component v-else :is="control.component" :type="props.type === 'button' ? 'button' : undefined" v-bind="$attrs" class="[&[data-size^=icon]>span]:sr-only" :aria-label="props.ariaLabel ?? props.title" @[control.event]="emit('trigger')">
         <slot />
     </component>
 </template>

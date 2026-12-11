@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         title="Clear Search"
         @trigger="emit('trigger')">
         <X aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Clear Search</span>
+        <span>Clear Search</span>
     </ActionControl>
 </template>
 

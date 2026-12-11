@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <ClipboardPaste aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Paste Here</span>
+        <span>Paste Here</span>
     </ActionControl>
 </template>
 

@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <ClipboardX aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Clear Clipboard</span>
+        <span>Clear Clipboard</span>
     </ActionControl>
 </template>
 

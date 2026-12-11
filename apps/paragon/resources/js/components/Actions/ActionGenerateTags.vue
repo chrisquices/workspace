@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Tags aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Generate Tags (DELETE LATER)</span>
+        <span>Generate Tags (DELETE LATER)</span>
     </ActionControl>
 </template>
 

@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Trash2 aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Empty Trash</span>
+        <span>Empty Trash</span>
     </ActionControl>
 </template>
 

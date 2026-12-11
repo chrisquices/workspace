@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <FolderPlus aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">New Folder</span>
+        <span>New Folder</span>
     </ActionControl>
 </template>
 

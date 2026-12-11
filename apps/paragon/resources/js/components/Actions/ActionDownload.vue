@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Download aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Download</span>
+        <span>Download</span>
     </ActionControl>
 </template>
 

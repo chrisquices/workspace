@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Scan aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Open Preview</span>
+        <span>Open Preview</span>
     </ActionControl>
 </template>
 

@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Upload aria-hidden="true" />
-        <span class="[[data-slot=button][data-size^=icon]_&]:sr-only">Upload Files</span>
+        <span>Upload Files</span>
     </ActionControl>
 </template>
 
