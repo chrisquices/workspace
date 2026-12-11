@@ -233,7 +233,7 @@ const search = reactive({
                                     title="Paste"
                                     aria-label="Paste"
                                     :tooltip="false"
-                                    :disabled="space.clipboard.processing"
+                                    :disabled="!space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
                                     @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
 
                                 <!-- Move here -->
@@ -245,7 +245,7 @@ const search = reactive({
                                     title="Move here"
                                     aria-label="Move here"
                                     :tooltip="false"
-                                    :disabled="space.clipboard.processing"
+                                    :disabled="!space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
                                     @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
 
                                 <!-- Clear clipboard -->
@@ -332,11 +332,11 @@ const search = reactive({
                                 :selected-folder="props.selectedFolder"
                                 :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
                                 :clipboard-processing="space.clipboard.processing"
-                                :can-paste="Boolean(space.clipboard.count && props.selectedCollection && !props.isTrash)"
+                                :can-paste-into="space.clipboard.canPasteInto"
                                 :can-move="gridMove.canMove"
                                 @copy="space.clipboard.copy"
                                 @move="gridMove.submit"
-                                @paste="space.clipboard.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
+                                @paste="space.clipboard.paste"
                                 @pointerover="spaceSidebar?.prefetch($event)"
                                 @pointerout="spaceSidebar?.prefetch($event)"
                                 :is-trash="props.isTrash"
@@ -452,7 +452,7 @@ const search = reactive({
                                 title="Paste here"
                                 aria-label="Paste here"
                                 :tooltip="true"
-                                :disabled="!space.clipboard.count || !props.selectedCollection || props.isTrash || space.clipboard.processing"
+                                :disabled="!space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
                                 @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null)" />
                         </ContextMenuIconRow>
 
@@ -479,7 +479,7 @@ const search = reactive({
                             title="Move here"
                             aria-label="Move here"
                             :tooltip="false"
-                            :disabled="space.clipboard.processing"
+                            :disabled="!space.clipboard.canPasteInto(props.selectedFolder?.uid ?? null)"
                             @trigger="space.clipboard.paste(props.selectedFolder?.uid ?? null, true)" />
 
                         <!-- Clear clipboard -->

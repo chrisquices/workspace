@@ -30,7 +30,7 @@ const props = defineProps<{
     hoveredFolderUid?: string
     selectedFolder: SpaceItem | null
     isTrash: boolean
-    canPaste: boolean
+    canPasteInto: (folderUid: string | null) => boolean
     canMove: (uids: string[], target: string) => boolean
     clipboardProcessing: boolean
 }>();
@@ -38,7 +38,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     "copy": [uids: string[]]
     "move": [uids: string[], target: string]
-    "paste": [item: SpaceItem]
+    "paste": [folderUid: string | null]
     "generate-tags": [uid: string]
     "save-hash": [uid: string]
     "download": [uid: string, format: DownloadFormat]
@@ -46,6 +46,10 @@ const emit = defineEmits<{
 }>();
 
 const grid = reactive(useSpaceGrid(props));
+
+function pasteDestination(item: SpaceItem): string | null {
+    return item.type === "folder" ? item.uid : props.selectedFolder?.uid ?? null;
+}
 
 const downloads = reactive({
     original(item: SpaceItem): void {
@@ -354,8 +358,8 @@ useFolderHover(
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :tooltip="true"
-                                :disabled="!props.canPaste || props.clipboardProcessing"
-                                @trigger="emit('paste', item)" />
+                                :disabled="!props.canPasteInto(pasteDestination(item))"
+                                @trigger="emit('paste', pasteDestination(item))" />
 
                             <!-- Download -->
                             <ActionDownload

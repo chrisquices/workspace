@@ -122,8 +122,10 @@ export function useParagonClipboard() {
     const canPaste = computed(() => !newFiles.processing && !moveFiles.processing && clipboardContents.uids.length > 0
         && !!clipboardContents.spaceUid && !!page.props.selectedSpace && !!page.props.selectedCollection && !page.props.isTrash);
 
+    const copiedUids = computed(() => new Set(clipboardContents.uids));
+
     function canPasteInto(folderUid: string | null): boolean {
-        return canPaste.value && (folderUid === null || !clipboardContents.uids.includes(folderUid));
+        return canPaste.value && (folderUid === null || !copiedUids.value.has(folderUid));
     }
 
     return reactive({

@@ -267,7 +267,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
     provide(spaceActions, navigation);
 
     function canPasteItems(): boolean {
-        return clipboard.count > 0 && !clipboard.processing && !!props.selectedCollection && !props.isTrash;
+        return clipboard.canPasteInto(props.selectedFolder?.uid ?? null);
     }
 
     useHotkeys({
