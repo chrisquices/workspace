@@ -9,7 +9,7 @@ const props = defineProps<{
     selectedSpace: SelectedSpace
 }>();
 
-const emptyTrashAlertDialog = useInertiaHelperForm({
+const deleteTrashedItemsAlertDialog = useInertiaHelperForm({
     config: {
         openable: true,
         minimumLoading: true,
@@ -29,7 +29,7 @@ const emptyTrashAlertDialog = useInertiaHelperForm({
                 preserveState: true,
 
                 onSuccess: function () {
-                    emptyTrashAlertDialog.hide();
+                    deleteTrashedItemsAlertDialog.hide();
                 },
 
                 onError: function (errors) {
@@ -41,7 +41,7 @@ const emptyTrashAlertDialog = useInertiaHelperForm({
 });
 
 defineExpose({
-    show: emptyTrashAlertDialog.show,
+    show: deleteTrashedItemsAlertDialog.show,
 });
 </script>
 
@@ -49,10 +49,10 @@ defineExpose({
 
     <!-- Empty Trash? -->
     <AlertDialog
-        :open="emptyTrashAlertDialog.isOpen"
-        :dismissible="!emptyTrashAlertDialog.processing"
-        :processing="emptyTrashAlertDialog.processing"
-        @update:open="emptyTrashAlertDialog.setOpen">
+        :open="deleteTrashedItemsAlertDialog.isOpen"
+        :dismissible="!deleteTrashedItemsAlertDialog.processing"
+        :processing="deleteTrashedItemsAlertDialog.processing"
+        @update:open="deleteTrashedItemsAlertDialog.setOpen">
         <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Empty Trash?</AlertDialogTitle>
@@ -62,13 +62,13 @@ defineExpose({
             <AlertDialogFooter>
 
                 <!-- Empty Trash -->
-                <AlertDialogAction as-child variant="destructive" @click.prevent="emptyTrashAlertDialog.handleSubmit()">
-                    <Button type="button" variant="destructive" size="default" :loading="emptyTrashAlertDialog.processing">
+                <AlertDialogAction as-child variant="destructive" @click.prevent="deleteTrashedItemsAlertDialog.handleSubmit()">
+                    <Button type="button" variant="destructive" size="default" :loading="deleteTrashedItemsAlertDialog.processing">
                         <span>Empty Trash</span>
                     </Button>
                 </AlertDialogAction>
 
-                <AlertDialogCancel type="button" variant="outline" :disabled="emptyTrashAlertDialog.processing">
+                <AlertDialogCancel type="button" variant="outline" :disabled="deleteTrashedItemsAlertDialog.processing">
                     Cancel
                 </AlertDialogCancel>
             </AlertDialogFooter>
