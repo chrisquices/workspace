@@ -47,6 +47,12 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
     );
 }
 
+function tryFocus(element: HTMLElement | null | undefined): boolean {
+    if (!element) return false;
+    element.focus({ preventScroll: true });
+    return element.ownerDocument.activeElement === element;
+}
+
 function getGridArrowTarget(
     sections: readonly SpaceGridSection[],
     sectionIndex: number,
@@ -321,9 +327,8 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
             const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
 
             if (card?.dataset.itemUid === uid) {
-                card.focus({
-                    preventScroll: true,
-                });
+                if (!tryFocus(card)) return false;
+
                 card.scrollIntoView({
                     block: "nearest",
                     inline: "nearest",
@@ -354,9 +359,9 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
 
             this.pendingUid = null;
 
-            element.focus({
-                preventScroll: true,
-            });
+            if (!tryFocus(element)) {
+                tryFocus(gridRoot.value);
+            }
         },
     });
 
@@ -448,7 +453,12 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
                 }
             },
 
-            onBlur() { navigation.pendingUid = null; },
+            onFocusout(event: FocusEvent) {
+                const next = event.relatedTarget;
+                if (next instanceof Node && !gridRoot.value?.contains(next)) {
+                    navigation.pendingUid = null;
+                }
+            },
         })),
 
         itemAttrs(item: SpaceItem, index: number) {
@@ -721,15 +731,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 return true;
             }
 
-            const content = pageSectionContent.value?.$el;
-
-            if (!content) return false;
-
-            content.focus({
-                preventScroll: true,
-            });
-
-            return content.ownerDocument.activeElement === content;
+            return tryFocus(pageSectionContent.value?.$el);
         },
 
         open(item: SpaceItem): void {
