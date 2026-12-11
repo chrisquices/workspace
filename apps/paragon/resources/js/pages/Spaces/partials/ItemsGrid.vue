@@ -278,6 +278,10 @@ watch(
 );
 
 defineExpose({
+  get hoveredSidebarFolderUid(): string | undefined {
+    return dragMove.state?.activeTarget?.dataset.treeId;
+  },
+
   get dragging(): boolean {
     return dragMove.state?.dragging === true;
   },

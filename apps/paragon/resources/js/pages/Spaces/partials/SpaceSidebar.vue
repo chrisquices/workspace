@@ -21,6 +21,7 @@ import ActionEmptyTrash from "@/pages/Spaces/partials/ActionEmptyTrash.vue";
 import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
+    hoveredFolderUid?: string
     selectedSpace: SelectedSpace
     selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
@@ -172,6 +173,15 @@ const folderNavigation = reactive({
 
         if (uid) prefetching.timer.start(uid);
     },
+});
+
+watch(() => props.hoveredFolderUid, (uid, _, onCleanup) => {
+    if (!uid || folderNavigation.expandedNodeUids.includes(uid) || !folderNavigation.find(uid)?.children.length) return;
+
+    const timer = setTimeout(() => {
+        if (!folderNavigation.expandedNodeUids.includes(uid)) folderNavigation.expandedNodeUids.push(uid);
+    }, 3000);
+    onCleanup(() => clearTimeout(timer));
 });
 
 watch(

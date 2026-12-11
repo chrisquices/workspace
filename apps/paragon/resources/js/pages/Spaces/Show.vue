@@ -266,6 +266,7 @@ const search = reactive({
             <SpaceSidebar
                 ref="spaceSidebar"
                 :key="`space-sidebar-${props.selectedSpace.uid}`"
+                :hovered-folder-uid="itemsGrid?.hoveredSidebarFolderUid"
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
