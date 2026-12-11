@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronDown, Info, X } from "@lucide/vue";
 import { computed } from "vue";
+import { Badge } from "workspace-packages/ui/badge";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { CardFan } from "workspace-packages/ui/card-fan";
@@ -8,6 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-p
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { Grid, GridItem, GridItemContent, GridItemOverlay } from "workspace-packages/ui/grid";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
+import { Spinner } from "workspace-packages/ui/spinner";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview, FileProperties, FileSelectionSummary, FileTags } from "@/components/File";
@@ -38,6 +40,7 @@ const emit = defineEmits<{
 }>();
 
 const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
+const generatingTags = computed(() => selectedFile.value?.tagStatus === "queued" || selectedFile.value?.tagStatus === "generating");
 const folderCount = computed(() => props.selectedFiles.filter(function (item) { return (item.type === "folder"); }).length);
 const collapsedSections = useLocalPreference("spaces.sidebar-details.collapsed-sections");
 
@@ -221,8 +224,14 @@ function setSectionOpen(section: string, open: boolean): void {
                             key="file-properties"
                             :selected-file="selectedFile" />
 
+                        <!-- Generating Tags -->
+                        <Badge v-if="section === 'tags' && generatingTags" as="span" variant="outline" role="status">
+                            <Spinner aria-hidden="true" />
+                            <span>Generating Tags</span>
+                        </Badge>
+
                         <FileTags
-                            v-if="section === 'tags' && selectedFile"
+                            v-if="section === 'tags' && selectedFile && !generatingTags"
                             ref="fileTags"
                             :key="`file-tags-${selectedFile.uid}`"
                             :selected-file="selectedFile" />

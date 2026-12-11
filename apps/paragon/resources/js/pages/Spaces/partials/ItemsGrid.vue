@@ -5,7 +5,6 @@ import { Download, FolderInput, Image, File } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { Caption } from "workspace-packages/ui/caption";
-import { Checkbox } from "workspace-packages/ui/checkbox";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
@@ -108,7 +107,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
                 return null;
             }
 
-            if (event.target.closest("button, input, a, [role=checkbox]")) {
+            if (event.target.closest("button, input, a")) {
                 return null;
             }
 
@@ -274,12 +273,6 @@ useFolderHover(
                                     ref="filePreview"
                                     :key="`file-preview-${item.uid}`"
                                     :item="item" />
-
-                                <!-- Select item -->
-                                <Checkbox
-                                    class="absolute top-2 right-2 z-10 size-5 rounded-full"
-                                    :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !grid.cards.hasSelection }"
-                                    v-bind="grid.cards.checkboxAttrs(item)" />
 
                                 <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
                                     <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>

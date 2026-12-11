@@ -486,24 +486,6 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
             };
         },
 
-        checkboxAttrs(item: SpaceItem) {
-            return {
-                'tabindex': -1,
-                'modelValue': selectionBindings.selectedKeys.has(item.uid),
-                'aria-label': `Select ${item.name}`,
-
-                'onClick'(event: MouseEvent) {
-                    event.stopPropagation();
-
-                    if (event.detail) focusItem(item.uid);
-                },
-
-                'onDblclick'(event: MouseEvent) { event.stopPropagation(); },
-
-                'onUpdate:modelValue': function () { return (toggleItem(item.uid)); },
-            };
-        },
-
         get hasSelection() {
             return selectionBindings.selectedCount > 0;
         },
