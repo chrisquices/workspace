@@ -68,82 +68,93 @@ function setSectionOpen(section: string, open: boolean): void {
         </SidebarHeader>
 
         <SidebarContent class="px-4 pb-4 gap-4">
-                <Grid v-if="selectedFile">
-                    <GridItem
-                        class="pointer-events-none">
-                        <GridItemContent>
-                            <FilePreview :item="selectedFile" />
-                        </GridItemContent>
+            <Grid
+                v-if="selectedFile">
+                <GridItem
+                    class="pointer-events-none">
+                    <GridItemContent>
+                        <FilePreview :item="selectedFile" />
+                    </GridItemContent>
 
-                        <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
-                    </GridItem>
-                </Grid>
+                    <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
+                </GridItem>
+            </Grid>
 
-                <CardFan
-                    v-if="!selectedFile && props.selectedFiles.length > 1"
-                    v-slot="{ item }"
-                    :items="props.selectedFiles"
-                    :item-key="item => item.uid"
-                    :visible-previews="5"
-                    :show-item-count="false">
-                  <FilePreview :item="item" />
-                </CardFan>
+            <CardFan
+                v-if="!selectedFile && props.selectedFiles.length > 1"
+                v-slot="{ item }"
+                :items="props.selectedFiles"
+                :item-key="item => item.uid"
+                :visible-previews="5"
+                :show-item-count="false">
+                <FilePreview :item="item" />
+            </CardFan>
 
-                <div v-if="props.selectedFiles.length" class="flex flex-col gap-4">
-                    <Collapsible
-                        v-for="(label, section) in selectedFile ? { actions: 'Actions', properties: 'Properties', tags: `Tags (${selectedFile.tags.length})` } : { selectionSummary: 'Summary' }"
-                        :key="section"
-                        :open="!collapsedSections.includes(section)"
-                        @update:open="setSectionOpen(section, $event)">
-                        <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
-                            <Caption>{{ label }}</Caption>
-                            <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
-                            <ChevronDown class="size-4 shrink-0 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-                        </CollapsibleTrigger>
+            <div v-if="props.selectedFiles.length" class="flex flex-col gap-4">
+                <Collapsible v-for="(label, section) in selectedFile ? { actions: 'Actions', properties: 'Properties', tags: `Tags (${selectedFile.tags.length})` } : { selectionSummary: 'Summary' }" :key="section" :open="!collapsedSections.includes(section)" @update:open="setSectionOpen(section, $event)">
+                    <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
+                        <Caption>{{ label }}</Caption>
 
-                        <CollapsibleContent class="pt-4 motion-reduce:animate-none">
-                            <div v-if="section === 'actions' && selectedFile" class="grid grid-cols-5 gap-2">
-                                <ActionOpenFolder
-                                    v-if="selectedFile.type === 'folder'"
-                                    ref="actionOpenFolder"
-                                    key="action-open-folder"
-                                    type="button" variant="secondary" size="icon" class="w-full"
-                                    title="Open Folder" :tooltip="true" :disabled="props.isTrash"
-                                    @trigger="emit('open', selectedFile)" />
-                                <ActionOpenPreview
-                                    v-if="selectedFile.type !== 'folder'"
-                                    ref="actionOpenPreview"
-                                    key="action-open-preview"
-                                    type="button" variant="secondary" size="icon" class="w-full"
-                                    title="Open Preview" :tooltip="true"
-                                    @trigger="emit('open', selectedFile)" />
-                            </div>
+                        <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+                        <ChevronDown class="size-4 shrink-0 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                    </CollapsibleTrigger>
 
-                            <FileSelectionSummary
-                                v-if="section === 'selectionSummary' && !selectedFile && props.selectedFiles.length > 1"
-                                ref="fileSelectionSummary"
-                                key="file-selection-summary"
-                                :summary="{
-                                    Items: props.selectedFiles.length,
-                                    Files: props.selectedFiles.length - folderCount,
-                                    Folders: folderCount,
-                                    'Total size': formatFileSize(props.selectedBytes),
-                                }" />
+                    <CollapsibleContent class="pt-4 motion-reduce:animate-none">
+                        <div v-if="section === 'actions' && selectedFile" class="grid grid-cols-5 gap-2">
 
-                            <FileProperties
-                                v-if="section === 'properties' && selectedFile"
-                                ref="fileProperties"
-                                key="file-properties"
-                                :selected-file="selectedFile" />
+                            <!-- Open Folder -->
+                            <ActionOpenFolder
+                                v-if="selectedFile.type === 'folder'"
+                                ref="actionOpenFolder"
+                                key="action-open-folder"
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                class="w-full"
+                                title="Open Folder"
+                                :tooltip="true"
+                                :disabled="props.isTrash"
+                                @trigger="emit('open', selectedFile)" />
 
-                            <FileTags
-                                v-if="section === 'tags' && selectedFile"
-                                ref="fileTags"
-                                :key="`file-tags-${selectedFile.uid}`"
-                                :selected-file="selectedFile" />
-                        </CollapsibleContent>
-                    </Collapsible>
-                </div>
+                            <!-- Open Preview -->
+                            <ActionOpenPreview
+                                v-if="selectedFile.type !== 'folder'"
+                                ref="actionOpenPreview"
+                                key="action-open-preview"
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                class="w-full"
+                                title="Open Preview"
+                                :tooltip="true"
+                                @trigger="emit('open', selectedFile)" />
+                        </div>
+
+                        <FileSelectionSummary
+                            v-if="section === 'selectionSummary' && !selectedFile && props.selectedFiles.length > 1"
+                            ref="fileSelectionSummary"
+                            key="file-selection-summary"
+                            :summary="{
+                                'Items': props.selectedFiles.length,
+                                'Files': props.selectedFiles.length - folderCount,
+                                'Folders': folderCount,
+                                'Total size': formatFileSize(props.selectedBytes),
+                            }" />
+
+                        <FileProperties
+                            v-if="section === 'properties' && selectedFile"
+                            ref="fileProperties"
+                            key="file-properties"
+                            :selected-file="selectedFile" />
+
+                        <FileTags
+                            v-if="section === 'tags' && selectedFile"
+                            ref="fileTags"
+                            :key="`file-tags-${selectedFile.uid}`"
+                            :selected-file="selectedFile" />
+                    </CollapsibleContent>
+                </Collapsible>
+            </div>
 
             <!-- Nothing Selected -->
             <Empty v-if="props.selectedFiles.length === 0">

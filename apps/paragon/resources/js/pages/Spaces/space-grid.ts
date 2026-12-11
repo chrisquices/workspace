@@ -478,29 +478,29 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
 
         itemAttrs(item: SpaceItem, index: number) {
             return {
-                "data-item-uid": item.uid,
-                "data-item-index": index,
-                "tabindex": item.uid === tabUid.value ? 0 : -1,
+                'data-item-uid': item.uid,
+                'data-item-index': index,
+                'tabindex': item.uid === tabUid.value ? 0 : -1,
 
-                onVnodeMounted(node: VNode) { navigation.focusOnMount(item.uid, node.el); },
+                'onVnodeMounted'(node: VNode) { navigation.focusOnMount(item.uid, node.el); },
             };
         },
 
         checkboxAttrs(item: SpaceItem) {
             return {
-                "tabindex": -1,
-                "modelValue": selectionBindings.selectedKeys.has(item.uid),
-                "aria-label": `Select ${item.name}`,
+                'tabindex': -1,
+                'modelValue': selectionBindings.selectedKeys.has(item.uid),
+                'aria-label': `Select ${item.name}`,
 
-                onClick(event: MouseEvent) {
+                'onClick'(event: MouseEvent) {
                     event.stopPropagation();
 
                     if (event.detail) focusItem(item.uid);
                 },
 
-                onDblclick(event: MouseEvent) { event.stopPropagation(); },
+                'onDblclick'(event: MouseEvent) { event.stopPropagation(); },
 
-                "onUpdate:modelValue": function () { return (toggleItem(item.uid)); },
+                'onUpdate:modelValue': function () { return (toggleItem(item.uid)); },
             };
         },
 

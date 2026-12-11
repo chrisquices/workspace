@@ -41,9 +41,9 @@ function dialogFocus() {
     const binding = {
         onClose: undefined as (() => boolean) | undefined,
         attrs: {
-            "data-block-hotkeys": blockedHotkeys.overlay,
+            'data-block-hotkeys': blockedHotkeys.overlay,
 
-            onCloseAutoFocus(event: Event) {
+            'onCloseAutoFocus'(event: Event) {
                 const restore = binding.onClose;
 
                 binding.onClose = undefined;
@@ -118,14 +118,14 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
         deleteDialog: deleteDialog.attrs,
         renameDialog: renameDialog.attrs,
         newFolderDialog: {
-            "data-block-hotkeys": folderDialog.attrs["data-block-hotkeys"],
-            "onCloseAutoFocus": folderDialog.attrs.onCloseAutoFocus,
+            'data-block-hotkeys': folderDialog.attrs["data-block-hotkeys"],
+            'onCloseAutoFocus': folderDialog.attrs.onCloseAutoFocus,
 
-            onSubmitCapture() {
+            'onSubmitCapture'() {
                 previousFolderUids = itemUids.value;
             },
 
-            onCreated(name: string) {
+            'onCreated'(name: string) {
                 let uid: string | undefined;
 
                 for (const item of props.items) {
