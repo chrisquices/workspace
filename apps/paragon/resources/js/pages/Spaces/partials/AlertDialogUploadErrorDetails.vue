@@ -1,28 +1,13 @@
 <script setup lang="ts">
-import { computed, reactive, useTemplateRef } from "vue";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 
 const props = defineProps<{
-    open: boolean
     errors: string[]
     description: string
 }>();
 
-const emit = defineEmits<{ "update:open": [value: boolean] }>();
 
-const open = computed({
-    get: function () { return props.open; },
-
-    set: function (value) { emit("update:open", value); },
-});
-const alertDialogAction = useTemplateRef<InstanceType<typeof AlertDialogAction>>("alertDialogAction");
-const dialogFocus = reactive({
-    focusClose(): void {
-        alertDialogAction.value?.$el?.focus({
-            preventScroll: true,
-        });
-    },
-});
+const open = defineModel<boolean>("open", { required: true });
 </script>
 
 <template>
@@ -30,7 +15,7 @@ const dialogFocus = reactive({
     <!-- Errors -->
     <AlertDialog
         v-model:open="open">
-        <AlertDialogContent @open-auto-focus="dialogFocus.focusClose">
+        <AlertDialogContent>
             <AlertDialogHeader>
                 <AlertDialogTitle>Errors</AlertDialogTitle>
                 <AlertDialogDescription as-child>
@@ -46,7 +31,7 @@ const dialogFocus = reactive({
             <AlertDialogFooter>
 
                 <!-- Close -->
-                <AlertDialogAction ref="alertDialogAction" type="button" variant="primary" class="mt-2 sm:mt-0">Close</AlertDialogAction>
+                <AlertDialogAction type="button" variant="primary" class="mt-2 sm:mt-0">Close</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>
