@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Download, FolderInput, Image, File } from "@lucide/vue";
-import { computed, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
+import { computed, nextTick, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
@@ -307,19 +307,8 @@ defineExpose({
         if (first) navigation.focusAt(first, 0);
     },
 
-    focusItem(uid: string): boolean {
-        for (const section of virtualizer.visibleSections) {
-            const index = section.items.findIndex(function (item) {
-                return (item.uid === uid);
-            });
-
-            if (index >= 0) {
-                return navigation.focusAt(section, index);
-            }
-        }
-
-        return false;
-    },
+    focusItem,
+    orderedItems,
 
     clearSelection: function () {
         return (selection.clear());
@@ -470,6 +459,23 @@ watch(
 // endregion
 
 // region --- Keyboard Navigation --------------------------------------------------------------------------------------
+function focusItem(uid: string): boolean {
+    for (const section of virtualizer.visibleSections) {
+        const index = section.items.findIndex(item => item.uid === uid);
+        if (index >= 0) return navigation.focusAt(section, index);
+    }
+    return false;
+}
+
+const lastFocusedUid = shallowRef<string | null>(null);
+const tabUid = computed(() => {
+    const uid = lastFocusedUid.value;
+    return uid && props.items.some(item => item.uid === uid) ? uid : orderedItems.value[0]?.uid;
+});
+const tabOnRoot = computed(() => !!tabUid.value && !virtualizer.visibleSections.some(section =>
+    section.state?.items.some(({ item }) => item.uid === tabUid.value),
+));
+
 const navigation = reactive({
     pendingUid: null as string | null,
 
@@ -481,7 +487,7 @@ const navigation = reactive({
         if (clickCount > 0) this.focusAt(section, index);
     },
 
-    move(section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1): void {
+    move(section: (typeof virtualizer.sections)[number], index: number, axis: "row" | "column", step: -1 | 1, extendSelection = false): void {
         const columns = section.state?.columns ?? 1;
         const column = index % columns;
         const rowStart = index - column + step * columns;
@@ -508,14 +514,18 @@ const navigation = reactive({
             next = Math.min(next + Math.min(column, width - 1), target.items.length - 1);
         }
 
-        this.focusAt(target, next);
+        if (this.focusAt(target, next) && extendSelection) {
+            if (selection.anchorUid === null) selection.anchor(section.items[index].uid);
+            selection.selectRange(target.items[next].uid);
+        }
     },
 
     focusAt(section: (typeof virtualizer.sections)[number], index: number): boolean {
         this.pendingUid = null;
+        const uid = section.items[index].uid;
         const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
 
-        if (card) {
+        if (card?.dataset.itemUid === uid) {
             card.focus({
                 preventScroll: true,
             });
@@ -527,11 +537,16 @@ const navigation = reactive({
             return true;
         }
 
-        if (!section.engine) return false;
-
-        this.pendingUid = section.items[index].uid;
-
-        section.engine.scrollToIndex(index);
+        this.pendingUid = uid;
+        if (section.engine) {
+            section.engine.scrollToIndex(index);
+        } else {
+            void nextTick(() => {
+                if (this.pendingUid === uid && section.items[index]?.uid === uid) {
+                    section.engine?.scrollToIndex(index);
+                }
+            });
+        }
 
         return true;
     },
@@ -557,7 +572,9 @@ const navigation = reactive({
         ref="gridRoot"
         class="relative flex flex-col select-none outline-none"
         :class="{ 'flex-1': props.items.length }"
-        tabindex="-1"
+        :tabindex="tabOnRoot ? 0 : -1"
+        @focus.self="tabOnRoot && tabUid && !selectionBindings.state?.marqueeing && focusItem(tabUid)"
+        @blur.self="navigation.pendingUid = null"
         @pointerup.capture.left.exact="!dragMove.state?.dragging && !selectionBindings.marquee && gridRoot?.hasPointerCapture($event.pointerId) && selection.clear()"
         @dragstart.prevent>
         <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
@@ -609,7 +626,8 @@ const navigation = reactive({
                             :data-item-index="index"
                             :data-item-uid="item.uid"
                             :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
-                            tabindex="0"
+                            :tabindex="item.uid === tabUid ? 0 : -1"
+                            @focusin="lastFocusedUid = item.uid"
                             @click.exact="selection.anchor(item.uid)"
                             @click.shift.exact="selection.selectRange(item.uid)"
                             @click.meta.exact="selection.toggle(item.uid, $event.detail)"
@@ -620,7 +638,12 @@ const navigation = reactive({
                             @keydown.right.self.exact.prevent="navigation.move(section, index, 'column', 1)"
                             @keydown.up.self.exact.prevent="navigation.move(section, index, 'row', -1)"
                             @keydown.down.self.exact.prevent="navigation.move(section, index, 'row', 1)"
+                            @keydown.left.self.shift.exact.prevent="navigation.move(section, index, 'column', -1, true)"
+                            @keydown.right.self.shift.exact.prevent="navigation.move(section, index, 'column', 1, true)"
+                            @keydown.up.self.shift.exact.prevent="navigation.move(section, index, 'row', -1, true)"
+                            @keydown.down.self.shift.exact.prevent="navigation.move(section, index, 'row', 1, true)"
                             @keydown.enter.self.exact="emit('open', item)"
+                            @keydown.space.self.shift.exact.prevent="selection.toggle(item.uid)"
                             @keydown.space.self.exact="if (item.type !== 'folder') {
                                 $event.preventDefault();
                                 emit('open', item);
@@ -639,6 +662,7 @@ const navigation = reactive({
 
                                 <!-- Select item -->
                                 <Checkbox
+                                    tabindex="-1"
                                     class="absolute top-2 right-2 z-10 size-5 rounded-full"
                                     :class="{ '[@media(hover:hover)]:opacity-0 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100': !selection.uids.size }"
                                     :model-value="selection.uids.has(item.uid)"

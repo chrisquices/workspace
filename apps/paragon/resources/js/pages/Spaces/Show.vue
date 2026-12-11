@@ -174,7 +174,7 @@ useHotkeys({
             when: () => !props.isTrash && !!props.selectedFolder && navigation.inGrid(),
             handler: () => {
                 const folder = props.selectedFolder && gridMove.destinations.get(props.selectedFolder.uid);
-                if (folder) navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`);
+                if (folder && props.selectedFolder) navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`, props.selectedFolder.uid);
             },
         },
         {
@@ -263,24 +263,11 @@ useHotkeys({
                 event.preventDefault();
 
                 if (uids.length === 1) {
-                    const item = props.items.find(function (item) { return (item.uid === uids[0]); });
-                    const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
-
-                    if (item) {
-                        dialog.value?.show({
-                            uid: item.uid,
-                            name: item.name,
-                        });
-                    }
-
-                    return;
+                    const item = props.items.find(item => item.uid === uids[0]);
+                    if (item) deletion.confirm(item);
+                } else {
+                    deletion.confirm(uids);
                 }
-
-                const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
-
-                dialog.value?.show({
-                    uids: [...uids],
-                });
             },
         },
         {
@@ -297,6 +284,39 @@ useHotkeys({
             handler: function () { itemsGrid.value?.clearSelection(); },
         },
     ],
+});
+
+const deletion = reactive({
+    restoreFocus: undefined as ((event: Event) => void) | undefined,
+
+    confirm(target: Pick<SpaceItem, "uid" | "name"> | string[]): void {
+        const order = itemsGrid.value?.orderedItems.map(item => item.uid) ?? [];
+        const removed = new Set(Array.isArray(target) ? target : [target.uid]);
+        const index = order.findIndex(uid => removed.has(uid));
+        if (index < 0) return;
+
+        const location = window.location.href;
+        deletion.restoreFocus = (event) => {
+            deletion.restoreFocus = undefined;
+            if (window.location.href !== location || props.items.some(item => removed.has(item.uid))) return;
+
+            const remaining = new Set(props.items.map(item => item.uid));
+            const next = order.slice(index + 1).find(uid => remaining.has(uid))
+                ?? order.slice(0, index).reverse().find(uid => remaining.has(uid));
+            event.preventDefault();
+            if (!next || !itemsGrid.value?.focusItem(next)) {
+                pageSectionContent.value?.$el.focus({ preventScroll: true });
+            }
+        };
+
+        if (Array.isArray(target)) {
+            const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
+            dialog.value?.show({ uids: [...target] });
+        } else {
+            const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
+            dialog.value?.show({ uid: target.uid, name: target.name });
+        }
+    },
 });
 
 const navigation = reactive({
@@ -320,7 +340,7 @@ const navigation = reactive({
         navigation.fileViewer.open(function () { return (props.items); }, item.uid, function (uid) { return (itemsGrid.value?.focusItem(uid) ?? false); });
     },
 
-    openLocation(target: string): void {
+    openLocation(target: string, focusUid?: string): void {
         const destination = gridMove.destinations.get(target);
         if (!destination) return;
 
@@ -332,6 +352,12 @@ const navigation = reactive({
         router.get(url, {}, {
             preserveState: true,
             viewTransition: false,
+            onSuccess: async () => {
+                if (focusUid) {
+                    await nextTick();
+                    itemsGrid.value?.focusItem(focusUid);
+                }
+            },
             onError: toastFirstValidationError,
         });
     },
@@ -580,8 +606,8 @@ watch(
                                 @open="navigation.open"
                                 @copy="clipboard.service.copy"
                                 @move="gridMove.submit"
-                                @delete="alertDialogDeleteFile?.show($event)"
-                                @delete-selection="alertDialogDeleteFiles?.show({ uids: $event })"
+                                @delete="deletion.confirm"
+                                @delete-selection="deletion.confirm"
                                 @paste="clipboard.service.paste($event.type === 'folder' ? $event.uid : props.selectedFolder?.uid ?? null)"
                                 @pointerover="spaceSidebar?.prefetch($event)"
                                 @pointerout="spaceSidebar?.prefetch($event)"
@@ -591,8 +617,8 @@ watch(
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @download="downloadFile"
                                 @download-zip="downloadFiles"
-                                @delete-permanently="alertDialogDeleteFilePermanently?.show($event)"
-                                @delete-selection-permanently="alertDialogDeleteFilesPermanently?.show({ uids: $event })" />
+                                @delete-permanently="deletion.confirm"
+                                @delete-selection-permanently="deletion.confirm" />
 
                             <template #footer>
                                 <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
@@ -618,8 +644,8 @@ watch(
                                         @select-all="itemsGrid?.selectAll()"
                                         @copy="itemsGrid && clipboard.service.copy(itemsGrid.copyUids)"
                                         @download="itemsGrid && downloadFiles(itemsGrid.copyUids)"
-                                        @delete="itemsGrid?.hasSelection && alertDialogDeleteFiles?.show({ uids: [...itemsGrid.copyUids] })"
-                                        @delete-permanently="itemsGrid?.hasSelection && alertDialogDeleteFilesPermanently?.show({ uids: [...itemsGrid.copyUids] })"
+                                        @delete="itemsGrid?.hasSelection && deletion.confirm(itemsGrid.copyUids)"
+                                        @delete-permanently="itemsGrid?.hasSelection && deletion.confirm(itemsGrid.copyUids)"
                                         @clear="itemsGrid?.clearSelection()" />
                                 </FloatingActionBarStack>
 
@@ -790,25 +816,29 @@ watch(
         v-if="!props.isTrash"
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        @close-auto-focus="deletion.restoreFocus" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        @close-auto-focus="deletion.restoreFocus" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        @close-auto-focus="deletion.restoreFocus" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search" />
+        data-block-hotkeys="open-parent-folder open-focused-item select-all-items copy-items delete-items paste-items move-items-here focus-item-search"
+        @close-auto-focus="deletion.restoreFocus" />
 
     <UploadPanel
         ref="uploadPanel"
