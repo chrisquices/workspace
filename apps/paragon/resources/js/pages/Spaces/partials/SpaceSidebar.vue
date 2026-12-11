@@ -219,11 +219,13 @@ defineExpose({
     <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
         <SidebarHeader>
             <SidebarHeaderTitle :icon="LibraryBig">
-                <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" :title="props.selectedSpace.name" preserve-state view-transition :on-error="toastFirstValidationError">{{ props.selectedSpace.name }}</Link>
+                <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
             </SidebarHeaderTitle>
 
             <!-- Edit Space -->
             <SidebarHeaderAction>
+
+                <!-- Edit Space -->
                 <Tooltip>
                     <TooltipTrigger as-child>
                         <Button type="button" variant="ghost" size="icon-sm" @click.exact="spaceEditing.show()">

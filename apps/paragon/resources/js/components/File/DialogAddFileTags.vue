@@ -8,12 +8,11 @@ import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxInput, ComboboxItem, C
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
 import { toast } from "workspace-packages/ui/toast";
 import { addTags, tagOptions } from "@/actions/App/Http/Controllers/FileController";
-import FileTags from "@/components/File/FileTags.vue";
+import FileTagList from "@/components/File/FileTagList.vue";
 import type { FileTagOption } from "@/types/space";
 
 const props = defineProps<{
     uid: string
-    disabled: boolean
 }>();
 
 const addTagBadge = useTemplateRef<InstanceType<typeof Badge>>("addTagBadge");
@@ -155,7 +154,7 @@ watch(
 <template>
 
     <!-- Add Tag -->
-    <Badge ref="addTagBadge" as="button" type="button" variant="outline" variant-on-hover="primary" :disabled="props.disabled" aria-haspopup="dialog" @click.exact="tagPicker.open">
+    <Badge ref="addTagBadge" as="button" type="button" variant="outline" variant-on-hover="primary" aria-haspopup="dialog" @click.exact="tagPicker.open">
         <Plus aria-hidden="true" />
         <span>Add Tag</span>
     </Badge>
@@ -202,12 +201,12 @@ watch(
                     </Combobox>
                 </div>
 
-                <FileTags
+                <FileTagList
                     v-if="tagPicker.selected.length"
+                    ref="fileTagList"
+                    key="file-tag-list"
                     class="max-h-32 overflow-y-auto"
-                    :tags="tagPicker.selected"
-                    :is-active="false"
-                    :disabled="false" />
+                    :tags="tagPicker.selected" />
             </div>
 
             <DialogFooter>

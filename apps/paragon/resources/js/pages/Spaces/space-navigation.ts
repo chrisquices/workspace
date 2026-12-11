@@ -100,9 +100,13 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
     });
 
     const itemUids = computed(() => new Set(props.items.map(function (item) { return (item.uid); })));
+
     function focusGridContent(): void {
-        if (!cards.value?.focusRoot()) tryFocus(pageSectionContent.value?.$el);
+        if (!cards.value?.focusRoot()) {
+            tryFocus(pageSectionContent.value?.$el);
+        }
     }
+
     const deleteDialog = dialogFocus();
     const renameDialog = dialogFocus();
     const folderDialog = dialogFocus();
@@ -329,10 +333,12 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 allowInControls: true,
                 preventDefault: false,
 
-                when: () => clipboard.canCopy,
+                when: function () { return (clipboard.canCopy); },
 
                 handler: function ({ event }) {
-                    if (navigation.copySelection()) event.preventDefault();
+                    if (navigation.copySelection()) {
+                        event.preventDefault();
+                    }
                 },
             },
             {
@@ -340,7 +346,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 keys: "meta+v",
                 allowInControls: true,
 
-                when: () => clipboard.canPasteHere,
+                when: function () { return (clipboard.canPasteHere); },
 
                 handler: clipboard.pasteHere,
             },
@@ -352,7 +358,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 allowInControls: true,
                 preventDefault: false,
 
-                when: () => clipboard.canPasteHere,
+                when: function () { return (clipboard.canPasteHere); },
 
                 handler: function ({ event }) {
                     if (event.shiftKey) return;

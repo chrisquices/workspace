@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { KeyValueList } from "workspace-packages/ui/key-value-list";
+import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    properties: Record<string, string | number>
+    selectedFile: Pick<SpaceItem, "name"> & Partial<Pick<SpaceItem, "metadata">>
 }>();
 </script>
 
 <template>
 
     <!-- File properties -->
-    <KeyValueList class="[&_dt]:first-letter:uppercase" :entries="props.properties" />
+    <KeyValueList class="[&_dt]:first-letter:uppercase" :entries="props.selectedFile.metadata ?? { Name: props.selectedFile.name }" />
 </template>
 
 <style></style>

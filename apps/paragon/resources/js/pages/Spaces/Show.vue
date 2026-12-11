@@ -62,8 +62,8 @@ const props = defineProps<{
 }>();
 
 const space = reactive(useSpaceNavigation(props));
-const detailsOpen = useLocalPreference("spaces.sidebar-details.is-open");
 
+const detailsOpen = useLocalPreference("spaces.sidebar-details.is-open");
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
@@ -286,7 +286,7 @@ const search = reactive({
                     <!-- Details -->
                     <Button type="button" variant="secondary" size="sm" aria-controls="space-details-sidebar" :aria-expanded="detailsOpen" @click.exact="detailsOpen = !detailsOpen">
                         <Info aria-hidden="true" />
-                        <span class="sr-only">Details</span>
+                        <span>Details</span>
                     </Button>
                 </PageSectionHeading>
 

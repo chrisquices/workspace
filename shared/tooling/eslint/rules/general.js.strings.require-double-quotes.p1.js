@@ -150,6 +150,10 @@ export default {
         return {
             Literal(node) {
                 if (ignoreStringLiterals) return;
+                // The object property quote rule owns static keys.
+                const parent = node.parent;
+                if (parent.type === "Property" && parent.parent.type === "ObjectExpression"
+                    && !parent.computed && parent.key === node) return;
                 const val = node.value;
                 const rawVal = node.raw;
                 if (settings && typeof val === "string") {

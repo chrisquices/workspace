@@ -182,15 +182,13 @@ watch(
                         @download="emit('download', $event.uid)"
                         @delete-file="emit('delete-file', $event.uid)" />
 
-                    <FileProperties v-else-if="section.id === 'properties'" :properties="props.file.metadata ?? { Name: props.file.name }" />
-                    <FileTags
-                        v-else-if="section.id === 'tags'"
-                        :key="props.file.uid"
-                        :selected-file="props.file"
-                        :tags="visibleTags"
-                        :is-active="tagEditing.active"
-                        :disabled="tagEditing.saving"
-                        @select="tagEditing.remove" />
+                    <FileProperties v-else-if="section.id === 'properties'" :selected-file="props.file" />
+                    <fieldset v-else-if="section.id === 'tags'" :disabled="tagEditing.saving">
+                        <FileTags
+                            :key="props.file.uid"
+                            :selected-file="{ ...props.file, tags: visibleTags }"
+                            :on-remove="tagEditing.active ? tagEditing.remove : undefined" />
+                    </fieldset>
 
                     <FileTools v-else />
                 </CollapsibleContent>

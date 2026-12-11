@@ -116,6 +116,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
 
             const items = grid.dragItems(uid);
             const item = items[0];
+
             if (!item) return null;
 
             return {

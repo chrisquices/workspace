@@ -4,11 +4,12 @@ import { tokenize } from "espree";
 export default {
     meta: {
         type: "layout",
-        description: "Require consistent-as-needed property quotes.",
+        description: "Omit redundant object key quotes; single-quote every static key when any key needs quotes.",
         includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {
+            singleQuotedKeys: "Single-quote this object key because another key in the same object requires quotes.",
             "requireQuotesDueToReservedWord": "Properties should be quoted as '{{property}}' is a reserved word." + " Correct this violation while preserving comments, binding scope, and behavior.",
             "inconsistentlyQuotedProperty": "Inconsistently quoted property '{{key}}' found." + " Correct this violation while preserving comments, binding scope, and behavior.",
             "unnecessarilyQuotedProperty": "Unnecessarily quoted property '{{property}}' found." + " Correct this violation while preserving comments, binding scope, and behavior.",
@@ -170,15 +171,59 @@ export default {
                 });
             });
         }
-        return {
+        function canBeBareKey(name) {
+            if (/^[$_\p{ID_Start}][$\u200c\u200d\p{ID_Continue}]*$/u.test(name)) return true;
+            // Only strip numeric quotes when the resulting literal has the same property name.
+            return /^\d/u.test(name) && String(Number(name)) === name;
+        }
+
+        function singleQuotedKey(name) {
+            const contents = JSON.stringify(name).slice(1, -1)
+                .replace(/\\"/gu, '"')
+                .replace(/'/gu, "\\'")
+                .replace(/</gu, "\\x3c");
+            return "'" + contents + "'";
+        }
+
+        function checkObject(node) {
+            const properties = node.properties.filter(prop => prop.type === "Property" && !prop.computed);
+            const needsQuotes = properties.some(({key}) => isStringLiteral(key) && !canBeBareKey(key.value));
+            for (const prop of properties) {
+                const key = prop.key;
+                const quoted = isStringLiteral(key);
+                if (needsQuotes ? quoted && key.raw.startsWith("'") : !quoted) continue;
+
+                const name = key.type === "Identifier" ? key.name : String(key.value);
+                let replacement = needsQuotes ? singleQuotedKey(name) : name;
+                if (prop.shorthand) {
+                    // A colon-form __proto__ would set the prototype instead of defining an own property.
+                    if (name === "__proto__") replacement = "[" + replacement + "]";
+                    replacement += ": " + prop.value.name;
+                }
+                const container = sourceCode.getAncestors(key).findLast(parent => parent.type === "VExpressionContainer");
+                if (container) {
+                    replacement = replacement.replaceAll("&", "&amp;").replaceAll("}", "&#125;");
+                    if (container.parent.type === "VAttribute") {
+                        const delimiter = sourceCode.text[container.range[0]];
+                        if (delimiter === '"') replacement = replacement.replaceAll('"', "&quot;");
+                        else if (delimiter === "'") replacement = replacement.replaceAll("'", "&apos;");
+                        else replacement = replacement.replace(/[\s"'=<>`]/gu, char => "&#" + char.codePointAt(0) + ";");
+                    }
+                }
+                context.report({
+                    node: key,
+                    messageId: needsQuotes ? "singleQuotedKeys" : "redundantQuoting",
+                    fix: safeFix(key, fixer => fixer.replaceText(key, replacement)),
+                });
+            }
+        }
+
+        const scriptVisitor = {
             Property(node) {
                 if (MODE === "always" || !MODE) checkOmittedQuotes(node);
                 if (MODE === "as-needed") checkUnnecessaryQuotes(node);
             },
-            ObjectExpression(node) {
-                if (MODE === "consistent") checkConsistencyForObject(node.properties, false);
-                if (MODE === "consistent-as-needed") checkConsistencyForObject(node.properties, true);
-            },
+            ObjectExpression: checkObject,
             ImportAttribute(node) {
                 if (MODE === "always" || !MODE) checkOmittedQuotes(node);
                 if (MODE === "as-needed") checkUnnecessaryQuotes(node);
@@ -217,5 +262,6 @@ export default {
                 if (MODE === "consistent-as-needed") checkConsistencyForObject(members, true);
             }
         };
+        return sourceCode.parserServices.defineTemplateBodyVisitor?.({ObjectExpression: checkObject}, scriptVisitor) ?? scriptVisitor;
     },
 };
