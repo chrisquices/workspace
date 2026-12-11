@@ -2,8 +2,8 @@
 import { router, usePage } from "@inertiajs/vue3";
 import { http, HttpResponseError, objectToFormData } from "@inertiajs/core";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { Check, CircleAlert, Clock9, CloudUpload, RotateCcw, X } from "@lucide/vue";
-import { computed, onBeforeUnmount, onMounted, reactive, shallowRef, useId, watch } from "vue";
+import { Check, CircleAlert, Clock9, RotateCcw, X } from "@lucide/vue";
+import { computed, onBeforeUnmount, reactive, shallowRef, useId, watch } from "vue";
 import { toast } from "workspace-packages/ui/toast";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import type { DropzoneError, DropzoneState } from "workspace-packages/ui-engines/dropzone";
@@ -22,13 +22,13 @@ import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
 import type { SpaceUploadIntake, SpaceUploadTarget, UploadValidationResponse } from "@/types/upload";
 
 const props = defineProps<{
+    dropTarget: HTMLElement | null
     selectedSpace: Space
     selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
     canUpload: boolean
 }>();
 
-const dropTarget = shallowRef<HTMLElement | null>(null);
 const uploads = reactive({
     page: usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space, items?: SpaceItem[] }>(),
     queueId: useId(),
@@ -347,7 +347,7 @@ const uploadQueue = reactive({
 
 const uploadIntake = reactive({
     bindings: shallowRef(useDropzone({
-        element: dropTarget,
+        element: () => props.dropTarget,
         config: reactive({
             get enabled() { return uploads.intake !== null || uploads.canDrop; },
 
@@ -381,6 +381,7 @@ const canPick = computed(function () {
 });
 
 defineExpose({
+    showAreaDropzone: computed(() => Boolean(uploads.canDrop && uploadIntake.bindings.state.value?.draggingOver && !hoveredFolder.value)),
     hoveredFolderUid: computed(() => hoveredFolder.value?.uid),
     canPick: canPick,
 
@@ -398,10 +399,6 @@ defineExpose({
 });
 
 // endregion
-
-onMounted(function () {
-    dropTarget.value = document.body;
-});
 
 watch(
     function () { return uploads.page.url; },
@@ -421,20 +418,13 @@ onBeforeUnmount(function () {
 </script>
 
 <template>
-    <Teleport v-if="dropTarget" to="body">
+    <Teleport v-if="props.dropTarget" to="body">
         <AlertDialogUploadErrorDetails
             ref="alertDialogUploadErrorDetails"
             key="alert-dialog-upload-error-details"
             v-model:open="uploads.validationDialogOpen"
             :description="uploads.validationDescription"
             :errors="uploads.validationDialogErrors" />
-
-        <div v-if="uploadIntake.bindings.state.value?.draggingOver && uploads.canDrop" class="pointer-events-none fixed inset-0 z-overlay flex items-center justify-center border-2 border-dashed border-primary bg-background/10" role="status">
-            <div class="flex flex-col items-center gap-3">
-                <CloudUpload class="size-10" />
-                <p>Upload to {{ hoveredFolder?.name ?? props.selectedFolder?.name ?? props.selectedCollection?.name }}</p>
-            </div>
-        </div>
 
         <!-- Uploads -->
         <Card v-if="uploadQueue.bindings.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">

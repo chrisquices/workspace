@@ -9,10 +9,9 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { downloadFile, downloadFiles, getFolderPath, useParagonClipboard } from "@/lib/paragon";
 import { useFileViewer } from "@/components/FileViewer";
 import { show as spaceShow } from "@/routes/spaces";
-import { ChevronDown, CloudUpload, Trash2, Layers } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
-import { Caption } from "workspace-packages/ui/caption";
-import { DotLoader } from "workspace-packages/ui/dot-loader";
+import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
@@ -68,6 +67,7 @@ const alertDialogPurgeFile = useTemplateRef<InstanceType<typeof AlertDialogPurge
 const alertDialogPurgeFiles = useTemplateRef<InstanceType<typeof AlertDialogPurgeFiles>>("alertDialogPurgeFiles");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
+const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const spaceSidebar = useTemplateRef<InstanceType<typeof SpaceSidebar>>("spaceSidebar");
 const page = useTemplateRef<InstanceType<typeof Page>>("page");
@@ -344,7 +344,7 @@ const search = reactive({
                 <!-- Space background actions -->
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
-                        <PageSectionContent>
+                        <PageSectionContent ref="pageSectionContent" key="page-section-content" class="relative">
                             <EmptySpace
                                 v-if="!props.isTrash && !props.selectedCollection"
                                 ref="emptySpace"
@@ -416,6 +416,7 @@ const search = reactive({
                                     :item-count="props.items?.length ?? 0"
                                     :sort-by="props.filters.sortBy"
                                     :sort-direction="props.filters.sortDirection" />
+                                <Dropzone type="fullscreen" :visible="uploadPanel?.showAreaDropzone ?? false" class="pointer-events-none" />
                             </template>
                         </PageSectionContent>
                     </ContextMenuTrigger>
@@ -597,6 +598,7 @@ const search = reactive({
     <UploadPanel
         ref="uploadPanel"
         key="upload-panel"
+        :drop-target="pageSectionContent?.$el ?? null"
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
