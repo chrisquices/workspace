@@ -178,10 +178,8 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
         includesMultiple: selectionBindings.includesMultiple,
         targets: selectionBindings.targets,
 
-        toggle(uid: string, clickCount = 1): void {
-            if (clickCount < 2) {
-                selectionBindings.engine?.toggle(itemIndex(uid));
-            }
+        toggle(uid: string): void {
+            selectionBindings.engine?.toggle(itemIndex(uid));
         },
     });
 
@@ -199,12 +197,14 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
     );
 
     function focusItem(uid: string): boolean {
-        for (const section of virtualizer.visibleSections) {
-            const index = section.items.findIndex(function (item) { return (item.uid === uid); });
+        let index = itemIndex(uid);
+        if (index < 0) return false;
 
-            if (index >= 0) {
+        for (const section of virtualizer.visibleSections) {
+            if (index < section.items.length) {
                 return navigation.focusAt(section, index);
             }
+            index -= section.items.length;
         }
 
         return false;
@@ -391,7 +391,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
                 shift: true,
             });
         } else if (event.metaKey) {
-            selection.toggle(uid, event.detail);
+            if (event.detail < 2) selection.toggle(uid);
         } else {
             selectionBindings.engine?.setAnchor(itemIndex(uid));
         }
@@ -463,7 +463,7 @@ export function useSpaceGrid(props: { items: SpaceItem[] }) {
             const uid = navigation.focusedUid();
 
             if (uid) {
-                const item = props.items.find(function (item) { return (item.uid === uid); });
+                const item = orderedItems.value[itemIndex(uid)];
 
                 if (item) open(item);
 
