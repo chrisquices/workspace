@@ -25,11 +25,11 @@ const props = withDefaults(defineProps<{
     <div
       v-if="props.type === 'fullscreen' && props.visible"
       data-slot="dropzone"
-      :class="cn('absolute inset-0 z-90 flex size-full flex-col items-center justify-center gap-4 bg-overlay', props.class)"
+      :class="cn('@container absolute inset-0 z-90 flex size-full flex-col items-center justify-center gap-4 bg-overlay', props.class)"
     >
       <DotLoader animation="ripple" aria-hidden="true" />
-      <CloudUpload class="relative z-10 size-10" aria-hidden="true" />
-      <Caption variant="foreground" class="relative z-10 text-sm">Drop files here</Caption>
+      <CloudUpload class="relative z-10 size-8 @min-[9rem]:size-10" aria-hidden="true" />
+      <Caption variant="foreground" class="relative z-10 hidden whitespace-nowrap text-sm @min-[9rem]:block">Drop files here</Caption>
     </div>
   </Transition>
 </template>
