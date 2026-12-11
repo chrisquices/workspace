@@ -47,6 +47,44 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
     );
 }
 
+function getGridArrowTarget(
+    sections: readonly { items: readonly SpaceItem[]; state: { columns: number } | null }[],
+    sectionIndex: number,
+    itemIndex: number,
+    key: string,
+): { sectionIndex: number; itemIndex: number } | undefined {
+    const backward = key === "ArrowLeft" || key === "ArrowUp";
+    if (!backward && key !== "ArrowRight" && key !== "ArrowDown") return;
+    const step = backward ? -1 : 1;
+    const vertical = key === "ArrowUp" || key === "ArrowDown";
+
+    const section = sections[sectionIndex];
+    if (!section || !Number.isInteger(itemIndex) || itemIndex < 0 || itemIndex >= section.items.length) return;
+    const columns = section.state?.columns ?? 1;
+    const column = itemIndex % columns;
+
+    let next = vertical
+        ? itemIndex - column + step * columns
+        : itemIndex + step;
+
+    if (next < 0 || next >= section.items.length) {
+        sectionIndex += step;
+        const adjacent = sections[sectionIndex];
+        if (!adjacent) return;
+
+        next = step > 0 ? 0 : adjacent.items.length - 1;
+        if (vertical) next -= next % (adjacent.state?.columns ?? 1);
+    }
+
+    if (vertical) {
+        const target = sections[sectionIndex];
+        next += Math.min(column, (target.state?.columns ?? 1) - 1);
+        next = Math.min(next, target.items.length - 1);
+    }
+
+    return { sectionIndex, itemIndex: next };
+}
+
 export function useSpaceGrid(props: { items: SpaceItem[] }) {
     const actions = inject(spaceActions);
 
