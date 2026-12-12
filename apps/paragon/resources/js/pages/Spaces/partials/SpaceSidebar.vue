@@ -20,9 +20,11 @@ import { download, getFolderPath } from "@/lib/paragon";
 import DialogEditSpace from "@/pages/Spaces/partials/DialogEditSpace.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
+import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
 import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
+import ActionRename from "@/components/Actions/ActionRename.vue";
 import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -36,6 +38,8 @@ const props = defineProps<{
 const emit = defineEmits<{
     "open-folder": [uid: string]
     "new-folder": [collection: SpaceCollection]
+    "rename-folder": [folder: Pick<SpaceFolder, "uid" | "name"> & { type: "folder" }]
+    "delete-folder": [folder: Pick<SpaceFolder, "uid" | "name">]
     "empty-trash": []
 }>();
 
@@ -332,6 +336,26 @@ defineExpose({
                                 aria-label="Download"
                                 :tooltip="false"
                                 @trigger="download([node.id])" />
+
+                            <!-- Rename -->
+                            <ActionRename
+                                ref="actionRename"
+                                :key="`action-rename-${node.id}`"
+                                type="contextMenuItem"
+                                title="Rename"
+                                aria-label="Rename"
+                                :tooltip="false"
+                                @trigger="emit('rename-folder', { uid: node.id, name: node.label, type: 'folder' })" />
+
+                            <!-- Delete -->
+                            <ActionDelete
+                                ref="actionDelete"
+                                :key="`action-delete-${node.id}`"
+                                type="contextMenuItem"
+                                title="Delete"
+                                aria-label="Delete"
+                                :tooltip="false"
+                                @trigger="emit('delete-folder', { uid: node.id, name: node.label })" />
                         </ContextMenuContent>
                     </template>
                 </Tree>

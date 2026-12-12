@@ -52,7 +52,7 @@ const renameFileDialog = useInertiaHelperForm({
 const rename = reactive({
     suffix: "",
 
-    show(item: SpaceItem): void {
+    show(item: Pick<SpaceItem, "uid" | "name" | "type">): void {
         const extensionStart = item.type === "folder" ? -1 : item.name.lastIndexOf(".");
 
         rename.suffix = extensionStart === -1 ? "" : item.name.slice(extensionStart);

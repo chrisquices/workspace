@@ -164,6 +164,8 @@ const search = reactive({
                 :hovered-folder-uid="space.itemsGrid?.hoveredSidebarFolderUid"
                 @open-folder="space.navigation.openLocation"
                 @new-folder="space.navigation.newFolder"
+                @rename-folder="($refs.dialogRenameFile as InstanceType<typeof DialogRenameFile>)?.show($event)"
+                @delete-folder="($refs.alertDialogDeleteFile as InstanceType<typeof AlertDialogDeleteFile>)?.show($event)"
                 :is-trash="props.isTrash"
                 @empty-trash="alertDialogEmptyTrash?.show()" />
         </PageAside>
@@ -579,7 +581,6 @@ const search = reactive({
         v-bind="space.navigation.renameDialog" />
 
     <AlertDialogDeleteFile
-        v-if="!props.isTrash"
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
         v-bind="space.navigation.deleteDialog" />
