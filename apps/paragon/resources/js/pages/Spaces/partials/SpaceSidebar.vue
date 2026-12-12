@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
 import { Link, router } from "@inertiajs/vue3";
-import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { Folder, FolderOpen, Layers, LibraryBig, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { computed, reactive, shallowRef, watch } from "vue";
-import { useTimeoutFn } from "@vueuse/core";
+import { useFileDialog, useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
@@ -102,6 +101,12 @@ const folderNavigation = reactive({
             return {
                 id: folder.uid,
                 label: folder.name,
+                linkProps: {
+                    href: folderNavigation.url(folder),
+                    preserveState: true,
+                    cacheTags: "space",
+                    onError: toastFirstValidationError,
+                },
                 icon: Folder,
                 activeIcon: FolderOpen,
                 children: folder.children.map(buildNode),
@@ -109,34 +114,14 @@ const folderNavigation = reactive({
         });
     },
 
-    find(uid: string, folders: SpaceFolder[] = rootFolders.value): SpaceFolder | undefined {
-        for (const folder of folders) {
-            if (folder.uid === uid) return folder;
-
-            const child = folderNavigation.find(uid, folder.children);
-
-            if (child) return child;
-        }
-    },
-
-    url(uid: string): string | null {
-        const folder = folderNavigation.find(uid);
-
-        if (!folder) return null;
-
-        const query: QueryParams = {};
-
-        if (props.selectedCollection?.uid !== folder.collectionUid || props.isTrash) {
-            query.search = null;
-        }
-
-        return spaceShow.url(`fo-${uid}`, {
-            mergeQuery: query,
+    url(folder: SpaceFolder): string {
+        return spaceShow.url(`fo-${folder.uid}`, {
+            mergeQuery: props.selectedCollection?.uid === folder.collectionUid && !props.isTrash ? {} : { search: null },
         });
     },
 
     target(target: EventTarget | null): HTMLElement | null {
-        return target instanceof Element ? target.closest<HTMLElement>("[data-slot=grid] [data-space-folder], [data-space-folder-tree] [data-tree-id]") : null;
+        return target instanceof Element ? target.closest<HTMLElement>("[data-slot=grid] [data-space-folder]") : null;
     },
 
     prefetch(event: PointerEvent): void {
@@ -156,7 +141,7 @@ const folderNavigation = reactive({
             return;
         }
 
-        const uid = folder.dataset.treeId ?? (props.isTrash ? undefined : folder.dataset.spaceFolder);
+        const uid = folder.dataset.spaceFolder;
 
         if (uid) prefetching.timer.start(uid);
     },
@@ -166,7 +151,7 @@ useFolderHover(
     function () {
         const uid = props.hoveredFolderUid;
 
-        return uid && !folderNavigation.expandedNodeUids.includes(uid) && folderNavigation.find(uid)?.children.length ? uid : null;
+        return uid && !folderNavigation.expandedNodeUids.includes(uid) && getFolderPath(rootFolders.value, uid).at(-1)?.children.length ? uid : null;
     },
     function (uid) { return (folderNavigation.expandedNodeUids.push(uid)); },
 );
@@ -196,10 +181,10 @@ watch(
 const prefetching = reactive({
     timer: shallowRef(useTimeoutFn(
         function (uid: string) {
-            const url = folderNavigation.url(uid);
+            const folder = getFolderPath(rootFolders.value, uid).at(-1);
 
-            if (url) {
-                router.prefetch(url, {}, {
+            if (folder) {
+                router.prefetch(folderNavigation.url(folder), {}, {
                     cacheTags: ["space"],
                 });
             }
@@ -214,6 +199,8 @@ const prefetching = reactive({
 defineExpose({
     prefetch: folderNavigation.prefetch,
 });
+
+const { open: openFilePicker } = useFileDialog({ multiple: false });
 </script>
 
 <template>
@@ -354,6 +341,7 @@ defineExpose({
                         <Tree
                             class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:relative [&_[data-tree-id]]:rounded-none"
                             v-model:expanded-ids="folderNavigation.expandedNodeUids"
+                            :prefetch="true"
                             :nodes="folderNavigation.nodes(entry.folders)"
                             :selected-node-id="props.selectedFolder?.uid"
                             @activate="emit('open-folder', $event.id)"
@@ -413,6 +401,14 @@ defineExpose({
                         </Tree>
                     </section>
                 </SidebarContent>
+
+                <SidebarMenu class="px-4">
+                    <SidebarMenuItem>
+                        <SidebarMenuButton type="button" size="icon" tooltip="Open FilePicker" aria-label="Open FilePicker" @click="openFilePicker()">
+                            <FolderOpen aria-hidden="true" />
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
 
                 <SidebarFooter class="h-header-height shrink-0 py-0">
                     <div class="flex items-center gap-2">

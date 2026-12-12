@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {computed} from 'vue';
+import {Link} from '@inertiajs/vue3';
 import {ChevronRight} from '@lucide/vue';
 import {TreeItem} from 'reka-ui';
 import type {FlattenedItem, TreeItemSelectEvent} from 'reka-ui';
@@ -12,6 +13,7 @@ defineOptions({name: 'TreeNode'});
 interface TreeItemData extends Record<string, unknown> {
   id: string;
   label: string;
+  linkProps?: { href: string } & Record<string, unknown>;
   icon?: unknown;
   activeIcon?: unknown;
   count?: number | string;
@@ -22,6 +24,7 @@ interface TreeItemData extends Record<string, unknown> {
 
 const props = defineProps<{
   item: FlattenedItem<TreeItemData>;
+  prefetch?: boolean;
 }>();
 const emit = defineEmits<{ activate: [node: TreeItemData] }>();
 
@@ -40,7 +43,8 @@ function activateNode(event: TreeItemSelectEvent<TreeItemData>): void {
     return;
   }
 
-  if (event.detail.originalEvent.type === 'click' && event.detail.originalEvent.detail > 1) {
+  const original = event.detail.originalEvent;
+  if (original.type === 'click' && (original.detail > 1 || (original.target instanceof Element && original.target.closest('a[href]')))) {
     event.preventDefault();
 
     return;
@@ -91,7 +95,15 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
             :class="{'opacity-0': !isExpanded && !isSelected}"/>
       </span>
       <component :is="node.icon" v-else-if="node.icon" class="size-4 shrink-0"/>
-      <span class="flex-1 truncate">{{ node.label }}</span>
+      <Link
+          v-if="prefetch && node.linkProps && !node.selectionDisabled && !isDisabled"
+          v-bind="node.linkProps"
+          prefetch
+          :tabindex="-1"
+          class="flex-1 truncate after:absolute after:inset-0"
+          @click.capture="$event.detail > 1 && $event.preventDefault()"
+      >{{ node.label }}</Link>
+      <span v-else class="flex-1 truncate">{{ node.label }}</span>
       <small v-if="node.count !== undefined" class="shrink-0 text-xs text-foreground-subtle">{{ node.count }}</small>
 
       <Button
@@ -100,6 +112,7 @@ function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
           variant="ghost"
           variant-on-hover="ghost"
           size="icon-sm"
+          class="relative"
           :tabindex="-1"
           :disabled="isDisabled"
           :aria-label="`${isExpanded ? 'Collapse' : 'Expand'} ${node.label}`"

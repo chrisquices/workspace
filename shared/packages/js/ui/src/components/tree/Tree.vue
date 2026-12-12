@@ -8,6 +8,7 @@ import TreeNode from '#ui/components/tree/TreeNode.vue';
 interface TreeItemData extends Record<string, unknown> {
   id: string;
   label: string;
+  linkProps?: { href: string } & Record<string, unknown>;
   icon?: unknown;
   activeIcon?: unknown;
   count?: number | string;
@@ -22,6 +23,7 @@ interface TreeState {
 }
 
 const props = defineProps({
+  prefetch: Boolean,
   nodes: {
     type: Array as PropType<TreeItemData[]>,
     default: function () {
@@ -154,12 +156,12 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
         <div v-if="$slots.contextMenu">
           <ContextMenu>
             <ContextMenuTrigger as-child>
-              <TreeNode :item="item" @activate="emit('activate', $event)" />
+              <TreeNode :item="item" :prefetch="prefetch" @activate="emit('activate', $event)" />
             </ContextMenuTrigger>
             <slot name="contextMenu" :node="item.value" />
           </ContextMenu>
         </div>
-        <TreeNode v-else :item="item" @activate="emit('activate', $event)" />
+        <TreeNode v-else :item="item" :prefetch="prefetch" @activate="emit('activate', $event)" />
       </template>
     </TransitionGroup>
   </TreeRoot>
