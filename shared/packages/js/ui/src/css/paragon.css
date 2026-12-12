@@ -23,12 +23,12 @@
 
     --surface: oklch(14% var(--theme-chroma) var(--theme-hue));
     --surface-muted: oklch(20% var(--theme-chroma) var(--theme-hue));
-    --popover: oklch(24% var(--theme-chroma) var(--theme-hue));
+    --popover: oklch(22% var(--theme-chroma) var(--theme-hue));
     --overlay: oklch(14% var(--theme-chroma) var(--theme-hue) / 70%);
 
     --primary: oklch(85% var(--theme-chroma) var(--theme-hue));
     --primary-foreground: oklch(30% var(--theme-chroma) var(--theme-hue));
-    --secondary: oklch(20% var(--theme-chroma) var(--theme-hue));
+    --secondary: oklch(22% var(--theme-chroma) var(--theme-hue));
     --secondary-foreground: oklch(85% var(--theme-chroma) var(--theme-hue));
     --accent: oklch(90% calc(var(--theme-chroma) * 1.5) var(--theme-hue));
     --accent-foreground: oklch(30% var(--theme-chroma) var(--theme-hue));
@@ -66,7 +66,7 @@
 
     /* Shadows */
     --shadow-surface: 0 2px 6px 0 oklch(10% var(--theme-chroma) var(--theme-hue) / 50%);
-    --shadow-popover: 0px 1px 1px 1.5px oklch(from oklch(30% var(--theme-chroma) var(--theme-hue)) l c h / 100%);
+    --shadow-popover: 0px 1px 1px 1.5px oklch(from oklch(35% var(--theme-chroma) var(--theme-hue)) l c h / 100%);
 
     /* Texture */
     --noise-texture: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='noise'%20x='0'%20y='0'%20width='100%25'%20height='100%25'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='1'%20numOctaves='4'%20seed='7'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='100%25'%20height='100%25'%20filter='url(%23noise)'%20opacity='.07'/%3E%3C/svg%3E");

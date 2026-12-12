@@ -109,7 +109,7 @@ const rename = reactive({
 
                 <!-- Cancel -->
                 <DialogClose as-child>
-                    <Button type="button" variant="outline" size="default" :disabled="renameFileDialog.processing" title="Cancel" aria-label="Cancel">
+                    <Button type="button" variant="secondary" size="default" :disabled="renameFileDialog.processing" title="Cancel" aria-label="Cancel">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>

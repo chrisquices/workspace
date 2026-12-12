@@ -68,7 +68,7 @@ defineExpose({
                     </Button>
                 </AlertDialogAction>
 
-                <AlertDialogCancel type="button" variant="outline" :disabled="deleteTrashedItemsAlertDialog.processing">
+                <AlertDialogCancel type="button" :disabled="deleteTrashedItemsAlertDialog.processing">
                     Cancel
                 </AlertDialogCancel>
             </AlertDialogFooter>

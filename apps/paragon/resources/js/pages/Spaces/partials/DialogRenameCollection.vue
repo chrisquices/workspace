@@ -92,7 +92,7 @@ defineExpose({
 
                 <!-- Cancel -->
                 <DialogClose as-child>
-                    <Button type="button" variant="outline" size="default" :disabled="renameCollectionDialog.processing">
+                    <Button type="button" variant="secondary" size="default" :disabled="renameCollectionDialog.processing">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>

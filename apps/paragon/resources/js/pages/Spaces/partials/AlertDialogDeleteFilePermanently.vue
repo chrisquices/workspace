@@ -80,7 +80,7 @@ const deleteFilePermanentlyAlertDialog = useInertiaHelperForm({
                     </Button>
                 </AlertDialogAction>
 
-                <AlertDialogCancel type="button" variant="primary" :disabled="deleteFilePermanentlyAlertDialog.processing">
+                <AlertDialogCancel type="button" :disabled="deleteFilePermanentlyAlertDialog.processing">
                     Cancel
                 </AlertDialogCancel>
             </AlertDialogFooter>

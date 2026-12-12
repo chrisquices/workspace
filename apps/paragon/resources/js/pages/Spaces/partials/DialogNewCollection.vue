@@ -93,7 +93,7 @@ const newCollectionDialog = useInertiaHelperForm({
 
                 <!-- Cancel -->
                 <DialogClose as-child>
-                    <Button type="button" variant="outline" size="default" :disabled="newCollectionDialog.processing">
+                    <Button type="button" variant="secondary" size="default" :disabled="newCollectionDialog.processing">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
