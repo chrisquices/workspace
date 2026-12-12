@@ -2,20 +2,12 @@
 
 namespace App\Http\Requests\Spaces;
 
-use App\Models\Space;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreSpaceRequest extends FormRequest
 {
-    public function authorize(): bool
-    {
-        $user = $this->user();
-
-        return $user !== null && $user->can('create', Space::class);
-    }
-
     /** @return array<string, ValidationRule|array<mixed>|string> */
     public function rules(): array
     {

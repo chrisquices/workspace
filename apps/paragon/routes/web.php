@@ -13,7 +13,6 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SpaceController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\UserController;
-use App\Http\Middleware\AuthorizeSpace;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
@@ -80,21 +79,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Space routes
     Route::prefix('spaces')->name('spaces.')->group(function () {
         Route::get('/', [SpaceController::class, 'index'])->name('index');
-        Route::get('/{uid}', [SpaceController::class, 'show'])->name('show');
-        Route::get('/{uid}/trash', [SpaceController::class, 'trash'])->name('trash');
-        Route::delete('/{uid}/empty-trash', [SpaceController::class, 'emptyTrash'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,update')->name('empty-trash');
+        Route::get('/{spaceUid}', [SpaceController::class, 'show'])->name('show');
+        Route::get('/{spaceUid}/trash', [SpaceController::class, 'trash'])->name('trash');
+        Route::delete('/{spaceUid}/empty-trash', [SpaceController::class, 'emptyTrash'])->whereUuid('spaceUid')->name('empty-trash');
         Route::post('/store', [SpaceController::class, 'store'])->name('store');
-        Route::patch('/{uid}/update', [SpaceController::class, 'update'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,update')->name('update');
-        Route::delete('/{uid}/delete', [SpaceController::class, 'delete'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,delete')->name('delete');
+        Route::patch('/{spaceUid}/update', [SpaceController::class, 'update'])->whereUuid('spaceUid')->name('update');
+        Route::delete('/{spaceUid}/delete', [SpaceController::class, 'delete'])->whereUuid('spaceUid')->name('delete');
+
+        // Collection routes
+        Route::prefix('{spaceUid}/collections')
+            ->name('collections.')
+            ->whereUuid(['spaceUid', 'collectionUid'])
+            ->group(function () {
+                Route::post('/store', [CollectionController::class, 'store'])->name('store');
+                Route::patch('/reorder', [CollectionController::class, 'reorder'])->name('reorder');
+                Route::patch('/{collectionUid}/update', [CollectionController::class, 'update'])->name('update');
+                Route::delete('/{collectionUid}/delete', [CollectionController::class, 'delete'])->name('delete');
+            });
     });
 
-    // Collections
-    Route::prefix('collections')->name('collections.')->whereUuid('spaceUid')->group(function () {
-        Route::post('/{spaceUid}/store', [CollectionController::class, 'store'])->middleware(AuthorizeSpace::class.':spaceUid,update')->name('store');
-        Route::patch('/{spaceUid}/reorder', [CollectionController::class, 'reorder'])->middleware(AuthorizeSpace::class.':spaceUid,update')->name('reorder');
-        Route::patch('/{spaceUid}/{uid}/update', [CollectionController::class, 'update'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':spaceUid,update')->name('update');
-        Route::delete('/{spaceUid}/{uid}/delete', [CollectionController::class, 'delete'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':spaceUid,update')->name('delete');
-    });
 
     // Files
     Route::prefix('files')->name('files.')->whereUuid('uid')->group(function () {
