@@ -2,7 +2,7 @@
 import { Link, usePage } from "@inertiajs/vue3";
 import { reactive, useTemplateRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
-import { House, LibraryBig, LogOut, Plus } from "@lucide/vue";
+import { House, Lens, LogOut, Plus } from "@lucide/vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { PreviewProvider, providePreview } from "@/components/Preview";
@@ -29,7 +29,7 @@ providePreview();
 <template>
     <Toast position="top-center" />
     <PreviewProvider />
-    <SidebarProvider class="relative isolate flex-col flex overflow-hidden bg-background solid-surface noise-texture" :class="{ 'h-dvh': navigation.page.component === 'Spaces/Show' }">
+    <SidebarProvider class="relative isolate flex-col flex overflow-hidden bg-background solid-surface noise-texture" :class="{ 'h-dvh': navigation.page.component.startsWith('Spaces/') }">
 
         <!-- Topbar -->
         <Sidebar size="icon" class="h-topbar-height flex pl-20 pr-4 pb-0.5 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
@@ -60,7 +60,7 @@ providePreview();
                             size="sm"
                             class="brightness-50 duration-150 ease-in-out hover:brightness-100 aria-[current=page]:brightness-100 motion-reduce:transition-none"
                             :aria-current="navigation.page.component.startsWith('Spaces/') ? 'page' : undefined">
-                            <LibraryBig aria-hidden="true" />
+                            <Lens aria-hidden="true" />
                             <span>Spaces</span>
                         </Button>
                     </SidebarMenuItem>
@@ -92,7 +92,7 @@ providePreview();
                         <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
                             <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
                                 <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="navigation.page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
-                                    <LibraryBig aria-hidden="true" />
+                                    <Lens aria-hidden="true" />
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
