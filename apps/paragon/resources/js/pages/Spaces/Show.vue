@@ -173,7 +173,7 @@ const search = reactive({
                 @rename-folder="dialogRenameFile?.show($event)"
                 @delete-folder="alertDialogDeleteFile?.show($event)"
                 :is-trash="props.isTrash"
-                @empty-trash="alertDialogEmptyTrash?.show()" />
+                @empty-trash="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
         </PageAside>
 
         <PageMain :key="props.selectedSpace.uid">
@@ -291,7 +291,7 @@ const search = reactive({
                                     title="Empty Trash"
                                     aria-label="Empty Trash"
                                     :tooltip="false"
-                                    @trigger="alertDialogEmptyTrash?.show()" />
+                                    @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
@@ -540,7 +540,7 @@ const search = reactive({
                             title="Empty Trash"
                             aria-label="Empty Trash"
                             :tooltip="false"
-                            @trigger="alertDialogEmptyTrash?.show()" />
+                            @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
                     </ContextMenuContent>
                 </ContextMenu>
             </PageSection>
@@ -569,8 +569,7 @@ const search = reactive({
 
     <AlertDialogEmptyTrash
         ref="alertDialogEmptyTrash"
-        :key="`alert-dialog-empty-trash-${props.selectedSpace.uid}`"
-        :selected-space="props.selectedSpace" />
+        :key="`alert-dialog-empty-trash-${props.selectedSpace.uid}`" />
 
     <DialogNewCollection
         ref="dialogNewCollection"
