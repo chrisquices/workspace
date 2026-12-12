@@ -85,7 +85,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
 
     config: {
         getPayload(event) {
-            if (props.processing || props.isTrash || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
+            if (props.processing || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
                 return null;
             }
 
@@ -109,7 +109,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
             return {
                 items: items,
                 uids: items.map(function (candidate) { return (candidate.uid); }),
-                sourceTarget: props.selectedFolder?.uid ?? `co-${item.collectionUid}`,
+                sourceTarget: props.isTrash ? "" : props.selectedFolder?.uid ?? `co-${item.collectionUid}`,
             };
         },
 
@@ -199,24 +199,30 @@ useFolderHover(
         </Teleport>
 
         <Teleport to="body">
-            <div v-if="dragMove.state?.point && dragMove.state.payload" class="pointer-events-none fixed top-0 left-0 z-overlay w-24"
-                 :style="{ transform: `translate(${dragMove.state.point.x + 12}px, ${dragMove.state.point.y + 12}px)` }"
-                 aria-hidden="true">
-                <CardFan
-                    v-slot="{ item }"
-                    :items="dragMove.state.payload.items"
-                    :item-key="item => item.uid"
-                    :show-item-count="dragMove.state.payload.items.length > 1">
-                    <FilePreview :item="item" />
-                </CardFan>
+            <Transition
+                enter-active-class="transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none"
+                enter-from-class="opacity-0 scale-95"
+                leave-active-class="transition-[opacity,scale] duration-200 ease-in motion-reduce:transition-none"
+                leave-to-class="opacity-0 scale-95">
                 <div
-                    v-if="dragMove.state.payload.items.length === 1"
-                    class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">
+                    v-if="dragMove.state?.point && dragMove.state.payload"
+                    class="pointer-events-none fixed top-0 left-0 z-overlay w-24"
+                    :style="{ transform: `translate(${dragMove.state.point.x + 12}px, ${dragMove.state.point.y + 12}px)` }"
+                    aria-hidden="true">
+                    <CardFan
+                        v-slot="{ item }"
+                        :items="dragMove.state.payload.items"
+                        :item-key="item => item.uid"
+                        :show-item-count="dragMove.state.payload.items.length > 1">
+                        <FilePreview :item="item" />
+                    </CardFan>
 
-                    <!-- File name -->
-                    <TruncateMiddle class="block text-xs font-medium">{{ dragMove.state.payload.items[0].name }}</TruncateMiddle>
+                    <div v-if="dragMove.state.payload.items.length === 1" class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">
+                        <!-- File name -->
+                        <TruncateMiddle class="block text-xs font-medium">{{ dragMove.state.payload.items[0].name }}</TruncateMiddle>
+                    </div>
                 </div>
-            </div>
+            </Transition>
         </Teleport>
 
         <section v-for="section in grid.visibleSections" :key="section.label" class="mx-4 mb-4">

@@ -80,7 +80,7 @@ const gridMove = reactive({
     canMove(uids: string[], target: string): boolean {
         const destination = space.navigation.destinations.get(target);
 
-        if (gridMove.processing || props.isTrash || !destination) {
+        if (gridMove.processing || !destination) {
             return false;
         }
 
