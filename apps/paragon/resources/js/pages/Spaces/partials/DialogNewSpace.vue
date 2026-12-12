@@ -13,9 +13,16 @@ defineOptions({
 
 defineExpose({
     show(): void {
+        spaceCreated = false;
         newSpaceDialog.show();
     },
 });
+
+let spaceCreated = false;
+
+function onCloseAutoFocus(event: Event): void {
+    if (spaceCreated) event.preventDefault();
+}
 
 const newSpaceDialog = useInertiaHelperForm({
     config: {
@@ -40,6 +47,7 @@ const newSpaceDialog = useInertiaHelperForm({
                 preserveState: true,
 
                 onSuccess: function () {
+                    spaceCreated = true;
                     newSpaceDialog.hide();
                 },
 
@@ -60,7 +68,7 @@ const newSpaceDialog = useInertiaHelperForm({
         :dismissible="!newSpaceDialog.processing"
         :processing="newSpaceDialog.processing"
         @update:open="newSpaceDialog.setOpen">
-        <DialogContent v-bind="$attrs">
+        <DialogContent v-bind="$attrs" @close-auto-focus="onCloseAutoFocus">
             <DialogHeader>
                 <DialogTitle>New Space</DialogTitle>
             </DialogHeader>
