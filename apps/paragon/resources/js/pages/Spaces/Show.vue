@@ -38,7 +38,7 @@ import ActionUploadFiles from "@/components/Actions/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/components/Actions/ActionUploadFolder.vue";
 import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
 import ActionNewCollection from "@/components/Actions/ActionNewCollection.vue";
-import ActionPaste from "@/components/Actions/ActionPaste.vue";
+import ActionPasteHere from "@/components/Actions/ActionPasteHere.vue";
 import ActionMoveHere from "@/components/Actions/ActionMoveHere.vue";
 import ActionClearClipboard from "@/components/Actions/ActionClearClipboard.vue";
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
@@ -232,10 +232,10 @@ const search = reactive({
                                     @trigger="space.navigation.newFolder" />
 
                                 <!-- Paste -->
-                                <ActionPaste
+                                <ActionPasteHere
                                     v-if="space.clipboard.showPasteActions"
-                                    ref="actionPaste"
-                                    key="action-paste"
+                                    ref="actionPasteHere"
+                                    key="action-paste-here"
                                     type="dropdownMenuItem"
                                     title="Paste"
                                     aria-label="Paste"
@@ -457,9 +457,9 @@ const search = reactive({
                                 @trigger="space.navigation.newFolder" />
 
                             <!-- Paste here -->
-                            <ActionPaste
-                                ref="actionPasteBackground"
-                                key="action-paste-background"
+                            <ActionPasteHere
+                                ref="actionPasteHereBackground"
+                                key="action-paste-here-background"
                                 type="contextMenuItem"
                                 title="Paste here"
                                 aria-label="Paste here"

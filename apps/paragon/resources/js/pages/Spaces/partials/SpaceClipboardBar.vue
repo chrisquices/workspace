@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ParagonClipboard } from "@/lib/paragon";
 import { FloatingActionBar } from "@/components/FloatingActionBar";
-import ActionPaste from "@/components/Actions/ActionPaste.vue";
+import ActionPasteHere from "@/components/Actions/ActionPasteHere.vue";
 import ActionMoveHere from "@/components/Actions/ActionMoveHere.vue";
 import ActionClearClipboard from "@/components/Actions/ActionClearClipboard.vue";
 
@@ -19,9 +19,9 @@ const props = defineProps<{
         <span class="px-2 text-xs tabular-nums" role="status">{{ props.clipboard.count }} {{ props.clipboard.count === 1 ? 'item' : 'items' }} copied</span>
 
         <!-- Paste here -->
-        <ActionPaste
-            ref="actionPasteClipboard"
-            key="action-paste-clipboard"
+        <ActionPasteHere
+            ref="actionPasteHereClipboard"
+            key="action-paste-here-clipboard"
             type="button"
             variant="secondary"
             size="sm"

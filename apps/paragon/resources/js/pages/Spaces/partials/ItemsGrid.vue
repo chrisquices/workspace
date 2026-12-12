@@ -17,7 +17,7 @@ import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
 import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
-import ActionPaste from "@/components/Actions/ActionPaste.vue";
+import ActionPasteHere from "@/components/Actions/ActionPasteHere.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import ActionGenerateTags from "@/components/Actions/ActionGenerateTags.vue";
 import ActionSaveHash from "@/components/Actions/ActionSaveHash.vue";
@@ -365,9 +365,9 @@ useFolderHover(
                                 @trigger="props.clipboard.copy(grid.selection.targets(item.uid))" />
 
                             <!-- Paste here -->
-                            <ActionPaste
-                                ref="actionPaste"
-                                :key="`action-paste-${item.uid}`"
+                            <ActionPasteHere
+                                ref="actionPasteHere"
+                                :key="`action-paste-here-${item.uid}`"
                                 type="contextMenuItem"
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
