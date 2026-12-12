@@ -6,6 +6,7 @@ use App\Helpers\FileHelper;
 use App\Jobs\GenerateFileThumbnail;
 use App\Models\File;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -44,9 +45,7 @@ class FileService
             ->where('collection_id', $collectionId)
             ->where('parent_id', $parentId);
 
-        if ($search !== null && $search !== '') {
-            $files->whereLike('name', '%'.$search.'%');
-        }
+        $this->applyNameSearch($files, $search);
 
         $items = $files->get();
 
@@ -60,6 +59,22 @@ class FileService
         ]);
 
         return $items;
+    }
+
+    /** @param  Builder<File>  $files */
+    private function applyNameSearch(Builder $files, ?string $search): void
+    {
+        if ($search === null || $search === '') {
+            return;
+        }
+
+        $pattern = strtr($search, [
+            '!' => '!!',
+            '%' => '!%',
+            '_' => '!_',
+        ]);
+
+        $files->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", ['%'.$pattern.'%']);
     }
 
     /** @return Collection<int, File> */
@@ -1179,9 +1194,7 @@ class FileService
             ->where('space_id', $spaceId)
             ->whereNull('trash_root_uid');
 
-        if ($search !== null && $search !== '') {
-            $files->whereLike('name', '%'.$search.'%');
-        }
+        $this->applyNameSearch($files, $search);
 
         return $files->get();
     }

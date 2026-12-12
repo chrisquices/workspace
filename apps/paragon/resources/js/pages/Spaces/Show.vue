@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
 import { useDeleteFocus } from "@/pages/Spaces/space-selection";
-import { reactive, ref, useTemplateRef } from "vue";
+import { computed, reactive, ref, useTemplateRef } from "vue";
 import { Head, router } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
@@ -147,8 +147,14 @@ const gridMove = reactive({
 
 // endregion
 
+const emptyState = computed(() => {
+    if (fileFilters.items.length) return null;
+    if (props.items.length) return "filters";
+
+    return props.filters.search ? "search" : "location";
+});
 function clearSearch(): void {
-    if (fileFilters.isFiltered) {
+    if (emptyState.value === "filters") {
         fileFilters.types = null;
         return;
     }
@@ -347,7 +353,7 @@ function clearSearch(): void {
                                     @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
                                 <EmptyCollection
-                                    v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && !fileFilters.isFiltered && fileFilters.items.length === 0"
+                                    v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyCollection"
                                     key="empty-collection"
                                     :can-upload="uploadPanel?.canPick ?? false"
@@ -356,7 +362,7 @@ function clearSearch(): void {
                                     @upload-folder="uploadPanel?.openFolderPicker()" />
 
                                 <EmptyFolder
-                                    v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && !fileFilters.isFiltered && fileFilters.items.length === 0"
+                                    v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyFolder"
                                     key="empty-folder"
                                     :can-upload="uploadPanel?.canPick ?? false"
@@ -365,15 +371,15 @@ function clearSearch(): void {
                                     @upload-folder="uploadPanel?.openFolderPicker()" />
 
                                 <EmptyTrash
-                                    v-if="props.isTrash && !props.filters.search && !fileFilters.isFiltered && fileFilters.items.length === 0"
+                                    v-if="props.isTrash && emptyState === 'location'"
                                     ref="emptyTrash"
                                     key="empty-trash" />
 
                                 <EmptySearch
-                                    v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || fileFilters.isFiltered) && fileFilters.items.length === 0"
+                                    v-if="(props.selectedCollection || props.isTrash) && (emptyState === 'search' || emptyState === 'filters')"
                                     ref="emptySearch"
                                     key="empty-search"
-                                    :is-filtered="fileFilters.isFiltered"
+                                    :is-filtered="emptyState === 'filters'"
                                     @clear="clearSearch" />
 
                                 <ItemsGrid
