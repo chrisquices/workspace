@@ -9,7 +9,8 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
-import { ChevronDown, Trash2, Layers, Files } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers, Files, Info } from "@lucide/vue";
+import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
 import { Badge } from "workspace-packages/ui/badge";
 import { Slider } from "workspace-packages/ui/slider";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
@@ -339,6 +340,15 @@ function clearSearch(): void {
                         </div>
                     </Transition>
                 </PageSectionHeading>
+
+                <!-- Restore items from Trash -->
+                <Alert v-if="props.isTrash" variant="primary" class="mx-4 mt-4 w-auto shrink-0 px-4 py-3">
+                    <AlertTitle class="sr-only">Restore items from Trash</AlertTitle>
+                    <AlertDescription class="flex items-center gap-3">
+                        <Info class="size-4 shrink-0" aria-hidden="true" />
+                        Drag items to a collection or folder to restore them.
+                    </AlertDescription>
+                </Alert>
 
                 <!-- Space background actions -->
                 <ContextMenu>

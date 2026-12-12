@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link, type InertiaLinkProps } from "@inertiajs/vue3";
-import { ArrowUpRight, AudioLines, Boxes, Camera, Database, Ellipsis, Files, Film, Folder, Frame, Images, LibraryBig, Music, Palette, Pencil, Upload, type LucideIcon } from "@lucide/vue";
+import { AudioLines, Boxes, Camera, Database, Ellipsis, Files, Film, Folder, Frame, Images, LibraryBig, Music, Palette, Pencil, Upload, type LucideIcon } from "@lucide/vue";
 import { useObjectUrl } from "@vueuse/core";
 import { computed, ref, shallowRef } from "vue";
 import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
@@ -17,8 +17,8 @@ const props = defineProps<{
     description?: string
     type: string
     icon: LucideIcon
-    image?: string
-    banner?: string
+    profileImageUrl?: string
+    bannerImageUrl?: string
     color: string
     href: NonNullable<InertiaLinkProps["href"]>
 }>();
@@ -43,7 +43,7 @@ const avatarOpen = ref(false);
 const selectedIcon = shallowRef<LucideIcon>();
 const upload = shallowRef<File>();
 const preview = useObjectUrl(upload);
-const image = computed(() => preview.value ?? (selectedIcon.value ? undefined : props.image));
+const image = computed(() => preview.value ?? (selectedIcon.value ? undefined : props.profileImageUrl));
 
 function chooseIcon(icon: LucideIcon): void {
     selectedIcon.value = icon;
@@ -65,8 +65,12 @@ function chooseImage(event: Event): void {
     <Card
         class="space-card h-full gap-0 overflow-hidden rounded-[1.125rem] border-foreground/10 bg-background p-0 transition-colors hover:border-foreground/25"
         :style="{ '--tone': tone }">
+        <Link :href="props.href" class="absolute inset-0 rounded-[inherit] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-foreground">
+            <span class="sr-only">Open {{ name }}</span>
+        </Link>
+
         <CardHeader class="etched-surface pointer-events-none z-10 h-[clamp(7rem,9vw,9rem)] shrink-0 bg-(--shade) p-0 text-(--ink)">
-            <img v-if="props.banner" :src="props.banner" alt="" class="absolute inset-0 size-full object-cover">
+            <img v-if="props.bannerImageUrl" :src="props.bannerImageUrl" alt="" class="absolute inset-0 size-full object-cover">
 
             <CardAction class="pointer-events-auto absolute top-3.5 right-3.5">
                 <!-- Space settings -->
@@ -105,9 +109,10 @@ function chooseImage(event: Event): void {
                         type="button"
                         variant="ghost"
                         variant-on-hover="ghost"
-                        class="group relative mb-4 size-14 rounded-2xl bg-(--shade) p-0 text-(--ink) ring-4 ring-background hover:bg-(--shade)"
+                        size="icon"
+                        class="group relative mb-4 size-fit justify-self-start rounded-2xl border-0 p-0"
                         :aria-label="`Change icon for ${name}`">
-                        <Avatar :key="image" class="size-full rounded-[inherit]">
+                        <Avatar :key="image" class="size-14 aspect-square rounded-2xl bg-(--shade) text-(--ink) ring-4 ring-background">
                             <AvatarImage v-if="image" :src="image" alt="" />
                             <AvatarFallback class="bg-transparent text-current">
                                 <component :is="selectedIcon ?? props.icon" class="size-[48%]!" aria-hidden="true" />
@@ -152,7 +157,7 @@ function chooseImage(event: Event): void {
                 </Editable>
             </CardTitle>
 
-            <CardDescription class="mt-1 min-w-0">
+            <CardDescription class="mt-1 min-w-0 text-xs">
                 <Editable as="span" :model-value="description" :max-length="200" placeholder="Add a description" @update:model-value="description = $event.trim()">
                     <EditableArea as="span">
                         <EditablePreview class="group" aria-label="Edit space description">
@@ -165,23 +170,11 @@ function chooseImage(event: Event): void {
             </CardDescription>
         </CardContent>
 
-        <CardFooter class="mt-auto justify-between px-[1.375rem] pt-6 pb-5">
+        <CardFooter class="pointer-events-none mt-auto px-[1.375rem] pt-6 pb-5">
             <Badge as="span" variant="ghost" class="gap-2 p-0 text-(--ink)">
                 <span class="size-1.5 rounded-full bg-current"></span>
                 <span>{{ type }}</span>
             </Badge>
-
-            <!-- Open space -->
-            <Button
-                :as="Link"
-                :href="props.href"
-                variant="ghost"
-                variant-on-hover="ghost"
-                size="icon-sm"
-                class="absolute inset-0 size-full items-end justify-end rounded-[inherit] p-[1.375rem] text-foreground-subtle active:scale-100"
-                :aria-label="`Open ${name}`">
-                <ArrowUpRight aria-hidden="true" />
-            </Button>
         </CardFooter>
     </Card>
 </template>

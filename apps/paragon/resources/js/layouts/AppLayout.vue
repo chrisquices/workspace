@@ -59,7 +59,7 @@ providePreview();
                             variant-on-hover="ghost"
                             size="sm"
                             class="brightness-50 duration-150 ease-in-out hover:brightness-100 aria-[current=page]:brightness-100 motion-reduce:transition-none"
-                            :aria-current="navigation.page.component === 'Spaces/Index' ? 'page' : undefined">
+                            :aria-current="navigation.page.component.startsWith('Spaces/') ? 'page' : undefined">
                             <LibraryBig aria-hidden="true" />
                             <span>Spaces</span>
                         </Button>

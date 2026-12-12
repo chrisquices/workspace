@@ -13,6 +13,11 @@ return new class extends Migration
             $table->uuid('uid')->unique();
             $table->foreignId('user_id')->constrained();
             $table->string('name');
+            $table->text('description')->nullable();
+            $table->string('icon')->default('LibraryBig');
+            $table->text('profile_image_url')->nullable();
+            $table->text('banner_image_url')->nullable();
+            $table->string('color')->default('blue');
             $table->json('allowed_extensions');
             $table->timestamps();
             $table->index(['user_id', 'name']);
