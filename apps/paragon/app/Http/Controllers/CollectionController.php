@@ -62,10 +62,13 @@ class CollectionController extends Controller
             ]);
         }
 
+        $collectionPath = route('spaces.show', ['uid' => 'co-'.$uid], absolute: false);
         $redirectUid = 'sp-'.$spaceUid;
 
-        return to_route('spaces.show', [
-            'uid' => $redirectUid,
-        ]);
+        if (url()->previousPath() === $collectionPath) {
+            return to_route('spaces.show', ['uid' => $redirectUid]);
+        }
+
+        return back(fallback: route('spaces.show', ['uid' => $redirectUid]));
     }
 }

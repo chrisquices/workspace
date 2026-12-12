@@ -28,7 +28,9 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
                 uid: this.uid,
             }), {
                 invalidateCacheTags: ["space"],
+                preserveScroll: true,
                 preserveState: true,
+                replace: true,
 
                 onSuccess: function () {
                     deleteCollectionAlertDialog.hide();
