@@ -31,7 +31,7 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
     );
 }
 
-export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: () => void) {
+export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: () => void) {
     const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
     const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
     const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
@@ -198,13 +198,13 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             },
         },
         bindings: [
-            {
+            ...(toggleDetails ? [{
                 id: "toggle-details",
                 keys: "i",
                 allowInControls: true,
                 when: canUseGridShortcuts,
                 handler: toggleDetails,
-            },
+            }] : []),
             {
                 id: "focus-item-search",
                 keys: "meta+f",
@@ -274,7 +274,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
 
                 when: function () { return (cards.value?.hasSelection === true && canUseGridShortcuts()); },
 
-                handler: function () { itemsGrid.value?.deleteSelection(); },
+                handler: function () { cards.value?.requestDelete(); },
             },
             {
                 id: "clear-item-selection",

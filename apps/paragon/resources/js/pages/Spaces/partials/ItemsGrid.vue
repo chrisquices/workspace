@@ -57,7 +57,6 @@ function pasteDestination(item: SpaceItem): string | null {
 }
 
 defineExpose({
-    deleteSelection: grid.cards.requestDelete,
     get hoveredSidebarFolderUid(): string | undefined {
         return sidebarMoveRow.value?.dataset.treeId;
     },
@@ -97,19 +96,11 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
                 return null;
             }
 
-            if (!grid.gridRoot?.contains(event.target)) {
-                return null;
-            }
-
             if (event.target.closest("button, input, a")) {
                 return null;
             }
 
-            const uid = event.target.closest<HTMLElement>("[data-item-uid]")?.dataset.itemUid;
-
-            if (!uid) return null;
-
-            const items = grid.dragItems(uid);
+            const items = grid.dragItems(event.target);
             const item = items[0];
 
             if (!item) return null;

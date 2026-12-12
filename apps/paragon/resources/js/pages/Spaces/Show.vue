@@ -419,7 +419,7 @@ const search = reactive({
                                         @copy="space.navigation.copySelection"
                                         :is-trash="props.isTrash"
                                         @download="space.cards && download(space.cards.selectedUids)"
-                                        @delete="space.itemsGrid?.deleteSelection()" />
+                                        @delete="space.cards?.requestDelete()" />
                                 </FloatingActionBarStack>
 
                                 <SpaceStatusBar
@@ -573,7 +573,7 @@ const search = reactive({
                     @open="space.navigation.open"
                     @rename="dialogRenameFile?.show($event)"
                     @download="download"
-                    @delete="space.itemsGrid?.deleteSelection()"
+                    @delete="space.cards?.requestDelete()"
                     @close="detailsOpen = false" />
             </PageAside>
         </Transition>

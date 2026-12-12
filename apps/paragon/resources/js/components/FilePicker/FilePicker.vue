@@ -30,15 +30,9 @@ const filters = reactive<ListingFilters & { search: string }>({
     types: [],
 });
 
-const detailsOpen = useLocalPreference("spaces.sidebar-details.is-open");
-
-function toggleDetails(): void {
-    detailsOpen.value = !detailsOpen.value;
-}
-
 const filePickerSidebarNodes = useTemplateRef<InstanceType<typeof FilePickerSidebarNodes>>("filePickerSidebarNodes");
 const navigationProps = reactive({ ...toRefs(props), isTrash: false });
-const space = reactive(useSpaceNavigation(navigationProps, toggleDetails));
+const space = reactive(useSpaceNavigation(navigationProps));
 
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
@@ -201,18 +195,12 @@ function clearSearch(): void {
                     </PageSection>
                 </PageMain>
 
-                <Transition
-                    enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
-                    enter-from-class="w-0! opacity-0"
-                    leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
-                    leave-to-class="w-0! opacity-0">
-                    <PageAside v-if="detailsOpen" class="w-sidebar-width max-w-full overflow-hidden">
-                        <FilePickerSidebarDetails
-                            ref="filePickerSidebarDetails"
-                            :key="`file-picker-sidebar-details-${props.selectedSpace.uid}`"
-                            :selected-files="space.cards?.selectedFiles ?? []" />
-                    </PageAside>
-                </Transition>
+                <PageAside class="w-sidebar-width max-w-full overflow-hidden">
+                    <FilePickerSidebarDetails
+                        ref="filePickerSidebarDetails"
+                        :key="`file-picker-sidebar-details-${props.selectedSpace.uid}`"
+                        :selected-files="space.cards?.selectedFiles ?? []" />
+                </PageAside>
             </Page>
         </DialogContent>
     </Dialog>

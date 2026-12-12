@@ -572,10 +572,12 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
     });
 
     return {
-        dragItems(uid: string): SpaceItem[] {
-            const item = itemByUid(uid);
+        dragItems(target: EventTarget | null): SpaceItem[] {
+            const item = cardAt(target)?.item;
 
             if (!item) return [];
+
+            const uid = item.uid;
 
             if (!selectionBindings.includesMultiple(uid)) {
                 return [item];
