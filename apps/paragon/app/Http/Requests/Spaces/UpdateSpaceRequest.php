@@ -23,6 +23,8 @@ class UpdateSpaceRequest extends FormRequest
             'type' => ['required', 'string', Rule::in(array_keys($types))],
             'profileImage' => $image,
             'bannerImage' => $image,
+            'removeProfileImage' => ['boolean'],
+            'removeBannerImage' => ['boolean'],
         ];
 
         if (is_string($type) && ($types[$type]['single_family'] ?? false)) {

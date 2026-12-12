@@ -94,14 +94,17 @@ class SpaceService
         array $allowedExtensions,
         ?UploadedFile $profileImage,
         ?UploadedFile $bannerImage,
+        bool $removeProfileImage,
+        bool $removeBannerImage,
     ): void {
         $images = [];
 
         try {
-            foreach (['profile_image_url' => $profileImage, 'banner_image_url' => $bannerImage] as $column => $image) {
-                if ($image !== null) {
-                    $images[$column] = $this->mediaService->store($userId, $image);
-                }
+            if ($profileImage !== null || $removeProfileImage) {
+                $images['profile_image_url'] = $profileImage ? $this->mediaService->store($userId, $profileImage) : null;
+            }
+            if ($bannerImage !== null || $removeBannerImage) {
+                $images['banner_image_url'] = $bannerImage ? $this->mediaService->store($userId, $bannerImage) : null;
             }
 
             $replaced = DB::transaction(function () use ($userId, $uid, $name, $description, $type, $allowedExtensions, $images): array {

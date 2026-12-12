@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link, usePage } from "@inertiajs/vue3";
 import { reactive, useTemplateRef } from "vue";
+import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Button } from "workspace-packages/ui/button";
-import { House, Lens, LogOut, Plus } from "@lucide/vue";
+import { House, icons, Lens, LogOut, Plus } from "@lucide/vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { PreviewProvider, providePreview } from "@/components/Preview";
@@ -88,11 +89,16 @@ providePreview();
             <!-- Global sidebar -->
             <Sidebar size="icon" class="h-auto bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Spaces">
                 <SidebarContent>
-                    <SidebarMenu class="items-center gap-4 py-4">
+                    <SidebarMenu class="items-center gap-4 pb-4 pt-2.25">
                         <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
                             <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
                                 <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="navigation.page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
-                                    <Lens aria-hidden="true" />
+                                    <Avatar :key="entry.profileImageUrl ?? 'icon'" class="size-full rounded-md">
+                                        <AvatarImage v-if="entry.profileImageUrl" :src="entry.profileImageUrl" alt="" />
+                                        <AvatarFallback class="border-0 bg-transparent text-inherit">
+                                            <component :is="icons[entry.icon as keyof typeof icons] ?? Lens" aria-hidden="true" />
+                                        </AvatarFallback>
+                                    </Avatar>
                                 </Link>
                             </SidebarMenuButton>
                         </SidebarMenuItem>

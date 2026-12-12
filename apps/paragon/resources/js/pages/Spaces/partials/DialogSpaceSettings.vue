@@ -38,6 +38,8 @@ const editSpaceDialog = useInertiaHelperForm({
         allowedExtensions: [] as string[],
         profileImage: null as File | null,
         bannerImage: null as File | null,
+        removeProfileImage: false,
+        removeBannerImage: false,
 
         handleSubmit(): void {
             if (this.processing || !current.value) return;
@@ -64,6 +66,8 @@ function show(space: Space): void {
         allowedExtensions: [...space.allowedExtensions],
         profileImage: null,
         bannerImage: null,
+        removeProfileImage: false,
+        removeBannerImage: false,
     });
 }
 
@@ -77,13 +81,24 @@ function confirmDelete(): void {
 
 // region --- Profile and banner images -------------------------------------------------------------------------------
 const imagePicker = useFileDialog({ multiple: false });
-let imageField: "profileImage" | "bannerImage";
+type ImageField = "profileImage" | "bannerImage";
+let imageField: ImageField;
 const profilePreview = useObjectUrl(() => editSpaceDialog.profileImage);
 const bannerPreview = useObjectUrl(() => editSpaceDialog.bannerImage);
-const profileUrl = computed(() => profilePreview.value ?? current.value?.profileImageUrl);
-const bannerUrl = computed(() => bannerPreview.value ?? current.value?.bannerImageUrl);
+const images = computed(() => [
+    {
+        field: "profileImage",
+        label: "profile image",
+        url: editSpaceDialog.removeProfileImage ? null : profilePreview.value ?? current.value?.profileImageUrl,
+    },
+    {
+        field: "bannerImage",
+        label: "banner image",
+        url: editSpaceDialog.removeBannerImage ? null : bannerPreview.value ?? current.value?.bannerImageUrl,
+    },
+] as const);
 
-function chooseImage(field: "profileImage" | "bannerImage"): void {
+function chooseImage(field: ImageField): void {
     if (editSpaceDialog.processing) return;
 
     imageField = field;
@@ -91,11 +106,20 @@ function chooseImage(field: "profileImage" | "bannerImage"): void {
     imagePicker.open({ accept });
 }
 
+function setImage(field: ImageField, file: File | null): void {
+    editSpaceDialog[field] = file;
+    if (field === "profileImage") {
+        editSpaceDialog.removeProfileImage = !file && !!current.value?.profileImageUrl;
+    } else {
+        editSpaceDialog.removeBannerImage = !file && !!current.value?.bannerImageUrl;
+    }
+    editSpaceDialog.clearErrors(field);
+}
+
 imagePicker.onChange(files => {
     if (!files?.[0]) return;
 
-    editSpaceDialog[imageField] = files[0];
-    editSpaceDialog.clearErrors(imageField);
+    setImage(imageField, files[0]);
     imagePicker.reset();
 });
 // endregion
@@ -128,25 +152,33 @@ function selectFormats(keys: Set<string>): void {
                 <FieldGroup class="min-w-0">
                     <div class="flex items-center gap-4">
                         <Avatar
-                            :key="profileUrl ?? 'profile'"
-                            class="size-24 shrink-0 cursor-pointer items-center justify-center rounded-full"
-                            @click="chooseImage('profileImage')">
-                            <AvatarImage v-if="profileUrl" :src="profileUrl" alt="" />
-                            <AvatarFallback />
-                            <Button type="button" variant="secondary" size="icon" class="absolute!" :disabled="editSpaceDialog.processing" aria-label="Choose profile image">
-                                <Camera aria-hidden="true" />
-                            </Button>
-                        </Avatar>
-
-                        <Avatar
-                            :key="bannerUrl ?? 'banner'"
-                            class="h-24 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg"
-                            @click="chooseImage('bannerImage')">
-                            <AvatarImage v-if="bannerUrl" :src="bannerUrl" alt="" />
-                            <AvatarFallback class="etched-surface" />
-                            <Button type="button" variant="secondary" size="icon" class="absolute!" :disabled="editSpaceDialog.processing" aria-label="Choose banner image">
-                                <Camera aria-hidden="true" />
-                            </Button>
+                            v-for="image in images"
+                            :key="`${image.field}-${image.url}`"
+                            class="h-24 cursor-pointer rounded-lg"
+                            :class="image.field === 'profileImage' ? 'w-24 shrink-0' : 'min-w-0 flex-1'"
+                            @click="chooseImage(image.field)">
+                            <AvatarImage v-if="image.url" :src="image.url" alt="" />
+                            <AvatarFallback :class="{ 'etched-surface': image.field === 'bannerImage' }" />
+                            <span class="absolute right-2 bottom-2 flex gap-1">
+                                <Button
+                                    v-if="image.url"
+                                    type="button"
+                                    variant="secondary"
+                                    size="icon-sm"
+                                    :disabled="editSpaceDialog.processing"
+                                    :aria-label="`Remove ${image.label}`"
+                                    @click.stop="setImage(image.field, null)">
+                                    <Trash2 aria-hidden="true" />
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="icon-sm"
+                                    :disabled="editSpaceDialog.processing"
+                                    :aria-label="`Choose ${image.label}`">
+                                    <Camera aria-hidden="true" />
+                                </Button>
+                            </span>
                         </Avatar>
                     </div>
                     <FieldError

@@ -62,6 +62,8 @@ class SpaceController extends Controller
             allowedExtensions: $data['allowedExtensions'] ?? [],
             profileImage: $data['profileImage'] ?? null,
             bannerImage: $data['bannerImage'] ?? null,
+            removeProfileImage: (bool) ($data['removeProfileImage'] ?? false),
+            removeBannerImage: (bool) ($data['removeBannerImage'] ?? false),
         );
 
         return back();

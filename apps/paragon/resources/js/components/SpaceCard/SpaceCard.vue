@@ -45,7 +45,7 @@ const tone = computed(() => `var(--${props.color}, ${props.color})`);
         </CardHeader>
 
         <CardContent class="pointer-events-none relative -mt-10">
-            <Avatar class="size-12 rounded-lg">
+            <Avatar :key="props.profileImageUrl ?? 'icon'" class="size-12 rounded-lg">
                 <AvatarImage v-if="props.profileImageUrl" :src="props.profileImageUrl" alt="" />
                 <AvatarFallback :style="{ color: tone }">
                     <component :is="props.icon" aria-hidden="true" />
