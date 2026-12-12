@@ -4,13 +4,13 @@ import { Link, router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
-import { ArrowDown, ArrowUp, Folder, FolderOpen, Layers, LibraryBig, MoreHorizontal, Pencil, Trash2 } from "@lucide/vue";
+import { Folder, FolderOpen, Layers, LibraryBig, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
@@ -22,11 +22,15 @@ import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollecti
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
+import ActionDeleteCollection from "@/components/Actions/ActionDeleteCollection.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
+import ActionMoveCollectionDown from "@/components/Actions/ActionMoveCollectionDown.vue";
+import ActionMoveCollectionUp from "@/components/Actions/ActionMoveCollectionUp.vue";
 import ActionNewCollection from "@/components/Actions/ActionNewCollection.vue";
 import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
+import ActionRenameCollection from "@/components/Actions/ActionRenameCollection.vue";
 import ActionSpaceSettings from "@/components/Actions/ActionSpaceSettings.vue";
 import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
@@ -292,28 +296,47 @@ defineExpose({
                                         @trigger="emit('new-folder', entry)" />
 
                                     <!-- Rename Collection -->
-                                    <DropdownMenuItem @select="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })">
-                                        <Pencil />
-                                        <span>Rename Collection</span>
-                                    </DropdownMenuItem>
+                                    <ActionRenameCollection
+                                        ref="actionRenameCollection"
+                                        :key="`action-rename-collection-${entry.uid}`"
+                                        type="dropdownMenuItem"
+                                        title="Rename Collection"
+                                        aria-label="Rename Collection"
+                                        :tooltip="false"
+                                        @trigger="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })" />
 
                                     <!-- Move Up -->
-                                    <DropdownMenuItem :disabled="index === 0 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'up')">
-                                        <ArrowUp />
-                                        <span>Move Up</span>
-                                    </DropdownMenuItem>
+                                    <ActionMoveCollectionUp
+                                        ref="actionMoveCollectionUp"
+                                        :key="`action-move-collection-up-${entry.uid}`"
+                                        type="dropdownMenuItem"
+                                        title="Move Up"
+                                        aria-label="Move Up"
+                                        :tooltip="false"
+                                        :disabled="index === 0 || moveCollection.processing"
+                                        @trigger="moveCollection.handleSubmit(entry.uid, 'up')" />
 
                                     <!-- Move Down -->
-                                    <DropdownMenuItem :disabled="index === props.selectedSpace.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'down')">
-                                        <ArrowDown />
-                                        <span>Move Down</span>
-                                    </DropdownMenuItem>
+                                    <ActionMoveCollectionDown
+                                        ref="actionMoveCollectionDown"
+                                        :key="`action-move-collection-down-${entry.uid}`"
+                                        type="dropdownMenuItem"
+                                        title="Move Down"
+                                        aria-label="Move Down"
+                                        :tooltip="false"
+                                        :disabled="index === props.selectedSpace.collections.length - 1 || moveCollection.processing"
+                                        @trigger="moveCollection.handleSubmit(entry.uid, 'down')" />
 
                                     <!-- Delete Collection -->
-                                    <DropdownMenuItem :disabled="!entry.empty" @select="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })">
-                                        <Trash2 />
-                                        <span>Delete Collection</span>
-                                    </DropdownMenuItem>
+                                    <ActionDeleteCollection
+                                        ref="actionDeleteCollection"
+                                        :key="`action-delete-collection-${entry.uid}`"
+                                        type="dropdownMenuItem"
+                                        title="Delete Collection"
+                                        aria-label="Delete Collection"
+                                        :tooltip="false"
+                                        :disabled="!entry.empty"
+                                        @trigger="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })" />
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </div>

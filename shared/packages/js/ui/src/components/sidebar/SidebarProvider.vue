@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes, Ref } from "vue"
 import { defaultDocument, useEventListener, useMediaQuery, useVModel } from "@vueuse/core"
-import { TooltipProvider } from "reka-ui"
 import { computed, ref } from "vue"
+import { TooltipProvider } from "workspace-packages/ui/tooltip"
 import { cn } from "workspace-packages/ui/utils"
 import { provideSidebarContext, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, SIDEBAR_KEYBOARD_SHORTCUT } from "#ui/components/sidebar/utils"
 
@@ -67,7 +67,7 @@ provideSidebarContext({
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="0">
+  <TooltipProvider>
     <div
       data-slot="sidebar-wrapper"
       :class="cn('group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar has-data-[variant=inset]:solid-surface has-data-[variant=inset]:noise-texture flex min-h-svh w-full', props.class)"
