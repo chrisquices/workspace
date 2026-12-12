@@ -18,7 +18,7 @@ import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import type { SelectedSpace, Space, SpaceCollection, SpaceItem } from "@/types/space";
+import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
 import SpaceSidebarDetails from "@/pages/Spaces/partials/SpaceSidebarDetails.vue";
@@ -60,7 +60,7 @@ import { Folder, FolderInput } from "@lucide/vue";
 
 const props = defineProps<{
     spaces: Space[]
-    selectedSpace: SelectedSpace
+    selectedSpace: Space
     selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
     items: SpaceItem[]

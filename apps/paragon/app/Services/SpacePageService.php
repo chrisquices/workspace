@@ -13,8 +13,27 @@ class SpacePageService
 {
     public function __construct(private readonly SpaceService $spaceService, private readonly CollectionService $collectionService, private readonly FileService $fileService) {}
 
+    /** @return Collection<int, Space> */
+    public function getSpaces(int $userId): Collection
+    {
+        $spacesRaw = $this->spaceService->getSpaces($userId);
+        $collectionsRaw = $this->collectionService->getCollections($userId);
+        $foldersByCollection = $this->fileService->getFolders($userId, $collectionsRaw->modelKeys())->groupBy('collection_id');
+
+        foreach ($collectionsRaw as $collection) {
+            $collection->setRelation('folders', $foldersByCollection->get($collection->id, new Collection));
+        }
+
+        $collectionsBySpace = $collectionsRaw->groupBy('space_id');
+        foreach ($spacesRaw as $space) {
+            $space->setRelation('collections', $collectionsBySpace->get($space->id, new Collection));
+        }
+
+        return $spacesRaw;
+    }
+
     /**
-     * @return array{spaceId: int, spaceRaw: Space, collectionRaw: ?FileCollection, folderRaw: ?File, spacesRaw: Closure(): Collection<int, Space>, collectionsRaw: Closure(): Collection<int, FileCollection>, foldersRaw: Closure(): Collection<int, File>, itemsRaw: Closure(): Collection<int, File>}
+     * @return array{spaceId: int, spaceRaw: Space, collectionRaw: ?FileCollection, folderRaw: ?File, spacesRaw: Closure(): Collection<int, Space>, itemsRaw: Closure(): Collection<int, File>}
      */
     public function getPageData(int $userId, string $uid, bool $isTrash, string $search): array
     {
@@ -42,21 +61,7 @@ class SpacePageService
         $collectionId = $collectionRaw?->id;
         $parentUid = $folderRaw?->uid;
 
-        $spacesRaw = function () use ($userId): Collection {
-            $spacesRaw = $this->spaceService->getSpaces($userId);
-
-            return $spacesRaw;
-        };
-        $collectionsRaw = function () use ($userId, $spaceId): Collection {
-            $collectionsRaw = $this->collectionService->getCollections($userId, $spaceId);
-
-            return $collectionsRaw;
-        };
-        $foldersRaw = function () use ($userId, $spaceId): Collection {
-            $foldersRaw = $this->fileService->getFolders($userId, $spaceId);
-
-            return $foldersRaw;
-        };
+        $spacesRaw = fn (): Collection => $this->getSpaces($userId);
         $itemsRaw = function () use ($userId, $spaceId, $collectionId, $parentUid, $isTrash, $search): Collection {
             if ($isTrash) {
                 $trashRaw = $this->fileService->getTrash(userId: $userId, spaceId: $spaceId, search: $search);
@@ -75,8 +80,6 @@ class SpacePageService
             'collectionRaw' => $collectionRaw,
             'folderRaw' => $folderRaw,
             'spacesRaw' => $spacesRaw,
-            'collectionsRaw' => $collectionsRaw,
-            'foldersRaw' => $foldersRaw,
             'itemsRaw' => $itemsRaw,
         ];
     }

@@ -8,7 +8,6 @@ use App\Http\Requests\Spaces\StoreSpaceRequest;
 use App\Http\Requests\Spaces\UpdateSpaceRequest;
 use App\Http\Resources\File\FileResource;
 use App\Http\Resources\Spaces\CollectionResource;
-use App\Http\Resources\Spaces\FolderResource;
 use App\Http\Resources\Spaces\SpaceResource;
 use App\Services\FileService;
 use App\Services\SpaceItemUpdateService;
@@ -106,15 +105,12 @@ class SpaceController extends Controller
         $selectedCollection = $pageDataRaw['collectionRaw'] === null ? null : CollectionResource::make(resource: $pageDataRaw['collectionRaw'])->resolve();
         $selectedFolder = $pageDataRaw['folderRaw'] === null ? null : FileResource::make(resource: $pageDataRaw['folderRaw'])->resolve();
         $spaces = function () use ($pageDataRaw): array {
-            $spacesRaw = $pageDataRaw['spacesRaw']();
+            static $resolved = null;
 
-            return SpaceResource::collection(resource: $spacesRaw)->resolve();
+            return $resolved ??= SpaceResource::collection(resource: $pageDataRaw['spacesRaw']())->resolve();
         };
-        $selectedSpace = function () use ($pageDataRaw): array {
-            $collections = CollectionResource::collection(resource: $pageDataRaw['collectionsRaw']())->resolve();
-            $folders = FolderResource::collection(resource: $pageDataRaw['foldersRaw']())->resolve();
-
-            return SpaceResource::make(resource: $pageDataRaw['spaceRaw'])->resolveWithCollections($collections, $folders);
+        $selectedSpace = function () use ($spaces, $pageDataRaw): array {
+            return collect($spaces())->firstWhere('uid', $pageDataRaw['spaceRaw']->uid) ?? abort(404);
         };
         $channelName = SpaceItemUpdateService::channelName(userId: $user->id, spaceId: $pageDataRaw['spaceId']);
         $channel = new PrivateChannel(name: $channelName);

@@ -9,27 +9,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /** @mixin Space */
 class SpaceResource extends JsonResource
 {
-    /**
-     * @param  list<array<string, mixed>>  $collections
-     * @param  list<array<string, mixed>>  $folders
-     * @return array<string, mixed>
-     */
-    public function resolveWithCollections(array $collections, array $folders): array
-    {
-        $foldersByCollection = [];
-
-        foreach ($folders as $folder) {
-            $foldersByCollection[$folder['collectionUid']][] = $folder;
-        }
-
-        foreach ($collections as $index => $collection) {
-            $collections[$index]['folders'] = $foldersByCollection[$collection['uid']] ?? [];
-        }
-
-        return [...$this->resolve(), 'collections' => $collections];
-    }
-
-    /** @return array{uid: string, name: string, type: string, description: ?string, icon: string, color: string, profileImageUrl: ?string, bannerImageUrl: ?string, allowedExtensions: list<string>} */
+    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         $space = $this->resource;
@@ -39,6 +19,9 @@ class SpaceResource extends JsonResource
         $profileImageUrl = $space->profile_image_url ? url($space->profile_image_url) : null;
         $bannerImageUrl = $space->banner_image_url ? url($space->banner_image_url) : null;
         $allowedExtensions = $space->allowed_extensions;
+        $collections = $this->whenLoaded('collections', function () use ($space, $request): array {
+            return CollectionResource::collection(resource: $space->collections)->resolve(request: $request);
+        });
 
         return [
             'uid' => $uid,
@@ -50,6 +33,7 @@ class SpaceResource extends JsonResource
             'profileImageUrl' => $profileImageUrl,
             'bannerImageUrl' => $bannerImageUrl,
             'allowedExtensions' => $allowedExtensions,
+            'collections' => $collections,
         ];
     }
 }

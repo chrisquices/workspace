@@ -20,6 +20,7 @@ export type Space = {
     profileImageUrl: string | null
     bannerImageUrl: string | null
     allowedExtensions: string[]
+    collections: (SpaceCollection & { folders: SpaceFolder[] })[]
 };
 
 export type SpaceCollection = {
@@ -27,10 +28,6 @@ export type SpaceCollection = {
     name: string
     position: number
     empty: boolean
-};
-
-export type SelectedSpace = Space & {
-    collections: (SpaceCollection & { folders: SpaceFolder[] })[]
 };
 
 export type SpaceUploadItem = UploadFile & {
@@ -181,7 +178,7 @@ export type SpaceGridSection = {
 
 export type SpaceNavigationProps = {
     items: SpaceItem[]
-    selectedSpace: SelectedSpace
+    selectedSpace: Space
     selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
     isTrash: boolean

@@ -26,12 +26,12 @@ import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
 import ActionRenameCollection from "@/components/Actions/ActionRenameCollection.vue";
 import ActionSpaceSettings from "@/components/Actions/ActionSpaceSettings.vue";
-import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
+import type { Space, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     clipboard: ParagonClipboard
     hoveredFolderUid?: string
-    selectedSpace: SelectedSpace
+    selectedSpace: Space
     selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
     isTrash: boolean

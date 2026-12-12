@@ -10,10 +10,10 @@ import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { getFolderPath } from "@/lib/paragon";
-import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
+import type { Space, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    selectedSpace: SelectedSpace
+    selectedSpace: Space
     selectedCollection: SpaceCollection | null
     selectedFolder: SpaceItem | null
 }>();

@@ -13,10 +13,10 @@ class CollectionService
     public function __construct(private readonly SpaceService $spaceService) {}
 
     /** @return EloquentCollection<int, Collection> */
-    public function getCollections(int $userId, int $spaceId): EloquentCollection
+    public function getCollections(int $userId, ?int $spaceId = null): EloquentCollection
     {
         return Collection::query()
-            ->where('space_id', $spaceId)
+            ->when($spaceId !== null, fn ($query) => $query->where('space_id', $spaceId))
             ->whereHas('space', function ($query) use ($userId) {
                 return $query->where('user_id', $userId);
             })

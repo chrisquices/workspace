@@ -77,13 +77,17 @@ class FileService
         $files->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", ['%'.$pattern.'%']);
     }
 
-    /** @return Collection<int, File> */
-    public function getFolders(int $userId, int $spaceId): Collection
+    /**
+     * @param  list<int>  $collectionIds
+     * @return Collection<int, File>
+     */
+    public function getFolders(int $userId, array $collectionIds): Collection
     {
         $folders = File::query()
-            ->with('collection:id,uid,space_id,name,position,created_at,updated_at')
+            ->select(['id', 'uid', 'name', 'collection_id', 'parent_id'])
+            ->with('collection:id,uid')
             ->where('user_id', $userId)
-            ->where('space_id', $spaceId)
+            ->whereIn('collection_id', $collectionIds)
             ->where('mime_type', 'inode/directory')
             ->orderBy('name')
             ->orderBy('id')
@@ -98,7 +102,7 @@ class FileService
         foreach ($folders as $folder) {
             $parent = $foldersById->get($folder->parent_id);
 
-            if ($parent !== null) {
+            if ($parent !== null && $parent->collection_id === $folder->collection_id) {
                 $parent->children->push($folder);
             }
         }
