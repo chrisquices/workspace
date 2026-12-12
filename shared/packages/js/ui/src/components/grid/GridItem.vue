@@ -19,7 +19,7 @@ interface Props extends PrimitiveProps {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  interactive: false,
+  interactive: undefined,
   selected: false,
   highlighted: false,
   disabled: false,
@@ -29,12 +29,16 @@ const props = withDefaults(defineProps<Props>(), {
 const attrs = useAttrs()
 const gridVirtualized = inject(gridVirtualizedKey, undefined)
 
+const interactive = computed(() =>
+  props.interactive ?? (props.as === "button" || attrs.href != null || attrs.onClick != null || attrs.onDblclick != null)
+)
+
 const inert = computed(function () {
   return props.disabled || props.loading
 })
 
 const resolvedAs = computed(function () {
-  return props.as ?? (attrs.href != null ? "a" : props.interactive ? "button" : "div")
+  return props.as ?? (attrs.href != null ? "a" : interactive.value ? "button" : "div")
 })
 
 const virtualized = computed(function () {
@@ -67,14 +71,14 @@ function suppressKeysWhenInert(event: KeyboardEvent) {
       :tabindex="!props.asChild && resolvedAs === 'a' && inert ? 0 : attrs.tabindex as HTMLAttributes['tabindex']"
       :aria-disabled="resolvedAs === 'button' ? (props.loading && !props.disabled ? 'true' : undefined) : inert ? 'true' : undefined"
       :aria-busy="props.loading || undefined"
-      :data-interactive="props.interactive || undefined"
+      :data-interactive="interactive || undefined"
       :data-selected="props.selected || undefined"
       :data-highlighted="props.highlighted || undefined"
       :data-disabled="props.disabled || undefined"
       :data-loading="props.loading || undefined"
       :class="cn(
       gridItemVariants({
-        interactive: props.interactive,
+        interactive,
         selected: props.selected,
         highlighted: props.highlighted,
         inert,

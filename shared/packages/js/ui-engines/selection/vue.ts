@@ -110,24 +110,12 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
             return engine.value?.selectAll();
         },
         selectFromClick(index: number, event: MouseEvent): void {
-            if (event.altKey || event.ctrlKey || (event.shiftKey && event.metaKey)) return;
+            if (event.detail > 1 || event.altKey || event.ctrlKey || (event.shiftKey && event.metaKey)) return;
 
-            if (event.shiftKey) {
-                engine.value?.select(index, { shift: true });
-            } else if (event.metaKey) {
-                if (event.detail < 2) engine.value?.toggle(index);
-            } else {
-                engine.value?.setAnchor(index);
-            }
+            engine.value?.select(index, { shift: event.shiftKey, meta: event.metaKey });
         },
         toggle(index: number) {
             return engine.value?.toggle(index);
-        },
-        selectedOrFocused(getFocusedKey: () => TKey | undefined): TKey[] {
-            if (selectedCount.value > 0) return selected.value;
-
-            const key = getFocusedKey();
-            return key === undefined ? [] : [key];
         },
         extendRange(fromIndex: number, toIndex: number): void {
             engine.value?.extendRange(fromIndex, toIndex);

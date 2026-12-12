@@ -365,7 +365,7 @@ const search = reactive({
                                         :clipboard="space.clipboard" />
 
                                     <SpaceSelectionBar
-                                        v-if="space.cards?.hasSelection"
+                                        v-if="space.cards && space.cards.selectionSummary.count > 1"
                                         ref="spaceSelectionBar"
                                         key="space-selection-bar"
                                         :item-count="props.items.length"
@@ -375,7 +375,7 @@ const search = reactive({
                                         @clear="space.cards?.clear()"
                                         @copy="space.navigation.copySelection"
                                         :is-trash="props.isTrash"
-                                        @download="space.cards && download(space.cards.targetUids)"
+                                        @download="space.cards && download(space.cards.selectedUids)"
                                         @delete="space.navigation.deleteSelection" />
                                 </FloatingActionBarStack>
 

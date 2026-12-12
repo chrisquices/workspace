@@ -255,7 +255,13 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
     function focusItem(uid: string): boolean {
         const position = layout.value.byUid.get(uid);
 
-        return position ? navigation.focusAt(position.section, position.index) : false;
+        if (!position || !navigation.focusAt(position.section, position.index)) return false;
+
+        if (!selectionBindings.selectedKeys.has(uid)) {
+            selectionBindings.engine?.select(position.flatIndex);
+        }
+
+        return true;
     }
 
     function focusRoot(): boolean {
@@ -333,11 +339,13 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
 
             const nextSection = sections[target.sectionIndex];
 
-            if (this.focusAt(nextSection, target.itemIndex) && event.shiftKey) {
-                selectionBindings.extendRange(
-                    itemIndex(section.items[index].uid),
-                    itemIndex(nextSection.items[target.itemIndex].uid),
-                );
+            if (!this.focusAt(nextSection, target.itemIndex)) return;
+
+            const nextIndex = itemIndex(nextSection.items[target.itemIndex].uid);
+            if (event.shiftKey) {
+                selectionBindings.extendRange(itemIndex(section.items[index].uid), nextIndex);
+            } else {
+                selectionBindings.engine?.select(nextIndex);
             }
         },
 
@@ -497,24 +505,14 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
             bytes: selectedFiles.value.reduce(function (total, item) { return (total + item.size); }, 0),
         })),
 
-        get targetUids(): string[] {
-            return selectionBindings.selectedOrFocused(navigation.focusedUid);
+        get selectedUids(): string[] {
+            return selectionBindings.selected;
         },
 
-        openFocused(): void {
+        openSelected(): void {
             const uid = navigation.focusedUid();
-
-            if (uid) {
-                const item = itemByUid(uid);
-
-                if (item) open(item);
-
-                return;
-            }
-
-            const first = layout.value.items[0];
-
-            if (first) focusItem(first.uid);
+            const item = selectedFiles.value.find(file => file.uid === uid) ?? selectedFiles.value[0];
+            if (item) open(item);
         },
 
         focusedUid: navigation.focusedUid,

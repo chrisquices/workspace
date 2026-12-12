@@ -228,7 +228,7 @@ useFolderHover(
                 :ref="section.setElement"
                 as="ul"
                 :item-size="`${props.itemSize}rem`"
-                class="mt-2"
+                class="mt-2 gap-4"
                 :style="section.state?.containerStyle">
 
                 <!-- Item actions -->
@@ -238,10 +238,9 @@ useFolderHover(
                     <ContextMenuTrigger as-child>
                         <GridItem
                             as="li"
-                            class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus:bg-accent/10 outline-none"
+                            class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring"
                             :class="{
-                                'focus:ring-1 focus:ring-accent/20': item.uid !== props.hoveredFolderUid,
-                                'brightness-50': grid.cards.hasSelection && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
+                                'brightness-50': grid.selection.selectedCount > 1 && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
                             }"
                             :style="style"
                             v-bind="grid.cards.itemAttrs(item, index)"

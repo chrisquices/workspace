@@ -793,13 +793,6 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
     }
 
-    function setAnchor(index: number | null): void {
-        if (destroyed || index === anchor || (index !== null && !isValidIndex(index))) return;
-        anchor = index;
-        setChanged();
-        notify();
-    }
-
     function extendDraftRange(next: SelectionDraft<TKey>, fromIndex: number, toIndex: number, additive = false): void {
         next.anchor ??= fromIndex;
         next.focused = toIndex;
@@ -1327,7 +1320,6 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         getState: getState,
         subscribe: subscribe,
         setFocused: setFocused,
-        setAnchor: setAnchor,
         setElement: setElement,
         setCollection: setCollection,
         handleItemClick: handleItemClick,

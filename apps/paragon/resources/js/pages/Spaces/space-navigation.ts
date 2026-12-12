@@ -20,7 +20,7 @@ import type AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/Aler
 const itemActions = "select-all-items copy-items delete-items paste-items move-items-here";
 
 export const blockedHotkeys = {
-    overlay: `open-parent-folder open-focused-item ${itemActions} focus-item-search`,
+    overlay: `open-parent-folder open-selected-item ${itemActions} focus-item-search`,
     search: `${itemActions} clear-item-selection`,
 };
 
@@ -155,12 +155,12 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
         },
 
         copySelection(): boolean {
-            return clipboard.copy(cards.value?.targetUids ?? []);
+            return clipboard.copy(cards.value?.selectedUids ?? []);
         },
 
         deleteSelection(): void {
             if (cards.value?.hasSelection) {
-                navigation.deleteItems(cards.value.targetUids);
+                navigation.deleteItems(cards.value.selectedUids);
             }
         },
 
@@ -301,13 +301,13 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 },
             },
             {
-                id: "open-focused-item",
+                id: "open-selected-item",
                 keys: "meta+arrowdown",
                 allowInControls: true,
 
-                when: function () { return (!!props.items.length && navigation.inGrid()); },
+                when: function () { return (cards.value?.hasSelection === true && navigation.inGrid()); },
 
-                handler: function () { return (cards.value?.openFocused()); },
+                handler: function () { return (cards.value?.openSelected()); },
             },
             {
                 id: "focus-item-search",
@@ -374,7 +374,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
                 preventDefault: false,
 
                 handler: function ({ event }) {
-                    const uids = cards.value?.targetUids;
+                    const uids = cards.value?.selectedUids;
 
                     if (!uids?.length) return;
 
