@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowDownWideNarrow, ArrowUp, Files, FileType } from "@lucide/vue";
+import { ArrowDownWideNarrow, Files, FileType } from "@lucide/vue";
 import { computed, reactive, shallowRef } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Slider } from "workspace-packages/ui/slider";
+import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDirection.vue";
 import type { ListingFilters, SpaceFilterPage } from "@/types/space";
 import { queryParams } from "@/wayfinder";
 
@@ -200,12 +201,18 @@ const fileTypes = reactive({
                 </DropdownMenu>
 
                 <!-- Toggle sort direction -->
-                <Button type="button" variant="ghost" variant-on-hover="ghost" size="xs" class="rounded-full text-foreground-subtle" title="Toggle sort direction" @click.exact="listing.apply({ sortDirection: filters.sortDirection === 'asc' ? 'desc' : 'asc' })">
-                    <ArrowUp v-if="filters.sortDirection === 'asc'" aria-hidden="true" />
-                    <span class="sr-only">Toggle sort direction</span>
-                    <ArrowDown v-if="filters.sortDirection === 'desc'" aria-hidden="true" />
-                    <span>{{ filters.sortDirection === 'asc' ? 'Ascending' : 'Descending' }}</span>
-                </Button>
+                <ActionToggleSortDirection
+                    ref="actionToggleSortDirection"
+                    key="action-toggle-sort-direction"
+                    type="button"
+                    variant="ghost"
+                    variant-on-hover="ghost"
+                    size="xs"
+                    class="rounded-full text-foreground-subtle"
+                    title="Toggle sort direction"
+                    :tooltip="false"
+                    :direction="filters.sortDirection"
+                    @trigger="listing.apply({ sortDirection: $event })" />
             </div>
         </div>
 

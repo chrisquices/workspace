@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ChevronDown, Info, X } from "@lucide/vue";
+import { ChevronDown, Info } from "@lucide/vue";
 import { computed } from "vue";
 import { Badge } from "workspace-packages/ui/badge";
-import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { CardFan } from "workspace-packages/ui/card-fan";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
@@ -13,6 +12,7 @@ import { Spinner } from "workspace-packages/ui/spinner";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview, FileProperties, FileSelectionSummary, FileTags } from "@/components/File";
+import ActionCloseDetails from "@/components/Actions/ActionCloseDetails.vue";
 import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
 import ActionOpenInParagonAgent from "@/components/Actions/ActionOpenInParagonAgent.vue";
 import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
@@ -23,7 +23,6 @@ import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanentl
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
 import type { SpaceItem } from "@/types/space";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 
 const props = defineProps<{
     selectedFiles: SpaceItem[]
@@ -68,16 +67,16 @@ function setSectionOpen(section: string, open: boolean): void {
             <SidebarHeaderAction>
 
                 <!-- Close Details -->
-                <Tooltip>
-                    <TooltipTrigger as-child>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" title="Close Details" aria-label="Close Details" @click.exact="emit('close')">
-                            <X class="text-foreground-muted" />
-                            <span class="sr-only">Close Details</span>
-                        </Button>
-                    </TooltipTrigger>
-
-                    <TooltipContent>Close Details</TooltipContent>
-                </Tooltip>
+                <ActionCloseDetails
+                    ref="actionCloseDetails"
+                    key="action-close-details"
+                    type="button"
+                    variant="ghost"
+                    variant-on-hover="ghost"
+                    size="icon-sm"
+                    title="Close Details"
+                    :tooltip="true"
+                    @trigger="emit('close')" />
             </SidebarHeaderAction>
         </SidebarHeader>
 

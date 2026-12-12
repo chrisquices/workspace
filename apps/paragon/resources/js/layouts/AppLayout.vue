@@ -32,7 +32,7 @@ providePreview();
     <SidebarProvider class="relative isolate flex-col flex overflow-hidden bg-background solid-surface noise-texture" :class="{ 'h-dvh': navigation.page.component === 'Spaces/Show' }">
 
         <!-- Topbar -->
-        <Sidebar size="icon" class="h-topbar-height flex px-4 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
+        <Sidebar size="icon" class="h-topbar-height flex pl-20 pr-4 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
             <SidebarContent>
                 <SidebarMenu class="gap-4 flex-row h-full">
                     <SidebarMenuItem>
