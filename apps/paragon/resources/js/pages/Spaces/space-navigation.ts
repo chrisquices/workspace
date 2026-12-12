@@ -361,11 +361,12 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             },
             {
                 id: "copy-items",
-                keys: "meta+c",
                 allowInControls: true,
                 preventDefault: false,
 
-                when: function () { return (clipboard.canCopy); },
+                when: function () {
+                    return clipboard.canCopy && !document.getSelection()?.toString();
+                },
 
                 handler: function ({ event }) {
                     if (navigation.copySelection()) {
@@ -375,7 +376,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             },
             {
                 id: "paste-items",
-                keys: "meta+v",
+                keys: "mod+v",
                 allowInControls: true,
 
                 when: function () { return (clipboard.canPasteHere); },
@@ -386,7 +387,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 id: "move-items-here",
 
                 // macOS can report Option+V as √.
-                keys: ["alt+meta+v", "alt+meta+√"],
+                keys: ["alt+mod+v", "alt+meta+√"],
                 allowInControls: true,
                 preventDefault: false,
 
