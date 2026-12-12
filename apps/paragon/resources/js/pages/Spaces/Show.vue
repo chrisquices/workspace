@@ -9,7 +9,7 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
-import { ChevronDown, Trash2, Layers, Files, Info } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers, Files, Info, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
 import { Badge } from "workspace-packages/ui/badge";
 import { Slider } from "workspace-packages/ui/slider";
@@ -39,7 +39,7 @@ import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
-import AlertDialogDeleteSpace from "@/pages/Spaces/partials/AlertDialogDeleteSpace.vue";
+import DialogSpaceSettings from "@/pages/Spaces/partials/DialogSpaceSettings.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
@@ -82,7 +82,7 @@ const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollecti
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
-const alertDialogDeleteSpace = useTemplateRef<InstanceType<typeof AlertDialogDeleteSpace>>("alertDialogDeleteSpace");
+const dialogSpaceSettings = useTemplateRef<InstanceType<typeof DialogSpaceSettings>>("dialogSpaceSettings");
 const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
 const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
 const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
@@ -183,6 +183,7 @@ function clearSearch(): void {
                 @open-file-picker="filePickerOpen = true"
                 @open-folder="space.navigation.openLocation"
                 @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })"
+                @space-settings="dialogSpaceSettings?.show(props.selectedSpace)"
                 @rename-collection="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
                 @delete-collection="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
                 @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: $event.uid, folderUid: null })"
@@ -195,21 +196,23 @@ function clearSearch(): void {
         <PageMain :key="props.selectedSpace.uid">
             <PageSection>
                 <PageSectionHeading class="border-b border-border">
-                    <PageSectionHeadingTitle>
+                    <PageSectionHeadingTitle class="me-auto">
+                        <span v-if="props.isTrash" class="flex items-center gap-2 text-sm">
+                            <Trash2 class="size-4 text-foreground-muted" aria-hidden="true" />
+                            Trash
+                        </span>
 
                         <!-- Space actions -->
-                        <DropdownMenu>
+                        <DropdownMenu v-else>
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space actions" aria-label="Space actions">
-                                    <Layers v-if="!props.isTrash && (props.selectedCollection || !props.selectedFolder)" class="size-4 text-foreground-muted" />
+                                    <Layers class="size-4 text-foreground-muted" />
                                     <span class="sr-only">Space actions</span>
-                                    <span v-if="!props.isTrash && !props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
-                                    <span v-if="!props.isTrash && props.selectedCollection" class="truncate" :class="props.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ props.selectedCollection.name }}</span>
-                                    <span v-if="!props.isTrash && props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
-                                    <Folder v-if="!props.isTrash && props.selectedFolder" class="size-4 text-foreground" />
-                                    <span v-if="!props.isTrash && props.selectedFolder" class="truncate text-foreground">{{ props.selectedFolder.name }}</span>
-                                    <Trash2 v-if="props.isTrash" class="size-4 text-foreground-muted" />
-                                    <span v-if="props.isTrash">Trash</span>
+                                    <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
+                                    <span v-if="props.selectedCollection" class="truncate" :class="props.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ props.selectedCollection.name }}</span>
+                                    <span v-if="props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
+                                    <Folder v-if="props.selectedFolder" class="size-4 text-foreground" />
+                                    <span v-if="props.selectedFolder" class="truncate text-foreground">{{ props.selectedFolder.name }}</span>
                                     <ChevronDown class="text-foreground-muted" />
                                 </Button>
                             </DropdownMenuTrigger>
@@ -218,7 +221,7 @@ function clearSearch(): void {
 
                                 <!-- New Collection -->
                                 <ActionNewCollection
-                                    v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash"
+                                    v-if="!props.selectedCollection && !props.selectedFolder"
                                     ref="actionNewCollection"
                                     key="action-new-collection"
                                     type="dropdownMenuItem"
@@ -229,7 +232,7 @@ function clearSearch(): void {
 
                                 <!-- Upload Files -->
                                 <ActionUploadFiles
-                                    v-if="props.selectedCollection && !props.isTrash"
+                                    v-if="props.selectedCollection"
                                     ref="actionUploadFiles"
                                     key="action-upload-files"
                                     type="dropdownMenuItem"
@@ -241,7 +244,7 @@ function clearSearch(): void {
 
                                 <!-- Upload Folder -->
                                 <ActionUploadFolder
-                                    v-if="props.selectedCollection && !props.isTrash"
+                                    v-if="props.selectedCollection"
                                     ref="actionUploadFolder"
                                     key="action-upload-folder"
                                     type="dropdownMenuItem"
@@ -253,7 +256,7 @@ function clearSearch(): void {
 
                                 <!-- New Folder -->
                                 <ActionNewFolder
-                                    v-if="props.selectedCollection && !props.isTrash"
+                                    v-if="props.selectedCollection"
                                     ref="actionNewFolder"
                                     key="action-new-folder"
                                     type="dropdownMenuItem"
@@ -297,25 +300,26 @@ function clearSearch(): void {
                                     :tooltip="false"
                                     :disabled="space.clipboard.processing"
                                     @trigger="space.clipboard.clear()" />
-
-                                <!-- Empty Trash -->
-                                <ActionEmptyTrash
-                                    v-if="props.isTrash && props.items.length"
-                                    ref="actionEmptyTrash"
-                                    key="action-empty-trash"
-                                    type="dropdownMenuItem"
-                                    title="Empty Trash"
-                                    aria-label="Empty Trash"
-                                    :tooltip="false"
-                                    @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
 
+                    <!-- Empty Trash -->
+                    <ActionEmptyTrash
+                        v-if="props.isTrash && props.items.length"
+                        ref="actionEmptyTrash"
+                        key="action-empty-trash"
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        title="Empty Trash"
+                        aria-label="Empty Trash"
+                        :tooltip="false"
+                        @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
+
                     <SpaceSearch
                         ref="spaceSearch"
                         :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? `trash-${props.selectedSpace.uid}`}`"
-                        class="ms-auto"
                         :search="props.filters.search"
                         @exit="space.navigation.focusGrid" />
 
@@ -350,6 +354,28 @@ function clearSearch(): void {
                         Drag items to a collection or folder to restore them.
                     </AlertDescription>
                 </Alert>
+
+                <Transition
+                    v-if="props.isTrash"
+                    appear
+                    enter-active-class="transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none"
+                    enter-from-class="grid-rows-[0fr]! opacity-0"
+                    leave-active-class="transition-[grid-template-rows,opacity] duration-150 ease-in motion-reduce:transition-none"
+                    leave-to-class="grid-rows-[0fr]! opacity-0">
+                    <div v-if="props.filters.search || fileFilters.isFiltered" class="mx-4 grid shrink-0 grid-rows-[1fr]">
+                        <div class="min-h-0 overflow-hidden">
+
+                            <!-- Empty Trash includes hidden items -->
+                            <Alert variant="warning" class="mt-2 px-4 py-3">
+                                <AlertTitle class="sr-only">Empty Trash includes hidden items</AlertTitle>
+                                <AlertDescription class="flex items-center gap-3">
+                                    <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />
+                                    Emptying Trash permanently deletes all items, including those hidden by your search or filters.
+                                </AlertDescription>
+                            </Alert>
+                        </div>
+                    </div>
+                </Transition>
 
                 <!-- Space background actions -->
                 <ContextMenu>
@@ -670,9 +696,10 @@ function clearSearch(): void {
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay" />
 
-    <AlertDialogDeleteSpace
-        ref="alertDialogDeleteSpace"
-        :key="`alert-dialog-delete-space-${props.selectedSpace.uid}`" />
+    <DialogSpaceSettings
+        ref="dialogSpaceSettings"
+        :key="`dialog-space-settings-${props.selectedSpace.uid}`"
+        :data-block-hotkeys="blockedHotkeys.overlay" />
 
     <AlertDialogDeleteCollection
         ref="alertDialogDeleteCollection"

@@ -41,6 +41,7 @@ const emit = defineEmits<{
     "open-file-picker": []
     "open-folder": [uid: string]
     "new-collection": []
+    "space-settings": []
     "rename-collection": [collection: SpaceCollection]
     "delete-collection": [collection: SpaceCollection]
     "new-folder": [collection: SpaceCollection]
@@ -200,7 +201,7 @@ watch(
                                     title="Space Settings"
                                     aria-label="Space Settings"
                                     :tooltip="false"
-                                    :disabled="true" />
+                                    @trigger="emit('space-settings')" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </SidebarHeaderAction>

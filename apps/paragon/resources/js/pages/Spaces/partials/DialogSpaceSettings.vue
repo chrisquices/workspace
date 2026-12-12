@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { usePage } from "@inertiajs/vue3";
-import { Camera } from "@lucide/vue";
+import { Camera, Trash2 } from "@lucide/vue";
 import { useFileDialog, useObjectUrl } from "@vueuse/core";
-import { computed, shallowRef } from "vue";
+import { computed, shallowRef, useTemplateRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Button } from "workspace-packages/ui/button";
@@ -13,14 +13,18 @@ import { Input } from "workspace-packages/ui/input";
 import { RadioGroup, RadioGroupItem } from "workspace-packages/ui/radio-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { update } from "@/actions/App/Http/Controllers/SpaceController";
+import AlertDialogDeleteSpace from "@/pages/Spaces/partials/AlertDialogDeleteSpace.vue";
 import FileTypeColumns from "@/pages/Spaces/partials/FileTypeColumns.vue";
 import type { Space } from "@/types/space";
+
+defineOptions({ inheritAttrs: false });
 
 defineExpose({ show });
 
 // region --- Space settings ------------------------------------------------------------------------------------------
 const page = usePage();
 const current = shallowRef<Space>();
+const alertDialogDeleteSpace = useTemplateRef<InstanceType<typeof AlertDialogDeleteSpace>>("alertDialogDeleteSpace");
 const editSpaceDialog = useInertiaHelperForm({
     config: {
         openable: true,
@@ -62,6 +66,13 @@ function show(space: Space): void {
         bannerImage: null,
     });
 }
+
+function confirmDelete(): void {
+    if (!current.value) return;
+
+    const { uid, name } = current.value;
+    alertDialogDeleteSpace.value?.show({ uid, name });
+}
 // endregion
 
 // region --- Profile and banner images -------------------------------------------------------------------------------
@@ -102,15 +113,15 @@ function selectFormats(keys: Set<string>): void {
 </script>
 
 <template>
-    <!-- Space settings -->
+    <!-- Space Settings -->
     <Dialog
         :open="editSpaceDialog.isOpen"
         :dismissible="!editSpaceDialog.processing"
         :processing="editSpaceDialog.processing"
         @update:open="editSpaceDialog.setOpen">
-        <DialogContent class="sm:max-w-3xl">
+        <DialogContent v-bind="$attrs" class="sm:max-w-3xl">
             <DialogHeader>
-                <DialogTitle>Space settings</DialogTitle>
+                <DialogTitle>Space Settings</DialogTitle>
             </DialogHeader>
 
             <Form id="space-settings" class="min-w-0" @submit.prevent="editSpaceDialog.handleSubmit()">
@@ -190,7 +201,13 @@ function selectFormats(keys: Set<string>): void {
                 </FieldGroup>
             </Form>
 
-            <DialogFooter>
+            <DialogFooter class="flex-row">
+                <!-- Delete -->
+                <Button type="button" variant="destructive" class="mr-auto" :disabled="editSpaceDialog.processing" @click="confirmDelete">
+                    <Trash2 />
+                    <span>Delete</span>
+                </Button>
+
                 <DialogClose as-child>
                     <Button type="button" variant="secondary" :disabled="editSpaceDialog.processing">
                         <span>Cancel</span>
@@ -207,4 +224,6 @@ function selectFormats(keys: Set<string>): void {
             </DialogFooter>
         </DialogContent>
     </Dialog>
+
+    <AlertDialogDeleteSpace ref="alertDialogDeleteSpace" key="alert-dialog-delete-space" />
 </template>
