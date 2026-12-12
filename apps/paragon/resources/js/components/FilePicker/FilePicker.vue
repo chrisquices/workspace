@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useTemplateRef } from "vue";
-import { router, usePage } from "@inertiajs/vue3";
-import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
-import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { useParagonClipboard } from "@/lib/paragon";
+import { computed, reactive, useTemplateRef, watch } from "vue";
+import { usePage } from "@inertiajs/vue3";
+import { index } from "@/actions/App/Http/Controllers/FileController";
+import { getFolderPath } from "@/lib/paragon";
+import { Spinner } from "workspace-packages/ui/spinner";
 import { Folder, Layers } from "@lucide/vue";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
-import type { Space, SpaceNavigationProps } from "@/types/space";
+import type { Space, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import FilePickerSidebarNodes from "@/components/FilePicker/FilePickerSidebarNodes.vue";
 import FilePickerSidebarDetails from "@/components/FilePicker/FilePickerSidebarDetails.vue";
@@ -23,24 +23,95 @@ import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDire
 import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
 import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
 
-defineProps<{
+const props = defineProps<{
     spaces: Space[]
 }>();
 
-const filePickerSidebarNodes = useTemplateRef<InstanceType<typeof FilePickerSidebarNodes>>("filePickerSidebarNodes");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
 const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
-const page = usePage<Pick<SpaceNavigationProps, "selectedSpace" | "selectedCollection" | "selectedFolder" | "items"> & {
-    filters: { search: string }
-}>();
-const clipboard = useParagonClipboard();
+
+// region --- Picker navigation ----------------------------------------------------------------------------------------
+const page = usePage<Partial<SpaceNavigationProps>>();
+const navigation = reactive({
+    spaceUid: page.props.selectedSpace?.uid ?? props.spaces[0]?.uid,
+    collectionUid: page.props.selectedCollection?.uid,
+    folderUid: page.props.selectedFolder?.uid,
+
+    selectSpace(uid: string): void {
+        if (uid === navigation.spaceUid) return;
+
+        navigation.spaceUid = uid;
+        navigation.select();
+    },
+
+    select(collectionUid?: string, folderUid?: string): void {
+        navigation.collectionUid = collectionUid;
+        navigation.folderUid = folderUid;
+    },
+});
+
+const selectedSpace = computed(() => props.spaces.find(space => space.uid === navigation.spaceUid) ?? props.spaces[0]);
+const selectedCollection = computed(() => selectedSpace.value?.collections.find(collection => collection.uid === navigation.collectionUid));
+const selectedFolder = computed(() => getFolderPath(selectedCollection.value?.folders ?? [], navigation.folderUid ?? null).at(-1) ?? null);
 
 function focusGrid(): void {
     if (!itemsGrid.value?.cards.focusRoot()) pageSectionContent.value?.$el.focus();
 }
 
-const fileFilters = useFileFilters(() => page.props.items);
+// endregion
+
+// region --- Files ----------------------------------------------------------------------------------------------------
+const files = reactive({
+    items: [] as SpaceItem[],
+    search: "",
+    loading: false,
+    failed: false,
+});
+
+const filesUrl = computed(() => {
+    if (!selectedSpace.value || !selectedCollection.value) return null;
+
+    return index.url({
+        query: {
+            spaceUid: selectedSpace.value.uid,
+            collectionUid: selectedCollection.value.uid,
+            parentUid: selectedFolder.value?.uid,
+        },
+    });
+});
+
+watch(filesUrl, async function (url, _, onCleanup) {
+    files.items = [];
+    files.search = "";
+    files.failed = false;
+    files.loading = !!url;
+    if (!url) return;
+
+    const controller = new AbortController();
+    const signal = controller.signal;
+    onCleanup(() => controller.abort());
+
+    try {
+        const response = await fetch(url, { headers: { Accept: "application/json" }, signal });
+        if (!response.ok) throw new Error("Could not load files.");
+
+        const data = await response.json() as { files: SpaceItem[] };
+        if (!signal.aborted) files.items = data.files;
+    } catch {
+        if (!signal.aborted) files.failed = true;
+    } finally {
+        if (!signal.aborted) files.loading = false;
+    }
+}, { immediate: true });
+// endregion
+
+// region --- File filters ---------------------------------------------------------------------------------------------
+const fileFilters = useFileFilters(() => {
+    const query = files.search.trim().toLowerCase();
+
+    return query ? files.items.filter(item => item.name.toLowerCase().includes(query)) : files.items;
+});
 
 function clearSearch(): void {
     if (fileFilters.isFiltered) {
@@ -50,6 +121,7 @@ function clearSearch(): void {
 
     spaceSearch.value?.clear();
 }
+// endregion
 </script>
 
 <template>
@@ -59,47 +131,51 @@ function clearSearch(): void {
         <DialogContent class="flex h-[90dvh] max-h-[48rem] w-[95vw] flex-col overflow-hidden p-0 sm:max-w-7xl" :show-close-button="false">
             <DialogTitle class="sr-only">File Picker</DialogTitle>
 
-            <Page
-                key="page"
-                @pointerover="filePickerSidebarNodes?.prefetch($event)"
-                @pointerout="filePickerSidebarNodes?.prefetch($event)"
-                @dragstart.prevent>
+            <Page v-if="selectedSpace" key="page" @dragstart.prevent>
                 <PageAside>
                     <FilePickerSidebarNodes
                         ref="filePickerSidebarNodes"
-                        :key="`file-picker-sidebar-nodes-${page.props.selectedSpace.uid}`"
-                        :selected-space="page.props.selectedSpace"
-                        :selected-collection="page.props.selectedCollection"
-                        :selected-folder="page.props.selectedFolder" />
+                        :key="`file-picker-sidebar-nodes-${selectedSpace.uid}`"
+                        :spaces="props.spaces"
+                        :selected-space="selectedSpace"
+                        :selected-collection="selectedCollection ?? null"
+                        :selected-folder="selectedFolder"
+                        @select-space="navigation.selectSpace"
+                        @select="navigation.select" />
                 </PageAside>
 
-                <PageMain :key="page.props.selectedSpace.uid">
+                <PageMain :key="selectedSpace.uid">
                     <PageSection>
                         <PageSectionHeading>
                             <PageSectionHeadingTitle class="text-sm">
-                                <Layers v-if="page.props.selectedCollection || !page.props.selectedFolder" class="size-4 text-foreground-muted" />
-                                <span v-if="!page.props.selectedCollection && !page.props.selectedFolder">No Collection Selected</span>
-                                <span v-if="page.props.selectedCollection" class="truncate" :class="page.props.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ page.props.selectedCollection.name }}</span>
-                                <span v-if="page.props.selectedCollection && page.props.selectedFolder" aria-hidden="true">·</span>
-                                <Folder v-if="page.props.selectedFolder" class="size-4 text-foreground" />
-                                <span v-if="page.props.selectedFolder" class="truncate text-foreground">{{ page.props.selectedFolder.name }}</span>
+                                <Layers v-if="selectedCollection || !selectedFolder" class="size-4 text-foreground-muted" />
+                                <span v-if="!selectedCollection && !selectedFolder">No Collection Selected</span>
+                                <span v-if="selectedCollection" class="truncate" :class="selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ selectedCollection.name }}</span>
+                                <span v-if="selectedCollection && selectedFolder" aria-hidden="true">·</span>
+                                <Folder v-if="selectedFolder" class="size-4 text-foreground" />
+                                <span v-if="selectedFolder" class="truncate text-foreground">{{ selectedFolder.name }}</span>
                             </PageSectionHeadingTitle>
 
                             <SpaceSearch
                                 ref="spaceSearch"
-                                :key="`space-search-${page.props.selectedFolder?.uid ?? page.props.selectedCollection?.uid ?? page.props.selectedSpace.uid}`"
+                                :key="`space-search-${selectedFolder?.uid ?? selectedCollection?.uid ?? selectedSpace.uid}`"
                                 class="ms-auto"
-                                :search="page.props.filters.search"
+                                v-model:search="files.search"
+                                :local="true"
                                 @exit="focusGrid" />
                         </PageSectionHeading>
 
                         <PageSectionContent ref="pageSectionContent" key="page-section-content" tabindex="-1">
                             <EmptySpace
-                                v-if="!page.props.selectedCollection"
+                                v-if="!selectedCollection"
                                 ref="emptySpace"
                                 key="empty-space"
                                 :show-actions="false"
-                                :has-collections="page.props.selectedSpace.collections.length > 0" />
+                                :has-collections="selectedSpace.collections.length > 0" />
+
+                            <Spinner v-else-if="files.loading" class="m-auto" role="status" aria-label="Loading files" />
+
+                            <p v-else-if="files.failed" class="m-auto text-sm text-foreground-muted" role="alert">Could not load files.</p>
 
                             <ItemsGrid
                                 v-else-if="fileFilters.items.length"
@@ -107,23 +183,21 @@ function clearSearch(): void {
                                 key="items-grid"
                                 :item-size="7"
                                 :items="fileFilters.items"
-                                :selected-folder="page.props.selectedFolder"
-                                :clipboard="clipboard"
+                                :selected-folder="selectedFolder"
+                                :clipboard="null"
                                 :processing="true"
                                 :can-move="() => false"
-                                :is-trash="false"
-                                @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
-                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
+                                :is-trash="false" />
 
                             <EmptySearch
-                                v-else-if="page.props.filters.search || fileFilters.isFiltered"
+                                v-else-if="files.search.trim() || fileFilters.isFiltered"
                                 ref="emptySearch"
                                 key="empty-search"
                                 :is-filtered="fileFilters.isFiltered"
                                 @clear="clearSearch" />
 
                             <EmptyFolder
-                                v-else-if="page.props.selectedFolder"
+                                v-else-if="selectedFolder"
                                 ref="emptyFolder"
                                 key="empty-folder"
                                 :show-actions="false"
@@ -186,7 +260,7 @@ function clearSearch(): void {
                 <PageAside class="max-w-full overflow-hidden">
                     <FilePickerSidebarDetails
                         ref="filePickerSidebarDetails"
-                        :key="`file-picker-sidebar-details-${page.props.selectedSpace.uid}`"
+                        :key="`file-picker-sidebar-details-${selectedSpace.uid}`"
                         :selected-files="itemsGrid?.cards.selectedFiles ?? []" />
                 </PageAside>
             </Page>

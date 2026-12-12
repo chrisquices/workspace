@@ -1,21 +1,25 @@
 <script setup lang="ts">
-import { Link, router } from "@inertiajs/vue3";
-import { show as spaceShow } from "@/routes/spaces";
-import { Folder, FolderOpen, Layers, Lens } from "@lucide/vue";
-import { computed, reactive, shallowRef, watch } from "vue";
-import { useTimeoutFn } from "@vueuse/core";
+import { ChevronDown, Folder, FolderOpen, Layers, Lens } from "@lucide/vue";
+import { computed, reactive, watch } from "vue";
+import { Button } from "workspace-packages/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Caption } from "workspace-packages/ui/caption";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
-import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { getFolderPath } from "@/lib/paragon";
-import type { Space, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
+import type { Space, SpaceCollection, SpaceFolder, SpaceFolderNode } from "@/types/space";
 
 const props = defineProps<{
+    spaces: Space[]
     selectedSpace: Space
     selectedCollection: SpaceCollection | null
-    selectedFolder: SpaceItem | null
+    selectedFolder: SpaceFolder | null
+}>();
+
+const emit = defineEmits<{
+    "select-space": [uid: string]
+    select: [collectionUid: string, folderUid?: string]
 }>();
 
 const rootFolders = computed(() => props.selectedSpace.collections.flatMap(function (collection) { return (collection.folders); }));
@@ -27,53 +31,11 @@ const folderNavigation = reactive({
             return {
                 id: folder.uid,
                 label: folder.name,
-                linkProps: {
-                    href: folderNavigation.url(folder),
-                    preserveState: true,
-                    cacheTags: "space",
-                    onError: toastFirstValidationError,
-                },
                 icon: Folder,
                 activeIcon: FolderOpen,
                 children: folder.children.map(buildNode),
             };
         });
-    },
-
-    url(folder: SpaceFolder): string {
-        return spaceShow.url(`fo-${folder.uid}`, {
-            mergeQuery: props.selectedCollection?.uid === folder.collectionUid ? {} : { search: null },
-        });
-    },
-
-    open(href?: string): void {
-        if (href) router.get(href, {}, { preserveState: true, viewTransition: false, onError: toastFirstValidationError });
-    },
-
-    target(target: EventTarget | null): HTMLElement | null {
-        return target instanceof Element ? target.closest<HTMLElement>("[data-slot=grid] [data-space-folder]") : null;
-    },
-
-    prefetch(event: PointerEvent): void {
-        const folder = folderNavigation.target(event.target);
-
-        if (!folder || folder === folderNavigation.target(event.relatedTarget)) {
-            return;
-        }
-
-        if (event.type === "pointerout") {
-            prefetching.timer.stop();
-
-            return;
-        }
-
-        if (event.buttons || event.pointerType === "touch") {
-            return;
-        }
-
-        const uid = folder.dataset.spaceFolder;
-
-        if (uid) prefetching.timer.start(uid);
     },
 });
 
@@ -98,28 +60,6 @@ watch(
         immediate: true,
     },
 );
-
-const prefetching = reactive({
-    timer: shallowRef(useTimeoutFn(
-        function (uid: string) {
-            const folder = getFolderPath(rootFolders.value, uid).at(-1);
-
-            if (folder) {
-                router.prefetch(folderNavigation.url(folder), {}, {
-                    cacheTags: ["space"],
-                });
-            }
-        },
-        75,
-        {
-            immediate: false,
-        },
-    )),
-});
-
-defineExpose({
-    prefetch: folderNavigation.prefetch,
-});
 </script>
 
 <template>
@@ -127,8 +67,28 @@ defineExpose({
     <!-- Navigation sidebar -->
     <Sidebar size="sm" :class="[transparentSurface, 'border-r border-border']" collapsible="none">
         <SidebarHeader>
-            <SidebarHeaderTitle :icon="Lens">
-                <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
+            <SidebarHeaderTitle :icon="Lens" class="w-full [&>h2]:flex-1">
+                <!-- Select space -->
+                <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="w-full justify-between px-0!" title="Select space">
+                            <span class="truncate">{{ props.selectedSpace.name }}</span>
+                            <ChevronDown aria-hidden="true" />
+                        </Button>
+                    </DropdownMenuTrigger>
+
+                    <DropdownMenuContent align="start">
+                        <DropdownMenuRadioGroup :model-value="props.selectedSpace.uid">
+                            <DropdownMenuRadioItem
+                                v-for="space in props.spaces"
+                                :key="space.uid"
+                                :value="space.uid"
+                                @select="emit('select-space', space.uid)">
+                                {{ space.name }}
+                            </DropdownMenuRadioItem>
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </SidebarHeaderTitle>
         </SidebarHeader>
 
@@ -138,11 +98,11 @@ defineExpose({
 
                     <!-- Collection -->
                     <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground">
-                        <Link :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError">
-                            <Layers class="mr-1.5 shrink-0" aria-hidden="true" />
+                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="justify-start gap-2 px-0!" :aria-pressed="entry.uid === props.selectedCollection?.uid && !props.selectedFolder" @click="emit('select', entry.uid)">
+                            <Layers class="size-4" aria-hidden="true" />
                             <span class="sr-only" aria-hidden="true">Collection</span>
                             <span class="truncate">{{ entry.name }}</span>
-                        </Link>
+                        </Button>
                     </Caption>
                 </div>
 
@@ -150,10 +110,9 @@ defineExpose({
                 <Tree
                     class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:relative [&_[data-tree-id]]:rounded-none"
                     v-model:expanded-ids="folderNavigation.expandedNodeUids"
-                    :prefetch="true"
                     :nodes="folderNavigation.nodes(entry.folders)"
                     :selected-node-id="props.selectedFolder?.uid"
-                    @activate="folderNavigation.open($event.linkProps?.href)"
+                    @activate="emit('select', entry.uid, $event.id)"
                     @contextmenu.stop />
             </section>
         </SidebarContent>

@@ -354,7 +354,7 @@ useFolderHover(
                                 title="Copy"
                                 aria-label="Copy"
                                 :tooltip="true"
-                                :disabled="!props.clipboard.canCopy"
+                                :disabled="!props.clipboard?.canCopy"
                                 @trigger="props.clipboard?.copy(grid.selection.targets(item.uid))" />
 
                             <!-- Paste here -->
@@ -365,7 +365,7 @@ useFolderHover(
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :tooltip="true"
-                                :disabled="!props.clipboard.canPasteInto(clipboard.destination(item))"
+                                :disabled="!props.clipboard?.canPasteInto(clipboard.destination(item))"
                                 @trigger="props.clipboard?.pasteInto(clipboard.destination(item))" />
 
                             <!-- Download -->
