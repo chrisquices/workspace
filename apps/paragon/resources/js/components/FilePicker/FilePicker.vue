@@ -136,41 +136,39 @@ function clearSearch(): void {
                                 ref="emptyCollection"
                                 key="empty-collection"
                                 :can-upload="false" />
-
-                            <template #footer>
-                                <BottomBar ref="bottomBar" key="bottom-bar">
-                                    <BottomBarSideLeft ref="bottomBarSideLeft" key="bottom-bar-side-left">
-
-                                        <!-- Item count -->
-                                        <Badge as="span" variant="outline">
-                                            <Files aria-hidden="true" />
-                                            <span>{{ page.props.items.length }} {{ page.props.items.length === 1 ? 'item' : 'items' }}</span>
-                                        </Badge>
-
-                                        <SpaceListingFilters
-                                            ref="spaceListingFilters"
-                                            key="space-listing-filters"
-                                            :types="filters.types"
-                                            :sort-by="filters.sortBy"
-                                            :sort-direction="filters.sortDirection" />
-                                    </BottomBarSideLeft>
-
-                                    <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
-
-                                        <!-- Grid item size -->
-                                        <Slider
-                                            size="sm"
-                                            class="w-28"
-                                            :model-value="grid.size"
-                                            :thumb-attrs="{ 'aria-label': 'Grid item size' }"
-                                            :min="8"
-                                            :max="20"
-                                            :step="1"
-                                            @update:model-value="grid.size = $event ?? grid.size" />
-                                    </BottomBarSideRight>
-                                </BottomBar>
-                            </template>
                         </PageSectionContent>
+
+                        <BottomBar ref="bottomBar" key="bottom-bar">
+                            <BottomBarSideLeft ref="bottomBarSideLeft" key="bottom-bar-side-left">
+
+                                <!-- Item count -->
+                                <Badge as="span" variant="outline">
+                                    <Files aria-hidden="true" />
+                                    <span>{{ page.props.items.length }} {{ page.props.items.length === 1 ? 'item' : 'items' }}</span>
+                                </Badge>
+
+                                <SpaceListingFilters
+                                    ref="spaceListingFilters"
+                                    key="space-listing-filters"
+                                    :types="filters.types"
+                                    :sort-by="filters.sortBy"
+                                    :sort-direction="filters.sortDirection" />
+                            </BottomBarSideLeft>
+
+                            <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
+
+                                <!-- Grid item size -->
+                                <Slider
+                                    size="sm"
+                                    class="w-28"
+                                    :model-value="grid.size"
+                                    :thumb-attrs="{ 'aria-label': 'Grid item size' }"
+                                    :min="8"
+                                    :max="20"
+                                    :step="1"
+                                    @update:model-value="grid.size = $event ?? grid.size" />
+                            </BottomBarSideRight>
+                        </BottomBar>
                     </PageSection>
                 </PageMain>
 

@@ -344,125 +344,125 @@ const search = reactive({
                 <!-- Space background actions -->
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
-                        <PageSectionContent ref="pageSectionContent" key="page-section-content" tabindex="-1">
-                            <EmptySpace
-                                v-if="!props.isTrash && !props.selectedCollection"
-                                ref="emptySpace"
-                                key="empty-space"
-                                :has-collections="props.selectedSpace.collections.length > 0"
-                                @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
+                        <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+                            <PageSectionContent ref="pageSectionContent" key="page-section-content" tabindex="-1">
+                                <EmptySpace
+                                    v-if="!props.isTrash && !props.selectedCollection"
+                                    ref="emptySpace"
+                                    key="empty-space"
+                                    :has-collections="props.selectedSpace.collections.length > 0"
+                                    @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
-                            <EmptyCollection
-                                v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
-                                ref="emptyCollection"
-                                key="empty-collection"
-                                :can-upload="uploadPanel?.canPick ?? false"
-                                @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: null })"
-                                @upload-files="uploadPanel?.openFilePicker()"
-                                @upload-folder="uploadPanel?.openFolderPicker()" />
+                                <EmptyCollection
+                                    v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
+                                    ref="emptyCollection"
+                                    key="empty-collection"
+                                    :can-upload="uploadPanel?.canPick ?? false"
+                                    @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: null })"
+                                    @upload-files="uploadPanel?.openFilePicker()"
+                                    @upload-folder="uploadPanel?.openFolderPicker()" />
 
-                            <EmptyFolder
-                                v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
-                                ref="emptyFolder"
-                                key="empty-folder"
-                                :can-upload="uploadPanel?.canPick ?? false"
-                                @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder.uid })"
-                                @upload-files="uploadPanel?.openFilePicker()"
-                                @upload-folder="uploadPanel?.openFolderPicker()" />
+                                <EmptyFolder
+                                    v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
+                                    ref="emptyFolder"
+                                    key="empty-folder"
+                                    :can-upload="uploadPanel?.canPick ?? false"
+                                    @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder.uid })"
+                                    @upload-files="uploadPanel?.openFilePicker()"
+                                    @upload-folder="uploadPanel?.openFolderPicker()" />
 
-                            <EmptyTrash
-                                v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
-                                ref="emptyTrash"
-                                key="empty-trash" />
+                                <EmptyTrash
+                                    v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
+                                    ref="emptyTrash"
+                                    key="empty-trash" />
 
-                            <EmptySearch
-                                v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || props.filters.types.length > 0) && props.items.length === 0"
-                                ref="emptySearch"
-                                key="empty-search"
-                                :is-filtered="props.filters.types.length > 0"
-                                @clear="search.clear" />
+                                <EmptySearch
+                                    v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || props.filters.types.length > 0) && props.items.length === 0"
+                                    ref="emptySearch"
+                                    key="empty-search"
+                                    :is-filtered="props.filters.types.length > 0"
+                                    @clear="search.clear" />
 
-                            <ItemsGrid
-                                v-if="(props.selectedCollection || props.isTrash) && (props.items.length || space.itemsGrid?.dragging)"
-                                ref="itemsGrid"
-                                key="items-grid"
-                                :item-size="grid.size[0]"
-                                :items="props.items"
-                                :selected-folder="props.selectedFolder"
-                                :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
-                                :clipboard="space.clipboard"
-                                :processing="gridMove.processing"
-                                :can-move="gridMove.canMove"
-                                @move="gridMove.submit"
-                                :is-trash="props.isTrash"
-                                @open="space.navigation.open"
-                                @open-folder="space.navigation.openLocation"
-                                @rename="dialogRenameFile?.show($event)"
-                                @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
-                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
-                                @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
-                                @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
+                                <ItemsGrid
+                                    v-if="(props.selectedCollection || props.isTrash) && (props.items.length || space.itemsGrid?.dragging)"
+                                    ref="itemsGrid"
+                                    key="items-grid"
+                                    :item-size="grid.size[0]"
+                                    :items="props.items"
+                                    :selected-folder="props.selectedFolder"
+                                    :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
+                                    :clipboard="space.clipboard"
+                                    :processing="gridMove.processing"
+                                    :can-move="gridMove.canMove"
+                                    @move="gridMove.submit"
+                                    :is-trash="props.isTrash"
+                                    @open="space.navigation.open"
+                                    @open-folder="space.navigation.openLocation"
+                                    @rename="dialogRenameFile?.show($event)"
+                                    @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
+                                    @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
+                                    @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
+                                    @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
+                            </PageSectionContent>
 
-                            <template #footer>
-                                <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
-                                    <FloatingActionBarClipboard
-                                        v-if="space.clipboard.count"
-                                        ref="floatingActionBarClipboard"
-                                        key="floating-action-bar-clipboard-space-clipboard-bar"
-                                        :clipboard="space.clipboard"
-                                        :shortcuts="space.clipboardShortcuts" />
+                            <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
+                                <FloatingActionBarClipboard
+                                    v-if="space.clipboard.count"
+                                    ref="floatingActionBarClipboard"
+                                    key="floating-action-bar-clipboard-space-clipboard-bar"
+                                    :clipboard="space.clipboard"
+                                    :shortcuts="space.clipboardShortcuts" />
 
-                                    <SpaceSelectionBar
-                                        v-if="space.cards && space.cards.selectionSummary.count > 1"
-                                        ref="spaceSelectionBar"
-                                        key="space-selection-bar"
-                                        :item-count="props.items.length"
-                                        :selection-summary="space.cards.selectionSummary"
-                                        :can-copy="space.clipboard.canCopy"
-                                        @select-all="space.cards?.selectAll()"
-                                        @clear="space.cards?.clear()"
-                                        @copy="space.navigation.copySelection"
-                                        :is-trash="props.isTrash"
-                                        @download="space.cards && download(space.cards.selectedUids)"
-                                        @delete="space.cards?.requestDelete()" />
-                                </FloatingActionBarStack>
+                                <SpaceSelectionBar
+                                    v-if="space.cards && space.cards.selectionSummary.count > 1"
+                                    ref="spaceSelectionBar"
+                                    key="space-selection-bar"
+                                    :item-count="props.items.length"
+                                    :selection-summary="space.cards.selectionSummary"
+                                    :can-copy="space.clipboard.canCopy"
+                                    @select-all="space.cards?.selectAll()"
+                                    @clear="space.cards?.clear()"
+                                    @copy="space.navigation.copySelection"
+                                    :is-trash="props.isTrash"
+                                    @download="space.cards && download(space.cards.selectedUids)"
+                                    @delete="space.cards?.requestDelete()" />
+                            </FloatingActionBarStack>
 
-                                <BottomBar ref="bottomBar" key="bottom-bar">
-                                    <BottomBarSideLeft ref="bottomBarSideLeft" key="bottom-bar-side-left">
+                            <BottomBar ref="bottomBar" key="bottom-bar">
+                                <BottomBarSideLeft ref="bottomBarSideLeft" key="bottom-bar-side-left">
 
-                                        <!-- Item count -->
-                                        <Badge as="span" variant="outline">
-                                            <Files aria-hidden="true" />
-                                            <span>{{ props.items.length }} {{ props.items.length === 1 ? 'item' : 'items' }}</span>
-                                        </Badge>
+                                    <!-- Item count -->
+                                    <Badge as="span" variant="outline">
+                                        <Files aria-hidden="true" />
+                                        <span>{{ props.items.length }} {{ props.items.length === 1 ? 'item' : 'items' }}</span>
+                                    </Badge>
 
-                                        <SpaceListingFilters
-                                            ref="spaceListingFilters"
-                                            key="space-listing-filters"
-                                            :types="props.filters.types"
-                                            :sort-by="props.filters.sortBy"
-                                            :sort-direction="props.filters.sortDirection" />
-                                    </BottomBarSideLeft>
+                                    <SpaceListingFilters
+                                        ref="spaceListingFilters"
+                                        key="space-listing-filters"
+                                        :types="props.filters.types"
+                                        :sort-by="props.filters.sortBy"
+                                        :sort-direction="props.filters.sortDirection" />
+                                </BottomBarSideLeft>
 
-                                    <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
+                                <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
 
-                                        <!-- Grid item size -->
-                                        <Slider
-                                            size="sm"
-                                            class="w-28"
-                                            :model-value="grid.size"
-                                            :thumb-attrs="{ 'aria-label': 'Grid item size' }"
-                                            :min="8"
-                                            :max="20"
-                                            :step="1"
-                                            @update:model-value="grid.size = $event ?? grid.size" />
-                                    </BottomBarSideRight>
-                                </BottomBar>
+                                    <!-- Grid item size -->
+                                    <Slider
+                                        size="sm"
+                                        class="w-28"
+                                        :model-value="grid.size"
+                                        :thumb-attrs="{ 'aria-label': 'Grid item size' }"
+                                        :min="8"
+                                        :max="20"
+                                        :step="1"
+                                        @update:model-value="grid.size = $event ?? grid.size" />
+                                </BottomBarSideRight>
+                            </BottomBar>
 
-                                <Dropzone type="fullscreen" class="pointer-events-none" :visible="uploadPanel?.showAreaDropzone ?? false" />
-                                <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="space.itemsGrid?.movingToBackground ?? false" />
-                            </template>
-                        </PageSectionContent>
+                            <Dropzone type="fullscreen" class="pointer-events-none" :visible="uploadPanel?.showAreaDropzone ?? false" />
+                            <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="space.itemsGrid?.movingToBackground ?? false" />
+                        </div>
                     </ContextMenuTrigger>
 
                     <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay">
