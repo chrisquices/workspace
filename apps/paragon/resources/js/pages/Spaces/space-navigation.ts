@@ -2,7 +2,7 @@ import { computed, nextTick, provide, useTemplateRef, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { createGridDeleteFocus, spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
+import { spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
 import { usePreview } from "@/components/Preview";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
@@ -71,21 +71,8 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
         }
     }
 
-    const deleteFocus = createGridDeleteFocus();
-
     const navigation = {
         get destinations() { return destinations.value; },
-
-        rememberDeleteFocus: deleteFocus.remember,
-        deleteDialog: {
-            'data-block-hotkeys': blockedHotkeys.overlay,
-
-            'onCloseAutoFocus'(event: Event) {
-                if (deleteFocus.restore(props.items, navigation.focusCard)) {
-                    event.preventDefault();
-                }
-            },
-        },
 
         copySelection(): boolean {
             return clipboard.copy(cards.value?.selectedUids ?? []);

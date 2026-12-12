@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
+import { useDeleteFocus } from "@/pages/Spaces/space-selection";
 import { reactive, useTemplateRef } from "vue";
 import { Head, router } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
@@ -78,6 +79,7 @@ const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof Ale
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const spaceSidebar = useTemplateRef<InstanceType<typeof SpaceSidebar>>("spaceSidebar");
+const restoreDeleteFocus = useDeleteFocus(props);
 const space = reactive(useSpaceNavigation(props, toggleDetails));
 
 const grid = reactive({
@@ -589,25 +591,29 @@ const search = reactive({
     <AlertDialogDeleteFile
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-        v-bind="space.navigation.deleteDialog" />
+        :data-block-hotkeys="blockedHotkeys.overlay"
+        @close-auto-focus="restoreDeleteFocus" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        v-bind="space.navigation.deleteDialog" />
+        :data-block-hotkeys="blockedHotkeys.overlay"
+        @close-auto-focus="restoreDeleteFocus" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-        v-bind="space.navigation.deleteDialog" />
+        :data-block-hotkeys="blockedHotkeys.overlay"
+        @close-auto-focus="restoreDeleteFocus" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-        v-bind="space.navigation.deleteDialog" />
+        :data-block-hotkeys="blockedHotkeys.overlay"
+        @close-auto-focus="restoreDeleteFocus" />
 
     <UploadPanel
         ref="uploadPanel"
