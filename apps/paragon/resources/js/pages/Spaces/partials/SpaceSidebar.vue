@@ -14,10 +14,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspac
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { download, getFolderPath, type ParagonClipboard } from "@/lib/paragon";
-import DialogEditSpace from "@/pages/Spaces/partials/DialogEditSpace.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
@@ -51,16 +49,6 @@ const emit = defineEmits<{
     "delete-folder": [folder: Pick<SpaceFolder, "uid" | "name">]
     "empty-trash": []
 }>();
-
-const dialogEditSpace = useTemplateRef<InstanceType<typeof DialogEditSpace>>("dialogEditSpace");
-const spaceEditing = reactive({
-    show(): void {
-        dialogEditSpace.value?.show({
-            uid: props.selectedSpace.uid,
-            name: props.selectedSpace.name,
-        });
-    },
-});
 
 const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
 const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
@@ -242,20 +230,43 @@ defineExpose({
                         <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
                     </SidebarHeaderTitle>
 
-                    <!-- Edit Space -->
+                    <!-- Space Actions -->
                     <SidebarHeaderAction>
 
-                        <!-- Edit Space -->
-                        <Tooltip>
-                            <TooltipTrigger as-child>
-                                <Button type="button" variant="ghost" size="icon-sm" @click.exact="spaceEditing.show()">
-                                    <MoreHorizontal class="text-foreground-muted" />
-                                    <span class="sr-only">Edit Space</span>
-                                </Button>
-                            </TooltipTrigger>
+                        <!-- Space Actions -->
+                        <DropdownMenu>
+                            <DropdownMenuTrigger as-child>
 
-                            <TooltipContent>Edit Space</TooltipContent>
-                        </Tooltip>
+                                <!-- Space Actions -->
+                                <Button type="button" variant="ghost" size="icon-sm" title="Space Actions">
+                                    <MoreHorizontal class="text-foreground-muted" />
+                                    <span class="sr-only">Space Actions</span>
+                                </Button>
+                            </DropdownMenuTrigger>
+
+                            <DropdownMenuContent align="end" :data-block-hotkeys="blockedHotkeys.overlay">
+
+                                <!-- New Collection -->
+                                <ActionNewCollection
+                                    ref="actionNewCollectionDropdown"
+                                    key="action-new-collection-dropdown"
+                                    type="dropdownMenuItem"
+                                    title="New Collection"
+                                    aria-label="New Collection"
+                                    :tooltip="false"
+                                    @trigger="emit('new-collection')" />
+
+                                <!-- Space Settings -->
+                                <ActionSpaceSettings
+                                    ref="actionSpaceSettingsDropdown"
+                                    key="action-space-settings-dropdown"
+                                    type="dropdownMenuItem"
+                                    title="Space Settings"
+                                    aria-label="Space Settings"
+                                    :tooltip="false"
+                                    :disabled="true" />
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </SidebarHeaderAction>
                 </SidebarHeader>
 
@@ -471,7 +482,6 @@ defineExpose({
         </ContextMenuContent>
     </ContextMenu>
 
-    <DialogEditSpace ref="dialogEditSpace" key="dialog-edit-space" />
     <DialogRenameCollection ref="dialogRenameCollection" key="dialog-rename-collection" />
     <AlertDialogDeleteCollection ref="alertDialogDeleteCollection" key="alert-dialog-delete-collection" />
 </template>

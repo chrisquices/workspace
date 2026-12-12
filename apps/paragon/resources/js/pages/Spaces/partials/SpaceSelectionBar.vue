@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { SquareCheck, X } from "@lucide/vue";
-import { Button } from "workspace-packages/ui/button";
 import { FloatingActionBar } from "@/components/FloatingActionBar";
 import { formatFileSize } from "@/lib/file-size";
+import ActionSelectAll from "@/components/Actions/ActionSelectAll.vue";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
+import ActionClearSelection from "@/components/Actions/ActionClearSelection.vue";
 
 const props = defineProps<{
     selectionSummary: { count: number, bytes: number }
@@ -29,10 +29,16 @@ const emit = defineEmits<{
         <span class="whitespace-nowrap text-xs tabular-nums pl-1 pr-2" role="status">{{ props.selectionSummary.count }} of {{ props.itemCount }} selected · {{ formatFileSize(props.selectionSummary.bytes) }}</span>
 
         <!-- Select all -->
-        <Button type="button" variant="secondary" size="sm" :disabled="props.selectionSummary.count === props.itemCount" @click.exact="emit('select-all')">
-            <SquareCheck aria-hidden="true" />
-            <span>Select all</span>
-        </Button>
+        <ActionSelectAll
+            ref="actionSelectAll"
+            key="action-select-all"
+            type="button"
+            variant="secondary"
+            size="sm"
+            title="Select all"
+            :tooltip="false"
+            :disabled="props.selectionSummary.count === props.itemCount"
+            @trigger="emit('select-all')" />
 
         <!-- Copy -->
         <ActionCopy
@@ -84,10 +90,15 @@ const emit = defineEmits<{
             @trigger="emit('delete')" />
 
         <!-- Clear selection -->
-        <Button type="button" variant="ghost" size="sm" @click.exact="emit('clear')">
-            <X aria-hidden="true" />
-            <span>Clear selection</span>
-        </Button>
+        <ActionClearSelection
+            ref="actionClearSelection"
+            key="action-clear-selection"
+            type="button"
+            variant="ghost"
+            size="sm"
+            title="Clear selection"
+            :tooltip="false"
+            @trigger="emit('clear')" />
     </FloatingActionBar>
 </template>
 
