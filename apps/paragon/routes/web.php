@@ -75,7 +75,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Space routes
     Route::prefix('spaces')->name('spaces.')->group(function () {
-        Route::get('/index', [SpaceController::class, 'index'])->name('index');
+        Route::get('/', [SpaceController::class, 'index'])->name('index');
         Route::get('/{uid}', [SpaceController::class, 'show'])->name('show');
         Route::get('/{uid}/trash', [SpaceController::class, 'trash'])->name('trash');
         Route::delete('/{uid}/empty-trash', [SpaceController::class, 'emptyTrash'])->whereUuid('uid')->middleware(AuthorizeSpace::class.':uid,update')->name('empty-trash');

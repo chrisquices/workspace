@@ -978,6 +978,18 @@ class FileService
                         ->firstOrFail();
                 }
 
+                $name = $file->getClientOriginalName();
+                if (File::query()
+                    ->where('user_id', $userId)
+                    ->where('collection_id', $collectionRaw->id)
+                    ->where('parent_id', $parentId)
+                    ->where('name', $name)
+                    ->where('mime_type', '!=', 'inode/directory')
+                    ->where('client_id', '!=', $clientId)
+                    ->exists()) {
+                    throw new InvalidArgumentException('A file named "'.$name.'" already exists here.');
+                }
+
                 $stored = File::create([
                     'uid' => $uid,
                     'user_id' => $userId,
@@ -985,7 +997,7 @@ class FileService
                     'collection_id' => $collectionRaw->id,
                     'client_id' => $clientId,
                     'parent_id' => $parentId,
-                    'name' => $file->getClientOriginalName(),
+                    'name' => $name,
                     'extension' => $extension,
                     'disk' => 'local',
                     'path' => $path,

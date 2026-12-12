@@ -2,14 +2,14 @@
 import { Link, usePage } from "@inertiajs/vue3";
 import { reactive, useTemplateRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
-import { LayoutDashboard, LibraryBig, LogOut, Plus } from "@lucide/vue";
+import { House, LibraryBig, LogOut, Plus } from "@lucide/vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { PreviewProvider, providePreview } from "@/components/Preview";
 import DialogNewSpace from "@/pages/Spaces/partials/DialogNewSpace.vue";
 import { destroy as logout } from "@/routes/logout";
 import { index as dashboard } from "@/routes/dashboard";
-import { show as space } from "@/routes/spaces";
+import { index as spaces, show as space } from "@/routes/spaces";
 import type { Space } from "@/types/space";
 
 // region --- Space Navigation -----------------------------------------------------------------------------------------
@@ -32,13 +32,23 @@ providePreview();
     <SidebarProvider class="relative isolate flex-col flex overflow-hidden bg-background solid-surface noise-texture" :class="{ 'h-dvh': navigation.page.component === 'Spaces/Show' }">
 
         <!-- Topbar -->
-        <Sidebar size="icon" class="h-topbar-height flex pl-20 pr-4 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
+        <Sidebar size="icon" class="h-topbar-height flex pl-20 pr-4 pb-0.5 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
             <SidebarContent>
                 <SidebarMenu class="gap-4 flex-row h-full">
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="icon" tooltip="Dashboard" :is-active="navigation.page.component === 'Dashboard/Index'">
-                            <Link :href="dashboard()" aria-label="Dashboard" :aria-current="navigation.page.component === 'Dashboard/Index' ? 'page' : undefined">
-                                <LayoutDashboard aria-hidden="true" />
+                        <SidebarMenuButton as-child size="sm" :is-active="navigation.page.component === 'Dashboard/Index'">
+                            <Link :href="dashboard()" :aria-current="navigation.page.component === 'Dashboard/Index' ? 'page' : undefined">
+                                <House aria-hidden="true" />
+                                <span>Home</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+
+                    <SidebarMenuItem>
+                        <SidebarMenuButton as-child size="sm" :is-active="navigation.page.component === 'Spaces/Index'">
+                            <Link :href="spaces()" :aria-current="navigation.page.component === 'Spaces/Index' ? 'page' : undefined">
+                                <LibraryBig aria-hidden="true" />
+                                <span>Spaces</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -48,9 +58,8 @@ providePreview();
             <SidebarFooter class="justify-center px-0">
 
                 <!-- Log Out -->
-                <Button :as="Link" type="button" :href="logout()" variant="link" size="icon-sm">
+                <Button :as="Link" type="button" :href="logout()" variant="ghost" size="icon-sm" aria-label="Log Out">
                     <LogOut aria-hidden="true" />
-                    <span class="sr-only">Log Out</span>
                 </Button>
             </SidebarFooter>
         </Sidebar>

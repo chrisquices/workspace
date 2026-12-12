@@ -31,9 +31,9 @@ class SpaceController extends Controller
         private readonly FileService $fileService,
     ) {}
 
-    public function index(): never
+    public function index(): Response
     {
-        abort(404);
+        return Inertia::render(component: 'Spaces/Index', props: []);
     }
 
     public function store(StoreSpaceRequest $request): RedirectResponse

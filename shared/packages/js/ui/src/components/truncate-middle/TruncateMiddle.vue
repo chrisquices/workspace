@@ -50,6 +50,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const element = ref<HTMLElement | { $el?: Element } | null>(null)
 const source = ref<HTMLElement | null>(null)
+const sizer = ref<HTMLElement | null>(null)
 const fullText = ref("")
 const measuredText = ref("")
 const characters = computed(function () {
