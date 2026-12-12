@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
 import { useDeleteFocus } from "@/pages/Spaces/space-selection";
-import { computed, reactive, ref, useTemplateRef } from "vue";
+import { computed, reactive, useTemplateRef } from "vue";
 import { Head, router, usePage } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
@@ -70,13 +70,17 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const page = usePage();
-const filePickerOpen = ref(false);
-const detailsOpen = useLocalPreference("spaces.sidebar-details.is-open");
+const picker = reactive({
+    open: false,
+});
 
-function toggleDetails(): void {
-    detailsOpen.value = !detailsOpen.value;
-}
+const details = reactive({
+    open: useLocalPreference("spaces.sidebar-details.is-open"),
+
+    toggle(): void {
+        details.open = !details.open;
+    },
+});
 
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
@@ -90,12 +94,13 @@ const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof Aler
 const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
-const fileFilters = useFileFilters(() => props.items);
-const restoreDeleteFocus = useDeleteFocus(fileFilters);
-const space = reactive(useSpaceNavigation(props, toggleDetails));
+const fileFilters = reactive(useFileFilters(function () { return (props.items); }));
+
+const space = reactive(useSpaceNavigation(props, details.toggle));
 
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
+    restoreDeleteFocus: useDeleteFocus(fileFilters),
 });
 
 // region --- Grid Moves -----------------------------------------------------------------------------------------------
@@ -149,20 +154,26 @@ const gridMove = reactive({
 
 // endregion
 
+const uploads = reactive({
+    page: usePage(),
+});
+
 const emptyState = computed(() => {
     if (fileFilters.items.length) return null;
     if (props.items.length) return "filters";
 
     return props.filters.search ? "search" : "location";
 });
-function clearSearch(): void {
-    if (emptyState.value === "filters") {
-        fileFilters.types = null;
-        return;
-    }
+const search = reactive({
+    clear(): void {
+        if (emptyState.value === "filters") {
+            fileFilters.types = null;
+            return;
+        }
 
-    space.spaceSearch?.clear();
-}
+        space.spaceSearch?.clear();
+    },
+});
 </script>
 
 <template>
@@ -180,16 +191,16 @@ function clearSearch(): void {
                 :selected-folder="props.selectedFolder"
                 :hovered-folder-uid="space.itemsGrid?.hoveredSidebarFolderUid"
                 :clipboard="space.clipboard"
-                @open-file-picker="filePickerOpen = true"
+                @open-file-picker="picker.open = true"
                 @open-folder="space.navigation.openLocation"
-                @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })"
                 @space-settings="dialogSpaceSettings?.show(props.selectedSpace)"
-                @rename-collection="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
-                @delete-collection="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
                 @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: $event.uid, folderUid: null })"
-                @rename-folder="dialogRenameFile?.show($event)"
-                @delete-folder="alertDialogDeleteFile?.show($event)"
+                @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })"
                 :is-trash="props.isTrash"
+                @rename-collection="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
+                @rename-folder="dialogRenameFile?.show($event)"
+                @delete-collection="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
+                @delete-folder="alertDialogDeleteFile?.show($event)"
                 @empty-trash="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
         </PageAside>
 
@@ -209,7 +220,8 @@ function clearSearch(): void {
                                     <Layers class="size-4 text-foreground-muted" />
                                     <span class="sr-only">Space actions</span>
                                     <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
-                                    <span v-if="props.selectedCollection" class="truncate" :class="props.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ props.selectedCollection.name }}</span>
+                                    <span v-if="props.selectedCollection && props.selectedFolder" class="truncate text-foreground-muted">{{ props.selectedCollection.name }}</span>
+                                    <span v-else-if="props.selectedCollection" class="truncate text-foreground">{{ props.selectedCollection.name }}</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
                                     <Folder v-if="props.selectedFolder" class="size-4 text-foreground" />
                                     <span v-if="props.selectedFolder" class="truncate text-foreground">{{ props.selectedFolder.name }}</span>
@@ -328,7 +340,7 @@ function clearSearch(): void {
                         enter-from-class="w-0! -ms-2 opacity-0"
                         leave-active-class="pointer-events-none transition-[width,margin,opacity] duration-250 ease-in motion-reduce:transition-none"
                         leave-to-class="w-0! -ms-2 opacity-0">
-                        <div v-if="!detailsOpen" class="flex w-control-height shrink-0 justify-end">
+                        <div v-if="!details.open" class="flex w-control-height shrink-0 justify-end">
 
                             <!-- Details -->
                             <ActionToggleDetails
@@ -340,8 +352,8 @@ function clearSearch(): void {
                                 title="Details"
                                 :tooltip="false"
                                 aria-controls="space-details-sidebar"
-                                :aria-expanded="detailsOpen"
-                                @trigger="toggleDetails" />
+                                :aria-expanded="details.open"
+                                @trigger="details.toggle" />
                         </div>
                     </Transition>
                 </PageSectionHeading>
@@ -417,7 +429,7 @@ function clearSearch(): void {
                                     ref="emptySearch"
                                     key="empty-search"
                                     :is-filtered="emptyState === 'filters'"
-                                    @clear="clearSearch" />
+                                    @clear="search.clear" />
 
                                 <ItemsGrid
                                     v-if="(props.selectedCollection || props.isTrash) && (fileFilters.items.length || space.itemsGrid?.dragging)"
@@ -430,10 +442,10 @@ function clearSearch(): void {
                                     :clipboard="space.clipboard"
                                     :processing="gridMove.processing"
                                     :can-move="gridMove.canMove"
-                                    @move="gridMove.submit"
-                                    :is-trash="props.isTrash"
                                     @open="space.navigation.open"
                                     @open-folder="space.navigation.openLocation"
+                                    @move="gridMove.submit"
+                                    :is-trash="props.isTrash"
                                     @rename="dialogRenameFile?.show($event)"
                                     @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                     @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
@@ -485,10 +497,10 @@ function clearSearch(): void {
                                         variant="ghost"
                                         variant-on-hover="ghost"
                                         size="xs"
+                                        :direction="fileFilters.sortDirection"
                                         class="rounded-full text-foreground-subtle"
                                         title="Toggle sort direction"
                                         :tooltip="false"
-                                        :direction="fileFilters.sortDirection"
                                         @trigger="fileFilters.sortDirection = $event" />
 
                                     <!-- Filter by file type -->
@@ -650,28 +662,28 @@ function clearSearch(): void {
             enter-from-class="w-0! opacity-0"
             leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
             leave-to-class="w-0! opacity-0">
-            <PageAside v-if="detailsOpen" class="w-sidebar-width max-w-full overflow-hidden">
+            <PageAside v-if="details.open" class="w-sidebar-width max-w-full overflow-hidden">
                 <SpaceSidebarDetails
                     ref="spaceSidebarDetails"
                     :key="`space-sidebar-details-${props.selectedSpace.uid}`"
                     :selected-files="space.cards?.selectedFiles ?? []"
                     :selection-summary="space.cards?.selectionSummary"
-                    :is-trash="props.isTrash"
                     @open="space.navigation.open"
+                    @close="details.open = false"
+                    :is-trash="props.isTrash"
                     @rename="dialogRenameFile?.show($event)"
                     @download="download"
-                    @delete="space.cards?.requestDelete()"
-                    @close="detailsOpen = false" />
+                    @delete="space.cards?.requestDelete()" />
             </PageAside>
         </Transition>
     </Page>
 
     <FilePicker
-        v-if="filePickerOpen"
+        v-if="picker.open"
         ref="filePicker"
         key="file-picker"
         :spaces="props.spaces"
-        @update:open="filePickerOpen = $event" />
+        @update:open="picker.open = $event" />
 
     <AlertDialogEmptyTrash
         ref="alertDialogEmptyTrash"
@@ -709,28 +721,28 @@ function clearSearch(): void {
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="restoreDeleteFocus" />
+        @close-auto-focus="grid.restoreDeleteFocus" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="restoreDeleteFocus" />
+        @close-auto-focus="grid.restoreDeleteFocus" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="restoreDeleteFocus" />
+        @close-auto-focus="grid.restoreDeleteFocus" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="restoreDeleteFocus" />
+        @close-auto-focus="grid.restoreDeleteFocus" />
 
     <UploadPanel
         ref="uploadPanel"
@@ -739,7 +751,7 @@ function clearSearch(): void {
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
         :drop-target="space.pageSectionContent?.$el ?? null"
-        :can-upload="!props.isTrash && props.selectedCollection !== null && page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
+        :can-upload="!props.isTrash && props.selectedCollection !== null && uploads.page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
 </template>
 
 <style scoped>

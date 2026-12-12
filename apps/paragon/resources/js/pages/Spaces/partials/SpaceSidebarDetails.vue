@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, Info } from "@lucide/vue";
-import { computed } from "vue";
+import { computed, reactive } from "vue";
 import { Badge } from "workspace-packages/ui/badge";
 import { Caption } from "workspace-packages/ui/caption";
 import { CardFan } from "workspace-packages/ui/card-fan";
@@ -33,6 +33,7 @@ const props = defineProps<{
 const emit = defineEmits<{
     close: []
     open: [file: SpaceItem]
+    openInParagonAgent: [file: SpaceItem]
     rename: [file: SpaceItem]
     download: [file: SpaceItem]
     delete: []
@@ -40,23 +41,27 @@ const emit = defineEmits<{
 
 const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
 const generatingTags = computed(() => selectedFile.value?.tagStatus === "queued" || selectedFile.value?.tagStatus === "generating");
-const collapsedSections = useLocalPreference("spaces.sidebar-details.collapsed-sections");
+const sections = reactive({
+    collapsed: useLocalPreference("spaces.sidebar-details.collapsed-sections"),
 
-function setSectionOpen(section: string, open: boolean): void {
-    if (open) {
-        collapsedSections.value = collapsedSections.value.filter(function (id) { return (id !== section); });
-    } else if (!collapsedSections.value.includes(section)) {
-        collapsedSections.value.push(section);
-    }
-}
+    setOpen(section: string, open: boolean): void {
+        if (open) {
+            sections.collapsed = sections.collapsed.filter(function (id) { return (id !== section); });
+        } else if (!sections.collapsed.includes(section)) {
+            sections.collapsed.push(section);
+        }
+    },
+});
 </script>
 
 <template>
 
     <!-- Details sidebar -->
-    <Sidebar id="space-details-sidebar" side="right" :class="[transparentSurface, 'border-l border-border']" collapsible="none">
+    <Sidebar id="space-details-sidebar" size="default" side="right" :class="[transparentSurface, 'border-l border-border']" collapsible="none">
         <SidebarHeader class="border-b border-border">
             <SidebarHeaderTitle :icon="Info">
+
+                <!-- File name -->
                 <TruncateMiddle v-if="selectedFile" optimize>{{ selectedFile.name }}</TruncateMiddle>
 
                 <span v-if="!selectedFile">{{ props.selectedFiles.length > 1 ? `${props.selectedFiles.length} items selected` : 'Details' }}</span>
@@ -80,17 +85,22 @@ function setSectionOpen(section: string, open: boolean): void {
         </SidebarHeader>
 
         <SidebarContent class="px-4 py-4 gap-4 overscroll-y-contain">
-            <Grid
-                v-if="selectedFile">
+
+            <!-- File preview -->
+            <Grid v-if="selectedFile">
                 <GridItem>
+
+                    <!-- Preview -->
                     <GridItemContent>
                         <FilePreview :item="selectedFile" />
                     </GridItemContent>
 
+                    <!-- Preview texture -->
                     <GridItemOverlay class="etched-surface pointer-events-none rounded-lg" />
                 </GridItem>
             </Grid>
 
+            <!-- Selected files -->
             <CardFan
                 v-if="!selectedFile && props.selectedFiles.length > 1"
                 v-slot="{ item }"
@@ -102,9 +112,16 @@ function setSectionOpen(section: string, open: boolean): void {
             </CardFan>
 
             <div v-if="props.selectedFiles.length" class="flex flex-col gap-4">
-                <Collapsible v-for="(label, section) in selectedFile ? { actions: 'Actions', properties: 'Properties', tags: `Tags (${selectedFile.tags.length})` } : { selectionSummary: 'Summary' }" :key="section" :open="!collapsedSections.includes(section)" @update:open="setSectionOpen(section, $event)">
+
+                <!-- Details section -->
+                <Collapsible v-for="(label, section) in selectedFile ? { actions: 'Actions', properties: 'Properties', tags: `Tags (${selectedFile.tags.length})` } : { selectionSummary: 'Summary' }" :key="section" :open="!sections.collapsed.includes(section)" @update:open="sections.setOpen(section, $event)">
                     <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
-                        <Caption>{{ label }}</Caption>
+
+                        <!-- Details section -->
+                        <Caption>
+                            <span class="sr-only" aria-hidden="true">Details section</span>
+                            <span>{{ label }}</span>
+                        </Caption>
 
                         <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
                         <ChevronDown class="size-4 shrink-0 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -161,7 +178,8 @@ function setSectionOpen(section: string, open: boolean): void {
                                 size="icon"
                                 class="w-full"
                                 title="Open in Paragon Agent"
-                                :tooltip="true" />
+                                :tooltip="true"
+                                @trigger="emit('openInParagonAgent', selectedFile)" />
 
                             <!-- Download -->
                             <ActionDownload
@@ -222,6 +240,8 @@ function setSectionOpen(section: string, open: boolean): void {
 
                         <!-- Generating Tags -->
                         <Badge v-if="section === 'tags' && generatingTags" as="span" variant="outline" role="status">
+
+                            <!-- Generating tags -->
                             <Spinner aria-hidden="true" />
                             <span>Generating Tags</span>
                         </Badge>

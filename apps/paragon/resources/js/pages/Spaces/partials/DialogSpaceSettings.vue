@@ -2,7 +2,7 @@
 import { usePage } from "@inertiajs/vue3";
 import { Camera, Trash2 } from "@lucide/vue";
 import { useFileDialog, useObjectUrl } from "@vueuse/core";
-import { computed, shallowRef, useTemplateRef } from "vue";
+import { computed, reactive, shallowRef, useTemplateRef } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Button } from "workspace-packages/ui/button";
@@ -15,15 +15,46 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/t
 import { update } from "@/actions/App/Http/Controllers/SpaceController";
 import AlertDialogDeleteSpace from "@/pages/Spaces/partials/AlertDialogDeleteSpace.vue";
 import FileTypeColumns from "@/pages/Spaces/partials/FileTypeColumns.vue";
-import type { Space } from "@/types/space";
+import type { Space, SpaceImageField } from "@/types/space";
 
-defineOptions({ inheritAttrs: false });
+defineOptions({
+    inheritAttrs: false,
+});
 
-defineExpose({ show });
+defineExpose({
+    show(space: Space): void {
+        settings.current = space;
 
-// region --- Space settings ------------------------------------------------------------------------------------------
-const page = usePage();
-const current = shallowRef<Space>();
+        editSpaceDialog.show({
+            name: space.name,
+            description: space.description ?? "",
+            type: space.type,
+            allowedExtensions: [...space.allowedExtensions],
+            profileImage: null,
+            bannerImage: null,
+            removeProfileImage: false,
+            removeBannerImage: false,
+        });
+    },
+});
+
+// region --- Space settings -------------------------------------------------------------------------------------------
+const settings = reactive({
+    page: usePage(),
+    current: shallowRef<Space>(),
+
+    confirmDelete(): void {
+        if (!settings.current) return;
+
+        const { uid, name } = settings.current;
+
+        alertDialogDeleteSpace.value?.show({
+            uid: uid,
+            name: name,
+        });
+    },
+});
+
 const alertDialogDeleteSpace = useTemplateRef<InstanceType<typeof AlertDialogDeleteSpace>>("alertDialogDeleteSpace");
 const editSpaceDialog = useInertiaHelperForm({
     config: {
@@ -42,220 +73,262 @@ const editSpaceDialog = useInertiaHelperForm({
         removeBannerImage: false,
 
         handleSubmit(): void {
-            if (this.processing || !current.value) return;
+            if (this.processing || !settings.current) {
+                return;
+            }
 
             this.name = this.name.trim();
             this.description = this.description.trim();
-            this.post(update.url(current.value.uid), {
+
+            this.post(update.url(settings.current.uid), {
                 invalidateCacheTags: ["space"],
                 preserveScroll: true,
                 preserveState: true,
+
                 onSuccess: function () { editSpaceDialog.hide(); },
-                onError: toastFirstValidationError,
+
+                onError: function (errors) { toastFirstValidationError(errors); },
             });
         },
     },
 });
-
-function show(space: Space): void {
-    current.value = space;
-    editSpaceDialog.show({
-        name: space.name,
-        description: space.description ?? "",
-        type: space.type,
-        allowedExtensions: [...space.allowedExtensions],
-        profileImage: null,
-        bannerImage: null,
-        removeProfileImage: false,
-        removeBannerImage: false,
-    });
-}
-
-function confirmDelete(): void {
-    if (!current.value) return;
-
-    const { uid, name } = current.value;
-    alertDialogDeleteSpace.value?.show({ uid, name });
-}
 // endregion
 
-// region --- Profile and banner images -------------------------------------------------------------------------------
-const imagePicker = useFileDialog({ multiple: false });
-type ImageField = "profileImage" | "bannerImage";
-let imageField: ImageField;
-const profilePreview = useObjectUrl(() => editSpaceDialog.profileImage);
-const bannerPreview = useObjectUrl(() => editSpaceDialog.bannerImage);
+// region --- Profile and banner images --------------------------------------------------------------------------------
+const imagePicker = reactive({
+    dialog: useFileDialog({
+        multiple: false,
+    }),
+
+    field: "profileImage" as SpaceImageField,
+    profilePreview: useObjectUrl(function () { return (editSpaceDialog.profileImage); }),
+    bannerPreview: useObjectUrl(function () { return (editSpaceDialog.bannerImage); }),
+
+    choose(field: SpaceImageField): void {
+        if (editSpaceDialog.processing) return;
+
+        imagePicker.field = field;
+        const accept = settings.page.props.config.supportedFileFormats.image
+            .map(function (extension) { return (`.${extension}`); })
+            .join(",");
+
+        imagePicker.dialog.open({
+            accept: accept,
+        });
+    },
+
+    set(field: SpaceImageField, file: File | null): void {
+        editSpaceDialog[field] = file;
+
+        if (field === "profileImage") {
+            editSpaceDialog.removeProfileImage = !file && !!settings.current?.profileImageUrl;
+        } else {
+            editSpaceDialog.removeBannerImage = !file && !!settings.current?.bannerImageUrl;
+        }
+
+        editSpaceDialog.clearErrors(field);
+    },
+});
+
 const images = computed(() => [
     {
         field: "profileImage",
         label: "profile image",
-        url: editSpaceDialog.removeProfileImage ? null : profilePreview.value ?? current.value?.profileImageUrl,
+        url: editSpaceDialog.removeProfileImage ? null : imagePicker.profilePreview ?? settings.current?.profileImageUrl,
     },
     {
         field: "bannerImage",
         label: "banner image",
-        url: editSpaceDialog.removeBannerImage ? null : bannerPreview.value ?? current.value?.bannerImageUrl,
+        url: editSpaceDialog.removeBannerImage ? null : imagePicker.bannerPreview ?? settings.current?.bannerImageUrl,
     },
 ] as const);
 
-function chooseImage(field: ImageField): void {
-    if (editSpaceDialog.processing) return;
-
-    imageField = field;
-    const accept = page.props.config.supportedFileFormats.image.map(extension => `.${extension}`).join(",");
-    imagePicker.open({ accept });
-}
-
-function setImage(field: ImageField, file: File | null): void {
-    editSpaceDialog[field] = file;
-    if (field === "profileImage") {
-        editSpaceDialog.removeProfileImage = !file && !!current.value?.profileImageUrl;
-    } else {
-        editSpaceDialog.removeBannerImage = !file && !!current.value?.bannerImageUrl;
-    }
-    editSpaceDialog.clearErrors(field);
-}
-
-imagePicker.onChange(files => {
+imagePicker.dialog.onChange(function (files) {
     if (!files?.[0]) return;
 
-    setImage(imageField, files[0]);
-    imagePicker.reset();
+    imagePicker.set(imagePicker.field, files[0]);
+    imagePicker.dialog.reset();
+});
+
+// endregion
+
+// region --- Space types and formats ----------------------------------------------------------------------------------
+const types = computed(() => settings.page.props.config.spaceTypes);
+const singleFamily = computed(() => types.value[editSpaceDialog.type]?.singleFamily);
+const formats = computed(() => new Set(editSpaceDialog.allowedExtensions.map(function (extension) { return (`extension:${extension}`); })));
+const fileTypes = reactive({
+    select(keys: Set<string>): void {
+        editSpaceDialog.allowedExtensions = Array.from(keys, function (key) { return (key.replace(/^extension:/u, "")); });
+
+        editSpaceDialog.clearErrors("allowedExtensions");
+    },
 });
 // endregion
 
-// region --- Space types and formats ---------------------------------------------------------------------------------
-const types = computed(() => page.props.config.spaceTypes);
-const singleFamily = computed(() => types.value[editSpaceDialog.type]?.singleFamily);
-const formats = computed(() => new Set(editSpaceDialog.allowedExtensions.map(extension => `extension:${extension}`)));
-
-function selectFormats(keys: Set<string>): void {
-    editSpaceDialog.allowedExtensions = Array.from(keys, key => key.replace(/^extension:/u, ""));
-    editSpaceDialog.clearErrors("allowedExtensions");
-}
-// endregion
 </script>
 
 <template>
-    <!-- Space Settings -->
+    <AlertDialogDeleteSpace ref="alertDialogDeleteSpace" key="alert-dialog-delete-space" />
+
+    <!-- Edit Space Dialog -->
     <Dialog
         :open="editSpaceDialog.isOpen"
         :dismissible="!editSpaceDialog.processing"
         :processing="editSpaceDialog.processing"
         @update:open="editSpaceDialog.setOpen">
-        <DialogContent v-bind="$attrs" class="sm:max-w-3xl">
+        <DialogContent class="sm:max-w-3xl" v-bind="$attrs">
             <DialogHeader>
                 <DialogTitle>Space Settings</DialogTitle>
             </DialogHeader>
 
-            <Form id="space-settings" class="min-w-0" @submit.prevent="editSpaceDialog.handleSubmit()">
+            <Form id="edit-space-dialog-form" class="min-w-0" @submit.prevent="editSpaceDialog.handleSubmit()">
                 <FieldGroup class="min-w-0">
-                    <div class="flex items-center gap-4">
-                        <Avatar
-                            v-for="image in images"
-                            :key="`${image.field}-${image.url}`"
-                            class="h-24 cursor-pointer rounded-lg"
-                            :class="image.field === 'profileImage' ? 'w-24 shrink-0' : 'min-w-0 flex-1'"
-                            @click="chooseImage(image.field)">
-                            <AvatarImage v-if="image.url" :src="image.url" alt="" />
-                            <AvatarFallback :class="{ 'etched-surface': image.field === 'bannerImage' }" />
-                            <span class="absolute right-2 bottom-2 flex gap-1">
-                                <Button
-                                    v-if="image.url"
-                                    type="button"
-                                    variant="secondary"
-                                    size="icon-sm"
-                                    :disabled="editSpaceDialog.processing"
-                                    :aria-label="`Remove ${image.label}`"
-                                    @click.stop="setImage(image.field, null)">
-                                    <Trash2 aria-hidden="true" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="secondary"
-                                    size="icon-sm"
-                                    :disabled="editSpaceDialog.processing"
-                                    :aria-label="`Choose ${image.label}`">
-                                    <Camera aria-hidden="true" />
-                                </Button>
-                            </span>
-                        </Avatar>
-                    </div>
-                    <FieldError
-                        v-if="editSpaceDialog.errors.profileImage || editSpaceDialog.errors.bannerImage"
-                        :errors="[editSpaceDialog.errors.profileImage, editSpaceDialog.errors.bannerImage]" />
+
+                    <!-- Space images -->
+                    <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.profileImage || editSpaceDialog.errors.bannerImage)">
+                        <FieldContent>
+                            <div class="flex items-center gap-4">
+                                <div
+                                    v-for="image in images"
+                                    :key="`${image.field}-${image.url}`"
+                                    class="relative h-24 cursor-pointer"
+                                    :class="image.field === 'profileImage' ? 'w-24 shrink-0' : 'min-w-0 flex-1'"
+                                    @click.stop="imagePicker.choose(image.field)">
+
+                                    <!-- Space image -->
+                                    <Avatar class="size-full rounded-lg">
+                                        <AvatarImage v-if="image.url" :src="image.url" alt="" />
+                                        <AvatarFallback :class="{ 'etched-surface': image.field === 'bannerImage' }">
+                                        </AvatarFallback>
+                                    </Avatar>
+
+                                    <span class="absolute right-2 bottom-2 flex gap-1">
+
+                                        <!-- Remove image -->
+                                        <Button v-if="image.url" type="button" variant="secondary" size="icon-sm" :disabled="editSpaceDialog.processing" :aria-label="`Remove ${image.label}`" @click.stop="imagePicker.set(image.field, null)">
+                                            <Trash2 aria-hidden="true" />
+                                            <span class="sr-only">Remove image</span>
+                                        </Button>
+
+                                        <!-- Choose image -->
+                                        <Button type="button" variant="secondary" size="icon-sm" :disabled="editSpaceDialog.processing" :aria-label="`Choose ${image.label}`">
+                                            <Camera aria-hidden="true" />
+                                            <span class="sr-only">Choose image</span>
+                                        </Button>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <FieldError v-if="editSpaceDialog.errors.profileImage || editSpaceDialog.errors.bannerImage" :errors="[editSpaceDialog.errors.profileImage, editSpaceDialog.errors.bannerImage]" />
+                        </FieldContent>
+                    </Field>
 
                     <!-- Name -->
-                    <Field orientation="vertical">
-                        <FieldLabel for="space-settings-name">Name</FieldLabel>
+                    <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.name)">
+                        <FieldLabel for="edit-space-dialog-form-name">Name</FieldLabel>
                         <FieldContent>
-                            <Input id="space-settings-name" v-model="editSpaceDialog.name" type="text" required maxlength="255" :disabled="editSpaceDialog.processing" />
+                            <Input
+                                id="edit-space-dialog-form-name"
+                                type="text"
+                                v-model="editSpaceDialog.name"
+                                required
+                                maxlength="255"
+                                :disabled="editSpaceDialog.processing" />
+
                             <FieldError v-if="editSpaceDialog.errors.name" :errors="[editSpaceDialog.errors.name]" />
                         </FieldContent>
                     </Field>
 
                     <!-- Description -->
-                    <Field orientation="vertical">
-                        <FieldLabel for="space-settings-description">Description</FieldLabel>
+                    <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.description)">
+                        <FieldLabel for="edit-space-dialog-form-description">Description</FieldLabel>
                         <FieldContent>
-                            <Input id="space-settings-description" v-model="editSpaceDialog.description" type="text" :disabled="editSpaceDialog.processing" />
+                            <Input
+                                id="edit-space-dialog-form-description"
+                                type="text"
+                                v-model="editSpaceDialog.description"
+                                :disabled="editSpaceDialog.processing" />
+
                             <FieldError v-if="editSpaceDialog.errors.description" :errors="[editSpaceDialog.errors.description]" />
                         </FieldContent>
                     </Field>
 
+                    <!-- Space type -->
                     <FieldSet class="min-w-0" :disabled="editSpaceDialog.processing">
                         <FieldLegend>Space type</FieldLegend>
-                        <RadioGroup v-model="editSpaceDialog.type" orientation="horizontal" class="flex flex-wrap gap-6" aria-label="Space type">
-                            <Tooltip v-for="(option, value) in types" :key="value">
-                                <TooltipTrigger as-child>
-                                    <FieldLabel :for="`space-type-${value}`" class="cursor-pointer">
-                                        <RadioGroupItem :id="`space-type-${value}`" :value="value" />
-                                        <span>{{ option.label }}</span>
-                                    </FieldLabel>
-                                </TooltipTrigger>
-                                <TooltipContent class="max-w-xs">{{ option.description }}</TooltipContent>
-                            </Tooltip>
-                        </RadioGroup>
-                        <FieldError v-if="editSpaceDialog.errors.type" :errors="[editSpaceDialog.errors.type]" />
 
-                        <template v-if="singleFamily">
-                            <div class="flex divide-x divide-border overflow-x-auto rounded-lg border border-border">
-                                <FileTypeColumns
-                                    ref="fileTypeColumns"
-                                    key="file-type-columns"
-                                    single-family
-                                    :selected="formats"
-                                    @change="selectFormats" />
-                            </div>
-                            <FieldError v-if="editSpaceDialog.errors.allowedExtensions" :errors="[editSpaceDialog.errors.allowedExtensions]" />
-                        </template>
+                        <FieldGroup class="min-w-0">
+
+                            <!-- Space type selection -->
+                            <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.type)">
+
+                                <!-- Space types -->
+                                <RadioGroup orientation="horizontal" class="flex flex-wrap gap-6" v-model="editSpaceDialog.type" aria-label="Space type">
+
+                                    <!-- Space type description -->
+                                    <Tooltip v-for="(option, value) in types" :key="value">
+                                        <TooltipTrigger as-child>
+
+                                            <!-- Space type option -->
+                                            <Field orientation="horizontal" class="w-fit flex-none" :data-invalid="Boolean(editSpaceDialog.errors.type)">
+                                                <RadioGroupItem :id="`space-type-${value}`" :value="value" />
+                                                <FieldContent>
+                                                    <FieldLabel :for="`space-type-${value}`" class="cursor-pointer">{{ option.label }}</FieldLabel>
+                                                </FieldContent>
+                                            </Field>
+                                        </TooltipTrigger>
+
+                                        <TooltipContent class="max-w-xs">{{ option.description }}</TooltipContent>
+                                    </Tooltip>
+                                </RadioGroup>
+
+                                <FieldContent v-if="editSpaceDialog.errors.type">
+                                    <FieldError :errors="[editSpaceDialog.errors.type]" />
+                                </FieldContent>
+                            </Field>
+
+                            <!-- Allowed file formats -->
+                            <Field v-if="singleFamily" orientation="vertical" class="min-w-0" :data-invalid="Boolean(editSpaceDialog.errors.allowedExtensions)">
+                                <FieldContent class="min-w-0">
+                                    <div class="flex divide-x divide-border overflow-x-auto rounded-lg border border-border">
+                                        <FileTypeColumns
+                                            ref="fileTypeColumns"
+                                            key="file-type-columns"
+                                            single-family
+                                            :selected="formats"
+                                            @change="fileTypes.select" />
+                                    </div>
+
+                                    <FieldError v-if="editSpaceDialog.errors.allowedExtensions" :errors="[editSpaceDialog.errors.allowedExtensions]" />
+                                </FieldContent>
+                            </Field>
+                        </FieldGroup>
                     </FieldSet>
                 </FieldGroup>
             </Form>
 
             <DialogFooter class="flex-row">
+
                 <!-- Delete -->
-                <Button type="button" variant="destructive" class="mr-auto" :disabled="editSpaceDialog.processing" @click="confirmDelete">
+                <Button type="button" variant="destructive" size="default" class="mr-auto" :disabled="editSpaceDialog.processing" @click.stop="settings.confirmDelete">
                     <Trash2 />
                     <span>Delete</span>
                 </Button>
 
+                <!-- Cancel -->
                 <DialogClose as-child>
-                    <Button type="button" variant="secondary" :disabled="editSpaceDialog.processing">
+                    <Button type="button" variant="secondary" size="default" :disabled="editSpaceDialog.processing">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
-                <Button
-                    type="submit"
-                    form="space-settings"
-                    variant="primary"
-                    :loading="editSpaceDialog.processing"
-                    :disabled="editSpaceDialog.processing || !editSpaceDialog.name.trim() || (singleFamily && !formats.size)">
+
+                <!-- Save -->
+                <Button type="submit" form="edit-space-dialog-form" variant="primary" size="default" :loading="editSpaceDialog.processing" :disabled="editSpaceDialog.processing || !editSpaceDialog.name.trim() || (singleFamily && !formats.size)">
                     <span>Save</span>
                 </Button>
             </DialogFooter>
         </DialogContent>
     </Dialog>
-
-    <AlertDialogDeleteSpace ref="alertDialogDeleteSpace" key="alert-dialog-delete-space" />
 </template>
+
+<style></style>

@@ -1,6 +1,8 @@
 import type { InertiaLinkProps } from "@inertiajs/vue3";
 import type { UploadFile } from "@/components/Upload";
 
+export type SpaceImageField = "profileImage" | "bannerImage";
+
 export type SpaceType = {
     label: string
     description: string
@@ -135,6 +137,8 @@ export type SpaceDropTarget = {
     collectionUid: string
     folderUid: string | null
 };
+
+export type NewFolderLocation = SpaceDropTarget & { spaceUid: string };
 
 export type SpaceItemSection = {
     label: "Folders" | "Files"

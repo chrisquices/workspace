@@ -12,31 +12,34 @@ export const rememberDeleteFocusKey: InjectionKey<(
 export function useDeleteFocus(props: Pick<SpaceNavigationProps, "items">) {
     let restore: (() => boolean) | undefined;
 
-    provide(rememberDeleteFocusKey, function (items, uids, origin, focus) {
-        const order = items.map(function (item) { return (item.uid); });
-        const targets = new Set(uids);
-        const location = window.location.href;
+    provide(
+        rememberDeleteFocusKey,
+        function (items, uids, origin, focus) {
+            const order = items.map(function (item) { return (item.uid); });
+            const targets = new Set(uids);
+            const location = window.location.href;
 
-        restore = function () {
-            if (location !== window.location.href) {
-                return false;
-            }
-
-            const remaining = new Set(props.items.map(function (item) { return (item.uid); }));
-
-            for (const uid of targets) {
-                if (remaining.has(uid)) {
-                    return remaining.has(origin) && focus(origin);
+            restore = function () {
+                if (location !== window.location.href) {
+                    return false;
                 }
-            }
 
-            const index = order.findIndex(function (uid) { return (targets.has(uid)); });
-            const next = order.find(function (uid, i) { return (i > index && remaining.has(uid)); })
-                ?? order.findLast(function (uid, i) { return (i < index && remaining.has(uid)); });
+                const remaining = new Set(props.items.map(function (item) { return (item.uid); }));
 
-            return focus(next);
-        };
-    });
+                for (const uid of targets) {
+                    if (remaining.has(uid)) {
+                        return remaining.has(origin) && focus(origin);
+                    }
+                }
+
+                const index = order.findIndex(function (uid) { return (targets.has(uid)); });
+                const next = order.find(function (uid, i) { return (i > index && remaining.has(uid)); })
+                    ?? order.findLast(function (uid, i) { return (i < index && remaining.has(uid)); });
+
+                return focus(next);
+            };
+        },
+    );
 
     return function restoreDeleteFocus(event: Event): void {
         const pending = restore;

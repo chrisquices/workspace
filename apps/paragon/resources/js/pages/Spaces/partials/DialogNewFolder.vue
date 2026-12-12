@@ -6,17 +6,14 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
+import type { NewFolderLocation } from "@/types/space";
 
 defineOptions({
     inheritAttrs: false,
 });
 
 defineExpose({
-    show(data: {
-        spaceUid: string
-        collectionUid: string
-        folderUid: string | null
-    }): void {
+    show(data: NewFolderLocation): void {
         newFolderDialog.show({
             spaceUid: data.spaceUid,
             collectionUid: data.collectionUid,

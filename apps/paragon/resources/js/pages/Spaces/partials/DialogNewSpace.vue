@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reactive } from "vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
@@ -13,16 +14,19 @@ defineOptions({
 
 defineExpose({
     show(): void {
-        spaceCreated = false;
+        focus.created = false;
+
         newSpaceDialog.show();
     },
 });
 
-let spaceCreated = false;
+const focus = reactive({
+    created: false,
 
-function onCloseAutoFocus(event: Event): void {
-    if (spaceCreated) event.preventDefault();
-}
+    onClose(event: Event): void {
+        if (focus.created) event.preventDefault();
+    },
+});
 
 const newSpaceDialog = useInertiaHelperForm({
     config: {
@@ -47,7 +51,8 @@ const newSpaceDialog = useInertiaHelperForm({
                 preserveState: true,
 
                 onSuccess: function () {
-                    spaceCreated = true;
+                    focus.created = true;
+
                     newSpaceDialog.hide();
                 },
 
@@ -68,7 +73,7 @@ const newSpaceDialog = useInertiaHelperForm({
         :dismissible="!newSpaceDialog.processing"
         :processing="newSpaceDialog.processing"
         @update:open="newSpaceDialog.setOpen">
-        <DialogContent v-bind="$attrs" @close-auto-focus="onCloseAutoFocus">
+        <DialogContent v-bind="$attrs" @close-auto-focus="focus.onClose">
             <DialogHeader>
                 <DialogTitle>New Space</DialogTitle>
             </DialogHeader>

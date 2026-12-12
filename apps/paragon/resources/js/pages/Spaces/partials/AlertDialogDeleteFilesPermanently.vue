@@ -64,6 +64,8 @@ const deleteFilesPermanentlyAlertDialog = useInertiaHelperForm({
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle class="w-full gap-1 whitespace-nowrap">
                     <span class="shrink-0">Permanently delete</span>
+
+                    <!-- Selected item count -->
                     <TruncateMiddle class="min-w-0 w-fit" optimize>{{ deleteFilesPermanentlyAlertDialog.uids.length }} selected {{ deleteFilesPermanentlyAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</TruncateMiddle>
                 </AlertDialogTitle>
 

@@ -198,13 +198,17 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
             },
         },
         bindings: [
-            ...(toggleDetails ? [{
-                id: "toggle-details",
-                keys: "i",
-                allowInControls: true,
-                when: canUseGridShortcuts,
-                handler: toggleDetails,
-            }] : []),
+            ...(toggleDetails
+                ? [
+                        {
+                            id: "toggle-details",
+                            keys: "i",
+                            allowInControls: true,
+                            when: canUseGridShortcuts,
+                            handler: toggleDetails,
+                        },
+                    ]
+                : []),
             {
                 id: "focus-item-search",
                 keys: "meta+f",

@@ -14,6 +14,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
+
     <!-- Sort by -->
     <DropdownMenu>
         <DropdownMenuTrigger as-child>

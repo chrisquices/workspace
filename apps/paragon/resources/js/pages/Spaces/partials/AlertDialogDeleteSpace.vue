@@ -47,7 +47,7 @@ defineExpose({
 
 <template>
 
-    <!-- Delete Space -->
+    <!-- This permanently deletes the space. All its collections must be deleted first. -->
     <AlertDialog
         :open="deleteSpaceAlertDialog.isOpen"
         :dismissible="!deleteSpaceAlertDialog.processing"

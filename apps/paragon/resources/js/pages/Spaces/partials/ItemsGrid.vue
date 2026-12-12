@@ -41,20 +41,28 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<SpaceGridEvents>();
-const grid = reactive(useSpaceGrid(props, emit));
-const prefetch = useTimeoutFn(function (uid: string) {
-    router.prefetch(spaceShow.url(`fo-${uid}`, {
-        mergeQuery: {},
-    }), {}, {
-        cacheTags: ["space"],
-    });
-}, 75, {
-    immediate: false,
-});
 
-function pasteDestination(item: SpaceItem): string | null {
-    return item.type === "folder" ? item.uid : props.selectedFolder?.uid ?? null;
-}
+const grid = reactive(useSpaceGrid(props, emit));
+
+const prefetch = reactive(useTimeoutFn(
+    function (uid: string) {
+        router.prefetch(spaceShow.url(`fo-${uid}`, {
+            mergeQuery: {},
+        }), {}, {
+            cacheTags: ["space"],
+        });
+    },
+    75,
+    {
+        immediate: false,
+    },
+));
+
+const clipboard = reactive({
+    destination(item: SpaceItem): string | null {
+        return item.type === "folder" ? item.uid : props.selectedFolder?.uid ?? null;
+    },
+});
 
 defineExpose({
     get hoveredSidebarFolderUid(): string | undefined {
@@ -207,6 +215,8 @@ useFolderHover(
                     class="pointer-events-none fixed top-0 left-0 z-overlay w-24"
                     :style="{ transform: `translate(${dragMove.state.point.x + 12}px, ${dragMove.state.point.y + 12}px)` }"
                     aria-hidden="true">
+
+                    <!-- Dragged items -->
                     <CardFan
                         v-slot="{ item }"
                         :items="dragMove.state.payload.items"
@@ -237,32 +247,14 @@ useFolderHover(
             </div>
 
             <!-- Items in this group -->
-            <Grid
-                :ref="section.setElement"
-                as="ul"
-                :item-size="`${props.itemSize}rem`"
-                class="mt-2 gap-4"
-                :style="section.state?.containerStyle">
+            <Grid :ref="section.setElement" as="ul" :item-size="`${props.itemSize}rem`" class="mt-2 gap-4" :style="section.state?.containerStyle">
 
                 <!-- Item actions -->
                 <ContextMenu
                     v-for="{ item, index, style } in section.state?.items ?? []"
                     :key="item.uid">
                     <ContextMenuTrigger as-child>
-                        <GridItem
-                            as="li"
-                            class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring"
-                            :class="{
-                                'brightness-50': grid.selection.selectedCount > 1 && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid,
-                            }"
-                            :style="style"
-                            v-bind="grid.cards.itemAttrs(item, index)"
-                            :selected="grid.selection.selectedKeys.has(item.uid)"
-                            :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
-                            @pointerenter="item.type === 'folder' && !props.isTrash && !$event.buttons && $event.pointerType !== 'touch' && prefetch.start(item.uid)"
-                            @pointerleave="prefetch.stop()"
-                            @dblclick.exact="grid.cards.open(item)"
-                            @contextmenu.stop>
+                        <GridItem as="li" class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring" :class="{ 'brightness-50': grid.selection.selectedCount > 1 && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid }" :style="style" v-bind="grid.cards.itemAttrs(item, index)" :selected="grid.selection.selectedKeys.has(item.uid)" :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined" @dblclick.exact="grid.cards.open(item)" @contextmenu.stop @pointerenter="item.type === 'folder' && !props.isTrash && !$event.buttons && $event.pointerType !== 'touch' && prefetch.start(item.uid)" @pointerleave="prefetch.stop()">
 
                             <!-- Item preview and details -->
                             <GridItemContent>
@@ -372,8 +364,8 @@ useFolderHover(
                                 :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :tooltip="true"
-                                :disabled="!props.clipboard.canPasteInto(pasteDestination(item))"
-                                @trigger="props.clipboard.pasteInto(pasteDestination(item))" />
+                                :disabled="!props.clipboard.canPasteInto(clipboard.destination(item))"
+                                @trigger="props.clipboard.pasteInto(clipboard.destination(item))" />
 
                             <!-- Download -->
                             <ActionDownload

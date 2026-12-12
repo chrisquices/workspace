@@ -428,8 +428,8 @@ onBeforeUnmount(function () {
 
 <template>
     <AlertDialogUploadErrorDetails ref="alertDialogUploadErrorDetails" key="alert-dialog-upload-error-details" />
-
     <Teleport v-if="props.dropTarget" to="body">
+
         <!-- Uploads -->
         <Card v-if="uploadQueue.bindings.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
             <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">

@@ -64,6 +64,8 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle class="w-full gap-1 whitespace-nowrap">
                     <span class="shrink-0">Delete</span>
+
+                    <!-- Selected item count -->
                     <TruncateMiddle class="min-w-0 w-fit" optimize>{{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</TruncateMiddle>
                 </AlertDialogTitle>
 

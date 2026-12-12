@@ -130,13 +130,11 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
         });
     });
 
-    type GridSection = (typeof sections)[number];
-
     const visibleSections = computed(() => sections.filter(function (section) { return (section.items.length > 0); }));
     const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
     const layout = computed(() => {
         const items: SpaceItem[] = [];
-        const byUid = new Map<string, { section: GridSection, index: number, flatIndex: number }>();
+        const byUid = new Map<string, { section: (typeof sections)[number], index: number, flatIndex: number }>();
 
         for (const section of sections) {
             for (const [index, item] of section.items.entries()) {
@@ -313,7 +311,7 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
     });
 
     const navigation = {
-        focusAt(section: GridSection, index: number): boolean {
+        focusAt(section: (typeof sections)[number], index: number): boolean {
             pendingUid.value = null;
             const uid = section.items[index].uid;
             const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
@@ -426,9 +424,14 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
             const uids = selectionBindings.targets(uid);
             const content = gridRoot.value?.closest<HTMLElement>("[data-slot=page-section-content]");
 
-            rememberDeleteFocus?.(layout.value.items, uids, uid, function (target) {
-                return (target && focusItem(target)) || tryFocus(content);
-            });
+            rememberDeleteFocus?.(
+                layout.value.items,
+                uids,
+                uid,
+                function (target) {
+                    return (target && focusItem(target)) || tryFocus(content);
+                },
+            );
 
             if (uids.length === 1) {
                 emit("delete-file", {

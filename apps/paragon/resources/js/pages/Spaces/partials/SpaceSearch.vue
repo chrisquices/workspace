@@ -33,6 +33,7 @@ const search = reactive({
         search.cancelRequest?.();
 
         const query = value.trim();
+
         if (query === props.search) return;
 
         const params = queryParams({

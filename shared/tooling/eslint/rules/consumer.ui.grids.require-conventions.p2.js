@@ -7,11 +7,11 @@ export const structure = [
     {Comment: {flags: ['required']}},
     {
         Grid: {
-            flags: ['required', 'blank-line-after-if-next-sibling', 'multi-liner-attributes'],
+            flags: ['required', 'blank-line-after-if-next-sibling', 'single-liner-attributes'],
             children: [
                 {
                     GridItem: {
-                        flags: ['required', 'repeatable', 'multi-liner-attributes'],
+                        flags: ['required', 'repeatable', 'single-liner-attributes'],
                         children: [
                             {Comment: {flags: ['required']}},
                             {GridItemContent: {flags: ['required', 'non-empty']}},
