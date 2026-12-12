@@ -9,25 +9,29 @@ import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
-import { ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator } from "workspace-packages/ui/context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
-import { download, getFolderPath } from "@/lib/paragon";
+import { download, getFolderPath, type ParagonClipboard } from "@/lib/paragon";
 import DialogEditSpace from "@/pages/Spaces/partials/DialogEditSpace.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
+import ActionCopy from "@/components/Actions/ActionCopy.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
+import ActionNewCollection from "@/components/Actions/ActionNewCollection.vue";
 import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
+import ActionSpaceSettings from "@/components/Actions/ActionSpaceSettings.vue";
 import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
+    clipboard: ParagonClipboard
     hoveredFolderUid?: string
     selectedSpace: SelectedSpace
     selectedCollection: SpaceCollection | null
@@ -37,6 +41,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "open-folder": [uid: string]
+    "new-collection": []
     "new-folder": [collection: SpaceCollection]
     "rename-folder": [folder: Pick<SpaceFolder, "uid" | "name"> & { type: "folder" }]
     "delete-folder": [folder: Pick<SpaceFolder, "uid" | "name">]
@@ -223,177 +228,225 @@ defineExpose({
 
 <template>
 
-    <!-- Navigation sidebar -->
-    <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
-        <SidebarHeader>
-            <SidebarHeaderTitle :icon="LibraryBig">
-                <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
-            </SidebarHeaderTitle>
+    <!-- Sidebar background actions -->
+    <ContextMenu>
+        <ContextMenuTrigger as-child>
+            <!-- Navigation sidebar -->
+            <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
+                <SidebarHeader>
+                    <SidebarHeaderTitle :icon="LibraryBig">
+                        <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
+                    </SidebarHeaderTitle>
 
-            <!-- Edit Space -->
-            <SidebarHeaderAction>
+                    <!-- Edit Space -->
+                    <SidebarHeaderAction>
 
-                <!-- Edit Space -->
-                <Tooltip>
-                    <TooltipTrigger as-child>
-                        <Button type="button" variant="ghost" size="icon-sm" @click.exact="spaceEditing.show()">
-                            <MoreHorizontal class="text-foreground-muted" />
-                            <span class="sr-only">Edit Space</span>
-                        </Button>
-                    </TooltipTrigger>
+                        <!-- Edit Space -->
+                        <Tooltip>
+                            <TooltipTrigger as-child>
+                                <Button type="button" variant="ghost" size="icon-sm" @click.exact="spaceEditing.show()">
+                                    <MoreHorizontal class="text-foreground-muted" />
+                                    <span class="sr-only">Edit Space</span>
+                                </Button>
+                            </TooltipTrigger>
 
-                    <TooltipContent>Edit Space</TooltipContent>
-                </Tooltip>
-            </SidebarHeaderAction>
-        </SidebarHeader>
+                            <TooltipContent>Edit Space</TooltipContent>
+                        </Tooltip>
+                    </SidebarHeaderAction>
+                </SidebarHeader>
 
-        <SidebarContent class="gap-2" data-space-folder-tree>
-            <section v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid" class="min-w-0">
-                <div class="relative flex items-center px-4 gap-1" :data-space-collection="entry.uid">
+                <SidebarContent class="gap-2" data-space-folder-tree>
+                    <section v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid" class="min-w-0">
+                        <div class="relative flex items-center px-4 gap-1" :data-space-collection="entry.uid">
 
-                    <!-- Collection -->
-                    <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground">
-                        <Link :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
-                            <Layers class="mr-1.5 shrink-0" aria-hidden="true" />
-                            <span class="sr-only" aria-hidden="true">Collection</span>
-                            <span class="truncate">{{ entry.name }}</span>
-                        </Link>
-                    </Caption>
+                            <!-- Collection -->
+                            <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground">
+                                <Link :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
+                                    <Layers class="mr-1.5 shrink-0" aria-hidden="true" />
+                                    <span class="sr-only" aria-hidden="true">Collection</span>
+                                    <span class="truncate">{{ entry.name }}</span>
+                                </Link>
+                            </Caption>
 
-                    <!-- Collection Actions -->
+                            <!-- Collection Actions -->
+                            <DropdownMenu>
+                                <DropdownMenuTrigger as-child>
+
+                                    <!-- Collection Actions -->
+                                    <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="text-foreground-subtle" title="Collection Actions">
+                                        <MoreHorizontal />
+                                        <span class="sr-only">Collection Actions</span>
+                                    </Button>
+                                </DropdownMenuTrigger>
+
+                                <DropdownMenuContent align="start">
+
+                                    <!-- New Folder -->
+                                    <ActionNewFolder
+                                        ref="actionNewFolder"
+                                        :key="`action-new-folder-${entry.uid}`"
+                                        type="dropdownMenuItem"
+                                        title="New Folder"
+                                        aria-label="New Folder"
+                                        :tooltip="false"
+                                        @trigger="emit('new-folder', entry)" />
+
+                                    <!-- Rename Collection -->
+                                    <DropdownMenuItem @select="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })">
+                                        <Pencil />
+                                        <span>Rename Collection</span>
+                                    </DropdownMenuItem>
+
+                                    <!-- Move Up -->
+                                    <DropdownMenuItem :disabled="index === 0 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'up')">
+                                        <ArrowUp />
+                                        <span>Move Up</span>
+                                    </DropdownMenuItem>
+
+                                    <!-- Move Down -->
+                                    <DropdownMenuItem :disabled="index === props.selectedSpace.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'down')">
+                                        <ArrowDown />
+                                        <span>Move Down</span>
+                                    </DropdownMenuItem>
+
+                                    <!-- Delete Collection -->
+                                    <DropdownMenuItem :disabled="!entry.empty" @select="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })">
+                                        <Trash2 />
+                                        <span>Delete Collection</span>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+
+                        <!-- Folder navigation -->
+                        <Tree
+                            class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:relative [&_[data-tree-id]]:rounded-none"
+                            v-model:expanded-ids="folderNavigation.expandedNodeUids"
+                            :nodes="folderNavigation.nodes(entry.folders)"
+                            :selected-node-id="props.selectedFolder?.uid"
+                            @activate="emit('open-folder', $event.id)"
+                            @contextmenu.stop>
+                            <template #contextMenu="{ node }">
+                                <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+                                    <ContextMenuLabelContainer>
+                                        <ContextMenuLabel>
+                                            <Folder />
+                                            <span>{{ node.label }}</span>
+                                        </ContextMenuLabel>
+                                    </ContextMenuLabelContainer>
+                                    <ContextMenuSeparator />
+
+                                    <!-- Copy -->
+                                    <ActionCopy
+                                        ref="actionCopy"
+                                        :key="`action-copy-${node.id}`"
+                                        type="contextMenuItem"
+                                        title="Copy"
+                                        aria-label="Copy"
+                                        :tooltip="false"
+                                        :disabled="!props.clipboard.canCopy"
+                                        @trigger="props.clipboard.copy([node.id])" />
+
+                                    <!-- Download -->
+                                    <ActionDownload
+                                        ref="actionDownload"
+                                        :key="`action-download-${node.id}`"
+                                        type="contextMenuItem"
+                                        title="Download"
+                                        aria-label="Download"
+                                        :tooltip="false"
+                                        @trigger="download([node.id])" />
+
+                                    <!-- Rename -->
+                                    <ActionRename
+                                        ref="actionRename"
+                                        :key="`action-rename-${node.id}`"
+                                        type="contextMenuItem"
+                                        title="Rename"
+                                        aria-label="Rename"
+                                        :tooltip="false"
+                                        @trigger="emit('rename-folder', { uid: node.id, name: node.label, type: 'folder' })" />
+
+                                    <!-- Delete -->
+                                    <ActionDelete
+                                        ref="actionDelete"
+                                        :key="`action-delete-${node.id}`"
+                                        type="contextMenuItem"
+                                        title="Delete"
+                                        aria-label="Delete"
+                                        :tooltip="false"
+                                        @trigger="emit('delete-folder', { uid: node.id, name: node.label })" />
+                                </ContextMenuContent>
+                            </template>
+                        </Tree>
+                    </section>
+                </SidebarContent>
+
+                <SidebarFooter class="h-header-height shrink-0 py-0">
+                    <div class="flex items-center gap-2">
+                        <Trash2 class="text-foreground-muted" aria-hidden="true" />
+                        <Link :href="spaceTrash.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition class="text-sm" :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">Trash</Link>
+                    </div>
+
+                    <!-- Trash Actions -->
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
 
-                            <!-- Collection Actions -->
-                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="text-foreground-subtle" title="Collection Actions">
-                                <MoreHorizontal />
-                                <span class="sr-only">Collection Actions</span>
+                            <!-- Trash Actions -->
+                            <Button type="button" variant="ghost" size="icon-sm" title="Trash Actions">
+                                <MoreHorizontal class="text-foreground-muted" aria-hidden="true" />
+                                <span class="sr-only">Trash Actions</span>
                             </Button>
                         </DropdownMenuTrigger>
 
-                        <DropdownMenuContent align="start">
+                        <DropdownMenuContent side="top" align="end">
 
-                            <!-- New Folder -->
-                            <ActionNewFolder
-                                ref="actionNewFolder"
-                                :key="`action-new-folder-${entry.uid}`"
+                            <!-- Empty Trash -->
+                            <ActionEmptyTrash
+                                ref="actionEmptyTrash"
+                                key="action-empty-trash"
                                 type="dropdownMenuItem"
-                                title="New Folder"
-                                aria-label="New Folder"
+                                title="Empty Trash"
+                                aria-label="Empty Trash"
                                 :tooltip="false"
-                                @trigger="emit('new-folder', entry)" />
-
-                            <!-- Rename Collection -->
-                            <DropdownMenuItem @select="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })">
-                                <Pencil />
-                                <span>Rename Collection</span>
-                            </DropdownMenuItem>
-
-                            <!-- Move Up -->
-                            <DropdownMenuItem :disabled="index === 0 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'up')">
-                                <ArrowUp />
-                                <span>Move Up</span>
-                            </DropdownMenuItem>
-
-                            <!-- Move Down -->
-                            <DropdownMenuItem :disabled="index === props.selectedSpace.collections.length - 1 || moveCollection.processing" @select="moveCollection.handleSubmit(entry.uid, 'down')">
-                                <ArrowDown />
-                                <span>Move Down</span>
-                            </DropdownMenuItem>
-
-                            <!-- Delete Collection -->
-                            <DropdownMenuItem :disabled="!entry.empty" @select="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })">
-                                <Trash2 />
-                                <span>Delete Collection</span>
-                            </DropdownMenuItem>
+                                @trigger="emit('empty-trash')" />
                         </DropdownMenuContent>
                     </DropdownMenu>
-                </div>
+                </SidebarFooter>
+            </Sidebar>
+        </ContextMenuTrigger>
 
-                <!-- Folder navigation -->
-                <Tree
-                    class="[--tree-base-indent:calc(var(--spacing)*4)] [&_[data-tree-id]]:relative [&_[data-tree-id]]:rounded-none"
-                    v-model:expanded-ids="folderNavigation.expandedNodeUids"
-                    :nodes="folderNavigation.nodes(entry.folders)"
-                    :selected-node-id="props.selectedFolder?.uid"
-                    @activate="emit('open-folder', $event.id)">
-                    <template #contextMenu="{ node }">
-                        <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
-                            <ContextMenuLabelContainer>
-                                <ContextMenuLabel>
-                                    <Folder />
-                                    <span>{{ node.label }}</span>
-                                </ContextMenuLabel>
-                            </ContextMenuLabelContainer>
-                            <ContextMenuSeparator />
+        <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+            <ContextMenuLabelContainer>
+                <ContextMenuLabel>
+                    <LibraryBig />
+                    <span>{{ props.selectedSpace.name }}</span>
+                </ContextMenuLabel>
+            </ContextMenuLabelContainer>
 
-                            <!-- Download -->
-                            <ActionDownload
-                                ref="actionDownload"
-                                :key="`action-download-${node.id}`"
-                                type="contextMenuItem"
-                                title="Download"
-                                aria-label="Download"
-                                :tooltip="false"
-                                @trigger="download([node.id])" />
+            <ContextMenuSeparator />
 
-                            <!-- Rename -->
-                            <ActionRename
-                                ref="actionRename"
-                                :key="`action-rename-${node.id}`"
-                                type="contextMenuItem"
-                                title="Rename"
-                                aria-label="Rename"
-                                :tooltip="false"
-                                @trigger="emit('rename-folder', { uid: node.id, name: node.label, type: 'folder' })" />
+            <!-- New Collection -->
+            <ActionNewCollection
+                ref="actionNewCollection"
+                key="action-new-collection"
+                type="contextMenuItem"
+                title="New Collection"
+                aria-label="New Collection"
+                :tooltip="false"
+                @trigger="emit('new-collection')" />
 
-                            <!-- Delete -->
-                            <ActionDelete
-                                ref="actionDelete"
-                                :key="`action-delete-${node.id}`"
-                                type="contextMenuItem"
-                                title="Delete"
-                                aria-label="Delete"
-                                :tooltip="false"
-                                @trigger="emit('delete-folder', { uid: node.id, name: node.label })" />
-                        </ContextMenuContent>
-                    </template>
-                </Tree>
-            </section>
-        </SidebarContent>
-
-        <SidebarFooter class="h-header-height shrink-0 py-0">
-            <div class="flex items-center gap-2">
-                <Trash2 class="text-foreground-muted" aria-hidden="true" />
-                <Link :href="spaceTrash.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition class="text-sm" :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">Trash</Link>
-            </div>
-
-            <!-- Trash Actions -->
-            <DropdownMenu>
-                <DropdownMenuTrigger as-child>
-
-                    <!-- Trash Actions -->
-                    <Button type="button" variant="ghost" size="icon-sm" title="Trash Actions">
-                        <MoreHorizontal class="text-foreground-muted" aria-hidden="true" />
-                        <span class="sr-only">Trash Actions</span>
-                    </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent side="top" align="end">
-
-                    <!-- Empty Trash -->
-                    <ActionEmptyTrash
-                        ref="actionEmptyTrash"
-                        key="action-empty-trash"
-                        type="dropdownMenuItem"
-                        title="Empty Trash"
-                        aria-label="Empty Trash"
-                        :tooltip="false"
-                        @trigger="emit('empty-trash')" />
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </SidebarFooter>
-    </Sidebar>
+            <!-- Space Settings -->
+            <ActionSpaceSettings
+                ref="actionSpaceSettings"
+                key="action-space-settings"
+                type="contextMenuItem"
+                title="Space Settings"
+                aria-label="Space Settings"
+                :tooltip="false"
+                :disabled="true" />
+        </ContextMenuContent>
+    </ContextMenu>
 
     <DialogEditSpace ref="dialogEditSpace" key="dialog-edit-space" />
     <DialogRenameCollection ref="dialogRenameCollection" key="dialog-rename-collection" />
