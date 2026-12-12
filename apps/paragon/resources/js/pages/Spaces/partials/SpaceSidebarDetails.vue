@@ -55,7 +55,7 @@ function setSectionOpen(section: string, open: boolean): void {
 
     <!-- Details sidebar -->
     <Sidebar id="space-details-sidebar" side="right" :class="[transparentSurface, 'border-l border-border']" collapsible="none">
-        <SidebarHeader>
+        <SidebarHeader class="border-b border-border">
             <SidebarHeaderTitle :icon="Info">
                 <TruncateMiddle v-if="selectedFile" optimize>{{ selectedFile.name }}</TruncateMiddle>
 
@@ -79,7 +79,7 @@ function setSectionOpen(section: string, open: boolean): void {
             </SidebarHeaderAction>
         </SidebarHeader>
 
-        <SidebarContent class="px-4 pb-4 gap-4 overscroll-y-contain">
+        <SidebarContent class="px-4 py-4 gap-4 overscroll-y-contain">
             <Grid
                 v-if="selectedFile">
                 <GridItem>

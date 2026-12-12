@@ -62,8 +62,9 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
         } }">
         <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader class="min-w-0">
-                <AlertDialogTitle>
-                    <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Delete {{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</TruncateMiddle>
+                <AlertDialogTitle class="w-full gap-1 whitespace-nowrap">
+                    <span class="shrink-0">Delete</span>
+                    <TruncateMiddle class="min-w-0 w-fit" optimize>{{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</TruncateMiddle>
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>The selected items will be deleted and sent to the Trash.</AlertDialogDescription>

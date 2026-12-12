@@ -55,10 +55,11 @@ defineExpose({
         @update:open="deleteSpaceAlertDialog.setOpen">
         <AlertDialogContent>
             <AlertDialogHeader class="min-w-0">
-                <AlertDialogTitle>
+                <AlertDialogTitle class="w-full gap-1 whitespace-nowrap">
+                    <span class="shrink-0">Delete</span>
 
                     <!-- Space name -->
-                    <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Delete "{{ deleteSpaceAlertDialog.name }}"?</TruncateMiddle>
+                    <TruncateMiddle class="min-w-0 w-fit" optimize>"{{ deleteSpaceAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>This permanently deletes the space. All its collections must be deleted first.</AlertDialogDescription>

@@ -9,7 +9,7 @@ import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarSeparator } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
@@ -45,7 +45,7 @@ const emit = defineEmits<{
     "delete-collection": [collection: SpaceCollection]
     "new-folder": [collection: SpaceCollection]
     "rename-folder": [folder: Pick<SpaceFolder, "uid" | "name"> & { type: "folder" }]
-    "delete-folder": [folder: Pick<SpaceFolder, "uid" | "name">]
+    "delete-folder": [folder: Pick<SpaceFolder, "uid" | "name"> & { returnToCollection: boolean }]
     "empty-trash": []
 }>();
 
@@ -93,6 +93,7 @@ const moveCollection = useInertiaHelperForm({
     },
 });
 const rootFolders = computed(() => props.selectedSpace.collections.flatMap(function (collection) { return (collection.folders); }));
+const selectedFolderPath = computed(() => getFolderPath(rootFolders.value, props.selectedFolder?.uid ?? null));
 const folderNavigation = reactive({
     expandedNodeUids: [] as string[],
 
@@ -139,7 +140,7 @@ watch(
 
         const expandedNodeUids = new Set(folderNavigation.expandedNodeUids);
 
-        for (const folder of getFolderPath(rootFolders.value, uid)) {
+        for (const folder of selectedFolderPath.value) {
             if (folder.children.length > 0) {
                 expandedNodeUids.add(folder.uid);
             }
@@ -160,7 +161,7 @@ watch(
         <ContextMenuTrigger as-child>
             <!-- Navigation sidebar -->
             <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
-                <SidebarHeader>
+                <SidebarHeader class="border-b border-border">
                     <SidebarHeaderTitle :icon="LibraryBig">
                         <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
                     </SidebarHeaderTitle>
@@ -205,8 +206,10 @@ watch(
                     </SidebarHeaderAction>
                 </SidebarHeader>
 
-                <SidebarContent class="gap-2" data-space-folder-tree>
+                <SidebarContent class="gap-2 py-2" data-space-folder-tree>
                     <section v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid" class="min-w-0">
+                        <SidebarSeparator v-if="index > 0" class="mb-2" />
+
                         <div class="relative flex items-center px-4 gap-1" :data-space-collection="entry.uid">
 
                             <!-- Collection -->
@@ -345,7 +348,7 @@ watch(
                                         title="Delete"
                                         aria-label="Delete"
                                         :tooltip="false"
-                                        @trigger="emit('delete-folder', { uid: node.id, name: node.label })" />
+                                        @trigger="emit('delete-folder', { uid: node.id, name: node.label, returnToCollection: selectedFolderPath.some(folder => folder.uid === node.id) })" />
                                 </ContextMenuContent>
                             </template>
                         </Tree>

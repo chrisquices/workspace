@@ -22,6 +22,7 @@ const deleteFileAlertDialog = useInertiaHelperForm({
     form: {
         uid: "",
         name: "",
+        returnToCollection: false,
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -31,10 +32,12 @@ const deleteFileAlertDialog = useInertiaHelperForm({
 
         submit(): void {
             this.delete(FileController.deleteMethod(this.uid).url, {
+                headers: this.returnToCollection ? { 'X-Space-Return-Collection': "1" } : {},
                 invalidateCacheTags: ["space"],
-                only: ["items", "selectedSpace", "selectedCollection", "selectedFolder"],
+                only: ["items", "selectedSpace", "selectedCollection", "selectedFolder", "filters"],
                 showProgress: false,
-                preserveScroll: true,
+                replace: this.returnToCollection,
+                preserveScroll: !this.returnToCollection,
                 preserveState: true,
 
                 onSuccess: function () {
@@ -62,10 +65,11 @@ const deleteFileAlertDialog = useInertiaHelperForm({
         } }">
         <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader class="min-w-0">
-                <AlertDialogTitle>
+                <AlertDialogTitle class="w-full gap-1 whitespace-nowrap">
+                    <span class="shrink-0">Delete</span>
 
                     <!-- File name -->
-                    <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Delete "{{ deleteFileAlertDialog.name }}"?</TruncateMiddle>
+                    <TruncateMiddle class="min-w-0 w-fit" optimize>"{{ deleteFileAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>This item will be deleted and sent to the Trash.</AlertDialogDescription>

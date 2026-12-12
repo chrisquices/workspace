@@ -186,7 +186,7 @@ function clearSearch(): void {
 
         <PageMain :key="props.selectedSpace.uid">
             <PageSection>
-                <PageSectionHeading>
+                <PageSectionHeading class="border-b border-border">
                     <PageSectionHeadingTitle>
 
                         <!-- Space actions -->
@@ -338,7 +338,7 @@ function clearSearch(): void {
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
                         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                            <PageSectionContent ref="pageSectionContent" key="page-section-content" tabindex="-1">
+                            <PageSectionContent ref="pageSectionContent" key="page-section-content" class="pt-4" tabindex="-1">
                                 <EmptySpace
                                     v-if="!props.isTrash && !props.selectedCollection"
                                     ref="emptySpace"

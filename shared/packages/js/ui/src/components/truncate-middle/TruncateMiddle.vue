@@ -33,7 +33,7 @@ function observeWidth(target: HTMLElement, callback: () => void, optimize: boole
 import type { PrimitiveProps } from "reka-ui"
 import type { HTMLAttributes } from "vue"
 import { Primitive } from "reka-ui"
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from "vue"
 import { cn } from "workspace-packages/ui/utils"
 
 interface Props extends PrimitiveProps {
@@ -91,6 +91,12 @@ function recompute() {
     return
   }
 
+  // Canvas metrics can differ from the rendered width of a snugly fitted label.
+  if (!fullText.value || (sizer.value && sizer.value.scrollWidth <= sizer.value.clientWidth)) {
+    measuredText.value = fullText.value
+    return
+  }
+
   const view = target.ownerDocument.defaultView
   if (!view) {
     return
@@ -120,11 +126,6 @@ function recompute() {
   }
 
   const text = characters.value
-
-  if (text.length === 0 || fits(fullText.value, text.length)) {
-    measuredText.value = fullText.value
-    return
-  }
 
   function label(headLength: number, tailLength: number): string {
     const head = text.slice(0, headLength).join("")
@@ -191,7 +192,7 @@ function connect() {
     return
   }
 
-  recompute()
+  void nextTick(recompute)
   stopObserving = observeWidth(target, recompute, props.optimize)
 
   void target.ownerDocument.fonts?.ready.then(recompute)
@@ -207,7 +208,7 @@ onMounted(refresh)
 onBeforeUnmount(teardown)
 onUpdated(function () {
   if (syncText()) {
-    recompute()
+    void nextTick(recompute)
   }
 })
 watch(function () {
@@ -232,7 +233,7 @@ watch(function () {
     </span>
     <span aria-hidden="true" class="relative block">
       <!-- Keep the full text's intrinsic width when the component sizes to its contents. -->
-      <span class="invisible block overflow-hidden whitespace-pre">{{ fullText }}</span>
+      <span ref="sizer" class="invisible block overflow-hidden whitespace-pre">{{ fullText }}</span>
       <span class="absolute inset-0 overflow-hidden text-ellipsis whitespace-pre">{{ measuredText || fullText }}</span>
     </span>
   </Primitive>

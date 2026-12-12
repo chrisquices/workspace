@@ -394,12 +394,6 @@ class FileService
                     throw (new ModelNotFoundException)->setModel(File::class);
                 }
 
-                if ($destination === null && $sources->contains(function (File $file): bool {
-                    return $file->mime_type !== 'inode/directory';
-                })) {
-                    throw new InvalidArgumentException('Choose a folder as the destination for files.');
-                }
-
                 $ancestor = $destination;
                 $visited = [];
                 while ($ancestor !== null) {
