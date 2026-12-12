@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { X } from "@lucide/vue";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 
 const props = defineProps<{
@@ -34,7 +35,10 @@ const emit = defineEmits<{ "update:open": [open: boolean] }>();
             <AlertDialogFooter>
 
                 <!-- Close -->
-                <AlertDialogAction type="button" variant="primary" class="mt-2 sm:mt-0">Close</AlertDialogAction>
+                <AlertDialogAction type="button" variant="primary" class="mt-2 sm:mt-0">
+                    <X />
+                    Close
+                </AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>

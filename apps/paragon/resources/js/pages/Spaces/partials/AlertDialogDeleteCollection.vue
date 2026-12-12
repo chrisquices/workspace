@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Trash2, X } from "@lucide/vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { Button } from "workspace-packages/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
@@ -68,11 +69,15 @@ defineExpose({
                 <!-- Delete Collection -->
                 <AlertDialogAction as-child @click.prevent="deleteCollectionAlertDialog.handleSubmit()">
                     <Button type="button" variant="destructive" size="default" :loading="deleteCollectionAlertDialog.processing">
+                        <Trash2 />
                         <span>Delete Collection</span>
                     </Button>
                 </AlertDialogAction>
 
-                <AlertDialogCancel :disabled="deleteCollectionAlertDialog.processing">Cancel</AlertDialogCancel>
+                <AlertDialogCancel :disabled="deleteCollectionAlertDialog.processing">
+                    <X />
+                    Cancel
+                </AlertDialogCancel>
             </AlertDialogFooter>
         </AlertDialogContent>
     </AlertDialog>

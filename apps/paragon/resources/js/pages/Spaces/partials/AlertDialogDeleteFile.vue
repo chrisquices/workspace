@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Trash2, X } from "@lucide/vue";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
@@ -76,11 +77,13 @@ const deleteFileAlertDialog = useInertiaHelperForm({
                 <!-- Delete -->
                 <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
                     <Button type="button" variant="destructive" size="default" :loading="deleteFileAlertDialog.processing" title="Delete" aria-label="Delete">
+                        <Trash2 />
                         <span>Delete</span>
                     </Button>
                 </AlertDialogAction>
 
                 <AlertDialogCancel type="button" :disabled="deleteFileAlertDialog.processing">
+                    <X />
                     Cancel
                 </AlertDialogCancel>
             </AlertDialogFooter>
