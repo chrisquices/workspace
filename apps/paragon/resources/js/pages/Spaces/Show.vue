@@ -29,7 +29,10 @@ import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import SpaceListingFilters from "@/pages/Spaces/partials/SpaceListingFilters.vue";
+import { useSpaceListing } from "@/pages/Spaces/space-listing";
+import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDirection.vue";
+import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
+import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
 import FloatingActionBarClipboard from "@/pages/Spaces/partials/SpaceClipboardBar.vue";
 import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
@@ -91,6 +94,8 @@ const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmpt
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const restoreDeleteFocus = useDeleteFocus(props);
 const space = reactive(useSpaceNavigation(props, toggleDetails));
+
+const listing = reactive(useSpaceListing(() => props.filters));
 
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
@@ -429,7 +434,10 @@ const search = reactive({
                             </FloatingActionBarStack>
 
                             <BottomBar ref="bottomBar" key="bottom-bar">
-                                <BottomBarSideLeft ref="bottomBarSideLeft" key="bottom-bar-side-left">
+                                <BottomBarSideLeft
+                                    ref="bottomBarSideLeft"
+                                    key="bottom-bar-side-left"
+                                    class="scrollbar-none overflow-x-auto py-1">
 
                                     <!-- Item count -->
                                     <Badge as="span" variant="outline">
@@ -437,12 +445,33 @@ const search = reactive({
                                         <span>{{ props.items.length }} {{ props.items.length === 1 ? 'item' : 'items' }}</span>
                                     </Badge>
 
-                                    <SpaceListingFilters
-                                        ref="spaceListingFilters"
-                                        key="space-listing-filters"
-                                        :types="props.filters.types"
-                                        :sort-by="props.filters.sortBy"
-                                        :sort-direction="props.filters.sortDirection" />
+                                    <!-- Filter by file type -->
+                                    <DropdownMenuFileTypes
+                                        ref="dropdownMenuFileTypes"
+                                        key="dropdown-menu-file-types"
+                                        :types="listing.filters.types"
+                                        @update:types="listing.apply({ types: $event })" />
+
+                                    <!-- Sort by -->
+                                    <DropdownMenuSortBy
+                                        ref="dropdownMenuSortBy"
+                                        key="dropdown-menu-sort-by"
+                                        :sort-by="listing.filters.sortBy"
+                                        @update:sort-by="listing.apply({ sortBy: $event })" />
+
+                                    <!-- Toggle sort direction -->
+                                    <ActionToggleSortDirection
+                                        ref="actionToggleSortDirection"
+                                        key="action-toggle-sort-direction"
+                                        type="button"
+                                        variant="ghost"
+                                        variant-on-hover="ghost"
+                                        size="xs"
+                                        class="rounded-full text-foreground-subtle"
+                                        title="Toggle sort direction"
+                                        :tooltip="false"
+                                        :direction="listing.filters.sortDirection"
+                                        @trigger="listing.apply({ sortDirection: $event })" />
                                 </BottomBarSideLeft>
 
                                 <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
