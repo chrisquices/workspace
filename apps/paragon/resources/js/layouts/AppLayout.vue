@@ -36,21 +36,33 @@ providePreview();
             <SidebarContent>
                 <SidebarMenu class="gap-4 flex-row h-full">
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="sm" :is-active="navigation.page.component === 'Dashboard/Index'">
-                            <Link :href="dashboard()" :aria-current="navigation.page.component === 'Dashboard/Index' ? 'page' : undefined">
-                                <House aria-hidden="true" />
-                                <span>Home</span>
-                            </Link>
-                        </SidebarMenuButton>
+                        <Button
+                            :as="Link"
+                            :href="dashboard()"
+                            prefetch
+                            variant="ghost"
+                            variant-on-hover="ghost"
+                            size="sm"
+                            class="brightness-50 duration-150 ease-in-out hover:brightness-100 aria-[current=page]:brightness-100 motion-reduce:transition-none"
+                            :aria-current="navigation.page.component === 'Dashboard/Index' ? 'page' : undefined">
+                            <House aria-hidden="true" />
+                            <span>Home</span>
+                        </Button>
                     </SidebarMenuItem>
 
                     <SidebarMenuItem>
-                        <SidebarMenuButton as-child size="sm" :is-active="navigation.page.component === 'Spaces/Index'">
-                            <Link :href="spaces()" :aria-current="navigation.page.component === 'Spaces/Index' ? 'page' : undefined">
-                                <LibraryBig aria-hidden="true" />
-                                <span>Spaces</span>
-                            </Link>
-                        </SidebarMenuButton>
+                        <Button
+                            :as="Link"
+                            :href="spaces()"
+                            prefetch
+                            variant="ghost"
+                            variant-on-hover="ghost"
+                            size="sm"
+                            class="brightness-50 duration-150 ease-in-out hover:brightness-100 aria-[current=page]:brightness-100 motion-reduce:transition-none"
+                            :aria-current="navigation.page.component === 'Spaces/Index' ? 'page' : undefined">
+                            <LibraryBig aria-hidden="true" />
+                            <span>Spaces</span>
+                        </Button>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarContent>
@@ -58,7 +70,15 @@ providePreview();
             <SidebarFooter class="justify-center px-0">
 
                 <!-- Log Out -->
-                <Button :as="Link" type="button" :href="logout()" variant="ghost" size="icon-sm" aria-label="Log Out">
+                <Button
+                    :as="Link"
+                    type="button"
+                    :href="logout()"
+                    variant="ghost"
+                    variant-on-hover="ghost"
+                    size="icon-sm"
+                    class="brightness-50 duration-150 ease-in-out hover:brightness-100 motion-reduce:transition-none"
+                    aria-label="Log Out">
                     <LogOut aria-hidden="true" />
                 </Button>
             </SidebarFooter>

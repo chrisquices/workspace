@@ -126,6 +126,14 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     }
 
     function setItem(item: WithoutStatusLabel<UploadItem<TResult>>): void {
+
+        // Keep directory results for their children. Only pending and running files reserve a path.
+        if (item.entry.kind === "directory" || item.status === "queued") {
+            paths.set(tracking.get(item.id)!.pathKey, item.id);
+        } else if (item.status !== "uploading") {
+            clearPathReservation(item.id);
+        }
+
         items.set(item.id, Object.freeze(Object.assign({}, item, {
             statusFormatted: itemStatusLabels[item.status],
         })));
@@ -238,6 +246,14 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     let scheduling = false;
     let scheduleRequested = false;
 
+    function clearPathReservation(id: string): void {
+        const pathKey = tracking.get(id)!.pathKey;
+
+        if (paths.get(pathKey) === id) {
+            paths.delete(pathKey);
+        }
+    }
+
     function addResult(accepted: string[] = [], rejected: UploadRejection[] = []): UploadAddResult {
         return Object.freeze({
             accepted: Object.freeze(accepted),
@@ -301,8 +317,10 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     }
 
     function admit(candidates: UploadCandidate[], destination: string, rejected: UploadRejection[] = []): UploadAddResult {
+        const staged: UploadCandidate[] = [];
         const stagedPaths = new Map<string, UploadEntry["kind"]>();
         const prefix = JSON.stringify(destination) + "/";
+        let canCommit = rejected.length === 0;
 
         function kindAt(path: string): UploadEntry["kind"] | undefined {
             return stagedPaths.get(path) ?? items.get(paths.get(prefix + path) ?? "")?.entry.kind;
@@ -314,6 +332,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             const rejection = validateCandidate(candidate, configValues);
 
             if (rejection) {
+                canCommit = false;
+
                 rejected.push(rejection);
 
                 continue;
@@ -321,33 +341,31 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
             const ancestors = parentPaths(entry.path);
             const existingKind = kindAt(entry.path);
-            const conflict = (existingKind && (entry.kind !== "directory" || existingKind !== "directory"))
-                || ancestors.some(function (path) { return kindAt(path) === "file"; });
 
-            if (conflict) {
-                rejected.push(rejectEntry(entry.path, entry, "path-conflict", "A file already occupies this path, or a file and directory would share a path."));
+            if (entry.kind === "file" && existingKind === "file") {
+                rejected.push(rejectEntry(entry.path, entry, "path-conflict", `"${entry.path}" is already queued or uploading.`));
+
+                continue;
+            }
+
+            if ((existingKind && existingKind !== entry.kind) || ancestors.some(function (path) { return kindAt(path) === "file"; })) {
+                canCommit = false;
+
+                rejected.push(rejectEntry(entry.path, entry, "path-conflict", "A file and directory would share a path."));
 
                 continue;
             }
 
             for (const path of ancestors) stagedPaths.set(path, "directory");
+
             stagedPaths.set(entry.path, entry.kind);
-        }
-
-        if (rejected.length) {
-            const result = addResult([], rejected);
-
-            for (const rejection of rejected) {
-                reportError(rejection.error.id, rejection.error.message, rejection.error.metadata);
-            }
-
-            return result;
+            staged.push(candidate);
         }
 
         const accepted: string[] = [];
         const before = items.size;
 
-        for (const candidate of candidates) {
+        for (const candidate of canCommit ? staged : []) {
             const entry = candidate.entry;
             let parentId: string | null = null;
 
@@ -366,6 +384,10 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         // Commit the complete batch before any external code can inspect or mutate it.
         const result = addResult(accepted, rejected);
         const changed = items.size !== before;
+
+        for (const rejection of rejected) {
+            reportError(rejection.error.id, rejection.error.message, rejection.error.metadata);
+        }
 
         if (changed) notify();
 
@@ -400,8 +422,6 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             }));
             pending.add(id);
         }
-
-        paths.set(pathKey, id);
 
         return id;
     }
@@ -532,13 +552,17 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             return false;
         }
 
-        const targets = subtree(item).filter(function (child) {
-            return child.status === "failed" || child.status === "cancelled" || child.status === "blocked";
-        });
+        const before = pending.size;
 
-        if (!targets.length) return false;
+        for (const child of subtree(item)) {
+            if (child.status !== "failed" && child.status !== "cancelled" && child.status !== "blocked") {
+                continue;
+            }
 
-        for (const child of targets) {
+            if (child.entry.kind === "file" && paths.has(tracking.get(child.id)!.pathKey)) {
+                continue;
+            }
+
             setItem({
                 id: child.id,
                 entry: child.entry,
@@ -549,6 +573,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             });
             pending.add(child.id);
         }
+
+        if (pending.size === before) return false;
 
         notify();
 
@@ -566,7 +592,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         for (const child of subtree(item)) {
             items.delete(child.id);
-            paths.delete(tracking.get(child.id)!.pathKey);
+            clearPathReservation(child.id);
             tracking.delete(child.id);
             pending.delete(child.id);
 
