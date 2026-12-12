@@ -10,7 +10,7 @@ export const spaceActions: InjectionKey<{
     rename(item: SpaceItem): void
     deleteItems(uids: string[], originUid: string): void
     openLocation(uid: string): void
-}> = Symbol("space grid actions");
+}> = Symbol.for("paragon.spaces.grid.actions");
 
 export function tryFocus(element: HTMLElement | null | undefined): boolean {
     if (!element) return false;

@@ -267,8 +267,8 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
     provide(spaceActions, navigation);
 
     function canUseGridShortcuts(): boolean {
-        return !document.activeElement?.closest("input, select, [role=slider], [role=combobox], [role=spinbutton]")
-            && !document.querySelector("dialog[open], :popover-open, [data-state=open]:is([role=dialog], [role=alertdialog], [role=menu], [role=listbox])");
+        return !document.activeElement?.closest("input, select, [role=slider], [role=combobox], [role=spinbutton], [popover]")
+            && !document.querySelector("dialog[open], [data-state=open]:is([role=dialog], [role=alertdialog], [role=menu], [role=listbox])");
     }
 
     // Claim arrows before the sidebar tree or a menu trigger handles them.
