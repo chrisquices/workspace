@@ -20,7 +20,7 @@ defineExpose({
 const renameFileDialog = useInertiaHelperForm({
     config: {
         openable: true,
-        minimumLoading: true,
+        minimumLoading: false,
     },
     form: {
         uid: "",
@@ -81,9 +81,9 @@ const rename = reactive({
             <Form id="rename-file-dialog-form" @submit.prevent="renameFileDialog.handleSubmit()">
                 <FieldGroup>
 
-                    <!-- File name -->
+                    <!-- Name -->
                     <Field orientation="vertical" :data-invalid="Boolean(renameFileDialog.errors.name)">
-                        <FieldLabel for="rename-file-dialog-form-name">File name</FieldLabel>
+                        <FieldLabel for="rename-file-dialog-form-name">Name</FieldLabel>
                         <FieldContent>
                             <InputGroup>
                                 <InputGroupInput

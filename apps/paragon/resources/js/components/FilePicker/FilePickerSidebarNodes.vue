@@ -154,12 +154,7 @@ defineExpose({
                     :nodes="folderNavigation.nodes(entry.folders)"
                     :selected-node-id="props.selectedFolder?.uid"
                     @activate="folderNavigation.open($event.linkProps?.href)"
-                    @contextmenu.stop>
-                    <template #contextMenu="{ node }">
-                      <Folder />
-                        <span>{{ node.label }}</span>
-                    </template>
-                </Tree>
+                    @contextmenu.stop />
             </section>
         </SidebarContent>
     </Sidebar>
