@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
 import { reactive, useTemplateRef } from "vue";
-import { router } from "@inertiajs/vue3";
+import { Head, router } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { queryParams } from "@/wayfinder";
@@ -146,6 +146,8 @@ const search = reactive({
 </script>
 
 <template>
+    <Head :title="props.isTrash ? 'Trash' : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name" />
+
     <Page
         key="page"
         @pointerover="spaceSidebar?.prefetch($event)"
@@ -172,16 +174,14 @@ const search = reactive({
                         <!-- Space actions -->
                         <DropdownMenu>
                             <DropdownMenuTrigger as-child>
-                                <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 p-0! text-sm" title="Space actions" aria-label="Space actions">
-                                    <Layers v-if="!props.isTrash && !props.selectedFolder" class="size-4 text-foreground-muted" />
+                                <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space actions" aria-label="Space actions">
                                     <span class="sr-only">Space actions</span>
-                                    <Folder v-if="!props.isTrash && props.selectedFolder" class="size-4 text-foreground-muted" />
+                                    <Layers v-if="!props.isTrash && (props.selectedCollection || !props.selectedFolder)" class="size-4 text-foreground-muted" />
                                     <span v-if="!props.isTrash && !props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
-                                    <span v-if="!props.isTrash && props.selectedCollection && !props.selectedFolder">{{ props.selectedCollection.name }}</span>
-                                    <span v-if="!props.isTrash && props.selectedFolder">
-                                        <template v-if="props.selectedCollection">{{ props.selectedCollection.name }} / </template>
-                                        {{ props.selectedFolder.name }}
-                                    </span>
+                                    <span v-if="!props.isTrash && props.selectedCollection" class="truncate" :class="props.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ props.selectedCollection.name }}</span>
+                                    <span v-if="!props.isTrash && props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
+                                    <Folder v-if="!props.isTrash && props.selectedFolder" class="size-4 text-foreground" />
+                                    <span v-if="!props.isTrash && props.selectedFolder" class="truncate text-foreground">{{ props.selectedFolder.name }}</span>
                                     <Trash2 v-if="props.isTrash" class="size-4 text-foreground-muted" />
                                     <span v-if="props.isTrash">Trash</span>
                                     <ChevronDown class="text-foreground-muted" />
