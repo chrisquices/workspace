@@ -3,6 +3,8 @@ import { useSpaceGrid } from "@/pages/Spaces/space-grid";
 import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
 import { Files, FolderInput } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
+import { router } from "@inertiajs/vue3";
+import { useTimeoutFn } from "@vueuse/core";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -24,6 +26,7 @@ import ActionSaveHash from "@/components/Actions/ActionSaveHash.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
 import { download, type ParagonClipboard } from "@/lib/paragon";
+import { show as spaceShow } from "@/routes/spaces";
 import type { GridMovePayload, SpaceGridEvents, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -39,6 +42,15 @@ const props = defineProps<{
 
 const emit = defineEmits<SpaceGridEvents>();
 const grid = reactive(useSpaceGrid(props, emit));
+const prefetch = useTimeoutFn(function (uid: string) {
+    router.prefetch(spaceShow.url(`fo-${uid}`, {
+        mergeQuery: {},
+    }), {}, {
+        cacheTags: ["space"],
+    });
+}, 75, {
+    immediate: false,
+});
 
 function pasteDestination(item: SpaceItem): string | null {
     return item.type === "folder" ? item.uid : props.selectedFolder?.uid ?? null;
@@ -256,6 +268,8 @@ useFolderHover(
                             v-bind="grid.cards.itemAttrs(item, index)"
                             :selected="grid.selection.selectedKeys.has(item.uid)"
                             :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
+                            @pointerenter="item.type === 'folder' && !props.isTrash && !$event.buttons && $event.pointerType !== 'touch' && prefetch.start(item.uid)"
+                            @pointerleave="prefetch.stop()"
                             @dblclick.exact="grid.cards.open(item)"
                             @contextmenu.stop>
 

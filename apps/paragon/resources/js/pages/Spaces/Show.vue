@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
 import { useDeleteFocus } from "@/pages/Spaces/space-selection";
-import { reactive, useTemplateRef } from "vue";
+import { reactive, ref, useTemplateRef } from "vue";
 import { Head, router } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
@@ -9,6 +9,7 @@ import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
+import { FilePicker } from "@/components/FilePicker";
 import { ChevronDown, Trash2, Layers } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
@@ -65,6 +66,7 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
+const filePickerOpen = ref(false);
 const detailsOpen = useLocalPreference("spaces.sidebar-details.is-open");
 
 function toggleDetails(): void {
@@ -82,7 +84,6 @@ const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof Aler
 const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
-const spaceSidebar = useTemplateRef<InstanceType<typeof SpaceSidebar>>("spaceSidebar");
 const restoreDeleteFocus = useDeleteFocus(props);
 const space = reactive(useSpaceNavigation(props, toggleDetails));
 
@@ -163,8 +164,6 @@ const search = reactive({
 
     <Page
         key="page"
-        @pointerover="spaceSidebar?.prefetch($event)"
-        @pointerout="spaceSidebar?.prefetch($event)"
         @dragstart.prevent>
         <PageAside>
             <SpaceSidebar
@@ -175,6 +174,7 @@ const search = reactive({
                 :selected-folder="props.selectedFolder"
                 :hovered-folder-uid="space.itemsGrid?.hoveredSidebarFolderUid"
                 :clipboard="space.clipboard"
+                @open-file-picker="filePickerOpen = true"
                 @open-folder="space.navigation.openLocation"
                 @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })"
                 @rename-collection="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
@@ -576,6 +576,12 @@ const search = reactive({
             </PageAside>
         </Transition>
     </Page>
+
+    <FilePicker
+        v-if="filePickerOpen"
+        ref="filePicker"
+        key="file-picker"
+        @update:open="filePickerOpen = $event" />
 
     <AlertDialogEmptyTrash
         ref="alertDialogEmptyTrash"

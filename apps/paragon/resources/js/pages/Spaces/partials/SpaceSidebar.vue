@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
-import { Link, router } from "@inertiajs/vue3";
+import { Link } from "@inertiajs/vue3";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { Folder, FolderOpen, Layers, LibraryBig, MoreHorizontal, Trash2 } from "@lucide/vue";
-import { computed, reactive, shallowRef, watch } from "vue";
-import { useFileDialog, useTimeoutFn } from "@vueuse/core";
+import { computed, reactive, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -39,6 +38,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    "open-file-picker": []
     "open-folder": [uid: string]
     "new-collection": []
     "rename-collection": [collection: SpaceCollection]
@@ -119,32 +119,6 @@ const folderNavigation = reactive({
             mergeQuery: props.selectedCollection?.uid === folder.collectionUid && !props.isTrash ? {} : { search: null },
         });
     },
-
-    target(target: EventTarget | null): HTMLElement | null {
-        return target instanceof Element ? target.closest<HTMLElement>("[data-slot=grid] [data-space-folder]") : null;
-    },
-
-    prefetch(event: PointerEvent): void {
-        const folder = folderNavigation.target(event.target);
-
-        if (!folder || folder === folderNavigation.target(event.relatedTarget)) {
-            return;
-        }
-
-        if (event.type === "pointerout") {
-            prefetching.timer.stop();
-
-            return;
-        }
-
-        if (event.buttons || event.pointerType === "touch") {
-            return;
-        }
-
-        const uid = folder.dataset.spaceFolder;
-
-        if (uid) prefetching.timer.start(uid);
-    },
 });
 
 useFolderHover(
@@ -177,30 +151,6 @@ watch(
         immediate: true,
     },
 );
-
-const prefetching = reactive({
-    timer: shallowRef(useTimeoutFn(
-        function (uid: string) {
-            const folder = getFolderPath(rootFolders.value, uid).at(-1);
-
-            if (folder) {
-                router.prefetch(folderNavigation.url(folder), {}, {
-                    cacheTags: ["space"],
-                });
-            }
-        },
-        75,
-        {
-            immediate: false,
-        },
-    )),
-});
-
-defineExpose({
-    prefetch: folderNavigation.prefetch,
-});
-
-const { open: openFilePicker } = useFileDialog({ multiple: false });
 </script>
 
 <template>
@@ -212,7 +162,7 @@ const { open: openFilePicker } = useFileDialog({ multiple: false });
             <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
                 <SidebarHeader>
                     <SidebarHeaderTitle :icon="LibraryBig">
-                        <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
+                        <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
                     </SidebarHeaderTitle>
 
                     <!-- Space Actions -->
@@ -261,7 +211,7 @@ const { open: openFilePicker } = useFileDialog({ multiple: false });
 
                             <!-- Collection -->
                             <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground">
-                                <Link :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
+                                <Link :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError">
                                     <Layers class="mr-1.5 shrink-0" aria-hidden="true" />
                                     <span class="sr-only" aria-hidden="true">Collection</span>
                                     <span class="truncate">{{ entry.name }}</span>
@@ -404,7 +354,7 @@ const { open: openFilePicker } = useFileDialog({ multiple: false });
 
                 <SidebarMenu class="px-4">
                     <SidebarMenuItem>
-                        <SidebarMenuButton type="button" size="icon" tooltip="Open FilePicker" aria-label="Open FilePicker" @click="openFilePicker()">
+                        <SidebarMenuButton type="button" size="icon" tooltip="Open FilePicker" aria-label="Open FilePicker" @click="emit('open-file-picker')">
                             <FolderOpen aria-hidden="true" />
                         </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -413,7 +363,7 @@ const { open: openFilePicker } = useFileDialog({ multiple: false });
                 <SidebarFooter class="h-header-height shrink-0 py-0">
                     <div class="flex items-center gap-2">
                         <Trash2 class="text-foreground-muted" aria-hidden="true" />
-                        <Link :href="spaceTrash.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition class="text-sm" :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">Trash</Link>
+                        <Link :href="spaceTrash.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" class="text-sm" :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">Trash</Link>
                     </div>
 
                     <!-- Trash Actions -->
