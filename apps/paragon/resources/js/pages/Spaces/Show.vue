@@ -10,7 +10,10 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
-import { ChevronDown, Trash2, Layers } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers, Files } from "@lucide/vue";
+import { Badge } from "workspace-packages/ui/badge";
+import { Slider } from "workspace-packages/ui/slider";
+import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
@@ -26,13 +29,14 @@ import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import SpaceStatusBar from "@/pages/Spaces/partials/SpaceStatusBar.vue";
+import SpaceListingFilters from "@/pages/Spaces/partials/SpaceListingFilters.vue";
 import FloatingActionBarClipboard from "@/pages/Spaces/partials/SpaceClipboardBar.vue";
 import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
+import AlertDialogDeleteSpace from "@/pages/Spaces/partials/AlertDialogDeleteSpace.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
@@ -77,6 +81,7 @@ const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollecti
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
+const alertDialogDeleteSpace = useTemplateRef<InstanceType<typeof AlertDialogDeleteSpace>>("alertDialogDeleteSpace");
 const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
 const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
 const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
@@ -422,14 +427,37 @@ const search = reactive({
                                         @delete="space.cards?.requestDelete()" />
                                 </FloatingActionBarStack>
 
-                                <SpaceStatusBar
-                                    ref="spaceStatusBar"
-                                    key="space-status-bar-space-bottom-bar"
-                                    :types="props.filters.types"
-                                    v-model:grid-size="grid.size"
-                                    :item-count="props.items.length"
-                                    :sort-by="props.filters.sortBy"
-                                    :sort-direction="props.filters.sortDirection" />
+                                <BottomBar ref="bottomBar" key="bottom-bar">
+                                    <BottomBarSideLeft ref="bottomBarSideLeft" key="bottom-bar-side-left">
+
+                                        <!-- Item count -->
+                                        <Badge as="span" variant="outline">
+                                            <Files aria-hidden="true" />
+                                            <span>{{ props.items.length }} {{ props.items.length === 1 ? 'item' : 'items' }}</span>
+                                        </Badge>
+
+                                        <SpaceListingFilters
+                                            ref="spaceListingFilters"
+                                            key="space-listing-filters"
+                                            :types="props.filters.types"
+                                            :sort-by="props.filters.sortBy"
+                                            :sort-direction="props.filters.sortDirection" />
+                                    </BottomBarSideLeft>
+
+                                    <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
+
+                                        <!-- Grid item size -->
+                                        <Slider
+                                            size="sm"
+                                            class="w-28"
+                                            :model-value="grid.size"
+                                            :thumb-attrs="{ 'aria-label': 'Grid item size' }"
+                                            :min="8"
+                                            :max="20"
+                                            :step="1"
+                                            @update:model-value="grid.size = $event ?? grid.size" />
+                                    </BottomBarSideRight>
+                                </BottomBar>
 
                                 <Dropzone type="fullscreen" class="pointer-events-none" :visible="uploadPanel?.showAreaDropzone ?? false" />
                                 <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="space.itemsGrid?.movingToBackground ?? false" />
@@ -608,6 +636,10 @@ const search = reactive({
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay" />
+
+    <AlertDialogDeleteSpace
+        ref="alertDialogDeleteSpace"
+        :key="`alert-dialog-delete-space-${props.selectedSpace.uid}`" />
 
     <AlertDialogDeleteCollection
         ref="alertDialogDeleteCollection"

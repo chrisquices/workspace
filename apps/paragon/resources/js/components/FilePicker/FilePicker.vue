@@ -5,7 +5,10 @@ import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileContr
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { useParagonClipboard } from "@/lib/paragon";
-import { Folder, Layers } from "@lucide/vue";
+import { Folder, Layers, Files } from "@lucide/vue";
+import { Badge } from "workspace-packages/ui/badge";
+import { Slider } from "workspace-packages/ui/slider";
+import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
 import type { ListingFilters, Space, SpaceNavigationProps } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
@@ -17,7 +20,7 @@ import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import SpaceStatusBar from "@/pages/Spaces/partials/SpaceStatusBar.vue";
+import SpaceListingFilters from "@/pages/Spaces/partials/SpaceListingFilters.vue";
 
 defineProps<{
     spaces: Space[]
@@ -135,14 +138,37 @@ function clearSearch(): void {
                                 :can-upload="false" />
 
                             <template #footer>
-                                <SpaceStatusBar
-                                    ref="spaceStatusBar"
-                                    key="space-status-bar-space-bottom-bar"
-                                    :types="filters.types"
-                                    v-model:grid-size="grid.size"
-                                    :item-count="page.props.items.length"
-                                    :sort-by="filters.sortBy"
-                                    :sort-direction="filters.sortDirection" />
+                                <BottomBar ref="bottomBar" key="bottom-bar">
+                                    <BottomBarSideLeft ref="bottomBarSideLeft" key="bottom-bar-side-left">
+
+                                        <!-- Item count -->
+                                        <Badge as="span" variant="outline">
+                                            <Files aria-hidden="true" />
+                                            <span>{{ page.props.items.length }} {{ page.props.items.length === 1 ? 'item' : 'items' }}</span>
+                                        </Badge>
+
+                                        <SpaceListingFilters
+                                            ref="spaceListingFilters"
+                                            key="space-listing-filters"
+                                            :types="filters.types"
+                                            :sort-by="filters.sortBy"
+                                            :sort-direction="filters.sortDirection" />
+                                    </BottomBarSideLeft>
+
+                                    <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
+
+                                        <!-- Grid item size -->
+                                        <Slider
+                                            size="sm"
+                                            class="w-28"
+                                            :model-value="grid.size"
+                                            :thumb-attrs="{ 'aria-label': 'Grid item size' }"
+                                            :min="8"
+                                            :max="20"
+                                            :step="1"
+                                            @update:model-value="grid.size = $event ?? grid.size" />
+                                    </BottomBarSideRight>
+                                </BottomBar>
                             </template>
                         </PageSectionContent>
                     </PageSection>
