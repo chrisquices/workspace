@@ -96,6 +96,10 @@ useEventListener("popstate", search.delay.stop);
 onBeforeUnmount(function () { return (search.cancelRequest?.()); });
 
 defineExpose({
+    clear(): void {
+        search.submit("");
+    },
+
     focus(): void {
         const input = inputGroupInput.value?.$el;
 

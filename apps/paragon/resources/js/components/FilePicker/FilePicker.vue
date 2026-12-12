@@ -10,7 +10,7 @@ import { Badge } from "workspace-packages/ui/badge";
 import { Slider } from "workspace-packages/ui/slider";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
-import type { ListingFilters, Space, SpaceNavigationProps } from "@/types/space";
+import type { Space, SpaceNavigationProps } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import FilePickerSidebarNodes from "@/components/FilePicker/FilePickerSidebarNodes.vue";
 import FilePickerSidebarDetails from "@/components/FilePicker/FilePickerSidebarDetails.vue";
@@ -20,7 +20,7 @@ import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import { useSpaceListing } from "@/pages/Spaces/space-listing";
+import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDirection.vue";
 import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
 import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
@@ -29,35 +29,32 @@ defineProps<{
     spaces: Space[]
 }>();
 
-const filters = reactive<ListingFilters & { search: string }>({
-    search: "",
-    sortBy: "created_at",
-    sortDirection: "desc",
-    types: [],
-});
-
 const filePickerSidebarNodes = useTemplateRef<InstanceType<typeof FilePickerSidebarNodes>>("filePickerSidebarNodes");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
+const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
 const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
-const page = usePage<Pick<SpaceNavigationProps, "selectedSpace" | "selectedCollection" | "selectedFolder" | "items">>();
+const page = usePage<Pick<SpaceNavigationProps, "selectedSpace" | "selectedCollection" | "selectedFolder" | "items"> & {
+    filters: { search: string }
+}>();
 const clipboard = useParagonClipboard();
 
 function focusGrid(): void {
     if (!itemsGrid.value?.cards.focusRoot()) pageSectionContent.value?.$el.focus();
 }
 
-const listing = reactive(useSpaceListing(() => filters));
+const fileFilters = useFileFilters(() => page.props.items);
 
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
 });
 
 function clearSearch(): void {
-    if (filters.types.length) {
-        filters.types = [];
-    } else {
-        filters.search = "";
+    if (fileFilters.types.length) {
+        fileFilters.types = [];
+        return;
     }
+
+    spaceSearch.value?.clear();
 }
 </script>
 
@@ -98,7 +95,7 @@ function clearSearch(): void {
                                 ref="spaceSearch"
                                 :key="`space-search-${page.props.selectedFolder?.uid ?? page.props.selectedCollection?.uid ?? page.props.selectedSpace.uid}`"
                                 class="ms-auto"
-                                :search="filters.search"
+                                :search="page.props.filters.search"
                                 @exit="focusGrid" />
                         </PageSectionHeading>
 
@@ -110,11 +107,11 @@ function clearSearch(): void {
                                 :has-collections="page.props.selectedSpace.collections.length > 0" />
 
                             <ItemsGrid
-                                v-else-if="page.props.items.length"
+                                v-else-if="fileFilters.items.length"
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :item-size="grid.size[0]"
-                                :items="page.props.items"
+                                :items="fileFilters.items"
                                 :selected-folder="page.props.selectedFolder"
                                 :clipboard="clipboard"
                                 :processing="true"
@@ -124,10 +121,10 @@ function clearSearch(): void {
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
 
                             <EmptySearch
-                                v-else-if="filters.search || filters.types.length"
+                                v-else-if="page.props.filters.search || fileFilters.types.length"
                                 ref="emptySearch"
                                 key="empty-search"
-                                :is-filtered="filters.types.length > 0"
+                                :is-filtered="fileFilters.types.length > 0"
                                 @clear="clearSearch" />
 
                             <EmptyFolder
@@ -152,22 +149,21 @@ function clearSearch(): void {
                                 <!-- Item count -->
                                 <Badge as="span" variant="outline">
                                     <Files aria-hidden="true" />
-                                    <span>{{ page.props.items.length }} {{ page.props.items.length === 1 ? 'item' : 'items' }}</span>
+                                    <span>{{ fileFilters.items.length }} {{ fileFilters.items.length === 1 ? 'item' : 'items' }}</span>
                                 </Badge>
 
                                 <!-- Filter by file type -->
                                 <DropdownMenuFileTypes
                                     ref="dropdownMenuFileTypes"
                                     key="dropdown-menu-file-types"
-                                    :types="listing.filters.types"
-                                    @update:types="listing.apply({ types: $event })" />
+                                    v-model:types="fileFilters.types" />
 
                                 <!-- Sort by -->
                                 <DropdownMenuSortBy
                                     ref="dropdownMenuSortBy"
                                     key="dropdown-menu-sort-by"
-                                    :sort-by="listing.filters.sortBy"
-                                    @update:sort-by="listing.apply({ sortBy: $event })" />
+                                    v-model:sort-by="fileFilters.sortBy"
+                                    :options="fileFilters.sortOptions" />
 
                                 <!-- Toggle sort direction -->
                                 <ActionToggleSortDirection
@@ -180,8 +176,8 @@ function clearSearch(): void {
                                     class="rounded-full text-foreground-subtle"
                                     title="Toggle sort direction"
                                     :tooltip="false"
-                                    :direction="listing.filters.sortDirection"
-                                    @trigger="listing.apply({ sortDirection: $event })" />
+                                    :direction="fileFilters.sortDirection"
+                                    @trigger="fileFilters.sortDirection = $event" />
                             </BottomBarSideLeft>
 
                             <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">

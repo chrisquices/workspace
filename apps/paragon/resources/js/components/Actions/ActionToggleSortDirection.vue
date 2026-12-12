@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp } from "@lucide/vue";
 import { ActionControl, type ActionControlType } from "workspace-packages/ui/action-control";
-import type { ListingFilters } from "@/types/space";
+import type { SortDirection } from "workspace-packages/utilities/sort";
 
 const { direction, ...props } = defineProps<{
-    direction: ListingFilters["sortDirection"]
+    direction: SortDirection
     title: string
     tooltip: boolean
     type: ActionControlType
 }>();
 
-const emit = defineEmits<{ trigger: [direction: ListingFilters["sortDirection"]] }>();
+const emit = defineEmits<{ trigger: [direction: SortDirection] }>();
 </script>
 
 <template>

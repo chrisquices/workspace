@@ -14,10 +14,9 @@ class SpacePageService
     public function __construct(private readonly SpaceService $spaceService, private readonly CollectionService $collectionService, private readonly FileService $fileService) {}
 
     /**
-     * @param  array{search: string, sortBy: string, sortDirection: string, types: list<string>}  $filters
      * @return array{spaceId: int, spaceRaw: Space, collectionRaw: ?FileCollection, folderRaw: ?File, spacesRaw: Closure(): Collection<int, Space>, collectionsRaw: Closure(): Collection<int, FileCollection>, foldersRaw: Closure(): Collection<int, File>, itemsRaw: Closure(): Collection<int, File>}
      */
-    public function getPageData(int $userId, string $uid, bool $isTrash, array $filters): array
+    public function getPageData(int $userId, string $uid, bool $isTrash, string $search): array
     {
         $folderRaw = null;
         $collectionRaw = null;
@@ -58,14 +57,14 @@ class SpacePageService
 
             return $foldersRaw;
         };
-        $itemsRaw = function () use ($userId, $spaceId, $collectionId, $parentUid, $isTrash, $filters): Collection {
+        $itemsRaw = function () use ($userId, $spaceId, $collectionId, $parentUid, $isTrash, $search): Collection {
             if ($isTrash) {
-                $trashRaw = $this->fileService->getTrash(userId: $userId, spaceId: $spaceId, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
+                $trashRaw = $this->fileService->getTrash(userId: $userId, spaceId: $spaceId, search: $search);
 
                 return $trashRaw;
             }
 
-            $filesRaw = $this->fileService->getFiles(userId: $userId, spaceId: $spaceId, collectionId: $collectionId, parentUid: $parentUid, search: $filters['search'], types: $filters['types'], sortBy: $filters['sortBy'], sortDirection: $filters['sortDirection']);
+            $filesRaw = $this->fileService->getFiles(userId: $userId, spaceId: $spaceId, collectionId: $collectionId, parentUid: $parentUid, search: $search);
 
             return $filesRaw;
         };

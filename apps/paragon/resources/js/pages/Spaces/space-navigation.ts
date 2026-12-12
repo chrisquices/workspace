@@ -100,7 +100,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
                 return;
             }
 
-            preview.open(function () { return (props.items); }, item.uid, function (uid) { return (cards.value?.focusItem(uid) ?? false); });
+            preview.open(function () { return (cards.value?.orderedItems ?? []); }, item.uid, function (uid) { return (cards.value?.focusItem(uid) ?? false); });
         },
 
         openLocation(target: string, afterVisit?: () => void): void {
@@ -258,7 +258,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
                 allowInControls: true,
                 preventDefault: false,
 
-                when: function () { return (clipboard.canPasteHere && canUseGridShortcuts()); },
+                when: function () { return (clipboard.canMoveHere && canUseGridShortcuts()); },
 
                 handler: function ({ event }) {
                     if (event.shiftKey) return;
@@ -318,5 +318,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
             move: shortcut("move-items-here"),
         })),
         pageSectionContent: pageSectionContent,
+        spaceSearch: spaceSearch,
     };
 }

@@ -8,6 +8,7 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 const clipboardContents = shallowRef<{
     userId: number
     spaceUid: string
+    sourceTarget: string
     uids: ReadonlySet<string>
 } | null>(null);
 
@@ -37,8 +38,19 @@ export function useParagonClipboard() {
     onBeforeUnmount(() => form.cancel());
 
     const currentFolderUid = computed(() => page.props.selectedFolder?.uid ?? null);
+    const currentTarget = computed(() => {
+        const collection = page.props.selectedCollection;
+        return currentFolderUid.value ?? (collection ? `co-${collection.uid}` : null);
+    });
     const canCopy = computed(() => !form.processing && !!page.props.auth.user && !!page.props.selectedSpace);
     const showPasteActions = computed(() => !!clipboardContents.value && !!page.props.selectedCollection && !page.props.isTrash);
+    const canPasteHere = computed(() => canPasteInto(currentFolderUid.value));
+    const canMoveHere = computed(() => {
+        const contents = clipboardContents.value;
+        if (!contents || !canPasteHere.value) return false;
+
+        return contents.spaceUid !== page.props.selectedSpace.uid || contents.sourceTarget !== currentTarget.value;
+    });
 
     function canPasteInto(folderUid: string | null): boolean {
         const contents = clipboardContents.value;
@@ -59,7 +71,8 @@ export function useParagonClipboard() {
         const contents = clipboardContents.value;
         const { selectedSpace, selectedCollection } = page.props;
         if (!contents || !selectedSpace || !selectedCollection || !showPasteActions.value || form.processing) return;
-        if (!canPasteInto(folderUid)) {
+        if (operation === "move" && !canMoveHere.value) return;
+        if (operation === "copy" && !canPasteInto(folderUid)) {
             toast.error("Choose a destination outside the copied folders.");
             return;
         }
@@ -75,11 +88,19 @@ export function useParagonClipboard() {
             only: ["items", "selectedSpace", "selectedCollection"],
             preserveScroll: true,
             preserveState: true,
-            onSuccess() {
+            onSuccess({ flash }) {
                 if (clipboardContents.value !== contents) return;
+
+                const count = flash.affectedItemUids?.length;
+                if (count === 0) {
+                    toast.info(operation === "move" ? "No items were moved." : "No items were copied.");
+                    return;
+                }
+
                 clipboardContents.value = null;
-                const count = contents.uids.size;
-                toast.success(`${operation === "move" ? "Moved" : "Copied"} ${count} ${count === 1 ? "item" : "items"} successfully`);
+                if (count !== undefined) {
+                    toast.success(`${operation === "move" ? "Moved" : "Copied"} ${count} ${count === 1 ? "item" : "items"} successfully`);
+                }
             },
             onError: toastFirstValidationError,
         });
@@ -89,14 +110,17 @@ export function useParagonClipboard() {
         canCopy,
         showPasteActions,
         canPasteInto,
-        canPasteHere: computed(() => canPasteInto(currentFolderUid.value)),
+        canPasteHere,
+        canMoveHere,
         count: computed(() => clipboardContents.value?.uids.size ?? 0),
         processing: computed(() => form.processing),
 
-        copy(uids: string[]): boolean {
+        copy(uids: string[], sourceTarget = currentTarget.value): boolean {
             const { auth, selectedSpace } = page.props;
-            if (!canCopy.value || !auth.user || !selectedSpace || !uids.length) return false;
-            clipboardContents.value = { userId: auth.user.id, spaceUid: selectedSpace.uid, uids: new Set(uids) };
+            if (!canCopy.value || !auth.user || !selectedSpace || !sourceTarget || !uids.length) {
+                return false;
+            }
+            clipboardContents.value = { userId: auth.user.id, spaceUid: selectedSpace.uid, sourceTarget, uids: new Set(uids) };
             return true;
         },
         clear(): void {

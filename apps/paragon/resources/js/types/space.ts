@@ -66,12 +66,6 @@ export type SpaceFileTypeGroup = {
     }[]
 };
 
-export type ListingFilters = {
-    sortBy: "name" | "type" | "size" | "created_at"
-    sortDirection: "asc" | "desc"
-    types: string[]
-};
-
 export type SpaceFilterPage = {
     config: {
         fileTypeGroups: SpaceFileTypeGroup[]

@@ -5,6 +5,7 @@ return [
         'image' => ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'],
         'video' => ['mp4', 'mov'],
         'audio' => ['mp3', 'wav', 'ogg'],
+        'documents' => ['pdf'],
     ],
     'uploads' => [
         'max_size' => 512 * 1024 * 1024,

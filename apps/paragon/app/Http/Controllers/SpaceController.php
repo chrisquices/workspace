@@ -88,14 +88,10 @@ class SpaceController extends Controller
         $user = $request->user();
         $isTrash = $request->routeIs(patterns: 'spaces.trash');
 
-        $filters = [
-            'search' => $request->validated(key: 'search') ?? '',
-            'sortBy' => $request->validated(key: 'sortBy', default: 'created_at'),
-            'sortDirection' => $request->validated(key: 'sortDirection', default: 'desc'),
-            'types' => $request->validated(key: 'types', default: []),
-        ];
+        $search = $request->validated(key: 'search') ?? '';
+        $filters = ['search' => $search];
 
-        $pageDataRaw = $this->spacePageService->getPageData(userId: $user->id, uid: $uid, isTrash: $isTrash, filters: $filters);
+        $pageDataRaw = $this->spacePageService->getPageData(userId: $user->id, uid: $uid, isTrash: $isTrash, search: $search);
         $selectedCollection = $pageDataRaw['collectionRaw'] === null ? null : CollectionResource::make(resource: $pageDataRaw['collectionRaw'])->resolve();
         $selectedFolder = $pageDataRaw['folderRaw'] === null ? null : FileResource::make(resource: $pageDataRaw['folderRaw'])->resolve();
         $spaces = function () use ($pageDataRaw): array {

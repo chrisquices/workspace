@@ -6,7 +6,6 @@ use App\Helpers\FileHelper;
 use App\Jobs\GenerateFileThumbnail;
 use App\Models\File;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -24,16 +23,9 @@ class FileService
 {
     public function __construct(private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
 
-    /**
-     * @param  list<string>  $types
-     * @return Collection<int, File>
-     */
-    public function getFiles(int $userId, int $spaceId, ?int $collectionId, ?string $parentUid = null, ?string $search = null, array $types = [], string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
+    /** @return Collection<int, File> */
+    public function getFiles(int $userId, int $spaceId, ?int $collectionId, ?string $parentUid = null, ?string $search = null): Collection
     {
-        if (! in_array($sortDirection, ['asc', 'desc'], true)) {
-            throw new InvalidArgumentException('The sort direction must be asc or desc.');
-        }
-
         if ($collectionId === null) {
             return new Collection;
         }
@@ -56,48 +48,7 @@ class FileService
             $files->whereLike('name', '%'.$search.'%');
         }
 
-        if ($types !== []) {
-            $extensions = [];
-
-            foreach ($types as $type) {
-                if ($type !== 'folder') {
-                    $extensions[] = substr($type, 10);
-                }
-            }
-
-            $files->where(function (Builder $query) use ($types, $extensions): void {
-                $query->where(function (Builder $query) use ($extensions): void {
-                    $query->where('mime_type', '!=', 'inode/directory')
-                        ->whereIn(DB::raw('LOWER(extension)'), $extensions);
-                });
-
-                if (in_array('folder', $types, true)) {
-                    $query->orWhere('mime_type', 'inode/directory');
-                }
-            });
-        }
-
-        $sortColumn = match ($sortBy) {
-            'name' => DB::raw('LOWER(name)'),
-            'type' => DB::raw("CASE
-                WHEN mime_type = 'inode/directory' THEN 'folder'
-                WHEN mime_type LIKE 'image/%' THEN 'image'
-                WHEN mime_type LIKE 'video/%' OR extension IN ('mp4', 'mov') THEN 'video'
-                WHEN mime_type LIKE 'audio/%' OR extension IN ('mp3', 'wav', 'ogg') THEN 'audio'
-                ELSE 'file'
-            END"),
-            'size' => 'size',
-            'created_at' => 'created_at',
-            default => throw new InvalidArgumentException('The requested sort field is not supported.'),
-        };
-
-        $items = $files
-            ->orderByRaw('CASE WHEN mime_type = ? THEN 0 ELSE 1 END', ['inode/directory'])
-            ->orderBy($sortColumn, $sortDirection)
-            ->orderByRaw('CASE WHEN mime_type = ? THEN LOWER(name) END ASC', ['inode/directory'])
-            ->latest()
-            ->orderByDesc('id')
-            ->get();
+        $items = $files->get();
 
         $items->where('mime_type', 'inode/directory')->load([
             'previewFiles' => function ($previews) use ($userId, $spaceId, $collectionId) {
@@ -1212,16 +1163,9 @@ class FileService
         }, attempts: 3);
     }
 
-    /**
-     * @param  list<string>  $types
-     * @return Collection<int, File>
-     */
-    public function getTrash(int $userId, int $spaceId, ?string $search = null, array $types = [], string $sortBy = 'created_at', string $sortDirection = 'desc'): Collection
+    /** @return Collection<int, File> */
+    public function getTrash(int $userId, int $spaceId, ?string $search = null): Collection
     {
-        if (! in_array($sortDirection, ['asc', 'desc'], true)) {
-            throw new InvalidArgumentException('The sort direction must be asc or desc.');
-        }
-
         $files = File::query()
             ->with(['collection:id,uid,space_id,name,position,created_at,updated_at', 'tags'])
             ->onlyTrashed()
@@ -1233,48 +1177,7 @@ class FileService
             $files->whereLike('name', '%'.$search.'%');
         }
 
-        if ($types !== []) {
-            $extensions = [];
-
-            foreach ($types as $type) {
-                if ($type !== 'folder') {
-                    $extensions[] = substr($type, 10);
-                }
-            }
-
-            $files->where(function (Builder $query) use ($types, $extensions): void {
-                $query->where(function (Builder $query) use ($extensions): void {
-                    $query->where('mime_type', '!=', 'inode/directory')
-                        ->whereIn(DB::raw('LOWER(extension)'), $extensions);
-                });
-
-                if (in_array('folder', $types, true)) {
-                    $query->orWhere('mime_type', 'inode/directory');
-                }
-            });
-        }
-
-        $sortColumn = match ($sortBy) {
-            'name' => DB::raw('LOWER(name)'),
-            'type' => DB::raw("CASE
-                WHEN mime_type = 'inode/directory' THEN 'folder'
-                WHEN mime_type LIKE 'image/%' THEN 'image'
-                WHEN mime_type LIKE 'video/%' OR extension IN ('mp4', 'mov') THEN 'video'
-                WHEN mime_type LIKE 'audio/%' OR extension IN ('mp3', 'wav', 'ogg') THEN 'audio'
-                ELSE 'file'
-            END"),
-            'size' => 'size',
-            'created_at' => 'created_at',
-            default => throw new InvalidArgumentException('The requested sort field is not supported.'),
-        };
-
-        return $files
-            ->orderByRaw('CASE WHEN mime_type = ? THEN 0 ELSE 1 END', ['inode/directory'])
-            ->orderBy($sortColumn, $sortDirection)
-            ->orderByRaw('CASE WHEN mime_type = ? THEN LOWER(name) END ASC', ['inode/directory'])
-            ->latest()
-            ->orderByDesc('id')
-            ->get();
+        return $files->get();
     }
 
     public function deletePermanently(int $userId, string $uid): void

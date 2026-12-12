@@ -5,7 +5,6 @@ import { reactive, ref, useTemplateRef } from "vue";
 import { Head, router } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { queryParams } from "@/wayfinder";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
@@ -29,7 +28,7 @@ import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import { useSpaceListing } from "@/pages/Spaces/space-listing";
+import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDirection.vue";
 import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
 import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
@@ -66,9 +65,6 @@ const props = defineProps<{
     items: SpaceItem[]
     filters: {
         search: string
-        sortBy: "name" | "type" | "size" | "created_at"
-        sortDirection: "asc" | "desc"
-        types: string[]
     }
     isTrash: boolean
 }>();
@@ -92,10 +88,9 @@ const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof Aler
 const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
-const restoreDeleteFocus = useDeleteFocus(props);
+const fileFilters = useFileFilters(() => props.items);
+const restoreDeleteFocus = useDeleteFocus(fileFilters);
 const space = reactive(useSpaceNavigation(props, toggleDetails));
-
-const listing = reactive(useSpaceListing(() => props.filters));
 
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
@@ -152,21 +147,14 @@ const gridMove = reactive({
 
 // endregion
 
-const search = reactive({
-    clear(): void {
-        const query = queryParams({
-            mergeQuery: props.filters.types.length ? { types: null } : { search: null },
-        });
+function clearSearch(): void {
+    if (fileFilters.types.length) {
+        fileFilters.types = [];
+        return;
+    }
 
-        router.get(window.location.pathname + query, {}, {
-            only: ["items", "filters"],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-            onError: toastFirstValidationError,
-        });
-    },
-});
+    space.spaceSearch?.clear();
+}
 </script>
 
 <template>
@@ -287,7 +275,7 @@ const search = reactive({
                                     title="Move here"
                                     aria-label="Move here"
                                     :tooltip="false"
-                                    :disabled="!space.clipboard.canPasteHere"
+                                    :disabled="!space.clipboard.canMoveHere"
                                     @trigger="space.clipboard.moveHere" />
 
                                 <!-- Clear clipboard -->
@@ -359,7 +347,7 @@ const search = reactive({
                                     @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
                                 <EmptyCollection
-                                    v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
+                                    v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && fileFilters.types.length === 0 && fileFilters.items.length === 0"
                                     ref="emptyCollection"
                                     key="empty-collection"
                                     :can-upload="uploadPanel?.canPick ?? false"
@@ -368,7 +356,7 @@ const search = reactive({
                                     @upload-folder="uploadPanel?.openFolderPicker()" />
 
                                 <EmptyFolder
-                                    v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
+                                    v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && fileFilters.types.length === 0 && fileFilters.items.length === 0"
                                     ref="emptyFolder"
                                     key="empty-folder"
                                     :can-upload="uploadPanel?.canPick ?? false"
@@ -377,23 +365,23 @@ const search = reactive({
                                     @upload-folder="uploadPanel?.openFolderPicker()" />
 
                                 <EmptyTrash
-                                    v-if="props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
+                                    v-if="props.isTrash && !props.filters.search && fileFilters.types.length === 0 && fileFilters.items.length === 0"
                                     ref="emptyTrash"
                                     key="empty-trash" />
 
                                 <EmptySearch
-                                    v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || props.filters.types.length > 0) && props.items.length === 0"
+                                    v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || fileFilters.types.length > 0) && fileFilters.items.length === 0"
                                     ref="emptySearch"
                                     key="empty-search"
-                                    :is-filtered="props.filters.types.length > 0"
-                                    @clear="search.clear" />
+                                    :is-filtered="fileFilters.types.length > 0"
+                                    @clear="clearSearch" />
 
                                 <ItemsGrid
-                                    v-if="(props.selectedCollection || props.isTrash) && (props.items.length || space.itemsGrid?.dragging)"
+                                    v-if="(props.selectedCollection || props.isTrash) && (fileFilters.items.length || space.itemsGrid?.dragging)"
                                     ref="itemsGrid"
                                     key="items-grid"
                                     :item-size="grid.size[0]"
-                                    :items="props.items"
+                                    :items="fileFilters.items"
                                     :selected-folder="props.selectedFolder"
                                     :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
                                     :clipboard="space.clipboard"
@@ -422,7 +410,7 @@ const search = reactive({
                                     v-if="space.cards && space.cards.selectionSummary.count > 1"
                                     ref="spaceSelectionBar"
                                     key="space-selection-bar"
-                                    :item-count="props.items.length"
+                                    :item-count="fileFilters.items.length"
                                     :selection-summary="space.cards.selectionSummary"
                                     :can-copy="space.clipboard.canCopy"
                                     @select-all="space.cards?.selectAll()"
@@ -440,24 +428,23 @@ const search = reactive({
                                     class="scrollbar-none overflow-x-auto py-1">
 
                                     <!-- Item count -->
-                                    <Badge as="span" variant="outline">
+                                    <Badge as="span" variant="ghost" variant-on-hover="ghost" class="text-foreground-muted">
                                         <Files aria-hidden="true" />
-                                        <span>{{ props.items.length }} {{ props.items.length === 1 ? 'item' : 'items' }}</span>
+                                        <span>{{ fileFilters.items.length }} {{ fileFilters.items.length === 1 ? 'item' : 'items' }}</span>
                                     </Badge>
 
                                     <!-- Filter by file type -->
                                     <DropdownMenuFileTypes
                                         ref="dropdownMenuFileTypes"
                                         key="dropdown-menu-file-types"
-                                        :types="listing.filters.types"
-                                        @update:types="listing.apply({ types: $event })" />
+                                        v-model:types="fileFilters.types" />
 
                                     <!-- Sort by -->
                                     <DropdownMenuSortBy
                                         ref="dropdownMenuSortBy"
                                         key="dropdown-menu-sort-by"
-                                        :sort-by="listing.filters.sortBy"
-                                        @update:sort-by="listing.apply({ sortBy: $event })" />
+                                        v-model:sort-by="fileFilters.sortBy"
+                                        :options="fileFilters.sortOptions" />
 
                                     <!-- Toggle sort direction -->
                                     <ActionToggleSortDirection
@@ -470,8 +457,8 @@ const search = reactive({
                                         class="rounded-full text-foreground-subtle"
                                         title="Toggle sort direction"
                                         :tooltip="false"
-                                        :direction="listing.filters.sortDirection"
-                                        @trigger="listing.apply({ sortDirection: $event })" />
+                                        :direction="fileFilters.sortDirection"
+                                        @trigger="fileFilters.sortDirection = $event" />
                                 </BottomBarSideLeft>
 
                                 <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
@@ -585,7 +572,7 @@ const search = reactive({
                             title="Move here"
                             aria-label="Move here"
                             :tooltip="false"
-                            :disabled="!space.clipboard.canPasteHere"
+                            :disabled="!space.clipboard.canMoveHere"
                             @trigger="space.clipboard.moveHere" />
 
                         <!-- Clear clipboard -->

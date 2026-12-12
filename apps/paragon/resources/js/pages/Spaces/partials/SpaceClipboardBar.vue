@@ -41,7 +41,7 @@ const props = defineProps<{
             title="Move here"
             :shortcut="props.shortcuts.move"
             :tooltip="false"
-            :disabled="!props.clipboard.canPasteHere"
+            :disabled="!props.clipboard.canMoveHere"
             @trigger="props.clipboard.moveHere" />
 
         <!-- Clear clipboard -->

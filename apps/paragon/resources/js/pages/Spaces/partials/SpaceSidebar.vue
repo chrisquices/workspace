@@ -315,7 +315,7 @@ watch(
                                         aria-label="Copy"
                                         :tooltip="false"
                                         :disabled="!props.clipboard.canCopy"
-                                        @trigger="props.clipboard.copy([node.id])" />
+                                        @trigger="props.clipboard.copy([node.id], getFolderPath(entry.folders, node.id).at(-2)?.uid ?? `co-${entry.uid}`)" />
 
                                     <!-- Download -->
                                     <ActionDownload
