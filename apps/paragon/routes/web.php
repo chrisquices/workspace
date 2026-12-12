@@ -7,6 +7,7 @@ use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PreferenceController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SpaceController;
@@ -72,6 +73,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('dashboard')->name('dashboard.')->group(function () {
         Route::get('/index', [DashboardController::class, 'index'])->name('index');
     });
+
+    // Media
+    Route::get('/media/{uid}', [MediaController::class, 'show'])->whereUuid('uid')->name('media.show');
 
     // Space routes
     Route::prefix('spaces')->name('spaces.')->group(function () {
