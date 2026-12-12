@@ -42,20 +42,6 @@ providePreview();
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
-
-                    <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
-                        <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
-                            <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="navigation.page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
-                                <LibraryBig aria-hidden="true" />
-                            </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-
-                    <SidebarMenuItem>
-                        <SidebarMenuButton type="button" size="icon" tooltip="New Space" aria-label="New Space" @click="dialogNewSpace?.show()">
-                            <Plus aria-hidden="true" />
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarContent>
 
@@ -71,7 +57,25 @@ providePreview();
 
         <div class="flex min-h-0 min-w-0 flex-1">
             <!-- Global sidebar -->
-            <Sidebar size="icon" class="h-auto bg-transparent solid-surface-none noise-texture-none" collapsible="none"></Sidebar>
+            <Sidebar size="icon" class="h-auto bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Spaces">
+                <SidebarContent>
+                    <SidebarMenu class="items-center gap-4 py-4">
+                        <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
+                            <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
+                                <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="navigation.page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
+                                    <LibraryBig aria-hidden="true" />
+                                </Link>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+
+                        <SidebarMenuItem>
+                            <SidebarMenuButton type="button" size="icon" tooltip="New Space" aria-label="New Space" @click="dialogNewSpace?.show()">
+                                <Plus aria-hidden="true" />
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                    </SidebarMenu>
+                </SidebarContent>
+            </Sidebar>
 
           <main class="ambient-background relative isolate flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-tl-2xl border border-border shadow-[-1px_-1px_2px_0] shadow-foreground/5 before:absolute! after:absolute!">
             <slot />
