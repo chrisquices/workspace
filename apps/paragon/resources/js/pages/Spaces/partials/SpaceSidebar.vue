@@ -5,7 +5,7 @@ import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { Folder, FolderOpen, Layers, LibraryBig, MoreHorizontal, Trash2 } from "@lucide/vue";
-import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, reactive, shallowRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
@@ -16,8 +16,6 @@ import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { download, getFolderPath, type ParagonClipboard } from "@/lib/paragon";
-import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
-import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeleteCollection from "@/components/Actions/ActionDeleteCollection.vue";
@@ -44,14 +42,14 @@ const props = defineProps<{
 const emit = defineEmits<{
     "open-folder": [uid: string]
     "new-collection": []
+    "rename-collection": [collection: SpaceCollection]
+    "delete-collection": [collection: SpaceCollection]
     "new-folder": [collection: SpaceCollection]
     "rename-folder": [folder: Pick<SpaceFolder, "uid" | "name"> & { type: "folder" }]
     "delete-folder": [folder: Pick<SpaceFolder, "uid" | "name">]
     "empty-trash": []
 }>();
 
-const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
-const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
 const moveCollection = useInertiaHelperForm({
     config: {
         openable: false,
@@ -314,7 +312,7 @@ defineExpose({
                                         title="Rename Collection"
                                         aria-label="Rename Collection"
                                         :tooltip="false"
-                                        @trigger="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })" />
+                                        @trigger="emit('rename-collection', entry)" />
 
                                     <!-- Move Up -->
                                     <ActionMoveCollectionUp
@@ -347,7 +345,7 @@ defineExpose({
                                         aria-label="Delete Collection"
                                         :tooltip="false"
                                         :disabled="!entry.empty"
-                                        @trigger="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })" />
+                                        @trigger="emit('delete-collection', entry)" />
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </div>
@@ -481,9 +479,6 @@ defineExpose({
                 :disabled="true" />
         </ContextMenuContent>
     </ContextMenu>
-
-    <DialogRenameCollection ref="dialogRenameCollection" key="dialog-rename-collection" />
-    <AlertDialogDeleteCollection ref="alertDialogDeleteCollection" key="alert-dialog-delete-collection" />
 </template>
 
 <style></style>

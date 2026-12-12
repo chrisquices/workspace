@@ -30,7 +30,9 @@ import FloatingActionBarClipboard from "@/pages/Spaces/partials/SpaceClipboardBa
 import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
+import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
+import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
 import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
 import AlertDialogDeleteFilePermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilePermanently.vue";
@@ -71,7 +73,9 @@ function toggleDetails(): void {
 
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
+const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
+const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
 const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
 const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
 const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("alertDialogDeleteFilePermanently");
@@ -173,6 +177,8 @@ const search = reactive({
                 :clipboard="space.clipboard"
                 @open-folder="space.navigation.openLocation"
                 @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })"
+                @rename-collection="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
+                @delete-collection="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
                 @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: $event.uid, folderUid: null })"
                 @rename-folder="dialogRenameFile?.show($event)"
                 @delete-folder="alertDialogDeleteFile?.show($event)"
@@ -585,10 +591,18 @@ const search = reactive({
         key="dialog-new-folder"
         :data-block-hotkeys="blockedHotkeys.overlay" />
 
+    <DialogRenameCollection
+        ref="dialogRenameCollection"
+        :key="`dialog-rename-collection-${props.selectedSpace.uid}`" />
+
     <DialogRenameFile
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay" />
+
+    <AlertDialogDeleteCollection
+        ref="alertDialogDeleteCollection"
+        :key="`alert-dialog-delete-collection-${props.selectedSpace.uid}`" />
 
     <AlertDialogDeleteFile
         ref="alertDialogDeleteFile"
