@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useSpaceNavigation } from "@/pages/Spaces/space-navigation";
-import { reactive, toRefs, useTemplateRef } from "vue";
-import { router } from "@inertiajs/vue3";
-import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
+import { reactive, toRef, useTemplateRef } from "vue";
+import { router, usePage } from "@inertiajs/vue3";
+import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { Folder, Layers } from "@lucide/vue";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
-import type { ListingFilters, SpaceItem } from "@/types/space";
+import type { ListingFilters, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import FilePickerSidebarNodes from "@/components/FilePicker/FilePickerSidebarNodes.vue";
 import FilePickerSidebarDetails from "@/components/FilePicker/FilePickerSidebarDetails.vue";
@@ -31,63 +31,19 @@ const filters = reactive<ListingFilters & { search: string }>({
 });
 
 const filePickerSidebarNodes = useTemplateRef<InstanceType<typeof FilePickerSidebarNodes>>("filePickerSidebarNodes");
-const navigationProps = reactive({ ...toRefs(props), isTrash: false });
+const page = usePage<SpaceNavigationProps>();
+const navigationProps = reactive({
+    items: toRef(props, "items"),
+    selectedSpace: toRef(() => page.props.selectedSpace),
+    selectedCollection: toRef(() => page.props.selectedCollection),
+    selectedFolder: toRef(() => page.props.selectedFolder),
+    isTrash: false,
+});
 const space = reactive(useSpaceNavigation(navigationProps));
 
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
 });
-
-// region --- Grid Moves -----------------------------------------------------------------------------------------------
-const gridMove = reactive({
-    processing: false,
-
-    canMove(uids: string[], target: string): boolean {
-        const destination = space.navigation.destinations.get(target);
-
-        if (gridMove.processing || !destination) {
-            return false;
-        }
-
-        let ancestor: string | null = destination.folderUid;
-
-        while (ancestor !== null) {
-            if (uids.includes(ancestor)) return false;
-
-            ancestor = space.navigation.destinations.get(ancestor)?.parentUid ?? null;
-        }
-        return true;
-    },
-
-    submit(uids: string[], target: string): void {
-        const destination = space.navigation.destinations.get(target);
-
-        if (!destination || !gridMove.canMove(uids, target)) {
-            return;
-        }
-
-        gridMove.processing = true;
-
-        router.patch(move.url(), {
-            uids: uids,
-            sourceSpaceUid: props.selectedSpace.uid,
-            destinationSpaceUid: props.selectedSpace.uid,
-            destinationCollectionUid: destination.collectionUid,
-            destinationFolderUid: destination.folderUid,
-        }, {
-            only: ["items", "selectedSpace", "selectedCollection"],
-            invalidateCacheTags: ["space"],
-            showProgress: false,
-            preserveScroll: true,
-            preserveState: true,
-            onError: toastFirstValidationError,
-
-            onFinish: function () { gridMove.processing = false; },
-        });
-    },
-});
-
-// endregion
 
 function clearSearch(): void {
     if (filters.types.length) {
@@ -113,28 +69,28 @@ function clearSearch(): void {
                 <PageAside>
                     <FilePickerSidebarNodes
                         ref="filePickerSidebarNodes"
-                        :key="`file-picker-sidebar-nodes-${props.selectedSpace.uid}`"
-                        :selected-space="props.selectedSpace"
-                        :selected-collection="props.selectedCollection"
-                        :selected-folder="props.selectedFolder"
+                        :key="`file-picker-sidebar-nodes-${navigationProps.selectedSpace.uid}`"
+                        :selected-space="navigationProps.selectedSpace"
+                        :selected-collection="navigationProps.selectedCollection"
+                        :selected-folder="navigationProps.selectedFolder"
                         @open-folder="space.navigation.openLocation" />
                 </PageAside>
 
-                <PageMain :key="props.selectedSpace.uid">
+                <PageMain :key="navigationProps.selectedSpace.uid">
                     <PageSection>
                         <PageSectionHeading>
                             <PageSectionHeadingTitle class="text-sm">
-                                <Layers v-if="props.selectedCollection || !props.selectedFolder" class="size-4 text-foreground-muted" />
-                                <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
-                                <span v-if="props.selectedCollection" class="truncate" :class="props.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ props.selectedCollection.name }}</span>
-                                <span v-if="props.selectedCollection && props.selectedFolder" aria-hidden="true">·</span>
-                                <Folder v-if="props.selectedFolder" class="size-4 text-foreground" />
-                                <span v-if="props.selectedFolder" class="truncate text-foreground">{{ props.selectedFolder.name }}</span>
+                                <Layers v-if="navigationProps.selectedCollection || !navigationProps.selectedFolder" class="size-4 text-foreground-muted" />
+                                <span v-if="!navigationProps.selectedCollection && !navigationProps.selectedFolder">No Collection Selected</span>
+                                <span v-if="navigationProps.selectedCollection" class="truncate" :class="navigationProps.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ navigationProps.selectedCollection.name }}</span>
+                                <span v-if="navigationProps.selectedCollection && navigationProps.selectedFolder" aria-hidden="true">·</span>
+                                <Folder v-if="navigationProps.selectedFolder" class="size-4 text-foreground" />
+                                <span v-if="navigationProps.selectedFolder" class="truncate text-foreground">{{ navigationProps.selectedFolder.name }}</span>
                             </PageSectionHeadingTitle>
 
                             <SpaceSearch
                                 ref="spaceSearch"
-                                :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? props.selectedSpace.uid}`"
+                                :key="`space-search-${navigationProps.selectedFolder?.uid ?? navigationProps.selectedCollection?.uid ?? navigationProps.selectedSpace.uid}`"
                                 class="ms-auto"
                                 :search="filters.search"
                                 @exit="space.navigation.focusGrid" />
@@ -142,22 +98,21 @@ function clearSearch(): void {
 
                         <PageSectionContent ref="pageSectionContent" key="page-section-content" tabindex="-1">
                             <EmptySpace
-                                v-if="!props.selectedCollection"
+                                v-if="!navigationProps.selectedCollection"
                                 ref="emptySpace"
                                 key="empty-space"
-                                :has-collections="props.selectedSpace.collections.length > 0" />
+                                :has-collections="navigationProps.selectedSpace.collections.length > 0" />
 
                             <ItemsGrid
-                                v-else-if="props.items.length || space.itemsGrid?.dragging"
+                                v-else-if="props.items.length"
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :item-size="grid.size[0]"
                                 :items="props.items"
-                                :selected-folder="props.selectedFolder"
+                                :selected-folder="navigationProps.selectedFolder"
                                 :clipboard="space.clipboard"
-                                :processing="gridMove.processing"
-                                :can-move="gridMove.canMove"
-                                @move="gridMove.submit"
+                                :processing="true"
+                                :can-move="() => false"
                                 :is-trash="false"
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
@@ -170,7 +125,7 @@ function clearSearch(): void {
                                 @clear="clearSearch" />
 
                             <EmptyFolder
-                                v-else-if="props.selectedFolder"
+                                v-else-if="navigationProps.selectedFolder"
                                 ref="emptyFolder"
                                 key="empty-folder"
                                 :can-upload="false" />
@@ -198,7 +153,7 @@ function clearSearch(): void {
                 <PageAside class="w-sidebar-width max-w-full overflow-hidden">
                     <FilePickerSidebarDetails
                         ref="filePickerSidebarDetails"
-                        :key="`file-picker-sidebar-details-${props.selectedSpace.uid}`"
+                        :key="`file-picker-sidebar-details-${navigationProps.selectedSpace.uid}`"
                         :selected-files="space.cards?.selectedFiles ?? []" />
                 </PageAside>
             </Page>
