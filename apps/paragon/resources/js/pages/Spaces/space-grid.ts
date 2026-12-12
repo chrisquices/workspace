@@ -579,13 +579,11 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
 
             if (!item) return [];
 
-            const uid = item.uid;
-
-            if (!selectionBindings.includesMultiple(uid)) {
+            if (!selectionBindings.includesMultiple(item.uid)) {
                 return [item];
             }
 
-            return [item, ...props.items.filter(function (candidate) { return (candidate.uid !== uid && selectionBindings.selectedKeys.has(candidate.uid)); })];
+            return [item, ...selectedFiles.value.filter(function (candidate) { return (candidate.uid !== item.uid); })];
         },
 
         visibleSections: visibleSections,

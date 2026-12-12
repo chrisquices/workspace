@@ -583,7 +583,7 @@ const search = reactive({
         v-if="filePickerOpen"
         ref="filePicker"
         key="file-picker"
-        :items="props.items"
+        :spaces="props.spaces"
         @update:open="filePickerOpen = $event" />
 
     <AlertDialogEmptyTrash

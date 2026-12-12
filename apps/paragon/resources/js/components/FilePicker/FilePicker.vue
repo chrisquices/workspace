@@ -7,7 +7,7 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { useParagonClipboard } from "@/lib/paragon";
 import { Folder, Layers } from "@lucide/vue";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
-import type { ListingFilters, SpaceItem, SpaceNavigationProps } from "@/types/space";
+import type { ListingFilters, Space, SpaceNavigationProps } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import FilePickerSidebarNodes from "@/components/FilePicker/FilePickerSidebarNodes.vue";
 import FilePickerSidebarDetails from "@/components/FilePicker/FilePickerSidebarDetails.vue";
@@ -19,8 +19,8 @@ import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 import SpaceStatusBar from "@/pages/Spaces/partials/SpaceStatusBar.vue";
 
-const props = defineProps<{
-    items: SpaceItem[]
+defineProps<{
+    spaces: Space[]
 }>();
 
 const filters = reactive<ListingFilters & { search: string }>({
@@ -33,7 +33,7 @@ const filters = reactive<ListingFilters & { search: string }>({
 const filePickerSidebarNodes = useTemplateRef<InstanceType<typeof FilePickerSidebarNodes>>("filePickerSidebarNodes");
 const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
 const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
-const page = usePage<Pick<SpaceNavigationProps, "selectedSpace" | "selectedCollection" | "selectedFolder">>();
+const page = usePage<Pick<SpaceNavigationProps, "selectedSpace" | "selectedCollection" | "selectedFolder" | "items">>();
 const clipboard = useParagonClipboard();
 
 function focusGrid(): void {
@@ -102,11 +102,11 @@ function clearSearch(): void {
                                 :has-collections="page.props.selectedSpace.collections.length > 0" />
 
                             <ItemsGrid
-                                v-else-if="props.items.length"
+                                v-else-if="page.props.items.length"
                                 ref="itemsGrid"
                                 key="items-grid"
                                 :item-size="grid.size[0]"
-                                :items="props.items"
+                                :items="page.props.items"
                                 :selected-folder="page.props.selectedFolder"
                                 :clipboard="clipboard"
                                 :processing="true"
@@ -140,7 +140,7 @@ function clearSearch(): void {
                                     key="space-status-bar-space-bottom-bar"
                                     :types="filters.types"
                                     v-model:grid-size="grid.size"
-                                    :item-count="props.items.length"
+                                    :item-count="page.props.items.length"
                                     :sort-by="filters.sortBy"
                                     :sort-direction="filters.sortDirection" />
                             </template>
