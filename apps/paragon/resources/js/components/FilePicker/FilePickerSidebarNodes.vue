@@ -18,10 +18,6 @@ const props = defineProps<{
     selectedFolder: SpaceItem | null
 }>();
 
-const emit = defineEmits<{
-    "open-folder": [uid: string]
-}>();
-
 const rootFolders = computed(() => props.selectedSpace.collections.flatMap(function (collection) { return (collection.folders); }));
 const folderNavigation = reactive({
     expandedNodeUids: [] as string[],
@@ -48,6 +44,10 @@ const folderNavigation = reactive({
         return spaceShow.url(`fo-${folder.uid}`, {
             mergeQuery: props.selectedCollection?.uid === folder.collectionUid ? {} : { search: null },
         });
+    },
+
+    open(href?: string): void {
+        if (href) router.get(href, {}, { preserveState: true, viewTransition: false, onError: toastFirstValidationError });
     },
 
     target(target: EventTarget | null): HTMLElement | null {
@@ -153,7 +153,7 @@ defineExpose({
                     :prefetch="true"
                     :nodes="folderNavigation.nodes(entry.folders)"
                     :selected-node-id="props.selectedFolder?.uid"
-                    @activate="emit('open-folder', $event.id)"
+                    @activate="folderNavigation.open($event.linkProps?.href)"
                     @contextmenu.stop>
                     <template #contextMenu="{ node }">
                       <Folder />

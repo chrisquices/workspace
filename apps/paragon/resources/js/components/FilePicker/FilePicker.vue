@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { useSpaceNavigation } from "@/pages/Spaces/space-navigation";
-import { reactive, toRef, useTemplateRef } from "vue";
+import { reactive, useTemplateRef } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useLocalPreference } from "@/lib/local-preferences";
+import { useParagonClipboard } from "@/lib/paragon";
 import { Folder, Layers } from "@lucide/vue";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
 import type { ListingFilters, SpaceItem, SpaceNavigationProps } from "@/types/space";
@@ -31,15 +31,14 @@ const filters = reactive<ListingFilters & { search: string }>({
 });
 
 const filePickerSidebarNodes = useTemplateRef<InstanceType<typeof FilePickerSidebarNodes>>("filePickerSidebarNodes");
-const page = usePage<SpaceNavigationProps>();
-const navigationProps = reactive({
-    items: toRef(props, "items"),
-    selectedSpace: toRef(() => page.props.selectedSpace),
-    selectedCollection: toRef(() => page.props.selectedCollection),
-    selectedFolder: toRef(() => page.props.selectedFolder),
-    isTrash: false,
-});
-const space = reactive(useSpaceNavigation(navigationProps));
+const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
+const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
+const page = usePage<Pick<SpaceNavigationProps, "selectedSpace" | "selectedCollection" | "selectedFolder">>();
+const clipboard = useParagonClipboard();
+
+function focusGrid(): void {
+    if (!itemsGrid.value?.cards.focusRoot()) pageSectionContent.value?.$el.focus();
+}
 
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
@@ -69,39 +68,38 @@ function clearSearch(): void {
                 <PageAside>
                     <FilePickerSidebarNodes
                         ref="filePickerSidebarNodes"
-                        :key="`file-picker-sidebar-nodes-${navigationProps.selectedSpace.uid}`"
-                        :selected-space="navigationProps.selectedSpace"
-                        :selected-collection="navigationProps.selectedCollection"
-                        :selected-folder="navigationProps.selectedFolder"
-                        @open-folder="space.navigation.openLocation" />
+                        :key="`file-picker-sidebar-nodes-${page.props.selectedSpace.uid}`"
+                        :selected-space="page.props.selectedSpace"
+                        :selected-collection="page.props.selectedCollection"
+                        :selected-folder="page.props.selectedFolder" />
                 </PageAside>
 
-                <PageMain :key="navigationProps.selectedSpace.uid">
+                <PageMain :key="page.props.selectedSpace.uid">
                     <PageSection>
                         <PageSectionHeading>
                             <PageSectionHeadingTitle class="text-sm">
-                                <Layers v-if="navigationProps.selectedCollection || !navigationProps.selectedFolder" class="size-4 text-foreground-muted" />
-                                <span v-if="!navigationProps.selectedCollection && !navigationProps.selectedFolder">No Collection Selected</span>
-                                <span v-if="navigationProps.selectedCollection" class="truncate" :class="navigationProps.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ navigationProps.selectedCollection.name }}</span>
-                                <span v-if="navigationProps.selectedCollection && navigationProps.selectedFolder" aria-hidden="true">·</span>
-                                <Folder v-if="navigationProps.selectedFolder" class="size-4 text-foreground" />
-                                <span v-if="navigationProps.selectedFolder" class="truncate text-foreground">{{ navigationProps.selectedFolder.name }}</span>
+                                <Layers v-if="page.props.selectedCollection || !page.props.selectedFolder" class="size-4 text-foreground-muted" />
+                                <span v-if="!page.props.selectedCollection && !page.props.selectedFolder">No Collection Selected</span>
+                                <span v-if="page.props.selectedCollection" class="truncate" :class="page.props.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ page.props.selectedCollection.name }}</span>
+                                <span v-if="page.props.selectedCollection && page.props.selectedFolder" aria-hidden="true">·</span>
+                                <Folder v-if="page.props.selectedFolder" class="size-4 text-foreground" />
+                                <span v-if="page.props.selectedFolder" class="truncate text-foreground">{{ page.props.selectedFolder.name }}</span>
                             </PageSectionHeadingTitle>
 
                             <SpaceSearch
                                 ref="spaceSearch"
-                                :key="`space-search-${navigationProps.selectedFolder?.uid ?? navigationProps.selectedCollection?.uid ?? navigationProps.selectedSpace.uid}`"
+                                :key="`space-search-${page.props.selectedFolder?.uid ?? page.props.selectedCollection?.uid ?? page.props.selectedSpace.uid}`"
                                 class="ms-auto"
                                 :search="filters.search"
-                                @exit="space.navigation.focusGrid" />
+                                @exit="focusGrid" />
                         </PageSectionHeading>
 
                         <PageSectionContent ref="pageSectionContent" key="page-section-content" tabindex="-1">
                             <EmptySpace
-                                v-if="!navigationProps.selectedCollection"
+                                v-if="!page.props.selectedCollection"
                                 ref="emptySpace"
                                 key="empty-space"
-                                :has-collections="navigationProps.selectedSpace.collections.length > 0" />
+                                :has-collections="page.props.selectedSpace.collections.length > 0" />
 
                             <ItemsGrid
                                 v-else-if="props.items.length"
@@ -109,8 +107,8 @@ function clearSearch(): void {
                                 key="items-grid"
                                 :item-size="grid.size[0]"
                                 :items="props.items"
-                                :selected-folder="navigationProps.selectedFolder"
-                                :clipboard="space.clipboard"
+                                :selected-folder="page.props.selectedFolder"
+                                :clipboard="clipboard"
                                 :processing="true"
                                 :can-move="() => false"
                                 :is-trash="false"
@@ -125,7 +123,7 @@ function clearSearch(): void {
                                 @clear="clearSearch" />
 
                             <EmptyFolder
-                                v-else-if="navigationProps.selectedFolder"
+                                v-else-if="page.props.selectedFolder"
                                 ref="emptyFolder"
                                 key="empty-folder"
                                 :can-upload="false" />
@@ -153,8 +151,8 @@ function clearSearch(): void {
                 <PageAside class="w-sidebar-width max-w-full overflow-hidden">
                     <FilePickerSidebarDetails
                         ref="filePickerSidebarDetails"
-                        :key="`file-picker-sidebar-details-${navigationProps.selectedSpace.uid}`"
-                        :selected-files="space.cards?.selectedFiles ?? []" />
+                        :key="`file-picker-sidebar-details-${page.props.selectedSpace.uid}`"
+                        :selected-files="itemsGrid?.cards.selectedFiles ?? []" />
                 </PageAside>
             </Page>
         </DialogContent>
