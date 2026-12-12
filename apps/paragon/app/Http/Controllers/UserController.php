@@ -6,12 +6,10 @@ use App\Http\Requests\Users\StoreUserRequest;
 use App\Http\Requests\Users\UpdateUserRequest;
 use App\Http\Resources\Role\RoleResource;
 use App\Http\Resources\User\UserResource;
-use App\Models\User;
 use App\Services\RoleService;
 use App\Services\UserService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,8 +20,6 @@ class UserController extends Controller
 
     public function index(): Response
     {
-        Gate::authorize(ability: 'viewAny', arguments: User::class);
-
         $usersRaw = $this->userService->getUsers();
         $users = UserResource::collection(resource: $usersRaw)->resolve();
 
@@ -54,8 +50,6 @@ class UserController extends Controller
 
     public function delete(int $id): RedirectResponse
     {
-        Gate::authorize(ability: 'delete', arguments: User::class);
-
         $userId = Auth::id();
         if ($userId === $id) {
             throw ValidationException::withMessages(messages: [

@@ -11,9 +11,13 @@ import { queryParams } from "@/wayfinder";
 
 const props = defineProps<{
     search: string
+    local?: boolean
 }>();
 
-const emit = defineEmits<{ exit: [] }>();
+const emit = defineEmits<{
+    exit: []
+    "update:search": [value: string]
+}>();
 
 const inputGroupInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("inputGroupInput");
 const search = reactive({
@@ -29,6 +33,11 @@ const search = reactive({
         search.delay.stop();
 
         search.query = value;
+
+        if (props.local) {
+            emit("update:search", value);
+            return;
+        }
 
         search.cancelRequest?.();
 
@@ -65,6 +74,8 @@ const search = reactive({
     },
 
     update(value: string | number): void {
+        if (props.local) return search.submit(String(value));
+
         search.query = String(value);
 
         search.cancelRequest?.();

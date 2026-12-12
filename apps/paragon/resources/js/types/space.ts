@@ -62,7 +62,7 @@ export type SpaceFolderMenuItem = Pick<SpaceFolder, "uid" | "name" | "collection
 export type SpaceFolderNode = {
     id: string
     label: string
-    linkProps: Pick<InertiaLinkProps, "cacheTags" | "onError" | "preserveState"> & { href: string }
+    linkProps?: Pick<InertiaLinkProps, "cacheTags" | "onError" | "preserveState"> & { href: string }
     icon: unknown
     activeIcon?: unknown
     children: SpaceFolderNode[]

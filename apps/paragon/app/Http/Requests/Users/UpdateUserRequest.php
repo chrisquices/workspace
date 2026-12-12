@@ -2,23 +2,12 @@
 
 namespace App\Http\Requests\Users;
 
-use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateUserRequest extends FormRequest
 {
-
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        $user = $this->user();
-
-        return $user !== null && $user->can('update', User::class);
-    }
 
     /**
      * Get the validation rules that apply to the request.

@@ -7,10 +7,12 @@ use App\Http\Requests\Files\CopyFileRequest;
 use App\Http\Requests\Files\DeleteMultipleFileRequest;
 use App\Http\Requests\Files\DownloadFileRequest;
 use App\Http\Requests\Files\DownloadMultipleFileRequest;
+use App\Http\Requests\Files\IndexFileRequest;
 use App\Http\Requests\Files\MoveFileRequest;
 use App\Http\Requests\Files\SearchTagsFileRequest;
 use App\Http\Requests\Files\StoreFileRequest;
 use App\Http\Requests\Files\UpdateFileRequest;
+use App\Http\Resources\File\FileResource;
 use App\Services\FileService;
 use App\Services\FileTagService;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
@@ -27,6 +29,21 @@ use Throwable;
 class FileController extends Controller
 {
     public function __construct(private readonly FileService $fileService, private readonly FileTagService $tagging) {}
+
+    public function index(IndexFileRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        $filesRaw = $this->fileService->getFilesByUid(
+            userId: $request->user()->id,
+            spaceUid: $data['spaceUid'],
+            collectionUid: $data['collectionUid'],
+            parentUid: $data['parentUid'] ?? null,
+        );
+
+        return response()->json(data: [
+            'files' => FileResource::collection(resource: $filesRaw)->resolve(request: $request),
+        ]);
+    }
 
     public function store(StoreFileRequest $request): RedirectResponse
     {

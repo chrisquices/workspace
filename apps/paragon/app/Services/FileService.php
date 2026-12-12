@@ -25,7 +25,16 @@ class FileService
     public function __construct(private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
 
     /** @return Collection<int, File> */
-    public function getFiles(int $userId, int $spaceId, ?int $collectionId, ?string $parentUid = null, ?string $search = null): Collection
+    public function getFilesByUid(int $userId, string $spaceUid, string $collectionUid, ?string $parentUid): Collection
+    {
+        $space = $this->spaceService->getSpace($userId, $spaceUid);
+        $collection = $this->collectionService->getCollection($userId, $collectionUid, $space->id);
+
+        return $this->getFiles($userId, $space->id, $collection->id, $parentUid, includeFolders: false);
+    }
+
+    /** @return Collection<int, File> */
+    public function getFiles(int $userId, int $spaceId, ?int $collectionId, ?string $parentUid = null, ?string $search = null, bool $includeFolders = true): Collection
     {
         if ($collectionId === null) {
             return new Collection;
@@ -46,6 +55,10 @@ class FileService
             ->where('parent_id', $parentId);
 
         $this->applyNameSearch($files, $search);
+
+        if (! $includeFolders) {
+            return $files->where('mime_type', '!=', 'inode/directory')->get();
+        }
 
         $items = $files->get();
 

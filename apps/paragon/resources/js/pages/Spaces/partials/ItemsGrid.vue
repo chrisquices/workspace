@@ -33,9 +33,9 @@ const props = defineProps<{
     items: SpaceItem[]
     itemSize: number
     hoveredFolderUid?: string
-    selectedFolder: SpaceItem | null
+    selectedFolder: Pick<SpaceItem, "uid"> | null
     isTrash: boolean
-    clipboard: ParagonClipboard
+    clipboard: ParagonClipboard | null
     processing: boolean
     canMove: (uids: string[], target: string) => boolean
 }>();
@@ -253,7 +253,7 @@ useFolderHover(
                 <ContextMenu
                     v-for="{ item, index, style } in section.state?.items ?? []"
                     :key="item.uid">
-                    <ContextMenuTrigger as-child>
+                    <ContextMenuTrigger as-child :disabled="!props.clipboard">
                         <GridItem as="li" class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring" :class="{ 'brightness-50': grid.selection.selectedCount > 1 && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid }" :style="style" v-bind="grid.cards.itemAttrs(item, index)" :selected="grid.selection.selectedKeys.has(item.uid)" :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined" @dblclick.exact="grid.cards.open(item)" @contextmenu.stop @pointerenter="item.type === 'folder' && !props.isTrash && !$event.buttons && $event.pointerType !== 'touch' && prefetch.start(item.uid)" @pointerleave="prefetch.stop()">
 
                             <!-- Item preview and details -->
@@ -288,7 +288,7 @@ useFolderHover(
                         </GridItem>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+                    <ContextMenuContent v-if="props.clipboard" :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
@@ -355,7 +355,7 @@ useFolderHover(
                                 aria-label="Copy"
                                 :tooltip="true"
                                 :disabled="!props.clipboard.canCopy"
-                                @trigger="props.clipboard.copy(grid.selection.targets(item.uid))" />
+                                @trigger="props.clipboard?.copy(grid.selection.targets(item.uid))" />
 
                             <!-- Paste here -->
                             <ActionPasteHere
@@ -366,7 +366,7 @@ useFolderHover(
                                 :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                                 :tooltip="true"
                                 :disabled="!props.clipboard.canPasteInto(clipboard.destination(item))"
-                                @trigger="props.clipboard.pasteInto(clipboard.destination(item))" />
+                                @trigger="props.clipboard?.pasteInto(clipboard.destination(item))" />
 
                             <!-- Download -->
                             <ActionDownload

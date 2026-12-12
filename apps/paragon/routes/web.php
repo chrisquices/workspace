@@ -97,7 +97,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Files
     Route::prefix('files')->name('files.')->whereUuid('uid')->group(function () {
-        Route::post('/index', [FileController::class, 'index'])->name('index');
+        Route::get('/index', [FileController::class, 'index'])->name('index');
         Route::post('/store', [FileController::class, 'store'])->name('store');
         Route::patch('/move', [FileController::class, 'move'])->name('move');
         Route::post('/copy', [FileController::class, 'copy'])->name('copy');
