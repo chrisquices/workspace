@@ -143,6 +143,15 @@ export type GridMovePayload = {
     sourceTarget: string
 };
 
+export type SpaceGridEvents = {
+    "move": [uids: string[], target: string]
+    "rename": [item: SpaceItem]
+    "generate-tags": [uid: string]
+    "save-hash": [uid: string]
+    "delete-file": [file: Pick<SpaceItem, "uid" | "name">]
+    "delete-files": [files: { uids: string[] }]
+};
+
 export type SpaceGridSection = {
     items: readonly SpaceItem[]
     state: { columns: number } | null

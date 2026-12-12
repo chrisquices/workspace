@@ -68,14 +68,18 @@ function toggleDetails(): void {
     detailsOpen.value = !detailsOpen.value;
 }
 
-const space = reactive(useSpaceNavigation(props, toggleDetails));
-
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
+const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
+const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
+const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("alertDialogDeleteFilePermanently");
+const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const spaceSidebar = useTemplateRef<InstanceType<typeof SpaceSidebar>>("spaceSidebar");
+const space = reactive(useSpaceNavigation(props, toggleDetails));
+
 const grid = reactive({
     size: useLocalPreference("space.grid-size"),
 });
@@ -167,7 +171,7 @@ const search = reactive({
                 @open-folder="space.navigation.openLocation"
                 @new-folder="dialogNewFolder?.show($event)"
                 @rename-folder="dialogRenameFile?.show($event)"
-                @delete-folder="($refs.alertDialogDeleteFile as InstanceType<typeof AlertDialogDeleteFile>)?.show($event)"
+                @delete-folder="alertDialogDeleteFile?.show($event)"
                 :is-trash="props.isTrash"
                 @empty-trash="alertDialogEmptyTrash?.show()" />
         </PageAside>
@@ -378,7 +382,9 @@ const search = reactive({
                                 :is-trash="props.isTrash"
                                 @rename="dialogRenameFile?.show($event)"
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
-                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
+                                @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
+                                @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
+                                @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
 
                             <template #footer>
                                 <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
@@ -401,7 +407,7 @@ const search = reactive({
                                         @copy="space.navigation.copySelection"
                                         :is-trash="props.isTrash"
                                         @download="space.cards && download(space.cards.selectedUids)"
-                                        @delete="space.navigation.deleteSelection" />
+                                        @delete="space.itemsGrid?.deleteSelection()" />
                                 </FloatingActionBarStack>
 
                                 <SpaceStatusBar
@@ -555,7 +561,7 @@ const search = reactive({
                     @open="space.navigation.open"
                     @rename="dialogRenameFile?.show($event)"
                     @download="download"
-                    @delete="space.navigation.deleteSelection"
+                    @delete="space.itemsGrid?.deleteSelection()"
                     @close="detailsOpen = false" />
             </PageAside>
         </Transition>

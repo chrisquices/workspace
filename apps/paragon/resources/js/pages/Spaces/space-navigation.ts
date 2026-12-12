@@ -2,7 +2,7 @@ import { computed, nextTick, provide, useTemplateRef, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
+import { createGridDeleteFocus, spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
 import { usePreview } from "@/components/Preview";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
@@ -10,10 +10,6 @@ import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space
 import type { PageSectionContent } from "@/components/Page";
 import type ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import type AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
-import type AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
-import type AlertDialogDeleteFilePermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilePermanently.vue";
-import type AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilesPermanently.vue";
 
 const itemActions = "select-all-items copy-items delete-items paste-items move-items-here clear-item-selection";
 
@@ -35,32 +31,7 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
     );
 }
 
-function dialogFocus() {
-    const binding = {
-        onClose: undefined as (() => boolean) | undefined,
-        attrs: {
-            'data-block-hotkeys': blockedHotkeys.overlay,
-
-            'onCloseAutoFocus'(event: Event) {
-                const restore = binding.onClose;
-
-                binding.onClose = undefined;
-
-                if (restore?.()) {
-                    event.preventDefault();
-                }
-            },
-        },
-    };
-
-    return binding;
-}
-
 export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: () => void) {
-    const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
-    const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
-    const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("alertDialogDeleteFilePermanently");
-    const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
     const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
     const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
     const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
@@ -94,86 +65,30 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
         return destinations;
     });
 
-    const itemUids = computed(() => new Set(props.items.map(function (item) { return (item.uid); })));
-
     function focusGridContent(): void {
         if (!cards.value?.focusRoot()) {
             tryFocus(pageSectionContent.value?.$el);
         }
     }
 
-    const deleteDialog = dialogFocus();
+    const deleteFocus = createGridDeleteFocus();
 
     const navigation = {
         get destinations() { return destinations.value; },
 
-        deleteDialog: deleteDialog.attrs,
+        rememberDeleteFocus: deleteFocus.remember,
+        deleteDialog: {
+            'data-block-hotkeys': blockedHotkeys.overlay,
+
+            'onCloseAutoFocus'(event: Event) {
+                if (deleteFocus.restore(props.items, navigation.focusCard)) {
+                    event.preventDefault();
+                }
+            },
+        },
 
         copySelection(): boolean {
             return clipboard.copy(cards.value?.selectedUids ?? []);
-        },
-
-        deleteSelection(): void {
-            const grid = cards.value;
-
-            if (grid?.hasSelection) {
-                navigation.deleteItems(grid.selectedUids, grid.currentItem?.uid);
-            }
-        },
-
-        deleteItems(uids: string[], originUid?: string): void {
-            const items = cards.value?.orderedItems ?? [];
-            const removed = new Set(uids);
-            const index = items.findIndex(function (item) { return (removed.has(item.uid)); });
-
-            if (index < 0) return;
-
-            const location = window.location.href;
-
-            deleteDialog.onClose = function () {
-                if (window.location.href !== location) {
-                    return false;
-                }
-
-                const remaining = itemUids.value;
-
-                if (uids.some(function (uid) { return (remaining.has(uid)); })) {
-                    if (!originUid || !remaining.has(originUid)) {
-                        return false;
-                    }
-
-                    return navigation.focusCard(originUid);
-                }
-
-                for (let i = index + 1; i < items.length; i++) {
-                    if (remaining.has(items[i].uid)) {
-                        return navigation.focusCard(items[i].uid);
-                    }
-                }
-
-                for (let i = index - 1; i >= 0; i--) {
-                    if (remaining.has(items[i].uid)) {
-                        return navigation.focusCard(items[i].uid);
-                    }
-                }
-
-                return navigation.focusCard();
-            };
-
-            if (uids.length === 1) {
-                const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
-
-                dialog.value?.show({
-                    uid: uids[0],
-                    name: items[index].name,
-                });
-            } else {
-                const dialog = props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles;
-
-                dialog.value?.show({
-                    uids: [...uids],
-                });
-            }
         },
 
         async focusGrid(): Promise<void> {
@@ -374,7 +289,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
 
                 when: function () { return (cards.value?.hasSelection === true && canUseGridShortcuts()); },
 
-                handler: navigation.deleteSelection,
+                handler: function () { itemsGrid.value?.deleteSelection(); },
             },
             {
                 id: "clear-item-selection",

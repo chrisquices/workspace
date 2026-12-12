@@ -1,13 +1,13 @@
-import { computed, inject, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type InjectionKey, type VNode } from "vue";
+import { computed, inject, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type EmitFn, type InjectionKey, type VNode } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { toast } from "workspace-packages/ui/toast";
-import type { SpaceGridSection, SpaceItem, SpaceNavigationProps } from "@/types/space";
+import type { SpaceGridEvents, SpaceGridSection, SpaceItem, SpaceNavigationProps } from "@/types/space";
 
 export const spaceActions: InjectionKey<{
     open(item: SpaceItem): void
-    deleteItems(uids: string[], originUid: string): void
+    rememberDeleteFocus: ReturnType<typeof createGridDeleteFocus>["remember"]
     openLocation(uid: string): void
 }> = Symbol.for("paragon.spaces.grid.actions");
 
@@ -73,14 +73,55 @@ function getGridArrowTarget(
     };
 }
 
-export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
+// The grid can unmount before the dialog closes when its last item is deleted.
+export function createGridDeleteFocus() {
+    let pending: { order: string[], targets: Set<string>, origin: string, location: string } | undefined;
+
+    return {
+        remember(items: SpaceItem[], uids: string[], origin: string): void {
+            pending = {
+                order: items.map(function (item) { return (item.uid); }),
+                targets: new Set(uids),
+                origin: origin,
+                location: window.location.href,
+            };
+        },
+
+        restore(items: SpaceItem[], focusCard: (uid?: string) => boolean): boolean {
+            const previous = pending;
+
+            pending = undefined;
+
+            if (!previous || previous.location !== window.location.href) {
+                return false;
+            }
+
+            const { order, targets, origin } = previous;
+            const remaining = new Set(items.map(function (item) { return (item.uid); }));
+
+            for (const uid of targets) {
+                if (remaining.has(uid)) {
+                    return remaining.has(origin) && focusCard(origin);
+                }
+            }
+
+            const index = order.findIndex(function (uid) { return (targets.has(uid)); });
+            const next = order.find(function (uid, i) { return (i > index && remaining.has(uid)); })
+                ?? order.findLast(function (uid, i) { return (i < index && remaining.has(uid)); });
+
+            return focusCard(next);
+        },
+    };
+}
+
+export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: EmitFn<SpaceGridEvents>) {
     const actions = inject(spaceActions);
 
     if (!actions) {
         throw new Error("ItemsGrid requires useSpaceNavigation in its parent.");
     }
 
-    const { open, deleteItems, openLocation } = actions;
+    const { open, openLocation, rememberDeleteFocus } = actions;
     const groupedItems = computed(() => {
         const folders: SpaceItem[] = [];
         const files: SpaceItem[] = [];
@@ -420,7 +461,28 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
         open: open,
         enterFolder: openLocation,
 
-        delete(uid: string) { deleteItems(selectionBindings.targets(uid), uid); },
+        requestDelete(uid = currentItem.value?.uid): void {
+            if (!uid) return;
+
+            const item = itemByUid(uid);
+
+            if (!item) return;
+
+            const uids = selectionBindings.targets(uid);
+
+            rememberDeleteFocus(layout.value.items, uids, uid);
+
+            if (uids.length === 1) {
+                emit("delete-file", {
+                    uid: item.uid,
+                    name: item.name,
+                });
+            } else {
+                emit("delete-files", {
+                    uids: [...uids],
+                });
+            }
+        },
 
         rootAttrs: computed(() => ({
             tabindex: tabOnRoot.value ? 0 : -1,

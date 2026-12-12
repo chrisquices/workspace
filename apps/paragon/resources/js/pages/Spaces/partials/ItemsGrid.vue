@@ -24,7 +24,7 @@ import ActionSaveHash from "@/components/Actions/ActionSaveHash.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
 import { download, type ParagonClipboard } from "@/lib/paragon";
-import type { GridMovePayload, SpaceItem } from "@/types/space";
+import type { GridMovePayload, SpaceGridEvents, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     items: SpaceItem[]
@@ -37,20 +37,15 @@ const props = defineProps<{
     canMove: (uids: string[], target: string) => boolean
 }>();
 
-const emit = defineEmits<{
-    "move": [uids: string[], target: string]
-    "rename": [item: SpaceItem]
-    "generate-tags": [uid: string]
-    "save-hash": [uid: string]
-}>();
-
-const grid = reactive(useSpaceGrid(props));
+const emit = defineEmits<SpaceGridEvents>();
+const grid = reactive(useSpaceGrid(props, emit));
 
 function pasteDestination(item: SpaceItem): string | null {
     return item.type === "folder" ? item.uid : props.selectedFolder?.uid ?? null;
 }
 
 defineExpose({
+    deleteSelection: grid.cards.requestDelete,
     get hoveredSidebarFolderUid(): string | undefined {
         return sidebarMoveRow.value?.dataset.treeId;
     },
@@ -421,7 +416,7 @@ useFolderHover(
                             title="Delete"
                             aria-label="Delete"
                             :tooltip="false"
-                            @trigger="grid.cards.delete(item.uid)" />
+                            @trigger="grid.cards.requestDelete(item.uid)" />
 
                         <!-- Delete Permanently -->
                         <ActionDeletePermanently
@@ -432,7 +427,7 @@ useFolderHover(
                             title="Delete Permanently"
                             aria-label="Delete Permanently"
                             :tooltip="false"
-                            @trigger="grid.cards.delete(item.uid)" />
+                            @trigger="grid.cards.requestDelete(item.uid)" />
                     </ContextMenuContent>
                 </ContextMenu>
             </Grid>
