@@ -3,7 +3,7 @@ import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation"
 import { Link } from "@inertiajs/vue3";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
-import { Folder, FolderOpen, Layers, LibraryBig, MoreHorizontal, Trash2 } from "@lucide/vue";
+import { Folder, FolderOpen, Layers, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
@@ -163,7 +163,7 @@ watch(
             <!-- Navigation sidebar -->
             <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
                 <SidebarHeader class="border-b border-border">
-                    <SidebarHeaderTitle :icon="LibraryBig">
+                    <SidebarHeaderTitle :icon="Lens">
                         <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
                     </SidebarHeaderTitle>
 
@@ -401,7 +401,7 @@ watch(
         <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
             <ContextMenuLabelContainer>
                 <ContextMenuLabel>
-                    <LibraryBig />
+                    <Lens />
                     <span>{{ props.selectedSpace.name }}</span>
                 </ContextMenuLabel>
             </ContextMenuLabelContainer>

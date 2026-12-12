@@ -78,7 +78,7 @@ class SpaceService
                 'user_id' => $userId,
                 'name' => $name,
                 'type' => config('paragon.default_space_type'),
-                'icon' => 'LibraryBig',
+                'icon' => 'Lens',
                 'color' => 'blue',
                 'allowed_extensions' => $allowedExtensions,
             ]);

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LibraryBig } from "@lucide/vue";
+import { Lens } from "@lucide/vue";
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "workspace-packages/ui/empty";
 import ActionNewCollection from "@/components/Actions/ActionNewCollection.vue";
 
@@ -16,7 +16,7 @@ const emit = defineEmits<{ newCollection: [] }>();
     <Empty>
         <EmptyHeader>
             <EmptyMedia variant="icon">
-                <LibraryBig aria-hidden="true" />
+                <Lens aria-hidden="true" />
             </EmptyMedia>
 
             <EmptyTitle>{{ props.hasCollections ? "Select a collection" : "Create your first collection" }}</EmptyTitle>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from "@inertiajs/vue3";
 import { show as spaceShow } from "@/routes/spaces";
-import { Folder, FolderOpen, Layers, LibraryBig } from "@lucide/vue";
+import { Folder, FolderOpen, Layers, Lens } from "@lucide/vue";
 import { computed, reactive, shallowRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Caption } from "workspace-packages/ui/caption";
@@ -127,7 +127,7 @@ defineExpose({
     <!-- Navigation sidebar -->
     <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
         <SidebarHeader>
-            <SidebarHeaderTitle :icon="LibraryBig">
+            <SidebarHeaderTitle :icon="Lens">
                 <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
             </SidebarHeaderTitle>
         </SidebarHeader>
