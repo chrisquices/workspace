@@ -7,7 +7,7 @@ import { usePreview } from "@/components/Preview";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
 import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
-import type { Page, PageSectionContent } from "@/components/Page";
+import type { PageSectionContent } from "@/components/Page";
 import type ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 import type DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
@@ -17,11 +17,11 @@ import type AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDele
 import type AlertDialogDeleteFilePermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilePermanently.vue";
 import type AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilesPermanently.vue";
 
-const itemActions = "select-all-items copy-items delete-items paste-items move-items-here";
+const itemActions = "select-all-items copy-items delete-items paste-items move-items-here clear-item-selection";
 
 export const blockedHotkeys = {
     overlay: `toggle-details open-parent-folder open-selected-item navigate-grid ${itemActions} focus-item-search`,
-    search: `${itemActions} clear-item-selection`,
+    search: itemActions,
 };
 
 export function useFolderHover(target: () => string | null | undefined, enter: (uid: string) => void): void {
@@ -68,7 +68,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
     const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
     const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
     const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
-    const page = useTemplateRef<InstanceType<typeof Page>>("page");
 
     const cards = computed(() => itemsGrid.value?.cards);
     const clipboard = useParagonClipboard();
@@ -267,7 +266,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
 
     provide(spaceActions, navigation);
 
-    function canNavigate(): boolean {
+    function canUseGridShortcuts(): boolean {
         return !document.activeElement?.closest("input, select, [role=slider], [role=combobox], [role=spinbutton]")
             && !document.querySelector("dialog[open], :popover-open, [data-state=open]:is([role=dialog], [role=alertdialog], [role=menu], [role=listbox])");
     }
@@ -291,7 +290,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 stopPropagation: true,
                 repeat: true,
 
-                when: function () { return (!!cards.value?.orderedItems.length && canNavigate()); },
+                when: function () { return (!!cards.value?.orderedItems.length && canUseGridShortcuts()); },
 
                 handler: function ({ event }) { cards.value?.navigate(event); },
             },
@@ -301,7 +300,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 allowInControls: true,
                 stopPropagation: true,
 
-                when: function () { return (!props.isTrash && !!props.selectedFolder && canNavigate()); },
+                when: function () { return (!props.isTrash && !!props.selectedFolder && canUseGridShortcuts()); },
 
                 handler: function () {
                     const uid = props.selectedFolder?.uid;
@@ -321,7 +320,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 allowInControls: true,
                 stopPropagation: true,
 
-                when: function () { return (!!cards.value?.orderedItems.length && canNavigate()); },
+                when: function () { return (!!cards.value?.orderedItems.length && canUseGridShortcuts()); },
 
                 handler: function () { return (cards.value?.openSelected()); },
             },
@@ -339,6 +338,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 id: "toggle-details",
                 keys: "i",
                 allowInControls: true,
+                when: canUseGridShortcuts,
                 handler: toggleDetails,
             },
             {
@@ -355,6 +355,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 id: "select-all-items",
                 keys: "mod+a",
                 allowInControls: true,
+                when: canUseGridShortcuts,
 
                 handler: function () { return (cards.value?.selectAll()); },
             },
@@ -365,7 +366,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 preventDefault: false,
 
                 when: function () {
-                    return clipboard.canCopy && !document.getSelection()?.toString();
+                    return clipboard.canCopy && !document.getSelection()?.toString() && canUseGridShortcuts();
                 },
 
                 handler: function ({ event }) {
@@ -379,7 +380,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 keys: "mod+v",
                 allowInControls: true,
 
-                when: function () { return (clipboard.canPasteHere); },
+                when: function () { return (clipboard.canPasteHere && canUseGridShortcuts()); },
 
                 handler: clipboard.pasteHere,
             },
@@ -391,7 +392,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 allowInControls: true,
                 preventDefault: false,
 
-                when: function () { return (clipboard.canPasteHere); },
+                when: function () { return (clipboard.canPasteHere && canUseGridShortcuts()); },
 
                 handler: function ({ event }) {
                     if (event.shiftKey) return;
@@ -404,20 +405,13 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 id: "delete-items",
                 keys: "meta+backspace",
                 allowInControls: true,
-                preventDefault: false,
 
-                handler: function ({ event }) {
-                    const uids = cards.value?.selectedUids;
+                when: function () { return (cards.value?.hasSelection === true && canUseGridShortcuts()); },
 
-                    if (!uids?.length) return;
+                handler: function () {
+                    const grid = cards.value;
 
-                    if (event.target !== document.body && !page.value?.$el.contains(event.target)) {
-                        return;
-                    }
-
-                    event.preventDefault();
-
-                    navigation.deleteItems(uids, cards.value?.currentItem?.uid);
+                    if (grid) navigation.deleteItems(grid.selectedUids, grid.currentItem?.uid);
                 },
             },
             {
@@ -425,13 +419,9 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 keys: "escape",
                 allowInControls: true,
 
-                when: function () {
-                    const root = page.value?.$el as HTMLElement | undefined;
+                when: function () { return (cards.value?.canCancelSelection === true && canUseGridShortcuts()); },
 
-                    return cards.value?.hasSelection === true && !!root?.contains(root.ownerDocument.activeElement);
-                },
-
-                handler: function () { cards.value?.clear(); },
+                handler: function () { cards.value?.cancelSelection(); },
             },
         ],
     });

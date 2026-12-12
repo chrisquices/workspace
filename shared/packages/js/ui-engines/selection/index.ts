@@ -927,6 +927,14 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         notify();
     }
 
+    function cancel(): void {
+        if (destroyed) return;
+        if (!marqueeing) return clear();
+
+        resetMarquee(true);
+        notify();
+    }
+
     // endregion
 
     // region ----- Keyboard -----------------------------------------------------------------------------------------------
@@ -973,16 +981,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
         if ((event.metaKey || event.ctrlKey) && (key === "ArrowUp" || key === "ArrowDown")) return;
 
-        // Cancel an active marquee, or clear the selection when no gesture is running.
         if (key === "Escape") {
-            if (marqueeing) {
-                event.preventDefault();
-                resetMarquee(true);
-                notify();
-            } else {
-                clear();
-            }
-
+            if (marqueeing) event.preventDefault();
+            cancel();
             return;
         }
 
@@ -1238,8 +1239,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             return;
         }
 
-        resetMarquee(true);
-        notify();
+        cancel();
     }
 
     function resetMarquee(restoreSelection: boolean) {
@@ -1329,6 +1329,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         deselect: deselect,
         selectRange: selectRange,
         selectAll: selectAll,
+        cancel: cancel,
         clear: clear,
         isSelected: isSelected,
         destroy: destroy

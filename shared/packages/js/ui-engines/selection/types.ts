@@ -167,6 +167,8 @@ export interface SelectionEngine<TKey = string | number> {
     deselect(index: number): void
     selectRange(fromIndex: number, toIndex: number): void
     selectAll(): void
+    /** Restore the selection before a drag, or clear it when no drag is active. */
+    cancel(): void
     clear(): void
 
     /**

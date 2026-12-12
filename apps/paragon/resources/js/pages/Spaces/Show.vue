@@ -146,7 +146,6 @@ const search = reactive({
 
 <template>
     <Page
-        ref="page"
         key="page"
         @pointerover="spaceSidebar?.prefetch($event)"
         @pointerout="spaceSidebar?.prefetch($event)"

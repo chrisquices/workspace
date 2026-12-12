@@ -463,6 +463,14 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
             return selectionBindings.selectedCount > 0;
         },
 
+        get canCancelSelection() {
+            return selectionBindings.marqueeing || this.hasSelection;
+        },
+
+        cancelSelection(): void {
+            selectionBindings.engine?.cancel();
+        },
+
         selectedFiles: selectedFiles,
 
         selectionSummary: computed(() => ({
