@@ -56,8 +56,8 @@ function clearSearch(): void {
 <template>
 
     <!-- File Picker -->
-    <Dialog default-open>
-        <DialogContent class="flex h-[90dvh] w-[95vw] flex-col overflow-hidden p-0 sm:max-w-none">
+    <Dialog :open="true">
+        <DialogContent class="flex h-[90dvh] max-h-[48rem] w-[95vw] flex-col overflow-hidden p-0 sm:max-w-7xl">
             <DialogTitle class="sr-only">File Picker</DialogTitle>
 
             <Page
