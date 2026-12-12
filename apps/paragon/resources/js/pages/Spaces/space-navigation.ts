@@ -285,8 +285,14 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             {
                 id: "navigate-grid",
                 keys: [
-                    "arrowup", "arrowdown", "arrowleft", "arrowright",
-                    "shift+arrowup", "shift+arrowdown", "shift+arrowleft", "shift+arrowright",
+                    "arrowup",
+                    "arrowdown",
+                    "arrowleft",
+                    "arrowright",
+                    "shift+arrowup",
+                    "shift+arrowdown",
+                    "shift+arrowleft",
+                    "shift+arrowright",
                 ],
                 allowInControls: true,
                 stopPropagation: true,
@@ -368,7 +374,9 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 preventDefault: false,
 
                 when: function () {
-                    return clipboard.canCopy && !document.getSelection()?.toString() && canUseGridShortcuts();
+                    return clipboard.canCopy && !document
+                        .getSelection()
+                        ?.toString() && canUseGridShortcuts();
                 },
 
                 handler: function ({ event }) {

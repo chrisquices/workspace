@@ -58,6 +58,8 @@ defineExpose({
         <AlertDialogContent>
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle>
+
+                    <!-- Empty Trash? -->
                     <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Empty Trash?</TruncateMiddle>
                 </AlertDialogTitle>
 

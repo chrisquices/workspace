@@ -23,6 +23,8 @@ const emit = defineEmits<{ "update:open": [open: boolean] }>();
         <AlertDialogContent>
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle>
+
+                    <!-- Errors -->
                     <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Errors</TruncateMiddle>
                 </AlertDialogTitle>
 

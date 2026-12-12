@@ -217,6 +217,7 @@ useFolderHover(
                     </CardFan>
 
                     <div v-if="dragMove.state.payload.items.length === 1" class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">
+
                         <!-- File name -->
                         <TruncateMiddle class="block text-xs font-medium">{{ dragMove.state.payload.items[0].name }}</TruncateMiddle>
                     </div>
@@ -298,13 +299,13 @@ useFolderHover(
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
 
-                            <!-- Selected items -->
+                            <!-- Label -->
                             <ContextMenuLabel v-if="grid.selection.includesMultiple(item.uid)">
                                 <Files />
                                 <span>{{ grid.selection.selectedCount }} selected items</span>
                             </ContextMenuLabel>
 
-                            <!-- Item name -->
+                            <!-- Label -->
                             <ContextMenuLabel v-if="!grid.selection.includesMultiple(item.uid)">
                                 <component :is="mediaIcons[item.type]" />
                                 <TruncateMiddle>{{ item.name }}</TruncateMiddle>

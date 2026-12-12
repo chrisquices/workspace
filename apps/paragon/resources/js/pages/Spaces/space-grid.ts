@@ -255,7 +255,9 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
     function focusItem(uid: string): boolean {
         const position = layout.value.byUid.get(uid);
 
-        if (!position || !navigation.focusAt(position.section, position.index)) return false;
+        if (!position || !navigation.focusAt(position.section, position.index)) {
+            return false;
+        }
 
         if (selectionBindings.selectedKeys.has(uid)) {
             selectionBindings.engine?.setFocused(position.flatIndex);

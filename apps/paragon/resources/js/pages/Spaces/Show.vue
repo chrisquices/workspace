@@ -69,6 +69,7 @@ function toggleDetails(): void {
 }
 
 const space = reactive(useSpaceNavigation(props, toggleDetails));
+
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
@@ -175,8 +176,8 @@ const search = reactive({
                         <DropdownMenu>
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space actions" aria-label="Space actions">
-                                    <span class="sr-only">Space actions</span>
                                     <Layers v-if="!props.isTrash && (props.selectedCollection || !props.selectedFolder)" class="size-4 text-foreground-muted" />
+                                    <span class="sr-only">Space actions</span>
                                     <span v-if="!props.isTrash && !props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="!props.isTrash && props.selectedCollection" class="truncate" :class="props.selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ props.selectedCollection.name }}</span>
                                     <span v-if="!props.isTrash && props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
@@ -301,9 +302,9 @@ const search = reactive({
                         variant="secondary"
                         size="icon"
                         title="Details"
+                        :tooltip="false"
                         aria-controls="space-details-sidebar"
                         :aria-expanded="detailsOpen"
-                        :tooltip="false"
                         @trigger="toggleDetails" />
                 </PageSectionHeading>
 

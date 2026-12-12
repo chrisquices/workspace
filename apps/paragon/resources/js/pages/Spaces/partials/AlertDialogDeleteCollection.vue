@@ -62,6 +62,7 @@ defineExpose({
         <AlertDialogContent>
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle>
+
                     <!-- Collection name -->
                     <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Delete "{{ deleteCollectionAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
