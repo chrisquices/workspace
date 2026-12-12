@@ -1,6 +1,7 @@
 import FileController from "@/actions/App/Http/Controllers/FileController";
-import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
-import { computed, onBeforeUnmount, reactive, shallowRef, watch } from "vue";
+import type { Space, SpaceFolder, SpaceFolderNode, SpaceItem, SpaceNavigationProps } from "@/types/space";
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
+import { Folder, FolderOpen } from "@lucide/vue";
 import { usePage } from "@inertiajs/vue3";
 import { toast } from "workspace-packages/ui/toast";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
@@ -152,6 +153,38 @@ export function getFolderPath(folders: SpaceFolder[], uid: string | null): Space
     }
 
     return [];
+}
+
+export function useSpaceFolderTree(
+    props: { selectedSpace: Space, selectedFolder: Pick<SpaceFolder, "uid"> | null },
+    linkProps?: (folder: SpaceFolder) => SpaceFolderNode["linkProps"],
+) {
+    const expandedNodeUids = ref<string[]>([]);
+    const rootFolders = computed(() => props.selectedSpace.collections.flatMap(collection => collection.folders));
+    const selectedFolderPath = computed(() => getFolderPath(rootFolders.value, props.selectedFolder?.uid ?? null));
+
+    function nodes(folders: SpaceFolder[]): SpaceFolderNode[] {
+        return folders.map(folder => ({
+            id: folder.uid,
+            label: folder.name,
+            linkProps: linkProps?.(folder),
+            icon: Folder,
+            activeIcon: FolderOpen,
+            children: nodes(folder.children),
+        }));
+    }
+
+    watch(selectedFolderPath, function (path) {
+        if (!path.length) return;
+
+        const expanded = new Set(expandedNodeUids.value);
+        for (const folder of path) {
+            if (folder.children.length) expanded.add(folder.uid);
+        }
+        expandedNodeUids.value = [...expanded];
+    }, { immediate: true });
+
+    return { expandedNodeUids, rootFolders, selectedFolderPath, nodes };
 }
 
 export function download(target: { uid: string, type?: SpaceItem["type"] } | string[]): void {

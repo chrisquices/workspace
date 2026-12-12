@@ -10,7 +10,7 @@ import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/B
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
 import type { Space, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
-import FilePickerSidebarNodes from "@/components/FilePicker/FilePickerSidebarNodes.vue";
+import FilePickerSidebar from "@/components/FilePicker/FilePickerSidebar.vue";
 import FilePickerSidebarDetails from "@/components/FilePicker/FilePickerSidebarDetails.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
@@ -133,15 +133,16 @@ function clearSearch(): void {
 
             <Page v-if="selectedSpace" key="page" @dragstart.prevent>
                 <PageAside>
-                    <FilePickerSidebarNodes
-                        ref="filePickerSidebarNodes"
-                        :key="`file-picker-sidebar-nodes-${selectedSpace.uid}`"
+                    <FilePickerSidebar
+                        ref="filePickerSidebar"
+                        :key="`file-picker-sidebar-${selectedSpace.uid}`"
                         :spaces="props.spaces"
                         :selected-space="selectedSpace"
                         :selected-collection="selectedCollection ?? null"
                         :selected-folder="selectedFolder"
                         @select-space="navigation.selectSpace"
-                        @select="navigation.select" />
+                        @select="navigation.select">
+                    </FilePickerSidebar>
                 </PageAside>
 
                 <PageMain :key="selectedSpace.uid">

@@ -1,0 +1,11 @@
+export { default as ParagonSidebar } from "@/components/ParagonSidebar/ParagonSidebar.vue";
+export { default as ParagonSidebarHeader } from "@/components/ParagonSidebar/ParagonSidebarHeader.vue";
+export { default as ParagonSidebarHeaderTitle } from "@/components/ParagonSidebar/ParagonSidebarHeaderTitle.vue";
+export { default as ParagonSidebarHeaderAction } from "@/components/ParagonSidebar/ParagonSidebarHeaderAction.vue";
+export { default as ParagonSidebarContent } from "@/components/ParagonSidebar/ParagonSidebarContent.vue";
+export { default as ParagonSidebarSection } from "@/components/ParagonSidebar/ParagonSidebarSection.vue";
+export { default as ParagonSidebarSectionHeading } from "@/components/ParagonSidebar/ParagonSidebarSectionHeading.vue";
+export { default as ParagonSidebarSectionAction } from "@/components/ParagonSidebar/ParagonSidebarSectionAction.vue";
+export { default as ParagonSidebarTree } from "@/components/ParagonSidebar/ParagonSidebarTree.vue";
+export { default as ParagonSidebarSeparator } from "@/components/ParagonSidebar/ParagonSidebarSeparator.vue";
+export { default as ParagonSidebarFooter } from "@/components/ParagonSidebar/ParagonSidebarFooter.vue";
