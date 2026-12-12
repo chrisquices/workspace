@@ -153,7 +153,6 @@ function setSectionOpen(section: string, open: boolean): void {
                                 class="w-full"
                                 title="Rename"
                                 :tooltip="true"
-                                :disabled="props.isTrash"
                                 @trigger="emit('rename', selectedFile)" />
 
                             <!-- Open in Paragon Agent -->

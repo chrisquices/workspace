@@ -145,7 +145,11 @@ const search = reactive({
 </script>
 
 <template>
-    <Page ref="page" key="page">
+    <Page
+        ref="page"
+        key="page"
+        @pointerover="spaceSidebar?.prefetch($event)"
+        @pointerout="spaceSidebar?.prefetch($event)">
         <PageAside>
             <SpaceSidebar
                 ref="spaceSidebar"
@@ -355,8 +359,6 @@ const search = reactive({
                                 :processing="gridMove.processing"
                                 :can-move="gridMove.canMove"
                                 @move="gridMove.submit"
-                                @pointerover="spaceSidebar?.prefetch($event)"
-                                @pointerout="spaceSidebar?.prefetch($event)"
                                 :is-trash="props.isTrash"
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
@@ -563,7 +565,6 @@ const search = reactive({
         :selected-folder="props.selectedFolder" />
 
     <DialogRenameFile
-        v-if="!props.isTrash"
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
         v-bind="space.navigation.renameDialog" />

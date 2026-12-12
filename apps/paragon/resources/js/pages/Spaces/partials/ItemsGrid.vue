@@ -343,7 +343,7 @@ useFolderHover(
 
                             <!-- Rename -->
                             <ActionRename
-                                v-if="!props.isTrash && !grid.selection.includesMultiple(item.uid)"
+                                v-if="!grid.selection.includesMultiple(item.uid)"
                                 ref="actionRename"
                                 :key="`action-rename-${item.uid}`"
                                 type="contextMenuItem"
