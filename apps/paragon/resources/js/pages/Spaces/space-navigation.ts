@@ -361,6 +361,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             },
             {
                 id: "copy-items",
+                keys: "mod+c",
                 allowInControls: true,
                 preventDefault: false,
 
