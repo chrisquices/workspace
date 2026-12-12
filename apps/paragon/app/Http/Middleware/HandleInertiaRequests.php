@@ -7,13 +7,13 @@ use App\Http\Resources\Spaces\SpaceResource;
 use App\Http\Resources\Spaces\SupportedFileFormatsResource;
 use App\Http\Resources\User\UserResource;
 use App\Services\PreferenceService;
-use App\Services\SpaceService;
+use App\Services\SpacePageService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
-    public function __construct(private readonly PreferenceService $preferenceService, private readonly SpaceService $spaceService) {}
+    public function __construct(private readonly PreferenceService $preferenceService, private readonly SpacePageService $spacePageService) {}
 
     /**
      * The root template that's loaded on the first page visit.
@@ -90,7 +90,7 @@ class HandleInertiaRequests extends Middleware
                 return [];
             }
 
-            $spacesRaw = $this->spaceService->getSpaces($userRaw->id);
+            $spacesRaw = $this->spacePageService->getSpaces($userRaw->id);
 
             return SpaceResource::collection($spacesRaw)->resolve();
         };
