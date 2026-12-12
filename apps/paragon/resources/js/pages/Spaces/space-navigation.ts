@@ -232,7 +232,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 preventDefault: false,
 
                 when: function () {
-                    return clipboard.canCopy && !document
+                    return !props.isTrash && clipboard.canCopy && !document
                         .getSelection()
                         ?.toString() && canUseGridShortcuts();
                 },

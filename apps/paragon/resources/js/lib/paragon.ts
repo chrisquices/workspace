@@ -37,7 +37,7 @@ export function useParagonClipboard() {
     onBeforeUnmount(() => form.cancel());
 
     const currentFolderUid = computed(() => page.props.selectedFolder?.uid ?? null);
-    const canCopy = computed(() => !form.processing && !!page.props.auth.user && !!page.props.selectedSpace && !page.props.isTrash);
+    const canCopy = computed(() => !form.processing && !!page.props.auth.user && !!page.props.selectedSpace);
     const showPasteActions = computed(() => !!clipboardContents.value && !!page.props.selectedCollection && !page.props.isTrash);
 
     function canPasteInto(folderUid: string | null): boolean {

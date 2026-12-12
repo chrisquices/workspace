@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Link, usePage } from "@inertiajs/vue3";
-import { reactive } from "vue";
+import { reactive, useTemplateRef } from "vue";
 import { Button } from "workspace-packages/ui/button";
-import { LayoutDashboard, LibraryBig, LogOut } from "@lucide/vue";
+import { LayoutDashboard, LibraryBig, LogOut, Plus } from "@lucide/vue";
 import { Toast } from "workspace-packages/ui/toast";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
 import { PreviewProvider, providePreview } from "@/components/Preview";
+import DialogNewSpace from "@/pages/Spaces/partials/DialogNewSpace.vue";
 import { destroy as logout } from "@/routes/logout";
 import { index as dashboard } from "@/routes/dashboard";
 import { show as space } from "@/routes/spaces";
@@ -15,6 +16,7 @@ import type { Space } from "@/types/space";
 const navigation = reactive({
     page: usePage<{ selectedSpace?: Space }>(),
 });
+const dialogNewSpace = useTemplateRef<InstanceType<typeof DialogNewSpace>>("dialogNewSpace");
 
 // endregion
 
@@ -48,6 +50,12 @@ providePreview();
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
+
+                    <SidebarMenuItem>
+                        <SidebarMenuButton type="button" size="icon" tooltip="New Space" aria-label="New Space" @click="dialogNewSpace?.show()">
+                            <Plus aria-hidden="true" />
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarContent>
 
@@ -70,6 +78,8 @@ providePreview();
           </main>
         </div>
     </SidebarProvider>
+
+    <DialogNewSpace ref="dialogNewSpace" key="dialog-new-space" />
 </template>
 
 <style></style>
