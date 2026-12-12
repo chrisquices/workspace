@@ -6,27 +6,21 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/FileController";
-import type { SelectedSpace, SpaceCollection, SpaceItem } from "@/types/space";
-
-const props = defineProps<{
-    selectedSpace: SelectedSpace
-    selectedCollection: SpaceCollection | null
-    selectedFolder: SpaceItem | null
-}>();
 
 defineOptions({
     inheritAttrs: false,
 });
 
 defineExpose({
-    show(collection?: SpaceCollection): void {
-        const destination = collection ?? props.selectedCollection;
-
-        if (!destination) return;
-
+    show(data: {
+        spaceUid: string
+        collectionUid: string
+        folderUid: string | null
+    }): void {
         newFolderDialog.show({
-            collectionUid: destination.uid,
-            parentUid: collection ? null : props.selectedFolder?.uid ?? null,
+            spaceUid: data.spaceUid,
+            collectionUid: data.collectionUid,
+            parentUid: data.folderUid,
         });
     },
 });
@@ -38,7 +32,7 @@ const newFolderDialog = useInertiaHelperForm({
     },
     form: {
         name: "",
-        spaceUid: props.selectedSpace.uid,
+        spaceUid: "",
         collectionUid: "",
         parentUid: null as string | null,
 

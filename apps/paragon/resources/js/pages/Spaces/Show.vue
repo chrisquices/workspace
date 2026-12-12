@@ -169,7 +169,7 @@ const search = reactive({
                 :selected-folder="props.selectedFolder"
                 :hovered-folder-uid="space.itemsGrid?.hoveredSidebarFolderUid"
                 @open-folder="space.navigation.openLocation"
-                @new-folder="dialogNewFolder?.show($event)"
+                @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: $event.uid, folderUid: null })"
                 @rename-folder="dialogRenameFile?.show($event)"
                 @delete-folder="alertDialogDeleteFile?.show($event)"
                 :is-trash="props.isTrash"
@@ -244,7 +244,7 @@ const search = reactive({
                                     title="New Folder"
                                     aria-label="New Folder"
                                     :tooltip="false"
-                                    @trigger="dialogNewFolder?.show()" />
+                                    @trigger="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder?.uid ?? null })" />
 
                                 <!-- Paste -->
                                 <ActionPasteHere
@@ -342,7 +342,7 @@ const search = reactive({
                                 ref="emptyCollection"
                                 key="empty-collection"
                                 :can-upload="uploadPanel?.canPick ?? false"
-                                @new-folder="dialogNewFolder?.show()"
+                                @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: null })"
                                 @upload-files="uploadPanel?.openFilePicker()"
                                 @upload-folder="uploadPanel?.openFolderPicker()" />
 
@@ -351,7 +351,7 @@ const search = reactive({
                                 ref="emptyFolder"
                                 key="empty-folder"
                                 :can-upload="uploadPanel?.canPick ?? false"
-                                @new-folder="dialogNewFolder?.show()"
+                                @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder.uid })"
                                 @upload-files="uploadPanel?.openFilePicker()"
                                 @upload-folder="uploadPanel?.openFolderPicker()" />
 
@@ -479,7 +479,7 @@ const search = reactive({
                                 title="New Folder"
                                 aria-label="New Folder"
                                 :tooltip="true"
-                                @trigger="dialogNewFolder?.show()" />
+                                @trigger="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder?.uid ?? null })" />
 
                             <!-- Paste here -->
                             <ActionPasteHere
@@ -580,11 +580,8 @@ const search = reactive({
 
     <DialogNewFolder
         ref="dialogNewFolder"
-        :key="`dialog-new-folder-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
-        :selected-space="props.selectedSpace"
-        :selected-collection="props.selectedCollection"
-        :selected-folder="props.selectedFolder" />
+        key="dialog-new-folder"
+        :data-block-hotkeys="blockedHotkeys.overlay" />
 
     <DialogRenameFile
         ref="dialogRenameFile"
