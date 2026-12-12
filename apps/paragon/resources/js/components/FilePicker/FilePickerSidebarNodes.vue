@@ -125,7 +125,7 @@ defineExpose({
 <template>
 
     <!-- Navigation sidebar -->
-    <Sidebar :class="[transparentSurface, 'border-r border-border']" collapsible="none">
+    <Sidebar size="sm" :class="[transparentSurface, 'border-r border-border']" collapsible="none">
         <SidebarHeader>
             <SidebarHeaderTitle :icon="Lens">
                 <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>

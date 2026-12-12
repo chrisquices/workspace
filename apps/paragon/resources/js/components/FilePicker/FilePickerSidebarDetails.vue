@@ -5,7 +5,6 @@ import { Badge } from "workspace-packages/ui/badge";
 import { Caption } from "workspace-packages/ui/caption";
 import { CardFan } from "workspace-packages/ui/card-fan";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import { Grid, GridItem, GridItemContent, GridItemOverlay } from "workspace-packages/ui/grid";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
 import { Spinner } from "workspace-packages/ui/spinner";
@@ -13,6 +12,7 @@ import { transparentSurface } from "workspace-packages/ui/utils";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview, FileProperties, FileTags } from "@/components/File";
 import { useLocalPreference } from "@/lib/local-preferences";
+import EmptySelection from "@/pages/Spaces/partials/EmptySelection.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -35,7 +35,7 @@ function setSectionOpen(section: string, open: boolean): void {
 <template>
 
     <!-- Details sidebar -->
-    <Sidebar id="space-details-sidebar" side="right" :class="[transparentSurface, 'border-l border-border']" collapsible="none">
+    <Sidebar id="space-details-sidebar" size="sm" side="right" :class="[transparentSurface, 'border-l border-border']" collapsible="none">
         <SidebarHeader>
             <SidebarHeaderTitle :icon="Info">
                 <TruncateMiddle v-if="selectedFile" optimize>{{ selectedFile.name }}</TruncateMiddle>
@@ -96,17 +96,10 @@ function setSectionOpen(section: string, open: boolean): void {
                 </Collapsible>
             </div>
 
-            <!-- Nothing Selected -->
-            <Empty v-if="props.selectedFiles.length === 0">
-                <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                        <Info aria-hidden="true" />
-                    </EmptyMedia>
-
-                    <EmptyTitle>Nothing Selected</EmptyTitle>
-                    <EmptyDescription>Select a file to view its details.</EmptyDescription>
-                </EmptyHeader>
-            </Empty>
+            <EmptySelection
+                v-if="props.selectedFiles.length === 0"
+                ref="emptySelection"
+                key="empty-selection" />
         </SidebarContent>
     </Sidebar>
 </template>

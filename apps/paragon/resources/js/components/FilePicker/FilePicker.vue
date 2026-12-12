@@ -104,7 +104,7 @@ function clearSearch(): void {
                                 v-else-if="fileFilters.items.length"
                                 ref="itemsGrid"
                                 key="items-grid"
-                                :item-size="8"
+                                :item-size="7"
                                 :items="fileFilters.items"
                                 :selected-folder="page.props.selectedFolder"
                                 :clipboard="clipboard"
@@ -180,7 +180,7 @@ function clearSearch(): void {
                     </PageSection>
                 </PageMain>
 
-                <PageAside class="w-sidebar-width max-w-full overflow-hidden">
+                <PageAside class="max-w-full overflow-hidden">
                     <FilePickerSidebarDetails
                         ref="filePickerSidebarDetails"
                         :key="`file-picker-sidebar-details-${page.props.selectedSpace.uid}`"
