@@ -1,5 +1,5 @@
 import { readComponentLabel } from '#eslint/helpers/get-component-label.js';
-import { isImportedLucideIcon } from '#eslint/helpers/is-imported-lucide-icon.js';
+import { readLeadingLucideIcon } from '#eslint/helpers/read-leading-lucide-icon.js';
 import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
 
 export function createMenuItemIconRule(name) {
@@ -16,16 +16,13 @@ export function createMenuItemIconRule(name) {
             return source.parserServices.defineTemplateBodyVisitor({
                 VElement(node) {
                     if (!matchesVueComponentName(node, name)) return;
-                    const [icon, span] = node.children.filter((child) => child.type !== 'VComment' && child.type !== 'VHTMLComment'
-                        && (child.type !== 'VText' || child.value.trim()));
-                    if (icon?.type !== 'VElement' || !icon.startTag.selfClosing
-                        || !isImportedLucideIcon(icon, source, '@lucide/vue')
-                        || icon.startTag.attributes.some((attr) => attr.directive && ['if', 'else-if', 'else', 'for', 'show'].includes(attr.key.name.name))) {
+                    const leading = readLeadingLucideIcon(node, source);
+                    if (!leading) {
                         context.report({ node: node.startTag, messageId: 'leadingMenuIcon', data: { name } });
                         return;
                     }
                     const label = readComponentLabel(source, node);
-                    if (!label.text || label.node !== span) {
+                    if (!label.text || label.node !== leading.next) {
                         context.report({ node: node.startTag, messageId: 'menuIconLabel', data: { name } });
                     }
                 },
