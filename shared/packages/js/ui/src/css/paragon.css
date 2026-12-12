@@ -13,8 +13,8 @@
     --bg-ambient-section-top-left: oklch(clamp(0%, calc(17.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 
     --background: oklch(14% var(--theme-chroma) var(--theme-hue));
-    --foreground: oklch(92% var(--theme-chroma) var(--theme-hue));
-    --foreground-muted: oklch(70% var(--theme-chroma) var(--theme-hue));
+    --foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
+    --foreground-muted: oklch(75% var(--theme-chroma) var(--theme-hue));
     --foreground-subtle: oklch(60% var(--theme-chroma) var(--theme-hue));
 
     --navigation: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
@@ -43,8 +43,8 @@
     --border: oklch(40% calc(var(--theme-chroma) * 1) var(--theme-hue) / 30%);
     --border-faint: oklch(30% var(--theme-chroma) var(--theme-hue) / 30%);
     --ring: oklch(100% var(--theme-chroma) var(--theme-hue) / 10%);
-    --input: oklch(22% var(--theme-chroma) var(--theme-hue));
-    --input-border: oklch(22% var(--theme-chroma) var(--theme-hue) / 100%);
+    --input: oklch(20% var(--theme-chroma) var(--theme-hue));
+    --input-border: oklch(30% calc(var(--theme-chroma) * 1) var(--theme-hue) / 30%);
 
     /* Typography */
     --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;

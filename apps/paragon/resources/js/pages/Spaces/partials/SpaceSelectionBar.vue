@@ -26,7 +26,7 @@ const emit = defineEmits<{
 
 <template>
     <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" aria-label="Grid selection">
-        <span class="text-xs tabular-nums  pl-1 pr-2" role="status">{{ props.selectionSummary.count }} of {{ props.itemCount }} selected · {{ formatFileSize(props.selectionSummary.bytes) }}</span>
+        <span class="whitespace-nowrap text-xs tabular-nums pl-1 pr-2" role="status">{{ props.selectionSummary.count }} of {{ props.itemCount }} selected · {{ formatFileSize(props.selectionSummary.bytes) }}</span>
 
         <!-- Select all -->
         <Button type="button" variant="secondary" size="sm" :disabled="props.selectionSummary.count === props.itemCount" @click.exact="emit('select-all')">

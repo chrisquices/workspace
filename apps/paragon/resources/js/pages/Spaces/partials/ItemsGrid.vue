@@ -260,8 +260,7 @@ useFolderHover(
                             :selected="grid.selection.selectedKeys.has(item.uid)"
                             :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined"
                             @dblclick.exact="grid.cards.open(item)"
-                            @contextmenu.stop
-                            @mousedown.shift.exact.prevent>
+                            @contextmenu.stop>
 
                             <!-- Item preview and details -->
                             <GridItemContent>

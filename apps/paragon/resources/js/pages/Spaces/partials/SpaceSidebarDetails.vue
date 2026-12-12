@@ -84,8 +84,7 @@ function setSectionOpen(section: string, open: boolean): void {
         <SidebarContent class="px-4 pb-4 gap-4 overscroll-y-contain">
             <Grid
                 v-if="selectedFile">
-                <GridItem
-                    class="pointer-events-none">
+                <GridItem>
                     <GridItemContent>
                         <FilePreview :item="selectedFile" />
                     </GridItemContent>

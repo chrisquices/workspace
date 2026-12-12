@@ -4,7 +4,7 @@ import { Link, router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
-import { ArrowDown, ArrowUp, Folder, FolderOpen, LibraryBig, MoreHorizontal, Pencil, Trash2 } from "@lucide/vue";
+import { ArrowDown, ArrowUp, Folder, FolderOpen, Layers, LibraryBig, MoreHorizontal, Pencil, Trash2 } from "@lucide/vue";
 import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
@@ -246,6 +246,7 @@ defineExpose({
                     <!-- Collection -->
                     <Caption as-child class="min-w-0 flex-1 py-2 hover:text-foreground">
                         <Link :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition :on-error="toastFirstValidationError">
+                            <Layers class="mr-1.5 shrink-0" aria-hidden="true" />
                             <span class="sr-only" aria-hidden="true">Collection</span>
                             <span class="truncate">{{ entry.name }}</span>
                         </Link>
