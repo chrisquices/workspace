@@ -51,7 +51,7 @@ function pasteDestination(item: SpaceItem): string | null {
 
 defineExpose({
     get hoveredSidebarFolderUid(): string | undefined {
-        return dragMove.state?.activeTarget?.dataset.treeId;
+        return sidebarMoveRow.value?.dataset.treeId;
     },
 
     get dragging(): boolean {

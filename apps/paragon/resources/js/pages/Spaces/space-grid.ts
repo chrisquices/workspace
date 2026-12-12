@@ -399,11 +399,11 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
 
                 break;
             case " ":
+                event.preventDefault();
+
                 if (!event.shiftKey && item.type === "folder") {
                     return;
                 }
-
-                event.preventDefault();
 
                 if (event.shiftKey) {
                     toggleItem(item.uid);

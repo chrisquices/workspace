@@ -116,6 +116,7 @@ const gridMove = reactive({
         }, {
             only: ["items", "selectedSpace", "selectedCollection"],
             invalidateCacheTags: ["space"],
+            showProgress: false,
             preserveScroll: true,
             preserveState: true,
             onError: toastFirstValidationError,
