@@ -87,20 +87,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{spaceUid}/delete', [SpaceController::class, 'delete'])->whereUuid('spaceUid')->name('delete');
 
         // Collection routes
-        Route::prefix('{spaceUid}/collections')
-            ->name('collections.')
-            ->whereUuid(['spaceUid', 'collectionUid'])
-            ->group(function () {
-                Route::post('/store', [CollectionController::class, 'store'])->name('store');
-                Route::patch('/reorder', [CollectionController::class, 'reorder'])->name('reorder');
-                Route::patch('/{collectionUid}/update', [CollectionController::class, 'update'])->name('update');
-                Route::delete('/{collectionUid}/delete', [CollectionController::class, 'delete'])->name('delete');
-            });
+        Route::prefix('{spaceUid}/collections')->name('collections.')->whereUuid(['spaceUid', 'collectionUid'])->group(function () {
+            Route::post('/store', [CollectionController::class, 'store'])->name('store');
+            Route::patch('/reorder', [CollectionController::class, 'reorder'])->name('reorder');
+            Route::patch('/{collectionUid}/update', [CollectionController::class, 'update'])->name('update');
+            Route::delete('/{collectionUid}/delete', [CollectionController::class, 'delete'])->name('delete');
+        });
     });
-
 
     // Files
     Route::prefix('files')->name('files.')->whereUuid('uid')->group(function () {
+        Route::post('/index', [FileController::class, 'index'])->name('index');
         Route::post('/store', [FileController::class, 'store'])->name('store');
         Route::patch('/move', [FileController::class, 'move'])->name('move');
         Route::post('/copy', [FileController::class, 'copy'])->name('copy');

@@ -18,30 +18,30 @@ class ShowSpaceRequest extends FormRequest
     public function validationData(): array
     {
         return array_replace($this->all(), [
-            'uid' => $this->route('uid'),
+            'spaceUid' => $this->route('spaceUid'),
         ]);
     }
 
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        $uid = ['required', 'string', 'regex:/\A(?:sp|co|fo)-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\z/'];
+        $spaceUid = ['required', 'string', 'regex:/\A(?:sp|co|fo)-[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}\z/'];
 
         if ($this->routeIs('spaces.trash')) {
-            $uid[] = 'starts_with:sp-';
+            $spaceUid[] = 'starts_with:sp-';
         }
 
         $search = ['nullable', 'string', 'max:255'];
 
         return [
-            'uid' => $uid,
+            'spaceUid' => $spaceUid,
             'search' => $search,
         ];
     }
 
     protected function failedValidation(Validator $validator): void
     {
-        abort_if($validator->errors()->has('uid'), 404);
+        abort_if($validator->errors()->has('spaceUid'), 404);
 
         parent::failedValidation($validator);
     }
