@@ -14,8 +14,6 @@ const props = defineProps<{
     selectedFolder: SpaceItem | null
 }>();
 
-const emit = defineEmits<{ created: [name: string] }>();
-
 defineOptions({
     inheritAttrs: false,
 });
@@ -53,13 +51,10 @@ const newFolderDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            const name = this.name;
-
             this.post(store.url(), {
                 invalidateCacheTags: ["space"],
 
                 onSuccess: function () {
-                    emit("created", name);
                     newFolderDialog.hide();
                 },
 

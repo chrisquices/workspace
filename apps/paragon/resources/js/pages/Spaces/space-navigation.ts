@@ -103,39 +103,11 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
     }
 
     const deleteDialog = dialogFocus();
-    const folderDialog = dialogFocus();
-    let previousFolderUids = new Set<string>();
 
     const navigation = {
         get destinations() { return destinations.value; },
 
         deleteDialog: deleteDialog.attrs,
-        newFolderDialog: {
-            'data-block-hotkeys': folderDialog.attrs["data-block-hotkeys"],
-            'onCloseAutoFocus': folderDialog.attrs.onCloseAutoFocus,
-
-            'onSubmitCapture'() {
-                previousFolderUids = itemUids.value;
-            },
-
-            'onCreated'(name: string) {
-                let uid: string | undefined;
-
-                for (const item of props.items) {
-                    if (item.type !== "folder" || item.name !== name || previousFolderUids.has(item.uid)) {
-                        continue;
-                    }
-
-                    if (uid !== undefined) return;
-
-                    uid = item.uid;
-                }
-
-                if (uid !== undefined) {
-                    folderDialog.onClose = function () { return (navigation.focusCard(uid)); };
-                }
-            },
-        },
 
         copySelection(): boolean {
             return clipboard.copy(cards.value?.selectedUids ?? []);

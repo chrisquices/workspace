@@ -575,7 +575,7 @@ const search = reactive({
     <DialogNewFolder
         ref="dialogNewFolder"
         :key="`dialog-new-folder-${props.selectedSpace.uid}`"
-        v-bind="space.navigation.newFolderDialog"
+        :data-block-hotkeys="blockedHotkeys.overlay"
         :selected-space="props.selectedSpace"
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder" />
