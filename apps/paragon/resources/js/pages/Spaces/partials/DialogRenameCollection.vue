@@ -6,11 +6,6 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { update } from "@/actions/App/Http/Controllers/CollectionController";
-import type { SelectedSpace } from "@/types/space";
-
-const props = defineProps<{
-    selectedSpace: SelectedSpace
-}>();
 
 const renameCollectionDialog = useInertiaHelperForm({
     config: {
@@ -18,6 +13,7 @@ const renameCollectionDialog = useInertiaHelperForm({
         minimumLoading: true,
     },
     form: {
+        spaceUid: "",
         uid: "",
         name: "",
 
@@ -31,7 +27,7 @@ const renameCollectionDialog = useInertiaHelperForm({
 
         submit(): void {
             this.patch(update.url({
-                spaceUid: props.selectedSpace.uid,
+                spaceUid: this.spaceUid,
                 uid: this.uid,
             }), {
                 invalidateCacheTags: ["space"],
@@ -50,7 +46,9 @@ const renameCollectionDialog = useInertiaHelperForm({
 });
 
 defineExpose({
-    show: renameCollectionDialog.show,
+    show(data: Pick<typeof renameCollectionDialog, "spaceUid" | "uid" | "name">): void {
+        renameCollectionDialog.show(data);
+    },
 });
 </script>
 

@@ -1,25 +1,31 @@
 <script setup lang="ts">
+import { reactive } from "vue";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { X } from "@lucide/vue";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 
-const props = defineProps<{
-    open: boolean
-    errors: string[]
-    description: string
-}>();
+const uploadErrorDetails = reactive({
+    open: false,
+    description: "",
+    errors: [] as string[],
+});
 
-const emit = defineEmits<{ "update:open": [open: boolean] }>();
+defineExpose({
+    show(data: Pick<typeof uploadErrorDetails, "description" | "errors">): void {
+        uploadErrorDetails.description = data.description;
+        uploadErrorDetails.errors = data.errors;
+        uploadErrorDetails.open = true;
+    },
+});
 </script>
 
 <template>
 
     <!-- Errors -->
     <AlertDialog
-        :open="props.open"
+        v-model:open="uploadErrorDetails.open"
         :dismissible="true"
-        :processing="false"
-        @update:open="emit('update:open', $event)">
+        :processing="false">
         <AlertDialogContent>
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle>
@@ -30,9 +36,9 @@ const emit = defineEmits<{ "update:open": [open: boolean] }>();
 
                 <AlertDialogDescription as-child>
                     <div>
-                        <p>{{ props.description }}</p>
+                        <p>{{ uploadErrorDetails.description }}</p>
                         <ul class="mt-2 max-h-[50vh] list-disc space-y-2 overflow-y-auto pl-5 text-left text-foreground [overflow-wrap:anywhere]">
-                            <li v-for="(error, index) in props.errors" :key="index">{{ error }}</li>
+                            <li v-for="(error, index) in uploadErrorDetails.errors" :key="index">{{ error }}</li>
                         </ul>
                     </div>
                 </AlertDialogDescription>

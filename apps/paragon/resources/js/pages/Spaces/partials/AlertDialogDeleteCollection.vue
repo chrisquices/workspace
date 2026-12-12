@@ -5,11 +5,6 @@ import { Button } from "workspace-packages/ui/button";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 import { deleteMethod } from "@/actions/App/Http/Controllers/CollectionController";
-import type { SelectedSpace } from "@/types/space";
-
-const props = defineProps<{
-    selectedSpace: SelectedSpace
-}>();
 
 const deleteCollectionAlertDialog = useInertiaHelperForm({
     config: {
@@ -17,6 +12,7 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
         minimumLoading: true,
     },
     form: {
+        spaceUid: "",
         uid: "",
         name: "",
 
@@ -28,7 +24,7 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
 
         submit(): void {
             this.delete(deleteMethod.url({
-                spaceUid: props.selectedSpace.uid,
+                spaceUid: this.spaceUid,
                 uid: this.uid,
             }), {
                 invalidateCacheTags: ["space"],
@@ -47,7 +43,9 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
 });
 
 defineExpose({
-    show: deleteCollectionAlertDialog.show,
+    show(data: Pick<typeof deleteCollectionAlertDialog, "spaceUid" | "uid" | "name">): void {
+        deleteCollectionAlertDialog.show(data);
+    },
 });
 </script>
 

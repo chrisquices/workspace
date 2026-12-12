@@ -284,7 +284,7 @@ defineExpose({
                                 @trigger="emit('new-folder', entry)" />
 
                             <!-- Rename Collection -->
-                            <DropdownMenuItem @select="dialogRenameCollection?.show({uid: entry.uid, name: entry.name})">
+                            <DropdownMenuItem @select="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })">
                                 <Pencil />
                                 <span>Rename Collection</span>
                             </DropdownMenuItem>
@@ -302,7 +302,7 @@ defineExpose({
                             </DropdownMenuItem>
 
                             <!-- Delete Collection -->
-                            <DropdownMenuItem :disabled="!entry.empty" @select="alertDialogDeleteCollection?.show({uid: entry.uid, name: entry.name})">
+                            <DropdownMenuItem :disabled="!entry.empty" @select="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: entry.uid, name: entry.name })">
                                 <Trash2 />
                                 <span>Delete Collection</span>
                             </DropdownMenuItem>
@@ -396,15 +396,8 @@ defineExpose({
     </Sidebar>
 
     <DialogEditSpace ref="dialogEditSpace" key="dialog-edit-space" />
-    <DialogRenameCollection
-        ref="dialogRenameCollection"
-        key="dialog-rename-collection"
-        :selected-space="props.selectedSpace" />
-
-    <AlertDialogDeleteCollection
-        ref="alertDialogDeleteCollection"
-        key="alert-dialog-delete-collection"
-        :selected-space="props.selectedSpace" />
+    <DialogRenameCollection ref="dialogRenameCollection" key="dialog-rename-collection" />
+    <AlertDialogDeleteCollection ref="alertDialogDeleteCollection" key="alert-dialog-delete-collection" />
 </template>
 
 <style></style>

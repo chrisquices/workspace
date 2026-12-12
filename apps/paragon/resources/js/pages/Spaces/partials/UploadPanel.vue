@@ -3,7 +3,7 @@ import { router, usePage } from "@inertiajs/vue3";
 import { http, HttpResponseError, objectToFormData } from "@inertiajs/core";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { Check, CircleAlert, Clock9, RotateCcw, X } from "@lucide/vue";
-import { computed, onBeforeUnmount, reactive, shallowRef, useId, watch } from "vue";
+import { computed, onBeforeUnmount, reactive, shallowRef, useId, useTemplateRef, watch } from "vue";
 import { toast } from "workspace-packages/ui/toast";
 import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
 import type { DropzoneError, DropzoneState } from "workspace-packages/ui-engines/dropzone";
@@ -29,6 +29,7 @@ const props = defineProps<{
     canUpload: boolean
 }>();
 
+const alertDialogUploadErrorDetails = useTemplateRef<InstanceType<typeof AlertDialogUploadErrorDetails>>("alertDialogUploadErrorDetails");
 const uploads = reactive({
     page: usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space, items?: SpaceItem[] }>(),
     queueId: useId(),
@@ -46,8 +47,6 @@ const uploads = reactive({
     cancelRefresh: null as (() => void) | null,
     validationErrors: [] as DropzoneError[],
     validationErrorPending: false,
-    validationDialogOpen: false,
-    validationDialogErrors: [] as string[],
     validationDescription: "Files were not uploaded because of the following errors.",
 
     labels: {
@@ -139,8 +138,11 @@ const uploads = reactive({
             });
 
             if (details.length > 5) {
-                uploads.validationDialogErrors = details;
-                uploads.validationDialogOpen = true;
+                alertDialogUploadErrorDetails.value?.show({
+                    description: uploads.validationDescription,
+                    errors: details,
+                });
+
                 return;
             }
 
@@ -425,14 +427,9 @@ onBeforeUnmount(function () {
 </script>
 
 <template>
-    <Teleport v-if="props.dropTarget" to="body">
-        <AlertDialogUploadErrorDetails
-            ref="alertDialogUploadErrorDetails"
-            key="alert-dialog-upload-error-details"
-            v-model:open="uploads.validationDialogOpen"
-            :description="uploads.validationDescription"
-            :errors="uploads.validationDialogErrors" />
+    <AlertDialogUploadErrorDetails ref="alertDialogUploadErrorDetails" key="alert-dialog-upload-error-details" />
 
+    <Teleport v-if="props.dropTarget" to="body">
         <!-- Uploads -->
         <Card v-if="uploadQueue.bindings.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
             <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">
