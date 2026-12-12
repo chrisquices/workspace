@@ -163,6 +163,7 @@ const search = reactive({
                 :selected-folder="props.selectedFolder"
                 :hovered-folder-uid="space.itemsGrid?.hoveredSidebarFolderUid"
                 @open-folder="space.navigation.openLocation"
+                @new-folder="space.navigation.newFolder"
                 :is-trash="props.isTrash"
                 @empty-trash="alertDialogEmptyTrash?.show()" />
         </PageAside>
@@ -294,18 +295,27 @@ const search = reactive({
                         :search="props.filters.search"
                         @exit="space.navigation.focusGrid" />
 
-                    <!-- Details -->
-                    <ActionToggleDetails
-                        ref="actionToggleDetails"
-                        key="action-toggle-details"
-                        type="button"
-                        variant="secondary"
-                        size="icon"
-                        title="Details"
-                        :tooltip="false"
-                        aria-controls="space-details-sidebar"
-                        :aria-expanded="detailsOpen"
-                        @trigger="toggleDetails" />
+                    <Transition
+                        enter-active-class="transition-[width,margin,opacity] duration-200 ease-out motion-reduce:transition-none"
+                        enter-from-class="w-0! -ms-2 opacity-0"
+                        leave-active-class="pointer-events-none transition-[width,margin,opacity] duration-250 ease-in motion-reduce:transition-none"
+                        leave-to-class="w-0! -ms-2 opacity-0">
+                        <div v-if="!detailsOpen" class="flex w-control-height shrink-0 justify-end">
+
+                            <!-- Details -->
+                            <ActionToggleDetails
+                                ref="actionToggleDetails"
+                                key="action-toggle-details"
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                title="Details"
+                                :tooltip="false"
+                                aria-controls="space-details-sidebar"
+                                :aria-expanded="detailsOpen"
+                                @trigger="toggleDetails" />
+                        </div>
+                    </Transition>
                 </PageSectionHeading>
 
                 <!-- Space background actions -->
@@ -558,13 +568,10 @@ const search = reactive({
         :data-block-hotkeys="blockedHotkeys.overlay" />
 
     <DialogNewFolder
-        v-if="props.selectedCollection && !props.isTrash"
         ref="dialogNewFolder"
-        :key="`dialog-new-folder-${props.selectedFolder?.uid ?? props.selectedCollection.uid}`"
+        :key="`dialog-new-folder-${props.selectedSpace.uid}`"
         v-bind="space.navigation.newFolderDialog"
-        :selected-space="props.selectedSpace"
-        :selected-collection="props.selectedCollection"
-        :selected-folder="props.selectedFolder" />
+        :selected-space="props.selectedSpace" />
 
     <DialogRenameFile
         ref="dialogRenameFile"

@@ -6,7 +6,7 @@ import { spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
 import { usePreview } from "@/components/Preview";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
-import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
+import type { SpaceCollection, SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import type { PageSectionContent } from "@/components/Page";
 import type ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
@@ -143,8 +143,12 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             },
         },
 
-        newFolder(): void {
-            dialogNewFolder.value?.show();
+        newFolder(collection?: SpaceCollection): void {
+            const destination = collection ?? props.selectedCollection;
+
+            if (!destination) return;
+
+            dialogNewFolder.value?.show(destination.uid, collection ? null : props.selectedFolder?.uid ?? null);
         },
 
         rename(item: SpaceItem): void {

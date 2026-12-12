@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useFolderHover } from "@/pages/Spaces/space-navigation";
+import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
 import { Link, router } from "@inertiajs/vue3";
 import type { QueryParams } from "@/wayfinder";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
@@ -9,17 +9,20 @@ import { computed, reactive, shallowRef, useTemplateRef, watch } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import { Button } from "workspace-packages/ui/button";
 import { Caption } from "workspace-packages/ui/caption";
+import { ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import { Tree } from "workspace-packages/ui/tree";
 import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
-import { getFolderPath } from "@/lib/paragon";
+import { download, getFolderPath } from "@/lib/paragon";
 import DialogEditSpace from "@/pages/Spaces/partials/DialogEditSpace.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
+import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
+import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
 import type { SelectedSpace, SpaceCollection, SpaceFolder, SpaceFolderNode, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -32,6 +35,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "open-folder": [uid: string]
+    "new-folder": [collection: SpaceCollection]
     "empty-trash": []
 }>();
 
@@ -265,6 +269,16 @@ defineExpose({
 
                         <DropdownMenuContent align="start">
 
+                            <!-- New Folder -->
+                            <ActionNewFolder
+                                ref="actionNewFolder"
+                                :key="`action-new-folder-${entry.uid}`"
+                                type="dropdownMenuItem"
+                                title="New Folder"
+                                aria-label="New Folder"
+                                :tooltip="false"
+                                @trigger="emit('new-folder', entry)" />
+
                             <!-- Rename Collection -->
                             <DropdownMenuItem @select="dialogRenameCollection?.show({uid: entry.uid, name: entry.name})">
                                 <Pencil />
@@ -299,6 +313,27 @@ defineExpose({
                     :nodes="folderNavigation.nodes(entry.folders)"
                     :selected-node-id="props.selectedFolder?.uid"
                     @activate="emit('open-folder', $event.id)">
+                    <template #contextMenu="{ node }">
+                        <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+                            <ContextMenuLabelContainer>
+                                <ContextMenuLabel>
+                                    <Folder />
+                                    <span>{{ node.label }}</span>
+                                </ContextMenuLabel>
+                            </ContextMenuLabelContainer>
+                            <ContextMenuSeparator />
+
+                            <!-- Download -->
+                            <ActionDownload
+                                ref="actionDownload"
+                                :key="`action-download-${node.id}`"
+                                type="contextMenuItem"
+                                title="Download"
+                                aria-label="Download"
+                                :tooltip="false"
+                                @trigger="download([node.id])" />
+                        </ContextMenuContent>
+                    </template>
                 </Tree>
             </section>
         </SidebarContent>

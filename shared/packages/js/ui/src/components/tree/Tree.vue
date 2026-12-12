@@ -2,6 +2,7 @@
 import {computed, onMounted, watch} from 'vue';
 import type {PropType} from 'vue';
 import {TreeRoot} from 'reka-ui';
+import {ContextMenu, ContextMenuTrigger} from 'workspace-packages/ui/context-menu';
 import TreeNode from '#ui/components/tree/TreeNode.vue';
 
 interface TreeItemData extends Record<string, unknown> {
@@ -149,12 +150,17 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
       selection-behavior="replace"
   >
     <TransitionGroup name="tree-row" tag="div" class="flex flex-col gap-0">
-      <TreeNode
-          v-for="item in flattenItems"
-          :key="item._id"
-          :item="item"
-          @activate="emit('activate', $event)"
-      />
+      <template v-for="item in flattenItems" :key="item._id">
+        <div v-if="$slots.contextMenu">
+          <ContextMenu>
+            <ContextMenuTrigger as-child>
+              <TreeNode :item="item" @activate="emit('activate', $event)" />
+            </ContextMenuTrigger>
+            <slot name="contextMenu" :node="item.value" />
+          </ContextMenu>
+        </div>
+        <TreeNode v-else :item="item" @activate="emit('activate', $event)" />
+      </template>
     </TransitionGroup>
   </TreeRoot>
 </template>
@@ -178,8 +184,12 @@ function collectTreeState(treeItems: TreeItemData[], depth: number, state: TreeS
 .tree-row-enter-to,
 .tree-row-leave-from {
   height: var(--control-height);
-  padding-block: calc(var(--spacing) * 2);
   opacity: 1;
+}
+
+li.tree-row-enter-to,
+li.tree-row-leave-from {
+  padding-block: calc(var(--spacing) * 2);
 }
 
 @media (prefers-reduced-motion: reduce) {

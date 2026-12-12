@@ -15,7 +15,7 @@
     --background: oklch(14% var(--theme-chroma) var(--theme-hue));
     --foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
     --foreground-muted: oklch(75% var(--theme-chroma) var(--theme-hue));
-    --foreground-subtle: oklch(60% var(--theme-chroma) var(--theme-hue));
+    --foreground-subtle: oklch(65% var(--theme-chroma) var(--theme-hue));
 
     --navigation: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
     --topbar: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
