@@ -1,8 +1,8 @@
-import { computed, nextTick, provide, useTemplateRef, watch } from "vue";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
+import { tryFocus } from "@/pages/Spaces/space-grid";
 import { usePreview } from "@/components/Preview";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
@@ -123,8 +123,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             });
         },
     };
-
-    provide(spaceActions, navigation);
 
     function canUseGridShortcuts(): boolean {
         return !document.activeElement?.closest("input, select, [role=slider], [role=combobox], [role=spinbutton], [popover]")

@@ -146,12 +146,21 @@ export type GridMovePayload = {
 };
 
 export type SpaceGridEvents = {
+    "open": [item: SpaceItem]
+    "open-folder": [uid: string]
     "move": [uids: string[], target: string]
     "rename": [item: SpaceItem]
     "generate-tags": [uid: string]
     "save-hash": [uid: string]
     "delete-file": [file: Pick<SpaceItem, "uid" | "name">]
     "delete-files": [files: { uids: string[] }]
+};
+
+export type SpaceSelectionSummary = {
+    count: number
+    files: number
+    folders: number
+    bytes: number
 };
 
 export type SpaceGridSection = {

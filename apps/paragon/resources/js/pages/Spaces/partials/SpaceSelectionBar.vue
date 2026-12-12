@@ -7,9 +7,10 @@ import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
 import ActionClearSelection from "@/components/Actions/ActionClearSelection.vue";
+import type { SpaceSelectionSummary } from "@/types/space";
 
 const props = defineProps<{
-    selectionSummary: { count: number, bytes: number }
+    selectionSummary: SpaceSelectionSummary
     itemCount: number
     isTrash: boolean
     canCopy: boolean

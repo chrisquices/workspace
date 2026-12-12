@@ -22,11 +22,11 @@ import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
-import type { SpaceItem } from "@/types/space";
+import type { SpaceItem, SpaceSelectionSummary } from "@/types/space";
 
 const props = defineProps<{
     selectedFiles: SpaceItem[]
-    selectedBytes: number
+    selectionSummary?: SpaceSelectionSummary
     isTrash: boolean
 }>();
 
@@ -40,7 +40,6 @@ const emit = defineEmits<{
 
 const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
 const generatingTags = computed(() => selectedFile.value?.tagStatus === "queued" || selectedFile.value?.tagStatus === "generating");
-const folderCount = computed(() => props.selectedFiles.filter(function (item) { return (item.type === "folder"); }).length);
 const collapsedSections = useLocalPreference("spaces.sidebar-details.collapsed-sections");
 
 function setSectionOpen(section: string, open: boolean): void {
@@ -205,14 +204,14 @@ function setSectionOpen(section: string, open: boolean): void {
                         </div>
 
                         <FileSelectionSummary
-                            v-if="section === 'selectionSummary' && !selectedFile && props.selectedFiles.length > 1"
+                            v-if="section === 'selectionSummary' && props.selectionSummary"
                             ref="fileSelectionSummary"
                             key="file-selection-summary"
                             :summary="{
-                                'Items': props.selectedFiles.length,
-                                'Files': props.selectedFiles.length - folderCount,
-                                'Folders': folderCount,
-                                'Total size': formatFileSize(props.selectedBytes),
+                                'Items': props.selectionSummary.count,
+                                'Files': props.selectionSummary.files,
+                                'Folders': props.selectionSummary.folders,
+                                'Total size': formatFileSize(props.selectionSummary.bytes),
                             }" />
 
                         <FileProperties

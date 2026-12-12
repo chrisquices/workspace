@@ -1,15 +1,10 @@
-import { computed, inject, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type EmitFn, type InjectionKey, type VNode } from "vue";
+import { computed, inject, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type EmitFn, type VNode } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { toast } from "workspace-packages/ui/toast";
 import { rememberDeleteFocusKey } from "@/pages/Spaces/space-selection";
-import type { SpaceGridEvents, SpaceGridSection, SpaceItem, SpaceNavigationProps } from "@/types/space";
-
-export const spaceActions: InjectionKey<{
-    open(item: SpaceItem): void
-    openLocation(uid: string): void
-}> = Symbol.for("paragon.spaces.grid.actions");
+import type { SpaceGridEvents, SpaceGridSection, SpaceItem, SpaceNavigationProps, SpaceSelectionSummary } from "@/types/space";
 
 export function tryFocus(element: HTMLElement | null | undefined): boolean {
     if (!element) return false;
@@ -74,13 +69,6 @@ function getGridArrowTarget(
 }
 
 export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: EmitFn<SpaceGridEvents>) {
-    const actions = inject(spaceActions);
-
-    if (!actions) {
-        throw new Error("ItemsGrid requires useSpaceNavigation in its parent.");
-    }
-
-    const { open, openLocation } = actions;
     const rememberDeleteFocus = inject(rememberDeleteFocusKey);
     const groupedItems = computed(() => {
         const folders: SpaceItem[] = [];
@@ -384,6 +372,10 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
         };
     }
 
+    function open(item: SpaceItem): void {
+        emit("open", item);
+    }
+
     function keydown(event: KeyboardEvent): void {
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) {
             return;
@@ -419,7 +411,10 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
 
     const cards = reactive({
         open: open,
-        enterFolder: openLocation,
+
+        enterFolder(uid: string): void {
+            emit("open-folder", uid);
+        },
 
         requestDelete(uid = currentItem.value?.uid): void {
             if (!uid) return;
@@ -498,10 +493,23 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
 
         selectedFiles: selectedFiles,
 
-        selectionSummary: computed(() => ({
-            count: selectionBindings.selectedCount,
-            bytes: selectedFiles.value.reduce(function (total, item) { return (total + item.size); }, 0),
-        })),
+        selectionSummary: computed<SpaceSelectionSummary>(() => {
+            const count = selectionBindings.selectedCount;
+            let bytes = 0;
+            let folders = 0;
+
+            for (const item of selectedFiles.value) {
+                bytes += item.size;
+                if (item.type === "folder") folders++;
+            }
+
+            return {
+                count: count,
+                files: count - folders,
+                folders: folders,
+                bytes: bytes,
+            };
+        }),
 
         get selectedUids(): string[] {
             return selectionBindings.selected;
