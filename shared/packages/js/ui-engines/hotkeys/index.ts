@@ -37,6 +37,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     const input = captureHotkeysConfig(options.config);
     const configValues: HotkeysConfigFields = {
         target: input.input?.target ?? null,
+        capture: input.input?.capture ?? false,
         enabled: input.input?.enabled ?? true,
         platform: input.input?.platform ?? "auto",
         onChange: input.events?.onChange,
@@ -66,6 +67,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     let routingRevision = 0;
     let registryRevision = 0;
     let attachedTarget: HotkeysTarget | null = null;
+    let attachedCapture = false;
     const scopes: HotkeysScope[] = [];
     const cleanups: Array<() => void> = [];
     const notifier = createNotifier(getState);
@@ -99,6 +101,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
             snapshot = Object.freeze({
                 config: Object.freeze({
                     input: Object.freeze({
+                        capture: configValues.capture,
                         enabled: configValues.enabled,
                         platform: configValues.platform,
                     }),
@@ -295,13 +298,14 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     function syncTarget(): void {
         const target = configValues.enabled ? configValues.target : null;
 
-        if (target === attachedTarget) return;
+        if (target === attachedTarget && configValues.capture === attachedCapture) return;
 
-        attachedTarget?.removeEventListener("keydown", handleKeydown as EventListener);
+        attachedTarget?.removeEventListener("keydown", handleKeydown as EventListener, attachedCapture);
 
         attachedTarget = null;
+        attachedCapture = configValues.capture;
 
-        target?.addEventListener("keydown", handleKeydown as EventListener);
+        target?.addEventListener("keydown", handleKeydown as EventListener, attachedCapture);
 
         attachedTarget = target;
     }
@@ -456,7 +460,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
         registryRevision++;
 
         notifier.destroy();
-        attachedTarget?.removeEventListener("keydown", handleKeydown as EventListener);
+        attachedTarget?.removeEventListener("keydown", handleKeydown as EventListener, attachedCapture);
 
         attachedTarget = null;
 

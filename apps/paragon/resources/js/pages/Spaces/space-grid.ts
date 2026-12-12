@@ -257,7 +257,9 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
 
         if (!position || !navigation.focusAt(position.section, position.index)) return false;
 
-        if (!selectionBindings.selectedKeys.has(uid)) {
+        if (selectionBindings.selectedKeys.has(uid)) {
+            selectionBindings.engine?.setFocused(position.flatIndex);
+        } else {
             selectionBindings.engine?.select(position.flatIndex);
         }
 
@@ -303,11 +305,13 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
         },
     );
 
-    const tabUid = computed(() => {
-        const index = selectionBindings.focusedIndex ?? 0;
+    const currentItem = computed(() => {
+        const index = selectionBindings.focusedIndex;
+        const item = index === null ? undefined : layout.value.items[index];
 
-        return layout.value.items[index]?.uid ?? layout.value.items[0]?.uid;
+        return item && selectionBindings.selectedKeys.has(item.uid) ? item : selectedFiles.value[0];
     });
+    const tabUid = computed(() => currentItem.value?.uid ?? layout.value.items[0]?.uid);
     const tabOnRoot = computed(() => {
         const uid = tabUid.value;
 
@@ -319,36 +323,6 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
     });
 
     const navigation = {
-
-        focusedUid(): string | undefined {
-            return gridRoot.value?.querySelector<HTMLElement>("[data-item-uid]:focus-within")?.dataset.itemUid;
-        },
-
-        move(event: KeyboardEvent, section: GridSection, index: number): void {
-            event.preventDefault();
-
-            const sections = visibleSections.value;
-            const target = getGridArrowTarget(
-                sections,
-                sections.indexOf(section),
-                index,
-                event.key,
-            );
-
-            if (!target) return;
-
-            const nextSection = sections[target.sectionIndex];
-
-            if (!this.focusAt(nextSection, target.itemIndex)) return;
-
-            const nextIndex = itemIndex(nextSection.items[target.itemIndex].uid);
-            if (event.shiftKey) {
-                selectionBindings.extendRange(itemIndex(section.items[index].uid), nextIndex);
-            } else {
-                selectionBindings.engine?.select(nextIndex);
-            }
-        },
-
         focusAt(section: GridSection, index: number): boolean {
             pendingUid.value = null;
             const uid = section.items[index].uid;
@@ -403,8 +377,6 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
 
         return {
             card: card,
-            section: section,
-            index: index,
             flatIndex: flatIndex,
             item: section.items[index],
         };
@@ -419,18 +391,9 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
 
         if (!hit || event.target !== hit.card) return;
 
-        const { section, item, index } = hit;
+        const { item } = hit;
 
         switch (event.key) {
-            case "ArrowLeft":
-            case "ArrowRight":
-            case "ArrowUp":
-            case "ArrowDown":
-                if (!event.shiftKey && !selectionBindings.selectedCount) return;
-
-                navigation.move(event, section, index);
-
-                break;
             case "Enter":
                 if (!event.shiftKey) open(item);
 
@@ -511,21 +474,51 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
             return selectionBindings.selected;
         },
 
-        openSelected(): void {
-            if (!selectionBindings.selectedCount) {
-                const first = layout.value.items[0];
+        navigate(event: KeyboardEvent): void {
+            const current = currentItem.value;
 
-                if (first) focusItem(first.uid);
+            if (!current) {
+                const backward = event.key === "ArrowUp" || event.key === "ArrowLeft";
+                const item = layout.value.items.at(backward ? -1 : 0);
+
+                if (item) focusItem(item.uid);
 
                 return;
             }
 
-            const uid = navigation.focusedUid();
-            const item = selectedFiles.value.find(file => file.uid === uid) ?? selectedFiles.value[0];
-            if (item) open(item);
+            const position = layout.value.byUid.get(current.uid);
+
+            if (!position) return;
+
+            const sections = visibleSections.value;
+            const target = getGridArrowTarget(sections, sections.indexOf(position.section), position.index, event.key);
+
+            if (!target) return;
+
+            const section = sections[target.sectionIndex];
+
+            if (!navigation.focusAt(section, target.itemIndex)) {
+                return;
+            }
+
+            const nextIndex = itemIndex(section.items[target.itemIndex].uid);
+
+            if (event.shiftKey) {
+                selectionBindings.extendRange(position.flatIndex, nextIndex);
+            } else {
+                selectionBindings.engine?.select(nextIndex);
+            }
         },
 
-        focusedUid: navigation.focusedUid,
+        openSelected(): void {
+            if (currentItem.value) {
+                open(currentItem.value);
+            } else if (layout.value.items.length) {
+                focusItem(layout.value.items[0].uid);
+            }
+        },
+
+        currentItem: currentItem,
         focusItem: focusItem,
 
         get orderedItems() { return layout.value.items; },

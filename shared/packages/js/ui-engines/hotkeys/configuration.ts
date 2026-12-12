@@ -5,6 +5,9 @@ export const configurationLayout = {
     target: {
         path: ["input", "target"],
     },
+    capture: {
+        path: ["input", "capture"],
+    },
     enabled: {
         path: ["input", "enabled"],
     },
@@ -26,6 +29,7 @@ export function captureHotkeysConfig(input: HotkeysConfig): HotkeysConfig {
 
     validateHotkeysConfig({
         target: config.input?.target,
+        capture: config.input?.capture,
         enabled: config.input?.enabled,
         platform: config.input?.platform,
         onChange: config.events?.onChange,
@@ -45,8 +49,10 @@ export function validateHotkeysConfig(values: Partial<Record<keyof HotkeysConfig
         throw new TypeError("input.target must be a Document, HTMLElement, ShadowRoot, or null.");
     }
 
-    if (values.enabled !== undefined && typeof values.enabled !== "boolean") {
-        throw new TypeError("input.enabled must be a boolean.");
+    for (const key of ["enabled", "capture"] as const) {
+        if (values[key] !== undefined && typeof values[key] !== "boolean") {
+            throw new TypeError(`input.${key} must be a boolean.`);
+        }
     }
 
     if (values.platform !== undefined && !["auto", "mac", "standard"].includes(values.platform as string)) {

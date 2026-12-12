@@ -20,7 +20,7 @@ import type AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/Aler
 const itemActions = "select-all-items copy-items delete-items paste-items move-items-here";
 
 export const blockedHotkeys = {
-    overlay: `toggle-details open-parent-folder open-selected-item start-grid-navigation ${itemActions} focus-item-search`,
+    overlay: `toggle-details open-parent-folder open-selected-item navigate-grid ${itemActions} focus-item-search`,
     search: `${itemActions} clear-item-selection`,
 };
 
@@ -224,13 +224,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             focusGridContent();
         },
 
-        inGrid(): boolean {
-            const content = pageSectionContent.value?.$el;
-            const active = content?.ownerDocument.activeElement;
-
-            return !!content && (active === content.ownerDocument.body || content.contains(active));
-        },
-
         focusCard(uid?: string): boolean {
             if (uid && cards.value?.focusItem(uid)) {
                 return true;
@@ -274,25 +267,41 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
 
     provide(spaceActions, navigation);
 
+    function canNavigate(): boolean {
+        return !document.activeElement?.closest("input, select, [role=slider], [role=combobox], [role=spinbutton]")
+            && !document.querySelector("dialog[open], :popover-open, [data-state=open]:is([role=dialog], [role=alertdialog], [role=menu], [role=listbox])");
+    }
+
+    // Claim arrows before the sidebar tree or a menu trigger handles them.
     useHotkeys({
         config: {
             input: {
                 target: globalThis.document ?? null,
+                capture: true,
             },
         },
         bindings: [
             {
-                id: "toggle-details",
-                keys: "i",
+                id: "navigate-grid",
+                keys: [
+                    "arrowup", "arrowdown", "arrowleft", "arrowright",
+                    "shift+arrowup", "shift+arrowdown", "shift+arrowleft", "shift+arrowright",
+                ],
                 allowInControls: true,
-                handler: toggleDetails,
+                stopPropagation: true,
+                repeat: true,
+
+                when: function () { return (!!cards.value?.orderedItems.length && canNavigate()); },
+
+                handler: function ({ event }) { cards.value?.navigate(event); },
             },
             {
                 id: "open-parent-folder",
                 keys: ["meta+arrowup", "ctrl+arrowup", "ctrl+meta+arrowup"],
                 allowInControls: true,
+                stopPropagation: true,
 
-                when: function () { return (!props.isTrash && !!props.selectedFolder && navigation.inGrid()); },
+                when: function () { return (!props.isTrash && !!props.selectedFolder && canNavigate()); },
 
                 handler: function () {
                     const uid = props.selectedFolder?.uid;
@@ -310,25 +319,27 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 id: "open-selected-item",
                 keys: ["meta+arrowdown", "ctrl+arrowdown", "ctrl+meta+arrowdown"],
                 allowInControls: true,
+                stopPropagation: true,
 
-                when: function () { return (!!cards.value?.orderedItems.length && navigation.inGrid()); },
+                when: function () { return (!!cards.value?.orderedItems.length && canNavigate()); },
 
                 handler: function () { return (cards.value?.openSelected()); },
             },
+        ],
+    });
+
+    useHotkeys({
+        config: {
+            input: {
+                target: globalThis.document ?? null,
+            },
+        },
+        bindings: [
             {
-                id: "start-grid-navigation",
-                keys: ["arrowup", "arrowdown", "arrowleft", "arrowright"],
-
-                when: function () {
-                    return !!cards.value?.orderedItems.length && !cards.value.hasSelection && navigation.inGrid();
-                },
-
-                handler: function ({ event }) {
-                    const backward = event.key === "ArrowUp" || event.key === "ArrowLeft";
-                    const item = cards.value?.orderedItems.at(backward ? -1 : 0);
-
-                    if (item) cards.value?.focusItem(item.uid);
-                },
+                id: "toggle-details",
+                keys: "i",
+                allowInControls: true,
+                handler: toggleDetails,
             },
             {
                 id: "focus-item-search",
@@ -405,7 +416,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
 
                     event.preventDefault();
 
-                    navigation.deleteItems(uids, cards.value?.focusedUid());
+                    navigation.deleteItems(uids, cards.value?.currentItem?.uid);
                 },
             },
             {

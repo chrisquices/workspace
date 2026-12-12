@@ -84,6 +84,7 @@ Imports and construction with `config: {}` are safe without a browser. No listen
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `input.target` | `null` | Document, HTMLElement, or ShadowRoot to listen on. Element/root targets cover their descendants. |
+| `input.capture` | `false` | Listen during capture so shortcuts can run before descendant key handlers. |
 | `input.enabled` | `true` | Enables listening. Disabling detaches the listener. |
 | `input.platform` | `"auto"` | `"auto"`, `"mac"`, or `"standard"`; controls `mod` and shortcut labels. |
 | `events.onChange` | Unset | Receives immutable state snapshots after visible changes. |
@@ -123,7 +124,7 @@ Supported combinations include `s`, `cmd+s`, `mod+s`, `ctrl+shift+s`, `escape`, 
 
 Matching uses `KeyboardEvent.key`, not physical key positions. Letter case is ignored, while an explicit Shift modifier remains significant. Extra modifiers do not match. Printable symbols match their produced character and permit the Shift needed to produce it: `?` matches `?`, including Shift+? input. Use `plus` for the literal plus key. Modifier-only shortcuts, physical key-code syntax, and timed sequences such as `g h` are not supported; invalid combinations throw.
 
-The engine listens to `keydown` in the bubbling phase. Already prevented events, IME composition, dead/unidentified keys, and AltGraph input are ignored. No pressed-key state or sequence timer is maintained.
+The engine listens to `keydown` in the bubbling phase by default. Use `input.capture` with `stopPropagation` to claim matching keys before a nested control handles them. Already prevented events, IME composition, dead/unidentified keys, and AltGraph input are ignored. No pressed-key state or sequence timer is maintained.
 
 Input filtering inspects `composedPath()`, including accessible shadow DOM content. Text inputs, textareas, contenteditable regions, and textbox/searchbox roles require `allowInEditable`. Buttons, links, selects, nontext inputs, and other interactive ARIA widgets require `allowInControls`. A text input does not require both flags. Closed shadow-root internals cannot be inspected from outside that root.
 

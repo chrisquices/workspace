@@ -1,0 +1,20 @@
+{
+  "name": "oppailab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "quality:check": "tsc --noEmit && npm run build",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.0",
+    "rolldown": "1.2.16",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "lucide": "^1.90.0"
+  }
+}

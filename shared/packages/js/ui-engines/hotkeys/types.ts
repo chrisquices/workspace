@@ -49,6 +49,7 @@ export interface HotkeyBindingSnapshot {
 
 export interface HotkeysInputConfig {
     target: HotkeysTarget | null
+    capture: boolean
     enabled: boolean
     platform: HotkeysPlatform
 }

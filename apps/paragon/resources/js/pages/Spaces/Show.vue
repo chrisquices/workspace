@@ -305,7 +305,7 @@ const search = reactive({
                 <!-- Space background actions -->
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
-                        <PageSectionContent ref="pageSectionContent" key="page-section-content" class="relative" tabindex="-1">
+                        <PageSectionContent ref="pageSectionContent" key="page-section-content" tabindex="-1">
                             <EmptySpace
                                 v-if="!props.isTrash && !props.selectedCollection"
                                 ref="emptySpace"

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; img-src blob: data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+    <title>OppaiLab</title>
+    <!-- CSS -->
+</head>
+<body>
+<header>
+    <h1>
+        <svg class="brand" viewBox="0 0 44 38" fill="none" aria-hidden="true">
+            <path d="M23 11C15 1 2 10 3 21c1 10 14 13 20 2l4-8c4-7 15-5 14 5-1 11-14 16-21 7" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M31 0c1 4 2 5 6 6-4 1-5 2-6 6-1-4-2-5-6-6 4-1 5-2 6-6" fill="currentColor"/>
+        </svg>Oppai<span>Lab</span>
+    </h1>
+    <div id="fileInfo" hidden><i data-icon="Image"></i><span id="name"></span><small id="resolution"></small></div>
+    <div class="actions">
+        <button class="icon" id="undo" title="Undo (Ctrl / ⌘ Z)" aria-label="Undo" disabled><i data-icon="Undo2"></i></button>
+        <button class="icon" id="redo" title="Redo (Ctrl / ⌘ Shift Z)" aria-label="Redo" disabled><i data-icon="Redo2"></i></button>
+        <button class="icon" id="help" title="Help and shortcuts (?)" aria-label="Help and shortcuts"><i data-icon="CircleHelp"></i></button>
+        <div class="separator"></div>
+        <button class="surface" id="open" aria-label="Import image"><i data-icon="FolderOpen"></i><span>Import</span></button>
+        <button class="primary" id="export" disabled aria-label="Export"><i data-icon="Download"></i><span>Export</span></button>
+    </div>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+</header>
+<main>
+    <section id="studio" aria-label="Image workspace">
+        <div id="view">
+            <div id="art" hidden>
+                <canvas id="canvas" role="img" aria-label="Motion preview"></canvas>
+                <div id="overlays"></div>
+            </div>
+        </div>
+        <div id="empty">
+            <svg class="sticker" viewBox="0 0 258 184" fill="none" aria-hidden="true">
+                <defs>
+                    <linearGradient id="sheet" x2=".7" y2="1"><stop stop-color="#4d395d"/><stop offset="1" stop-color="#211e30"/></linearGradient>
+                    <linearGradient id="sky" x1=".5" x2=".4" y2="1"><stop stop-color="#67457e"/><stop offset=".62" stop-color="#df759d"/><stop offset="1" stop-color="#ffa786"/></linearGradient>
+                    <linearGradient id="mountain" x2="0" y2="1"><stop stop-color="#4f315f"/><stop offset="1" stop-color="#251d37"/></linearGradient>
+                    <linearGradient id="sun" x2=".1" y2="1"><stop stop-color="#fff2bd"/><stop offset="1" stop-color="#ffae91"/></linearGradient>
+                    <pattern id="mesh" width="11" height="11" patternUnits="userSpaceOnUse"><path d="M0 11V0h11" stroke="#b499e7" stroke-opacity=".42"/></pattern>
+                    <clipPath id="photo"><rect x="59" y="39" width="134" height="98" rx="7"/></clipPath>
+                    <path id="glint" d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z"/>
+                </defs>
+                <g transform="rotate(13 137 85)">
+                    <rect x="65" y="27" width="149" height="118" rx="13" fill="url(#sheet)" stroke="#9468ae" stroke-width="1.5"/>
+                    <rect x="68" y="30" width="143" height="112" rx="10" fill="url(#mesh)"/>
+                </g>
+                <g transform="rotate(-10 126 90)">
+                    <rect x="52" y="32" width="148" height="112" rx="13" fill="#2c2239" stroke="#ffa3c8" stroke-width="2"/>
+                    <g clip-path="url(#photo)">
+                        <rect x="59" y="39" width="134" height="98" fill="url(#sky)"/>
+                        <circle cx="141" cy="85" r="31" fill="url(#sun)"/>
+                        <path d="M58 89h137M58 95h137M58 101h137" stroke="#eb8b9a" stroke-width="2"/>
+                        <path d="M52 116 97 84l20 17 11-9 22 18 40-27 19 15v51H52" fill="#8b5089"/>
+                        <path d="m42 89 17-6 14 16 13 6 7 8 18 5 43-19 8 2 22-17 22-4v67H42" fill="url(#mountain)"/>
+                        <path d="m92 137 19-9 19-2-25-4 12-6 32-6-23 8 22 6-25 6-5 7" fill="#ed94b1"/>
+                        <path d="m59 68 24 1-24 2m110 4 24-3v3" fill="#ffc0c6"/>
+                        <g fill="#fff3df"><use href="#glint" transform="translate(95 65) scale(.63)"/><use href="#glint" transform="translate(176 58) scale(.35)"/><circle cx="83" cy="55" r="1.4"/><circle cx="108" cy="73" r="1"/></g>
+                    </g>
+                </g>
+                <g fill="#ff94bd"><use href="#glint" transform="translate(38 40) scale(1.22)"/><use href="#glint" transform="translate(219 117) scale(.8)"/><circle cx="22" cy="62" r="2.5"/></g>
+                <g fill="#c09af7"><use href="#glint" transform="translate(231 38) scale(.83)"/><use href="#glint" transform="translate(42 132) scale(.64)"/><circle cx="230" cy="95" r="2.5"/></g>
+                <circle cx="184" cy="132" r="24" fill="#ff8ab5" stroke="#16141e" stroke-width="5"/>
+                <path d="M175 132h18m-9-9v18" stroke="#39182c" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+            <h2>Drop your image here</h2>
+            <p>PNG, JPG or WebP <span>·</span> Up to 40 MB</p>
+            <button id="browse" class="primary"><i data-icon="ImagePlus"></i>Choose image</button>
+            <div class="paste">or paste with <kbd id="modifier">Ctrl</kbd><kbd>V</kbd></div>
+        </div>
+        <div id="tools" hidden>
+            <div class="mode dock" role="group" aria-label="Canvas mode">
+                <button id="edit"><i data-icon="Scan"></i>Edit zones</button>
+                <button id="play"><i data-icon="MousePointer2"></i>Interact</button>
+                <button id="pan" title="Pan image (H)" aria-label="Pan image"><i data-icon="Hand"></i></button>
+            </div>
+            <div id="zoom" class="dock">
+                <button id="minus" aria-label="Zoom out"><i data-icon="Minus"></i></button>
+                <button id="scale" title="Actual size"></button>
+                <button id="plus" aria-label="Zoom in"><i data-icon="Plus"></i></button>
+                <div class="separator"></div>
+                <button id="fit" title="Fit image (0)" aria-label="Fit image"><i data-icon="ScanLine"></i></button>
+            </div>
+            <div id="transport" class="dock">
+                <button id="pause" aria-label="Pause motion" title="Pause or resume (P)"><span><i data-icon="Pause"></i></span><span hidden><i data-icon="Play"></i></span></button>
+                <button id="restore" aria-label="Reset motion" title="Reset motion"><i data-icon="RotateCcw"></i></button>
+            </div>
+            <button id="stop" class="dock" hidden><span></span>Stop <time></time></button>
+        </div>
+        <div id="drop" hidden>Drop to open image</div>
+        <div id="notice" role="status" hidden></div>
+        <div class="privacy"><i data-icon="LockKeyhole"></i>Images stay on this device</div>
+    </section>
+    <aside>
+        <div class="scroll">
+            <div class="panelTitle">
+                <h2 id="physicsTitle"><i data-icon="SlidersHorizontal"></i>Physics</h2>
+                <h2 id="zonesTitle" hidden><i data-icon="Scan"></i>Motion zones</h2>
+                <button class="icon" id="reset" title="Reset settings" aria-label="Reset settings"><i data-icon="RotateCcw"></i></button>
+            </div>
+            <section id="physics">
+                <h3>Motion preset</h3>
+                <div class="presets" role="group" aria-label="Motion preset">
+                    <button data-preset="Soft">
+                        <svg viewBox="0 0 54 24"><path d="M2 12 C11 -7 21 31 35 12 Q41 5 52 12"/></svg>Soft
+                    </button>
+                    <button data-preset="Natural">
+                        <svg viewBox="0 0 54 24"><path d="M2 12 C9 -19 15 41 24 12 C32 -9 35 30 42 12 Q47 4 52 12"/></svg>Natural
+                    </button>
+                    <button data-preset="Bouncy">
+                        <svg viewBox="0 0 54 24"><path d="M2 12 Q6 -9 10 12 T18 12 T26 12 T34 12 T42 12 T50 12"/></svg>Bouncy
+                    </button>
+                </div>
+                <hr>
+                <div class="row">
+                    <h3>Dynamics</h3>
+                    <div id="targets" class="segments" role="group" aria-label="Apply settings to">
+                        <button data-target="both">Both</button><button data-target="0">Left</button><button data-target="1">Right</button>
+                    </div>
+                </div>
+                <div id="dynamics" class="sliders"></div>
+                <hr>
+                <label class="row switch"><span><i data-icon="Activity"></i>Idle motion</span><input id="idle" type="checkbox" role="switch"></label>
+                <div id="rhythm" class="sliders"></div>
+            </section>
+            <section id="zones" hidden>
+                <p>Place each oval over the area you want to move. Drag the edges to resize it.</p>
+                <div class="segments" id="sides" role="group" aria-label="Select a zone">
+                    <button data-side="0"><span></span>Left</button>
+                    <button data-side="1"><span></span>Right</button>
+                </div>
+                <div id="geometry" class="sliders"></div>
+                <hr>
+                <h3>Edge blending</h3>
+                <div id="softness" class="sliders"></div>
+                <p>Feathering softens the motion near the edge. Pixels outside both ovals stay still.</p>
+            </section>
+        </div>
+        <div id="bottom">
+            <button id="action" class="primary" disabled>
+                <span id="bounce"><i data-icon="Waves"></i>Bounce<kbd>Space</kbd></span>
+                <span id="preview" hidden><i data-icon="Play"></i>Preview motion</span>
+            </button>
+        </div>
+    </aside>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle">
+    <form method="dialog"><button class="icon" aria-label="Close"><i data-icon="X"></i></button></form>
+    <h2 id="guideTitle">Using OppaiLab</h2>
+    <p>Open a still image and position the two motion zones. Use <b>Interact</b> to tap or drag either zone, then release it. Change the dynamics for both sides together or tune them separately.</p>
+    <p>Export a still or record a live clip. Your image stays in this tab. Replacing it or closing the tab clears your edits.</p>
+    <dl>
+        <dt>Edit zones / Interact / Pan</dt><dd><kbd>E</kbd> <kbd>I</kbd> <kbd>H</kbd></dd>
+        <dt>Bounce</dt><dd><kbd>Space</kbd></dd>
+        <dt>Pause or resume</dt><dd><kbd>P</kbd></dd>
+        <dt>Zoom / Fit</dt><dd><kbd>−</kbd> <kbd>+</kbd> <kbd>0</kbd></dd>
+        <dt>Undo / Redo</dt><dd><kbd>⌘ / Ctrl</kbd> <kbd>Z</kbd> / <kbd>⇧ Z</kbd></dd>
+    </dl>
+</dialog>
+<dialog id="output" aria-labelledby="exportTitle">
+    <form method="dialog"><button class="icon" aria-label="Close"><i data-icon="X"></i></button></form>
+    <h2 id="exportTitle">Export</h2>
+    <p id="size"></p>
+    <button id="still" class="surface"><i data-icon="ImageDown"></i>Save frame as PNG</button>
+    <hr>
+    <div class="row"><h3>Live recording</h3><select id="duration" aria-label="Recording length"><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option></select></div>
+    <p id="recordHint">Recording starts immediately. Tap, drag or bounce to animate. Only the image is captured.</p>
+    <button id="record" class="primary"><i data-icon="Video"></i><span></span></button>
+</dialog>
+<!-- JS -->
+</body>
+</html>
