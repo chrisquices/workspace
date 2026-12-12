@@ -158,8 +158,10 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
         },
 
         deleteSelection(): void {
-            if (cards.value?.hasSelection) {
-                navigation.deleteItems(cards.value.selectedUids);
+            const grid = cards.value;
+
+            if (grid?.hasSelection) {
+                navigation.deleteItems(grid.selectedUids, grid.currentItem?.uid);
             }
         },
 
@@ -408,11 +410,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
 
                 when: function () { return (cards.value?.hasSelection === true && canUseGridShortcuts()); },
 
-                handler: function () {
-                    const grid = cards.value;
-
-                    if (grid) navigation.deleteItems(grid.selectedUids, grid.currentItem?.uid);
-                },
+                handler: navigation.deleteSelection,
             },
             {
                 id: "clear-item-selection",

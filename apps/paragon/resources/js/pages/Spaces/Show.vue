@@ -539,7 +539,7 @@ const search = reactive({
                     @open="space.navigation.open"
                     @rename="space.navigation.rename"
                     @download="download"
-                    @delete="space.navigation.deleteItems([$event])"
+                    @delete="space.navigation.deleteSelection"
                     @close="detailsOpen = false" />
             </PageAside>
         </Transition>

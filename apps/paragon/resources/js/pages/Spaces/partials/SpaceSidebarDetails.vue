@@ -36,7 +36,7 @@ const emit = defineEmits<{
     open: [file: SpaceItem]
     rename: [file: SpaceItem]
     download: [file: SpaceItem]
-    delete: [uid: string]
+    delete: []
 }>();
 
 const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
@@ -189,7 +189,7 @@ function setSectionOpen(section: string, open: boolean): void {
                                 class="w-full"
                                 title="Delete"
                                 :tooltip="true"
-                                @trigger="emit('delete', selectedFile.uid)" />
+                                @trigger="emit('delete')" />
 
                             <!-- Delete Permanently -->
                             <ActionDeletePermanently
@@ -202,7 +202,7 @@ function setSectionOpen(section: string, open: boolean): void {
                                 class="w-full"
                                 title="Delete Permanently"
                                 :tooltip="true"
-                                @trigger="emit('delete', selectedFile.uid)" />
+                                @trigger="emit('delete')" />
                         </div>
 
                         <FileSelectionSummary
