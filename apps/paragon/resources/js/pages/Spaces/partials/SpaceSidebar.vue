@@ -185,13 +185,10 @@ useFolderHover(
                     <template v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid">
 
                         <!-- Separator -->
-                        <ParagonSidebarSeparator
-                            v-if="index > 0"
-                            ref="paragonSidebarSeparator"
-                            :key="`paragon-sidebar-separator-${entry.uid}`">
+                        <ParagonSidebarSeparator v-if="index > 0" ref="paragonSidebarSeparator">
                         </ParagonSidebarSeparator>
 
-                        <ParagonSidebarSection ref="paragonSidebarSection" :key="`paragon-sidebar-section-${entry.uid}`">
+                        <ParagonSidebarSection ref="paragonSidebarSection">
                             <ParagonSidebarSectionHeading
                                 ref="paragonSidebarSectionHeading"
                                 :key="`paragon-sidebar-section-heading-${entry.uid}`"
