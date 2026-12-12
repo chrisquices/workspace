@@ -426,6 +426,8 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
             case "ArrowRight":
             case "ArrowUp":
             case "ArrowDown":
+                if (!event.shiftKey && !selectionBindings.selectedCount) return;
+
                 navigation.move(event, section, index);
 
                 break;
@@ -510,6 +512,14 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
         },
 
         openSelected(): void {
+            if (!selectionBindings.selectedCount) {
+                const first = layout.value.items[0];
+
+                if (first) focusItem(first.uid);
+
+                return;
+            }
+
             const uid = navigation.focusedUid();
             const item = selectedFiles.value.find(file => file.uid === uid) ?? selectedFiles.value[0];
             if (item) open(item);

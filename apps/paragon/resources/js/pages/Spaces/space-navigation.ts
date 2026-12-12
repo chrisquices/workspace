@@ -20,7 +20,7 @@ import type AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/Aler
 const itemActions = "select-all-items copy-items delete-items paste-items move-items-here";
 
 export const blockedHotkeys = {
-    overlay: `toggle-details open-parent-folder open-selected-item ${itemActions} focus-item-search`,
+    overlay: `toggle-details open-parent-folder open-selected-item start-grid-navigation ${itemActions} focus-item-search`,
     search: `${itemActions} clear-item-selection`,
 };
 
@@ -311,9 +311,24 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                 keys: ["meta+arrowdown", "ctrl+arrowdown", "ctrl+meta+arrowdown"],
                 allowInControls: true,
 
-                when: function () { return (cards.value?.hasSelection === true && navigation.inGrid()); },
+                when: function () { return (!!cards.value?.orderedItems.length && navigation.inGrid()); },
 
                 handler: function () { return (cards.value?.openSelected()); },
+            },
+            {
+                id: "start-grid-navigation",
+                keys: ["arrowup", "arrowdown", "arrowleft", "arrowright"],
+
+                when: function () {
+                    return !!cards.value?.orderedItems.length && !cards.value.hasSelection && navigation.inGrid();
+                },
+
+                handler: function ({ event }) {
+                    const backward = event.key === "ArrowUp" || event.key === "ArrowLeft";
+                    const item = cards.value?.orderedItems.at(backward ? -1 : 0);
+
+                    if (item) cards.value?.focusItem(item.uid);
+                },
             },
             {
                 id: "focus-item-search",
