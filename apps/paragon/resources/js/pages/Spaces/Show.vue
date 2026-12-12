@@ -398,6 +398,7 @@ const search = reactive({
                                     v-if="!props.isTrash && !props.selectedCollection"
                                     ref="emptySpace"
                                     key="empty-space"
+                                    :show-actions="true"
                                     :has-collections="props.selectedSpace.collections.length > 0"
                                     @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
@@ -405,6 +406,7 @@ const search = reactive({
                                     v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyCollection"
                                     key="empty-collection"
+                                    :show-actions="true"
                                     :can-upload="uploadPanel?.canPick ?? false"
                                     @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: null })"
                                     @upload-files="uploadPanel?.openFilePicker()"
@@ -414,6 +416,7 @@ const search = reactive({
                                     v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyFolder"
                                     key="empty-folder"
+                                    :show-actions="true"
                                     :can-upload="uploadPanel?.canPick ?? false"
                                     @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder.uid })"
                                     @upload-files="uploadPanel?.openFilePicker()"

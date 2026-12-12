@@ -98,6 +98,7 @@ function clearSearch(): void {
                                 v-if="!page.props.selectedCollection"
                                 ref="emptySpace"
                                 key="empty-space"
+                                :show-actions="false"
                                 :has-collections="page.props.selectedSpace.collections.length > 0" />
 
                             <ItemsGrid
@@ -125,12 +126,14 @@ function clearSearch(): void {
                                 v-else-if="page.props.selectedFolder"
                                 ref="emptyFolder"
                                 key="empty-folder"
+                                :show-actions="false"
                                 :can-upload="false" />
 
                             <EmptyCollection
                                 v-else
                                 ref="emptyCollection"
                                 key="empty-collection"
+                                :show-actions="false"
                                 :can-upload="false" />
                         </PageSectionContent>
 

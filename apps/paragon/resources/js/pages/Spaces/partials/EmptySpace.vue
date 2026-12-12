@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { Lens } from "@lucide/vue";
+import { computed } from "vue";
 import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription } from "workspace-packages/ui/empty";
 import ActionNewCollection from "@/components/Actions/ActionNewCollection.vue";
 
 const props = defineProps<{
+    showActions: boolean
     hasCollections: boolean
 }>();
 
 const emit = defineEmits<{ newCollection: [] }>();
+
+const title = computed(() => {
+    if (props.hasCollections) return "Select a collection";
+
+    return props.showActions ? "Create your first collection" : "This space is empty";
+});
 </script>
 
 <template>
@@ -19,11 +27,11 @@ const emit = defineEmits<{ newCollection: [] }>();
                 <Lens aria-hidden="true" />
             </EmptyMedia>
 
-            <EmptyTitle>{{ props.hasCollections ? "Select a collection" : "Create your first collection" }}</EmptyTitle>
-            <EmptyDescription>{{ props.hasCollections ? "Collections are listed in the left sidebar" : "Click the action below to get started" }}</EmptyDescription>
+            <EmptyTitle>{{ title }}</EmptyTitle>
+            <EmptyDescription v-if="props.showActions">{{ props.hasCollections ? "Collections are listed in the left sidebar" : "Click the action below to get started" }}</EmptyDescription>
         </EmptyHeader>
 
-        <EmptyContent v-if="!props.hasCollections">
+        <EmptyContent v-if="props.showActions && !props.hasCollections">
 
             <!-- New Collection -->
             <ActionNewCollection

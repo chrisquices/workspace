@@ -6,6 +6,7 @@ import ActionUploadFiles from "@/components/Actions/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/components/Actions/ActionUploadFolder.vue";
 
 const props = defineProps<{
+    showActions: boolean
     canUpload: boolean
 }>();
 
@@ -22,10 +23,10 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
             </EmptyMedia>
 
             <EmptyTitle>This collection is empty</EmptyTitle>
-            <EmptyDescription>Upload files or a folder, or create a new folder.</EmptyDescription>
+            <EmptyDescription v-if="props.showActions">Upload files or a folder, or create a new folder.</EmptyDescription>
         </EmptyHeader>
 
-        <EmptyContent class="max-w-md flex-row flex-wrap justify-center gap-2">
+        <EmptyContent v-if="props.showActions" class="max-w-md flex-row flex-wrap justify-center gap-2">
 
             <!-- Upload Files -->
             <ActionUploadFiles
