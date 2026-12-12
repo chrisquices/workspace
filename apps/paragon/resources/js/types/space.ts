@@ -1,9 +1,22 @@
 import type { InertiaLinkProps } from "@inertiajs/vue3";
 import type { UploadFile } from "@/components/Upload";
 
+export type SpaceType = {
+    label: string
+    description: string
+    allowsUploads: boolean
+    singleFamily: boolean
+};
+
 export type Space = {
     uid: string
     name: string
+    type: string
+    description: string | null
+    icon: string
+    color: string
+    profileImageUrl: string | null
+    bannerImageUrl: string | null
     allowedExtensions: string[]
 };
 

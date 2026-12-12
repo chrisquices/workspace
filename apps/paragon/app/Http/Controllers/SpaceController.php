@@ -53,7 +53,16 @@ class SpaceController extends Controller
     {
         $data = $request->validated();
         $user = $request->user();
-        $this->spaceService->update(userId: $user->id, uid: $uid, name: $data['name'], allowedExtensions: $data['allowedExtensions']);
+        $this->spaceService->update(
+            userId: $user->id,
+            uid: $uid,
+            name: $data['name'],
+            description: $data['description'] ?? null,
+            type: $data['type'],
+            allowedExtensions: $data['allowedExtensions'] ?? [],
+            profileImage: $data['profileImage'] ?? null,
+            bannerImage: $data['bannerImage'] ?? null,
+        );
 
         return back();
     }

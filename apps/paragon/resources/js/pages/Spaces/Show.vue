@@ -2,7 +2,7 @@
 import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
 import { useDeleteFocus } from "@/pages/Spaces/space-selection";
 import { computed, reactive, ref, useTemplateRef } from "vue";
-import { Head, router } from "@inertiajs/vue3";
+import { Head, router, usePage } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useLocalPreference } from "@/lib/local-preferences";
@@ -70,6 +70,7 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
+const page = usePage();
 const filePickerOpen = ref(false);
 const detailsOpen = useLocalPreference("spaces.sidebar-details.is-open");
 
@@ -711,7 +712,7 @@ function clearSearch(): void {
         :selected-collection="props.selectedCollection"
         :selected-folder="props.selectedFolder"
         :drop-target="space.pageSectionContent?.$el ?? null"
-        :can-upload="!props.isTrash && props.selectedCollection !== null" />
+        :can-upload="!props.isTrash && props.selectedCollection !== null && page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
 </template>
 
 <style scoped>
