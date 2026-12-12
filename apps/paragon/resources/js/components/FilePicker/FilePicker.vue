@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { reactive, useTemplateRef } from "vue";
+import { useTemplateRef } from "vue";
 import { router, usePage } from "@inertiajs/vue3";
 import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { useLocalPreference } from "@/lib/local-preferences";
 import { useParagonClipboard } from "@/lib/paragon";
 import { Folder, Layers, Files } from "@lucide/vue";
 import { Badge } from "workspace-packages/ui/badge";
-import { Slider } from "workspace-packages/ui/slider";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
 import type { Space, SpaceNavigationProps } from "@/types/space";
@@ -44,13 +42,9 @@ function focusGrid(): void {
 
 const fileFilters = useFileFilters(() => page.props.items);
 
-const grid = reactive({
-    size: useLocalPreference("space.grid-size"),
-});
-
 function clearSearch(): void {
-    if (fileFilters.types.length) {
-        fileFilters.types = [];
+    if (fileFilters.isFiltered) {
+        fileFilters.types = null;
         return;
     }
 
@@ -110,7 +104,7 @@ function clearSearch(): void {
                                 v-else-if="fileFilters.items.length"
                                 ref="itemsGrid"
                                 key="items-grid"
-                                :item-size="grid.size[0]"
+                                :item-size="8"
                                 :items="fileFilters.items"
                                 :selected-folder="page.props.selectedFolder"
                                 :clipboard="clipboard"
@@ -121,10 +115,10 @@ function clearSearch(): void {
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
 
                             <EmptySearch
-                                v-else-if="page.props.filters.search || fileFilters.types.length"
+                                v-else-if="page.props.filters.search || fileFilters.isFiltered"
                                 ref="emptySearch"
                                 key="empty-search"
-                                :is-filtered="fileFilters.types.length > 0"
+                                :is-filtered="fileFilters.isFiltered"
                                 @clear="clearSearch" />
 
                             <EmptyFolder
@@ -146,18 +140,6 @@ function clearSearch(): void {
                                 key="bottom-bar-side-left"
                                 class="scrollbar-none overflow-x-auto py-1">
 
-                                <!-- Item count -->
-                                <Badge as="span" variant="outline">
-                                    <Files aria-hidden="true" />
-                                    <span>{{ fileFilters.items.length }} {{ fileFilters.items.length === 1 ? 'item' : 'items' }}</span>
-                                </Badge>
-
-                                <!-- Filter by file type -->
-                                <DropdownMenuFileTypes
-                                    ref="dropdownMenuFileTypes"
-                                    key="dropdown-menu-file-types"
-                                    v-model:types="fileFilters.types" />
-
                                 <!-- Sort by -->
                                 <DropdownMenuSortBy
                                     ref="dropdownMenuSortBy"
@@ -178,20 +160,21 @@ function clearSearch(): void {
                                     :tooltip="false"
                                     :direction="fileFilters.sortDirection"
                                     @trigger="fileFilters.sortDirection = $event" />
+
+                                <!-- Filter by file type -->
+                                <DropdownMenuFileTypes
+                                    ref="dropdownMenuFileTypes"
+                                    key="dropdown-menu-file-types"
+                                    v-model:types="fileFilters.types" />
                             </BottomBarSideLeft>
 
                             <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
 
-                                <!-- Grid item size -->
-                                <Slider
-                                    size="sm"
-                                    class="w-28"
-                                    :model-value="grid.size"
-                                    :thumb-attrs="{ 'aria-label': 'Grid item size' }"
-                                    :min="8"
-                                    :max="20"
-                                    :step="1"
-                                    @update:model-value="grid.size = $event ?? grid.size" />
+                                <!-- Item count -->
+                                <Badge as="span" variant="outline">
+                                    <Files aria-hidden="true" />
+                                    <span>{{ fileFilters.items.length }} {{ fileFilters.items.length === 1 ? 'item' : 'items' }}</span>
+                                </Badge>
                             </BottomBarSideRight>
                         </BottomBar>
                     </PageSection>

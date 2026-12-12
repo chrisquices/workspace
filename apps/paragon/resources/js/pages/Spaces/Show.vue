@@ -148,8 +148,8 @@ const gridMove = reactive({
 // endregion
 
 function clearSearch(): void {
-    if (fileFilters.types.length) {
-        fileFilters.types = [];
+    if (fileFilters.isFiltered) {
+        fileFilters.types = null;
         return;
     }
 
@@ -347,7 +347,7 @@ function clearSearch(): void {
                                     @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
                                 <EmptyCollection
-                                    v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && fileFilters.types.length === 0 && fileFilters.items.length === 0"
+                                    v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && !fileFilters.isFiltered && fileFilters.items.length === 0"
                                     ref="emptyCollection"
                                     key="empty-collection"
                                     :can-upload="uploadPanel?.canPick ?? false"
@@ -356,7 +356,7 @@ function clearSearch(): void {
                                     @upload-folder="uploadPanel?.openFolderPicker()" />
 
                                 <EmptyFolder
-                                    v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && fileFilters.types.length === 0 && fileFilters.items.length === 0"
+                                    v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && !props.filters.search && !fileFilters.isFiltered && fileFilters.items.length === 0"
                                     ref="emptyFolder"
                                     key="empty-folder"
                                     :can-upload="uploadPanel?.canPick ?? false"
@@ -365,15 +365,15 @@ function clearSearch(): void {
                                     @upload-folder="uploadPanel?.openFolderPicker()" />
 
                                 <EmptyTrash
-                                    v-if="props.isTrash && !props.filters.search && fileFilters.types.length === 0 && fileFilters.items.length === 0"
+                                    v-if="props.isTrash && !props.filters.search && !fileFilters.isFiltered && fileFilters.items.length === 0"
                                     ref="emptyTrash"
                                     key="empty-trash" />
 
                                 <EmptySearch
-                                    v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || fileFilters.types.length > 0) && fileFilters.items.length === 0"
+                                    v-if="(props.selectedCollection || props.isTrash) && (props.filters.search || fileFilters.isFiltered) && fileFilters.items.length === 0"
                                     ref="emptySearch"
                                     key="empty-search"
-                                    :is-filtered="fileFilters.types.length > 0"
+                                    :is-filtered="fileFilters.isFiltered"
                                     @clear="clearSearch" />
 
                                 <ItemsGrid
@@ -427,18 +427,6 @@ function clearSearch(): void {
                                     key="bottom-bar-side-left"
                                     class="scrollbar-none overflow-x-auto py-1">
 
-                                    <!-- Item count -->
-                                    <Badge as="span" variant="ghost" variant-on-hover="ghost" class="text-foreground-muted">
-                                        <Files aria-hidden="true" />
-                                        <span>{{ fileFilters.items.length }} {{ fileFilters.items.length === 1 ? 'item' : 'items' }}</span>
-                                    </Badge>
-
-                                    <!-- Filter by file type -->
-                                    <DropdownMenuFileTypes
-                                        ref="dropdownMenuFileTypes"
-                                        key="dropdown-menu-file-types"
-                                        v-model:types="fileFilters.types" />
-
                                     <!-- Sort by -->
                                     <DropdownMenuSortBy
                                         ref="dropdownMenuSortBy"
@@ -459,9 +447,21 @@ function clearSearch(): void {
                                         :tooltip="false"
                                         :direction="fileFilters.sortDirection"
                                         @trigger="fileFilters.sortDirection = $event" />
+
+                                    <!-- Filter by file type -->
+                                    <DropdownMenuFileTypes
+                                        ref="dropdownMenuFileTypes"
+                                        key="dropdown-menu-file-types"
+                                        v-model:types="fileFilters.types" />
                                 </BottomBarSideLeft>
 
                                 <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
+
+                                    <!-- Item count -->
+                                    <Badge as="span" variant="ghost" variant-on-hover="ghost" class="text-foreground-subtle">
+                                        <Files aria-hidden="true" />
+                                        <span>{{ fileFilters.items.length }} {{ fileFilters.items.length === 1 ? 'item' : 'items' }}</span>
+                                    </Badge>
 
                                     <!-- Grid item size -->
                                     <Slider

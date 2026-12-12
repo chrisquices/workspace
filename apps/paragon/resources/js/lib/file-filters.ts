@@ -14,12 +14,15 @@ function fieldLabel(field: string): string {
 }
 
 export function useFileFilters<T extends { type?: string, extension?: string | null }>(source: () => readonly T[]) {
-    const types = ref<string[]>([]);
+    // null includes all types. An empty selection matches nothing.
+    const types = ref<string[] | null>(null);
+    const isFiltered = computed(() => types.value !== null);
     const sortDirection = ref<SortDirection>("desc");
     const selectedField = ref("createdAt");
 
     // Derive choices before filtering so a type change never hides the current sort field.
     const sortOptions = computed(() => {
+        const fields = new Set<string>();
 
         for (const item of source()) {
             for (const field of Object.keys(item)) {
@@ -43,8 +46,8 @@ export function useFileFilters<T extends { type?: string, extension?: string | n
     });
 
     const items = computed(() => {
-        const selected = new Set(types.value);
-        const matches = selected.size ? source().filter(item => {
+        const selected = types.value === null ? null : new Set(types.value);
+        const matches = selected ? source().filter(item => {
             if (item.type === "folder") return selected.has("folder");
             return selected.has(`extension:${item.extension?.toLowerCase()}`);
         }) : source();
@@ -58,5 +61,5 @@ export function useFileFilters<T extends { type?: string, extension?: string | n
         });
     });
 
-    return reactive({ items, types, sortBy, sortOptions, sortDirection });
+    return reactive({ items, types, isFiltered, sortBy, sortOptions, sortDirection });
 }
