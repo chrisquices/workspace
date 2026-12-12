@@ -42,8 +42,17 @@ export function useParagonClipboard() {
 
     function canPasteInto(folderUid: string | null): boolean {
         const contents = clipboardContents.value;
-        return !!contents && showPasteActions.value && !!page.props.selectedSpace && !form.processing
-            && (folderUid === null || !contents.uids.has(folderUid));
+        const space = page.props.selectedSpace;
+
+        if (!contents || !showPasteActions.value || !space || form.processing) return false;
+        if (folderUid === null || contents.spaceUid !== space.uid) return true;
+        if (contents.uids.has(folderUid)) return false;
+
+        return !space.collections.some(function (collection) {
+            return getFolderPath(collection.folders, folderUid).some(function (folder) {
+                return contents.uids.has(folder.uid);
+            });
+        });
     }
 
     function transfer(operation: "copy" | "move", folderUid: string | null): void {

@@ -178,7 +178,7 @@ useFolderHover(
     function () {
         const uid = moveFolderUid.value;
 
-        return uid && uid !== props.selectedFolder?.uid && props.items.some(function (item) { return (item.type === "folder" && item.uid === uid); }) ? uid : null;
+        return uid && uid !== props.selectedFolder?.uid && grid.itemByUid(uid)?.type === "folder" ? uid : null;
     },
     grid.cards.enterFolder,
 );
