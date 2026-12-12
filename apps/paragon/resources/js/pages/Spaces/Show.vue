@@ -72,6 +72,7 @@ const space = reactive(useSpaceNavigation(props, toggleDetails));
 
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
+const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
 const spaceSidebar = useTemplateRef<InstanceType<typeof SpaceSidebar>>("spaceSidebar");
@@ -165,7 +166,7 @@ const search = reactive({
                 :hovered-folder-uid="space.itemsGrid?.hoveredSidebarFolderUid"
                 @open-folder="space.navigation.openLocation"
                 @new-folder="dialogNewFolder?.show($event)"
-                @rename-folder="($refs.dialogRenameFile as InstanceType<typeof DialogRenameFile>)?.show($event)"
+                @rename-folder="dialogRenameFile?.show($event)"
                 @delete-folder="($refs.alertDialogDeleteFile as InstanceType<typeof AlertDialogDeleteFile>)?.show($event)"
                 :is-trash="props.isTrash"
                 @empty-trash="alertDialogEmptyTrash?.show()" />
@@ -375,6 +376,7 @@ const search = reactive({
                                 :can-move="gridMove.canMove"
                                 @move="gridMove.submit"
                                 :is-trash="props.isTrash"
+                                @rename="dialogRenameFile?.show($event)"
                                 @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                 @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
 
@@ -551,7 +553,7 @@ const search = reactive({
                     :selected-bytes="space.cards?.selectionSummary.bytes ?? 0"
                     :is-trash="props.isTrash"
                     @open="space.navigation.open"
-                    @rename="space.navigation.rename"
+                    @rename="dialogRenameFile?.show($event)"
                     @download="download"
                     @delete="space.navigation.deleteSelection"
                     @close="detailsOpen = false" />
@@ -581,7 +583,7 @@ const search = reactive({
     <DialogRenameFile
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        v-bind="space.navigation.renameDialog" />
+        :data-block-hotkeys="blockedHotkeys.overlay" />
 
     <AlertDialogDeleteFile
         ref="alertDialogDeleteFile"

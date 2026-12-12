@@ -10,7 +10,6 @@ import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space
 import type { PageSectionContent } from "@/components/Page";
 import type ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import type DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
 import type AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import type AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
 import type AlertDialogDeleteFilePermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilePermanently.vue";
@@ -58,7 +57,6 @@ function dialogFocus() {
 }
 
 export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: () => void) {
-    const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
     const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
     const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
     const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("alertDialogDeleteFilePermanently");
@@ -105,7 +103,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
     }
 
     const deleteDialog = dialogFocus();
-    const renameDialog = dialogFocus();
     const folderDialog = dialogFocus();
     let previousFolderUids = new Set<string>();
 
@@ -113,7 +110,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
         get destinations() { return destinations.value; },
 
         deleteDialog: deleteDialog.attrs,
-        renameDialog: renameDialog.attrs,
         newFolderDialog: {
             'data-block-hotkeys': folderDialog.attrs["data-block-hotkeys"],
             'onCloseAutoFocus': folderDialog.attrs.onCloseAutoFocus,
@@ -139,12 +135,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                     folderDialog.onClose = function () { return (navigation.focusCard(uid)); };
                 }
             },
-        },
-
-        rename(item: SpaceItem): void {
-            renameDialog.onClose = function () { return (navigation.focusCard(item.uid)); };
-
-            dialogRenameFile.value?.show(item);
         },
 
         copySelection(): boolean {

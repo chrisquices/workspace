@@ -39,6 +39,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "move": [uids: string[], target: string]
+    "rename": [item: SpaceItem]
     "generate-tags": [uid: string]
     "save-hash": [uid: string]
 }>();
@@ -349,7 +350,7 @@ useFolderHover(
                                 title="Rename"
                                 aria-label="Rename"
                                 :tooltip="true"
-                                @trigger="grid.cards.rename(item)" />
+                                @trigger="emit('rename', item)" />
 
                             <!-- Copy -->
                             <ActionCopy

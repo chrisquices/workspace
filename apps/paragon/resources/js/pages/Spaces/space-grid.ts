@@ -7,7 +7,6 @@ import type { SpaceGridSection, SpaceItem, SpaceNavigationProps } from "@/types/
 
 export const spaceActions: InjectionKey<{
     open(item: SpaceItem): void
-    rename(item: SpaceItem): void
     deleteItems(uids: string[], originUid: string): void
     openLocation(uid: string): void
 }> = Symbol.for("paragon.spaces.grid.actions");
@@ -81,7 +80,7 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
         throw new Error("ItemsGrid requires useSpaceNavigation in its parent.");
     }
 
-    const { open, rename, deleteItems, openLocation } = actions;
+    const { open, deleteItems, openLocation } = actions;
     const groupedItems = computed(() => {
         const folders: SpaceItem[] = [];
         const files: SpaceItem[] = [];
@@ -419,7 +418,6 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">) {
 
     const cards = reactive({
         open: open,
-        rename: rename,
         enterFolder: openLocation,
 
         delete(uid: string) { deleteItems(selectionBindings.targets(uid), uid); },
