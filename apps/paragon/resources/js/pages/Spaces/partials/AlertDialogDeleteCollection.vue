@@ -62,11 +62,10 @@ defineExpose({
         <AlertDialogContent>
             <AlertDialogHeader class="min-w-0">
                 <AlertDialogTitle>
-                    <span class="shrink-0">Delete&nbsp;</span>
-
                     <!-- Collection name -->
-                    <TruncateMiddle class="min-w-0 max-w-56 w-auto" optimize>"{{ deleteCollectionAlertDialog.name }}"?</TruncateMiddle>
+                    <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Delete "{{ deleteCollectionAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
+
                 <AlertDialogDescription>Only empty collections can be deleted. Items in Trash must also be moved or permanently deleted first.</AlertDialogDescription>
             </AlertDialogHeader>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { Trash2, X } from "@lucide/vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
@@ -55,8 +56,11 @@ defineExpose({
         :processing="deleteTrashedItemsAlertDialog.processing"
         @update:open="deleteTrashedItemsAlertDialog.setOpen">
         <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>Empty Trash?</AlertDialogTitle>
+            <AlertDialogHeader class="min-w-0">
+                <AlertDialogTitle>
+                    <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Empty Trash?</TruncateMiddle>
+                </AlertDialogTitle>
+
                 <AlertDialogDescription>All items in this space’s Trash will be permanently deleted.</AlertDialogDescription>
             </AlertDialogHeader>
 

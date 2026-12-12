@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { Trash2, X } from "@lucide/vue";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
@@ -60,8 +61,11 @@ const deleteFilesAlertDialog = useInertiaHelperForm({
             deleteFilesAlertDialog.setOpen(open);
         } }">
         <AlertDialogContent v-bind="$attrs">
-            <AlertDialogHeader>
-                <AlertDialogTitle>Delete {{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</AlertDialogTitle>
+            <AlertDialogHeader class="min-w-0">
+                <AlertDialogTitle>
+                    <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Delete {{ deleteFilesAlertDialog.uids.length }} selected {{ deleteFilesAlertDialog.uids.length === 1 ? 'item' : 'items' }}?</TruncateMiddle>
+                </AlertDialogTitle>
+
                 <AlertDialogDescription>The selected items will be deleted and sent to the Trash.</AlertDialogDescription>
             </AlertDialogHeader>
 

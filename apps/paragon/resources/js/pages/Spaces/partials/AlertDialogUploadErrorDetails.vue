@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { X } from "@lucide/vue";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "workspace-packages/ui/alert-dialog";
 
@@ -20,8 +21,11 @@ const emit = defineEmits<{ "update:open": [open: boolean] }>();
         :processing="false"
         @update:open="emit('update:open', $event)">
         <AlertDialogContent>
-            <AlertDialogHeader>
-                <AlertDialogTitle>Errors</AlertDialogTitle>
+            <AlertDialogHeader class="min-w-0">
+                <AlertDialogTitle>
+                    <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Errors</TruncateMiddle>
+                </AlertDialogTitle>
+
                 <AlertDialogDescription as-child>
                     <div>
                         <p>{{ props.description }}</p>

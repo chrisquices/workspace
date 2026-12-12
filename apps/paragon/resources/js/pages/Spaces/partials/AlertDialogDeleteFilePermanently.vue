@@ -62,11 +62,9 @@ const deleteFilePermanentlyAlertDialog = useInertiaHelperForm({
         } }">
         <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader class="min-w-0">
-                <AlertDialogTitle class="flex min-w-0 items-center justify-center">
-                    <span class="shrink-0">Delete permanently&nbsp;</span>
-
+                <AlertDialogTitle>
                     <!-- File name -->
-                    <TruncateMiddle class="min-w-0 max-w-56" optimize>"{{ deleteFilePermanentlyAlertDialog.name }}"?</TruncateMiddle>
+                    <TruncateMiddle class="min-w-0 max-w-full w-auto" optimize>Delete permanently "{{ deleteFilePermanentlyAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 
                 <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
