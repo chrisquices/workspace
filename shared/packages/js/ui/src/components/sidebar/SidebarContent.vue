@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
+import { ScrollArea } from "workspace-packages/ui/scroll-area"
 import { cn } from "workspace-packages/ui/utils"
 
 const props = defineProps<{
@@ -8,11 +9,34 @@ const props = defineProps<{
 </script>
 
 <template>
-  <div
+  <ScrollArea
     data-slot="sidebar-content"
     data-sidebar="content"
-    :class="cn('flex min-h-0 flex-1 flex-col overflow-auto group-data-[collapsible=icon]:overflow-hidden', props.class)"
+    class="min-h-0 min-w-0 flex-1 overflow-hidden"
   >
-    <slot />
-  </div>
+    <div :class="cn('flex min-w-0 flex-1 flex-col', props.class)">
+      <slot />
+    </div>
+  </ScrollArea>
 </template>
+
+<style scoped>
+[data-sidebar="content"] > :deep([data-slot="scroll-area-viewport"]) {
+  overscroll-behavior-y: contain;
+}
+
+[data-sidebar="content"] > :deep([data-slot="scroll-area-viewport"] > div) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  min-width: 0 !important;
+}
+
+[data-collapsible="icon"] [data-sidebar="content"] > :deep([data-slot="scroll-area-viewport"]) {
+  overflow: hidden !important;
+}
+
+[data-collapsible="icon"] [data-sidebar="content"] > :deep([data-slot="scroll-area-scrollbar"]) {
+  display: none;
+}
+</style>
