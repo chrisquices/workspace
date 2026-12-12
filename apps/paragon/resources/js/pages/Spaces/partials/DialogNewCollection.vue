@@ -6,18 +6,15 @@ import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "workspa
 import { Form } from "workspace-packages/ui/form";
 import { Input } from "workspace-packages/ui/input";
 import { store } from "@/actions/App/Http/Controllers/CollectionController";
-import type { SelectedSpace } from "@/types/space";
-
-const props = defineProps<{
-    selectedSpace: SelectedSpace
-}>();
 
 defineOptions({
     inheritAttrs: false,
 });
 
 defineExpose({
-    get show() { return newCollectionDialog.show; },
+    show(data: Pick<typeof newCollectionDialog, "spaceUid">): void {
+        newCollectionDialog.show(data);
+    },
 });
 
 const newCollectionDialog = useInertiaHelperForm({
@@ -26,6 +23,7 @@ const newCollectionDialog = useInertiaHelperForm({
         minimumLoading: true,
     },
     form: {
+        spaceUid: "",
         name: "",
 
         handleSubmit(): void {
@@ -37,7 +35,7 @@ const newCollectionDialog = useInertiaHelperForm({
         },
 
         submit(): void {
-            this.post(store.url(props.selectedSpace.uid), {
+            this.post(store.url(this.spaceUid), {
                 invalidateCacheTags: ["space"],
                 preserveState: true,
 

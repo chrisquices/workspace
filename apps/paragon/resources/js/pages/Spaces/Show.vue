@@ -209,7 +209,7 @@ const search = reactive({
                                     title="New Collection"
                                     aria-label="New Collection"
                                     :tooltip="false"
-                                    @trigger="dialogNewCollection?.show()" />
+                                    @trigger="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
                                 <!-- Upload Files -->
                                 <ActionUploadFiles
@@ -335,7 +335,7 @@ const search = reactive({
                                 ref="emptySpace"
                                 key="empty-space"
                                 :has-collections="props.selectedSpace.collections.length > 0"
-                                @new-collection="dialogNewCollection?.show()" />
+                                @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
                             <EmptyCollection
                                 v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && !props.filters.search && props.filters.types.length === 0 && props.items.length === 0"
@@ -505,7 +505,7 @@ const search = reactive({
                             title="New Collection"
                             aria-label="New Collection"
                             :tooltip="false"
-                            @trigger="dialogNewCollection?.show()" />
+                            @trigger="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
                         <!-- Move here -->
                         <ActionMoveHere
@@ -574,8 +574,7 @@ const search = reactive({
 
     <DialogNewCollection
         ref="dialogNewCollection"
-        :key="`dialog-new-collection-${props.selectedSpace.uid}`"
-        :selected-space="props.selectedSpace"
+        key="dialog-new-collection"
         :data-block-hotkeys="blockedHotkeys.overlay" />
 
     <DialogNewFolder
