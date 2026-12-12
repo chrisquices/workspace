@@ -367,7 +367,8 @@ const search = reactive({
                                         v-if="space.clipboard.count"
                                         ref="floatingActionBarClipboard"
                                         key="floating-action-bar-clipboard-space-clipboard-bar"
-                                        :clipboard="space.clipboard" />
+                                        :clipboard="space.clipboard"
+                                        :shortcuts="space.clipboardShortcuts" />
 
                                     <SpaceSelectionBar
                                         v-if="space.cards && space.cards.selectionSummary.count > 1"

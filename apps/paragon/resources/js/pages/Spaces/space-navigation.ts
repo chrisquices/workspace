@@ -328,7 +328,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
         ],
     });
 
-    useHotkeys({
+    const { state: hotkeys } = useHotkeys({
         config: {
             input: {
                 target: globalThis.document ?? null,
@@ -353,9 +353,8 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             },
             {
                 id: "select-all-items",
-                keys: "meta+a",
+                keys: "mod+a",
                 allowInControls: true,
-                allowInEditable: true,
 
                 handler: function () { return (cards.value?.selectAll()); },
             },
@@ -437,6 +436,12 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
         ],
     });
 
+    function shortcut(id: string): string | undefined {
+        const binding = hotkeys.value?.bindings.find(function (binding) { return (binding.id === id); });
+
+        return binding?.shortcuts[0]?.formatted;
+    }
+
     watch(
         itemsGrid,
         function (gridView) {
@@ -456,6 +461,10 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
         itemsGrid: itemsGrid,
         cards: cards,
         clipboard: clipboard,
+        clipboardShortcuts: computed(() => ({
+            paste: shortcut("paste-items"),
+            move: shortcut("move-items-here"),
+        })),
         pageSectionContent: pageSectionContent,
     };
 }

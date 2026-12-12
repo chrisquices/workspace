@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { FolderInput } from "@lucide/vue";
 import { ActionControl, type ActionControlType } from "workspace-packages/ui/action-control";
+import { Kbd } from "workspace-packages/ui/kbd";
 
-const props = defineProps<{
+const { shortcut, ...props } = defineProps<{
     title: string
+    shortcut?: string
     tooltip: boolean
     type: ActionControlType
 }>();
@@ -19,6 +21,7 @@ const emit = defineEmits<{ trigger: [] }>();
         @trigger="emit('trigger')">
         <FolderInput aria-hidden="true" />
         <span>Move Here</span>
+        <Kbd v-if="shortcut">{{ shortcut }}</Kbd>
     </ActionControl>
 </template>
 

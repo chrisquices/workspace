@@ -7,6 +7,10 @@ import ActionClearClipboard from "@/components/Actions/ActionClearClipboard.vue"
 
 const props = defineProps<{
     clipboard: ParagonClipboard
+    shortcuts: {
+        paste: string | undefined
+        move: string | undefined
+    }
 }>();
 </script>
 
@@ -22,6 +26,7 @@ const props = defineProps<{
             variant="secondary"
             size="sm"
             title="Paste here"
+            :shortcut="props.shortcuts.paste"
             :tooltip="false"
             :disabled="!props.clipboard.canPasteHere"
             @trigger="props.clipboard.pasteHere" />
@@ -34,6 +39,7 @@ const props = defineProps<{
             variant="secondary"
             size="sm"
             title="Move here"
+            :shortcut="props.shortcuts.move"
             :tooltip="false"
             :disabled="!props.clipboard.canPasteHere"
             @trigger="props.clipboard.moveHere" />
