@@ -113,7 +113,7 @@ class FileService
         $query = File::query()
             ->with([
                 'collection' => function ($query) {
-                    return $query->with('space:id,uid,user_id,name,allowed_extensions,created_at,updated_at')->withCount([
+                    return $query->with('space')->withCount([
                         'files' => function ($files) {
                             return $files->withTrashed();
                         },
@@ -270,7 +270,7 @@ class FileService
             $transferFilesRaw = $this->getTransferFiles($userId, $sourceSpace->id, $rootIds);
             foreach ($transferFilesRaw as $transferFile) {
                 if ($sourceSpace->id !== $destinationSpace->id && $transferFile->mime_type !== 'inode/directory') {
-                    $this->spaceService->ensureExtensionAllowed($destinationSpace->allowed_extensions, $transferFile->name);
+                    $this->spaceService->ensureExtensionAllowed($destinationSpace, $transferFile->name);
                 }
             }
 
@@ -456,7 +456,7 @@ class FileService
                     if ($source->mime_type === 'inode/directory') {
                         $copy->size = 0;
                     } else {
-                        $this->spaceService->ensureExtensionAllowed($destinationSpace->allowed_extensions, $source->name);
+                        $this->spaceService->ensureExtensionAllowed($destinationSpace, $source->name);
                         $disk = Storage::disk($source->disk);
                         foreach (['path', 'thumbnail_path', 'thumbnail_animated_path'] as $attribute) {
                             $path = $source->{$attribute};
@@ -948,7 +948,7 @@ class FileService
             throw new RuntimeException('The uploaded file is not valid.');
         }
 
-        $this->spaceService->ensureExtensionAllowed($spaceRaw->allowed_extensions, $file->getClientOriginalName());
+        $this->spaceService->ensureExtensionAllowed($spaceRaw, $file->getClientOriginalName());
         $size = $file->getSize();
 
         if ($size === false) {
@@ -980,7 +980,7 @@ class FileService
                 $this->lockFolderSizes($userId);
                 $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
                 $collectionRaw = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $spaceRaw->id);
-                $this->spaceService->ensureExtensionAllowed($spaceRaw->allowed_extensions, $file->getClientOriginalName());
+                $this->spaceService->ensureExtensionAllowed($spaceRaw, $file->getClientOriginalName());
 
                 if ($parentId !== null) {
                     File::query()

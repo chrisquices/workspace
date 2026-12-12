@@ -1,7 +1,7 @@
 import type { Directive } from "vue";
 import type { Auth } from "@/types/auth";
 import type { Preferences } from "@/types/preferences";
-import type { Space, SpaceCollection } from "@/types/space";
+import type { Space, SpaceCollection, SpaceType } from "@/types/space";
 
 // Extend ImportMeta interface for Vite...
 declare module "vite/client" {
@@ -24,6 +24,10 @@ declare module "@inertiajs/core" {
         sharedPageProps: {
             name: string
             auth: Auth
+            config: {
+                spaceTypes: Record<string, SpaceType>
+                supportedFileFormats: Record<string, string[]>
+            }
             preferences: Preferences | null
             spaces: Space[]
             space?: Space

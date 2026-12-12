@@ -63,6 +63,12 @@ class HandleInertiaRequests extends Middleware
             'maxFiles' => $maxFiles,
         ];
         $config = [
+            'spaceTypes' => array_map(static fn (array $type): array => [
+                'label' => $type['label'],
+                'description' => $type['description'],
+                'allowsUploads' => $type['allows_uploads'],
+                'singleFamily' => $type['single_family'],
+            ], config('paragon.space_types')),
             'upload' => $upload,
             'supportedFileFormats' => $supportedFileFormats,
             'fileTypeGroups' => $fileTypeGroups,

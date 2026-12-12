@@ -6,13 +6,16 @@ use App\Models\Space;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
+use Throwable;
 
 class SpaceService
 {
+    public function __construct(private readonly MediaService $mediaService) {}
 
     /** @return Collection<int, Space> */
     public function getSpaces(int $userId): Collection
@@ -74,29 +77,62 @@ class SpaceService
                 'uid' => $uid,
                 'user_id' => $userId,
                 'name' => $name,
+                'type' => config('paragon.default_space_type'),
+                'icon' => 'LibraryBig',
+                'color' => 'blue',
                 'allowed_extensions' => $allowedExtensions,
             ]);
     }
 
     /** @param list<string> $allowedExtensions */
-    public function update(int $userId, string $uid, string $name, array $allowedExtensions): void
-    {
-        DB::transaction(function () use ($userId, $uid, $name, $allowedExtensions): void {
-            User::query()
-                ->whereKey($userId)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $spaceRaw = $this->getSpace($userId, $uid);
-            $spaceRaw->update([
-                'name' => $name,
-                'allowed_extensions' => $allowedExtensions,
-            ]);
-        }, attempts: 3);
+    public function update(
+        int $userId,
+        string $uid,
+        string $name,
+        ?string $description,
+        string $type,
+        array $allowedExtensions,
+        ?UploadedFile $profileImage,
+        ?UploadedFile $bannerImage,
+    ): void {
+        $images = [];
+
+        try {
+            foreach (['profile_image_url' => $profileImage, 'banner_image_url' => $bannerImage] as $column => $image) {
+                if ($image !== null) {
+                    $images[$column] = $this->mediaService->store($userId, $image);
+                }
+            }
+
+            $replaced = DB::transaction(function () use ($userId, $uid, $name, $description, $type, $allowedExtensions, $images): array {
+                User::query()
+                    ->whereKey($userId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $spaceRaw = $this->getSpace($userId, $uid);
+                $replaced = $spaceRaw->only(array_keys($images));
+
+                $spaceRaw->update([
+                    'name' => $name,
+                    'description' => $description,
+                    'type' => $type,
+                    'allowed_extensions' => $allowedExtensions,
+                    ...$images,
+                ]);
+
+                return $replaced;
+            }, attempts: 3);
+        } catch (Throwable $exception) {
+            $this->mediaService->delete($userId, $images);
+            throw $exception;
+        }
+
+        $this->mediaService->delete($userId, $replaced);
     }
 
     public function delete(int $userId, string $uid): void
     {
-        DB::transaction(function () use ($userId, $uid): void {
+        $images = DB::transaction(function () use ($userId, $uid): array {
             User::query()
                 ->whereKey($userId)
                 ->lockForUpdate()
@@ -112,12 +148,22 @@ class SpaceService
             }
 
             $spaceRaw->delete();
+
+            return $spaceRaw->only(['profile_image_url', 'banner_image_url']);
         }, attempts: 3);
+
+        $this->mediaService->delete($userId, $images);
     }
 
-    /** @param array<array-key, mixed> $allowedExtensions */
-    public function ensureExtensionAllowed(array $allowedExtensions, string $filename): void
+    public function ensureExtensionAllowed(Space $space, string $filename): void
     {
+        $type = config('paragon.space_types')[$space->type] ?? null;
+        if (! ($type['allows_uploads'] ?? false)) {
+            throw new InvalidArgumentException('This space does not accept files.');
+        }
+
+        $allowedExtensions = $space->allowed_extensions;
+
         if (! array_is_list($allowedExtensions)) {
             throw new RuntimeException('The allowed file extensions are invalid.');
         }
@@ -130,7 +176,7 @@ class SpaceService
 
         $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
 
-        if ($allowedExtensions !== [] && ! in_array($extension, $allowedExtensions, true)) {
+        if (($type['single_family'] || $allowedExtensions !== []) && ! in_array($extension, $allowedExtensions, true)) {
             throw new InvalidArgumentException('The file "'.$filename.'" has an extension that is not allowed in this space.');
         }
     }

@@ -35,7 +35,7 @@ class CollectionService
         $uidWithoutPrefix = str_starts_with($uid, 'co-') ? substr($uid, 3) : $uid;
 
         $query = Collection::query()
-            ->with('space:id,uid,user_id,name,allowed_extensions,created_at,updated_at')
+            ->with('space')
             ->withCount([
                 'files' => function ($query) {
                     return $query->withTrashed();

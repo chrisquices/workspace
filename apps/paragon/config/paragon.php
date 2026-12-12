@@ -1,6 +1,27 @@
 <?php
 
 return [
+    'default_space_type' => 'multimedia',
+    'space_types' => [
+        'multimedia' => [
+            'label' => 'Multimedia',
+            'description' => 'Upload any supported file format. Mix images, videos, audio and documents in one space.',
+            'allows_uploads' => true,
+            'single_family' => false,
+        ],
+        'monomedia' => [
+            'label' => 'Monomedia',
+            'description' => 'Choose one file family and allow all its formats or just a few. For example, allow only MP3 files from Audio.',
+            'allows_uploads' => true,
+            'single_family' => true,
+        ],
+        'database' => [
+            'label' => 'Database',
+            'description' => 'Organize records in tables with columns you define. For example, a Company Data collection could contain a Customers table with first name, last name and birth date. Media uploads are disabled.',
+            'allows_uploads' => false,
+            'single_family' => false,
+        ],
+    ],
     'supported_file_formats' => [
         'image' => ['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'],
         'video' => ['mp4', 'mov'],
