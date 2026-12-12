@@ -33,6 +33,7 @@ const props = defineProps<{
     selectedFolder: SpaceItem | null
     isTrash: boolean
     clipboard: ParagonClipboard
+    processing: boolean
     canMove: (uids: string[], target: string) => boolean
 }>();
 
@@ -84,7 +85,7 @@ const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
 
     config: {
         getPayload(event) {
-            if (props.isTrash || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
+            if (props.processing || props.isTrash || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
                 return null;
             }
 
@@ -208,6 +209,13 @@ useFolderHover(
                     :show-item-count="dragMove.state.payload.items.length > 1">
                     <FilePreview :item="item" />
                 </CardFan>
+                <div
+                    v-if="dragMove.state.payload.items.length === 1"
+                    class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">
+
+                    <!-- File name -->
+                    <TruncateMiddle class="block text-xs font-medium">{{ dragMove.state.payload.items[0].name }}</TruncateMiddle>
+                </div>
             </div>
         </Teleport>
 

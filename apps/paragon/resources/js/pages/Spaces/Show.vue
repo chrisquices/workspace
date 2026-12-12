@@ -348,6 +348,7 @@ const search = reactive({
                                 :selected-folder="props.selectedFolder"
                                 :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
                                 :clipboard="space.clipboard"
+                                :processing="gridMove.processing"
                                 :can-move="gridMove.canMove"
                                 @move="gridMove.submit"
                                 @pointerover="spaceSidebar?.prefetch($event)"
