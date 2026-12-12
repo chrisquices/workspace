@@ -2,20 +2,20 @@
     /* Theme knobs */
     --theme-lightness: 0%;
     --theme-opacity: 0;
-    --theme-chroma: 0.0010;
+    --theme-chroma: 0.015;
     --theme-hue: 250;
 
     /* Colors */
-    --bg-ambient-section-center: oklch(clamp(0%, calc(17.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-top-right: oklch(clamp(0%, calc(17.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(17.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(17.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
-    --bg-ambient-section-top-left: oklch(clamp(0%, calc(17.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-center: oklch(clamp(0%, calc(16.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-top-right: oklch(clamp(0%, calc(16.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-bottom-right: oklch(clamp(0%, calc(16.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-bottom-left: oklch(clamp(0%, calc(16.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
+    --bg-ambient-section-top-left: oklch(clamp(0%, calc(16.30% + (var(--theme-lightness) * var(--theme-opacity))), 100%) var(--theme-chroma) var(--theme-hue));
 
-    --background: oklch(14% var(--theme-chroma) var(--theme-hue));
+    --background: oklch(12% calc(var(--theme-chroma) * 1) var(--theme-hue));
     --foreground: oklch(95% var(--theme-chroma) var(--theme-hue));
-    --foreground-muted: oklch(75% var(--theme-chroma) var(--theme-hue));
-    --foreground-subtle: oklch(65% var(--theme-chroma) var(--theme-hue));
+    --foreground-muted: oklch(80% var(--theme-chroma) var(--theme-hue));
+    --foreground-subtle: oklch(60% var(--theme-chroma) var(--theme-hue));
 
     --navigation: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);
     --topbar: oklch(20% var(--theme-chroma) var(--theme-hue) / 100%);

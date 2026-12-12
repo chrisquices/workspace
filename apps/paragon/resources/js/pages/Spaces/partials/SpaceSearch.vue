@@ -28,15 +28,16 @@ const search = reactive({
     submit(value: string = search.query): void {
         search.delay.stop();
 
-        search.query = value.trim();
+        search.query = value;
 
         search.cancelRequest?.();
 
-        if (search.query === props.search) return;
+        const query = value.trim();
+        if (query === props.search) return;
 
         const params = queryParams({
             mergeQuery: {
-                search: search.query || null,
+                search: query || null,
             },
         });
         let cancel: (() => void) | undefined;
@@ -78,7 +79,7 @@ const search = reactive({
 watch(
     [function () { return (props.search); }, function () { return (search.page.url); }],
     function () {
-        if (!search.delay.isPending) {
+        if (!search.delay.isPending && search.query.trim() !== props.search) {
             search.query = props.search;
         }
     },
