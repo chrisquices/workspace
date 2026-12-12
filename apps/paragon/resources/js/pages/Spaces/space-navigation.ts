@@ -6,11 +6,10 @@ import { spaceActions, tryFocus } from "@/pages/Spaces/space-grid";
 import { usePreview } from "@/components/Preview";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
-import type { SpaceCollection, SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
+import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import type { PageSectionContent } from "@/components/Page";
 import type ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import type DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import type DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
 import type AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import type AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
@@ -59,7 +58,6 @@ function dialogFocus() {
 }
 
 export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: () => void) {
-    const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
     const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
     const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
     const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
@@ -141,14 +139,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
                     folderDialog.onClose = function () { return (navigation.focusCard(uid)); };
                 }
             },
-        },
-
-        newFolder(collection?: SpaceCollection): void {
-            const destination = collection ?? props.selectedCollection;
-
-            if (!destination) return;
-
-            dialogNewFolder.value?.show(destination.uid, collection ? null : props.selectedFolder?.uid ?? null);
         },
 
         rename(item: SpaceItem): void {
