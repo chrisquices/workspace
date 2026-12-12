@@ -62,9 +62,13 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const space = reactive(useSpaceNavigation(props));
-
 const detailsOpen = useLocalPreference("spaces.sidebar-details.is-open");
+
+function toggleDetails(): void {
+    detailsOpen.value = !detailsOpen.value;
+}
+
+const space = reactive(useSpaceNavigation(props, toggleDetails));
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
 const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
@@ -295,7 +299,7 @@ const search = reactive({
                         aria-controls="space-details-sidebar"
                         :aria-expanded="detailsOpen"
                         :tooltip="false"
-                        @click.exact="detailsOpen = !detailsOpen" />
+                        @trigger="toggleDetails" />
                 </PageSectionHeading>
 
                 <!-- Space background actions -->

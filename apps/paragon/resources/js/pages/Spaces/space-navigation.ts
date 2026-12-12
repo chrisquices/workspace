@@ -20,7 +20,7 @@ import type AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/Aler
 const itemActions = "select-all-items copy-items delete-items paste-items move-items-here";
 
 export const blockedHotkeys = {
-    overlay: `open-parent-folder open-selected-item ${itemActions} focus-item-search`,
+    overlay: `toggle-details open-parent-folder open-selected-item ${itemActions} focus-item-search`,
     search: `${itemActions} clear-item-selection`,
 };
 
@@ -58,7 +58,7 @@ function dialogFocus() {
     return binding;
 }
 
-export function useSpaceNavigation(props: SpaceNavigationProps) {
+export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: () => void) {
     const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
     const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
     const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
@@ -282,8 +282,14 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
         },
         bindings: [
             {
+                id: "toggle-details",
+                keys: "i",
+                allowInControls: true,
+                handler: toggleDetails,
+            },
+            {
                 id: "open-parent-folder",
-                keys: "meta+arrowup",
+                keys: ["meta+arrowup", "ctrl+arrowup", "ctrl+meta+arrowup"],
                 allowInControls: true,
 
                 when: function () { return (!props.isTrash && !!props.selectedFolder && navigation.inGrid()); },
@@ -302,7 +308,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps) {
             },
             {
                 id: "open-selected-item",
-                keys: "meta+arrowdown",
+                keys: ["meta+arrowdown", "ctrl+arrowdown", "ctrl+meta+arrowdown"],
                 allowInControls: true,
 
                 when: function () { return (cards.value?.hasSelection === true && navigation.inGrid()); },
