@@ -222,7 +222,7 @@ useFolderHover(
                         :items="dragMove.state.payload.items"
                         :item-key="item => item.uid"
                         :show-item-count="dragMove.state.payload.items.length > 1">
-                        <FilePreview :item="item" />
+                        <FilePreview :item="item" play-on-hover />
                     </CardFan>
 
                     <div v-if="dragMove.state.payload.items.length === 1" class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">
@@ -261,7 +261,8 @@ useFolderHover(
                                 <FilePreview
                                     ref="filePreview"
                                     :key="`file-preview-${item.uid}`"
-                                    :item="item" />
+                                    :item="item"
+                                    play-on-hover />
 
                                 <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
                                     <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>

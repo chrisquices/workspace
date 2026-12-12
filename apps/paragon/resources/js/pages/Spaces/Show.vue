@@ -9,9 +9,9 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
-import { ChevronDown, Trash2, Layers, Files, Info, TriangleAlert } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers, Info, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
-import { Badge } from "workspace-packages/ui/badge";
+import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { Slider } from "workspace-packages/ui/slider";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Button } from "workspace-packages/ui/button";
@@ -513,10 +513,10 @@ const search = reactive({
                                 <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
 
                                     <!-- Item count -->
-                                    <Badge as="span" variant="ghost" variant-on-hover="ghost" class="text-foreground-subtle">
-                                        <Files aria-hidden="true" />
-                                        <span>{{ fileFilters.items.length }} {{ fileFilters.items.length === 1 ? 'item' : 'items' }}</span>
-                                    </Badge>
+                                    <BadgeFileCount
+                                        ref="badgeFileCount"
+                                        key="badge-file-count"
+                                        :count="fileFilters.items.length" />
 
                                     <!-- Grid item size -->
                                     <Slider

@@ -4,8 +4,8 @@ import { router, usePage } from "@inertiajs/vue3";
 import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useParagonClipboard } from "@/lib/paragon";
-import { Folder, Layers, Files } from "@lucide/vue";
-import { Badge } from "workspace-packages/ui/badge";
+import { Folder, Layers } from "@lucide/vue";
+import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
 import type { Space, SpaceNavigationProps } from "@/types/space";
@@ -56,7 +56,7 @@ function clearSearch(): void {
 
     <!-- File Picker -->
     <Dialog :open="true">
-        <DialogContent class="flex h-[90dvh] max-h-[48rem] w-[95vw] flex-col overflow-hidden p-0 sm:max-w-7xl">
+        <DialogContent class="flex h-[90dvh] max-h-[48rem] w-[95vw] flex-col overflow-hidden p-0 sm:max-w-7xl" :show-close-button="false">
             <DialogTitle class="sr-only">File Picker</DialogTitle>
 
             <Page
@@ -171,10 +171,10 @@ function clearSearch(): void {
                             <BottomBarSideRight ref="bottomBarSideRight" key="bottom-bar-side-right">
 
                                 <!-- Item count -->
-                                <Badge as="span" variant="outline">
-                                    <Files aria-hidden="true" />
-                                    <span>{{ fileFilters.items.length }} {{ fileFilters.items.length === 1 ? 'item' : 'items' }}</span>
-                                </Badge>
+                                <BadgeFileCount
+                                    ref="badgeFileCount"
+                                    key="badge-file-count"
+                                    :count="fileFilters.items.length" />
                             </BottomBarSideRight>
                         </BottomBar>
                     </PageSection>

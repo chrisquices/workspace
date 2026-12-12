@@ -9,6 +9,7 @@ import type { SpaceItem } from "@/types/space";
 const props = defineProps<{
     item: SpaceItem
     iconClass?: string
+    playOnHover?: boolean
 }>();
 
 const thumbnail = reactive({
@@ -44,11 +45,14 @@ const placeholderStyle = computed(function () {
 });
 const animation = reactive({
     hovered: false,
-    enabled: useMediaQuery("(hover: hover) and (prefers-reduced-motion: no-preference)"),
+    enabled: useMediaQuery("(prefers-reduced-motion: no-preference)"),
     state: "loading" as "loading" | "loaded" | "failed",
 });
 const animatedSrc = computed(function () {
-    return animation.hovered && animation.enabled && !props.item.thumbnailPending ? props.item.thumbnailAnimatedUrl : null;
+    if (props.playOnHover && !animation.hovered) {
+        return null;
+    }
+    return animation.enabled && !props.item.thumbnailPending ? props.item.thumbnailAnimatedUrl : null;
 });
 
 watch(
