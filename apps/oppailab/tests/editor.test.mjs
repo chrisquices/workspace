@@ -12,8 +12,8 @@ before(async () => {
 })
 after(async () => browser?.close())
 
-async function open(t, software = false) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
+async function open(t, software = false, hasTouch = false) {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, hasTouch })
     const errors = []
     page.on("pageerror", error => errors.push(error.message))
     page.on("request", request => {
@@ -99,7 +99,7 @@ test("loads a supplied local PNG at its original dimensions in static edit mode"
 })
 
 test("fits the workspace on desktop and touch screens, rejects bad imports without losing the image", async t => {
-    const page = await open(t)
+    const page = await open(t, false, true)
     await screenshot(page, "start")
     await page.setViewportSize({ width: 390, height: 844 })
     await screenshot(page, "mobile")
@@ -109,7 +109,15 @@ test("fits the workspace on desktop and touch screens, rejects bad imports witho
     assert.ok(box.y > view.y && box.y + box.height < view.y + view.height)
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
     await screenshot(page, "small-edit")
-    await page.click("#action")
+    const left = await page.locator(".zone").first().boundingBox()
+    await page.tap("#play")
+    await page.uncheck("#idle")
+    await page.tap("#restore")
+    const base = await frame(page)
+    await page.touchscreen.tap(left.x + left.width / 2, left.y + left.height / 2)
+    const moved = await frame(page)
+    assert.notEqual(moved[0], base[0])
+    assert.deepEqual(moved.slice(1), base.slice(1))
     await screenshot(page, "small-play")
     await page.locator("#file").setInputFiles({
         name: "bad.png", mimeType: "image/png", buffer: Buffer.from("oops")
@@ -117,6 +125,32 @@ test("fits the workspace on desktop and touch screens, rejects bad imports witho
     await page.locator("#notice").waitFor()
     assert.equal(await page.locator("#name").innerText(), "Grid.png")
     assert.ok(await page.isEnabled("#export"))
+})
+
+test("accepts drops and pastes, rescales oversized art and preserves slider history", async t => {
+    const page = await open(t)
+    for (const method of ["drop", "paste"]) {
+        await page.evaluate(async method => {
+            const c = document.createElement("canvas")
+            c.width = 5120
+            c.height = 1280
+            const blob = await new Promise(resolve => c.toBlob(resolve))
+            const files = new DataTransfer()
+            files.items.add(new File([blob], method + ".png", { type: blob.type }))
+            window.dispatchEvent(method === "drop"
+                ? new DragEvent("drop", { dataTransfer: files })
+                : new ClipboardEvent("paste", { clipboardData: files }))
+        }, method)
+        await page.getByText(method + ".png", { exact: true }).waitFor()
+        assert.equal(await page.locator("#resolution").innerText(), "4096 × 1024")
+        const position = page.getByRole("slider", { name: "Center Y" })
+        await position.press("ArrowRight")
+        assert.equal(await position.inputValue(), "60.1")
+        await page.keyboard.press("Control+z")
+        assert.equal(await position.inputValue(), "60")
+        await page.keyboard.press("Control+Shift+z")
+        assert.equal(await position.inputValue(), "60.1")
+    }
 })
 
 test("moves and resizes zones, undoes changes and applies side-specific presets", async t => {
@@ -203,14 +237,25 @@ test("saves a full-size still and a playable live recording", async t => {
     await page.click("#action")
     const data = await readFile(await (await video).path())
     assert.ok(data.length > 5000)
-    const player = await page.context().newPage()
-    const size = await player.evaluate(async base64 => {
+    const player = await browser.newPage()
+    t.after(() => player.close())
+    const result = await player.evaluate(async base64 => {
         const v = document.createElement("video")
         v.src = "data:video/webm;base64," + base64
         v.muted = true
         await v.play()
-        return [v.videoWidth, v.videoHeight]
+        const c = document.createElement("canvas")
+        const ctx = c.getContext("2d")
+        const sample = () => {
+            ctx.drawImage(v, 135, 420, 148, 120, 0, 0, 148, 120)
+            return c.toDataURL()
+        }
+        const initial = sample()
+        await new Promise(resolve => {
+            v.ontimeupdate = () => { if (v.currentTime > 0.35 || v.ended) resolve() }
+        })
+        return [v.videoWidth, v.videoHeight, initial !== sample()]
     }, data.toString("base64"))
-    assert.deepEqual(size, [640, 800])
+    assert.deepEqual(result, [640, 800, true])
     assert.ok(await page.isEnabled("#open"))
 })

@@ -41,8 +41,9 @@ function frame(now: number) {
         springs[0].step(dt, dynamics[0], idle, phase),
         springs[1].step(dt, dynamics[1], idle, phase + 0.14)
     ])
-    if (!paused && (idle.enabled && idle.amount > 0 || springs.some(s =>
-        s.grip || Math.abs(s.vx) + Math.abs(s.vy) > 0.0001))) requestFrame()
+    const moving = springs.some(s => s.grip || Math.abs(s.vx) + Math.abs(s.vy) > 0.0001)
+    // Keep feeding frames to MediaRecorder even when the springs have settled.
+    if (!button("stop").hidden || (!paused && (moving || idle.enabled && idle.amount > 0))) requestFrame()
 }
 
 function pause(value: boolean) {
@@ -95,7 +96,8 @@ button("help").onclick = () => guide.showModal()
 exportsFor(canvas, () => {
     if (controlsPanel.editing || view.dataset.mode === "pan") mode("play")
     pause(false)
-    if (!controlsPanel.data.idle.enabled) bounce()
+    const { idle } = controlsPanel.data
+    if (!idle.enabled || !idle.amount) bounce()
 })
 
 let pointer: { id: number, move: (event: PointerEvent) => void, end: (cancel: boolean) => void } | undefined
@@ -191,22 +193,25 @@ view.onlostpointercapture = view.onpointercancel = event => {
 
 async function openImage(source?: File) {
     if (!source || !button("stop").hidden) return
-
     if (!["image/png", "image/jpeg", "image/webp"].includes(source.type)) return notify("Choose a PNG, JPG or WebP image.")
     if (source.size > 40 * 1024 * 1024) return notify("Choose an image smaller than 40 MB.")
     const attempt = ++loading
     button("export").disabled = true
     try {
-        let bitmap = await createImageBitmap(source)
+        let bitmap = await createImageBitmap(source, { premultiplyAlpha: "premultiply" })
         const ratio = Math.min(1, renderer.limit / Math.max(bitmap.width, bitmap.height))
         if (ratio < 1) {
             const original = bitmap
-            bitmap = await createImageBitmap(original, {
-                resizeWidth: Math.max(1, Math.round(original.width * ratio)),
-                resizeHeight: Math.max(1, Math.round(original.height * ratio)),
-                resizeQuality: "high"
-            })
-            original.close()
+            try {
+                bitmap = await createImageBitmap(original, {
+                    resizeWidth: Math.max(1, Math.round(original.width * ratio)),
+                    resizeHeight: Math.max(1, Math.round(original.height * ratio)),
+                    resizeQuality: "high",
+                    premultiplyAlpha: "premultiply"
+                })
+            } finally {
+                original.close()
+            }
         }
         if (attempt !== loading || !button("stop").hidden) {
             bitmap.close()
@@ -248,9 +253,13 @@ window.ondrop = event => {
     byId("drop").hidden = true
     if (!document.querySelector("dialog[open]")) void openImage(event.dataTransfer?.files[0])
 }
-window.onpaste = event => {
-    if (!document.querySelector("dialog[open]")) void openImage(event.clipboardData?.files[0])
-}
+window.addEventListener("paste", event => {
+    if (document.querySelector("dialog[open]")) return
+    const pasted = event.clipboardData?.files[0]
+    if (!pasted) return
+    event.preventDefault()
+    void openImage(pasted)
+})
 canvas.addEventListener("webglcontextlost", event => {
     event.preventDefault()
     pause(true)

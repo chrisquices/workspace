@@ -164,6 +164,7 @@ canvas, #overlays { position: absolute; inset: 0; height: 100%; width: 100% }
     box-shadow: 0 3px 12px #0003;
 }
 .dock button { padding: 0 9px; height: 32px; border-radius: 8px; color: #c3c0ce; font-size: 12px }
+.mode button { transition: none }
 .dock svg { width: 16px; height: 16px }
 .dock button[aria-pressed=true] { color: var(--pink); background: #ff8db722 }
 .mode { top: 16px; left: 50%; transform: translateX(-50%); white-space: nowrap }
@@ -324,9 +325,11 @@ select { padding: 0 9px }
 @media (max-height: 540px) {
     .sticker, .paste, .privacy { display: none }
     #empty { padding: 0 }
-    main { grid-template-columns: 1fr 286px; grid-template-rows: 1fr }
     aside { --space: 12px }
     .segments button { padding: 0 7px }
+}
+@media (max-height: 540px) and (min-width: 610px) {
+    main { grid-template-columns: 1fr 286px; grid-template-rows: 1fr }
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before { transition: none !important }

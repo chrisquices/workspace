@@ -18,8 +18,8 @@ export const clamp = (value: number, min: number, max: number) => Math.min(max, 
 
 export function defaults(aspect = 1): Setup {
     // Geometry is stored as percentages of the original axes, independent of zoom.
-    const width = Math.min(36, 36 / aspect)
-    const height = width * aspect
+    const width = clamp(36 / aspect, 3, 36)
+    const height = clamp(36 * aspect, 3, 36)
     const zone = (sign: number) => ({
         x: 50 + sign * width * 0.48, y: 60, width, height, feather: 70
     })
@@ -71,10 +71,11 @@ export class Spring {
             this.y += this.vy * h
             dt -= h
         }
-        // Limit both components together to avoid turning the image inside out.
+        // Keep the displacement below the steepest part of the smoothstep falloff.
+        // With a 45% minimum feather, a 28% shift keeps the slope below 1.
         const gain = strength / 65
         const distance = Math.hypot(this.x, this.y)
-        const scale = distance ? 0.32 * Math.tanh(gain * distance / 0.32) / distance : 0
+        const scale = distance ? 0.28 * Math.tanh(gain * distance / 0.28) / distance : 0
         return { x: this.x * scale, y: this.y * scale }
     }
 }

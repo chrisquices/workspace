@@ -135,7 +135,6 @@ export function controls(onChange: () => void) {
 
     return {
         get data() { return setup },
-        get side() { return side },
         get editing() { return editing },
         select, commit, refresh,
         load(ratio: number) {
