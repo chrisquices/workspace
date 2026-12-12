@@ -403,7 +403,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails: (
             },
             {
                 id: "delete-items",
-                keys: "meta+backspace",
+                keys: ["meta+backspace", "meta+delete"],
                 allowInControls: true,
 
                 when: function () { return (cards.value?.hasSelection === true && canUseGridShortcuts()); },
