@@ -192,8 +192,7 @@ useFolderHover(
         ref="gridRoot"
         class="relative flex flex-col select-none outline-none"
         :class="{ 'flex-1': props.items.length }"
-        v-bind="grid.cards.rootAttrs"
-        @dragstart.prevent>
+        v-bind="grid.cards.rootAttrs">
         <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
             <Dropzone type="fullscreen" class="pointer-events-none" :icon="null" label="Move here" />
         </Teleport>
@@ -295,7 +294,7 @@ useFolderHover(
                         </GridItem>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay">
+                    <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>

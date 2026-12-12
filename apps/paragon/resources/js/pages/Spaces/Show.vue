@@ -149,7 +149,8 @@ const search = reactive({
         ref="page"
         key="page"
         @pointerover="spaceSidebar?.prefetch($event)"
-        @pointerout="spaceSidebar?.prefetch($event)">
+        @pointerout="spaceSidebar?.prefetch($event)"
+        @dragstart.prevent>
         <PageAside>
             <SpaceSidebar
                 ref="spaceSidebar"
