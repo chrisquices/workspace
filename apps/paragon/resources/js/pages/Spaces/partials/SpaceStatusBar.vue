@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { ArrowDownWideNarrow, Files, FileType } from "@lucide/vue";
+import { Files } from "@lucide/vue";
 import { computed, reactive, shallowRef } from "vue";
-import { router, usePage } from "@inertiajs/vue3";
+import { router } from "@inertiajs/vue3";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
-import { Button } from "workspace-packages/ui/button";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { Slider } from "workspace-packages/ui/slider";
 import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDirection.vue";
-import type { ListingFilters, SpaceFilterPage } from "@/types/space";
+import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
+import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
+import type { ListingFilters } from "@/types/space";
 import { queryParams } from "@/wayfinder";
 
 const props = defineProps<{
@@ -21,7 +21,6 @@ const props = defineProps<{
 const emit = defineEmits<{ "update:gridSize": [size: number[]] }>();
 
 const listing = reactive({
-    page: usePage<SpaceFilterPage>(),
     pending: shallowRef<ListingFilters | null>(null),
 
     apply(changes: Partial<ListingFilters>): void {
@@ -54,86 +53,6 @@ const listing = reactive({
 });
 
 const filters = computed(() => listing.pending ?? props);
-const sorting = reactive({
-    labels: {
-        name: "Name",
-        type: "Type",
-        size: "Size",
-        created_at: "Created",
-    },
-});
-
-const options = computed(() => [
-    {
-        label: "Folders",
-        types: ["folder"],
-        value: "folder",
-    },
-    ...listing.page.props.config.fileTypeGroups
-        .filter(function (group) { return (group.formats.length); })
-        .map(function (group) {
-            return (({
-                label: group.label,
-                types: group.formats.map(function (format) { return (format.key); }),
-                value: group.type,
-            }));
-        }),
-]);
-const fileTypes = reactive({
-    label: computed(() => {
-        const remaining = new Set(filters.value.types);
-
-        if (!remaining.size) return "All File Types";
-
-        const labels: string[] = [];
-
-        for (const option of options.value) {
-            if (option.types.every(function (type) { return (filters.value.types.includes(type)); })) {
-                labels.push(option.label);
-
-                for (const type of option.types) remaining.delete(type);
-            }
-        }
-
-        return [
-            ...labels,
-            ...Array.from(
-                remaining,
-                function (type) {
-                    return (type
-                        .replace(/^extension:/u, "")
-                        .toUpperCase());
-                },
-            ),
-        ].join(", ");
-    }),
-
-    checked(types: string[]): boolean | "indeterminate" {
-        const count = types.filter(function (type) { return (filters.value.types.includes(type)); }).length;
-
-        if (count === 0) return false;
-
-        return count === types.length ? true : "indeterminate";
-    },
-
-    set(types: string[], checked: boolean | "indeterminate"): void {
-        if (checked === "indeterminate") return;
-
-        const selected = new Set(filters.value.types);
-
-        for (const type of types) {
-            if (checked) {
-                selected.add(type);
-            } else {
-                selected.delete(type);
-            }
-        }
-
-        listing.apply({
-            types: [...selected],
-        });
-    },
-});
 </script>
 
 <template>
@@ -147,58 +66,18 @@ const fileTypes = reactive({
             <div class="scrollbar-none flex min-w-0 items-center gap-1 overflow-x-auto py-1">
 
                 <!-- Filter by file type -->
-                <DropdownMenu>
-                    <DropdownMenuTrigger as-child>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="xs" class="rounded-full text-foreground-subtle" title="Filter by file type">
-                            <FileType aria-hidden="true" />
-                            <span class="sr-only">Filter by file type</span>
-                            <span>{{ fileTypes.label }}</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-
-                    <DropdownMenuContent side="top" align="start">
-
-                        <!-- All File Types -->
-                        <DropdownMenuCheckboxItem :model-value="!filters.types.length" @select.prevent @update:model-value="listing.apply({ types: [] })">
-                            <span>All File Types</span>
-                        </DropdownMenuCheckboxItem>
-
-                        <!-- File type -->
-                        <DropdownMenuCheckboxItem
-                            v-for="option in options"
-                            :key="option.value"
-                            :model-value="fileTypes.checked(option.types)"
-                            @select.prevent
-                            @update:model-value="fileTypes.set(option.types, $event)">
-                            <span class="sr-only">File type</span>
-                            <span>{{ option.label }}</span>
-                        </DropdownMenuCheckboxItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <DropdownMenuFileTypes
+                    ref="dropdownMenuFileTypes"
+                    key="dropdown-menu-file-types"
+                    :types="filters.types"
+                    @update:types="listing.apply({ types: $event })" />
 
                 <!-- Sort by -->
-                <DropdownMenu>
-                    <DropdownMenuTrigger as-child>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="xs" class="rounded-full text-foreground-subtle" title="Sort by">
-                            <ArrowDownWideNarrow aria-hidden="true" />
-                            <span class="sr-only">Sort by</span>
-                            <span>{{ sorting.labels[filters.sortBy] }}</span>
-                        </Button>
-                    </DropdownMenuTrigger>
-
-                    <DropdownMenuContent side="top" align="start">
-
-                        <DropdownMenuRadioGroup :model-value="filters.sortBy">
-                            <DropdownMenuRadioItem
-                                v-for="(label, field) in sorting.labels"
-                                :key="field"
-                                :value="field"
-                                @select="listing.apply({ sortBy: field })">
-                                {{ label }}
-                            </DropdownMenuRadioItem>
-                        </DropdownMenuRadioGroup>
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <DropdownMenuSortBy
+                    ref="dropdownMenuSortBy"
+                    key="dropdown-menu-sort-by"
+                    :sort-by="filters.sortBy"
+                    @update:sort-by="listing.apply({ sortBy: $event })" />
 
                 <!-- Toggle sort direction -->
                 <ActionToggleSortDirection
