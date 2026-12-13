@@ -187,6 +187,8 @@ export function useSpaceFolderTree(
     return { expandedNodeUids, rootFolders, selectedFolderPath, nodes };
 }
 
+export const pendingDownloads = ref(0);
+
 export async function download(target: { uid: string, type?: SpaceItem["type"] } | string[]): Promise<void> {
     const link = document.createElement("a");
 
@@ -201,6 +203,8 @@ export async function download(target: { uid: string, type?: SpaceItem["type"] }
     const uids = Array.isArray(target) ? target : [target.uid];
 
     if (!uids.length) return;
+
+    pendingDownloads.value++;
 
     try {
         const { url, method } = FileController.downloadMultiple();
@@ -232,5 +236,7 @@ export async function download(target: { uid: string, type?: SpaceItem["type"] }
         window.setTimeout(function () { URL.revokeObjectURL(archive); }, 1000);
     } catch {
         toast.error("Could not download the selected files. Please try again.");
+    } finally {
+        pendingDownloads.value--;
     }
 }

@@ -7,7 +7,7 @@ import { Head, router, usePage } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { download } from "@/lib/paragon";
+import { download, pendingDownloads } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
 import { ChevronDown, Trash2, Layers, Info, TriangleAlert } from "@lucide/vue";
@@ -57,6 +57,7 @@ import ActionClearClipboard from "@/components/Actions/ActionClearClipboard.vue"
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
 import ActionToggleDetails from "@/components/Actions/ActionToggleDetails.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
+import DownloadProgressBar from "@/pages/Spaces/partials/DownloadProgressBar.vue";
 import SpaceUploads from "@/pages/Spaces/partials/SpaceUploads.vue";
 import { Folder, FolderInput } from "@lucide/vue";
 
@@ -465,6 +466,11 @@ const search = reactive({
                             </PageSectionContent>
 
                             <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
+                                <DownloadProgressBar
+                                    v-if="pendingDownloads"
+                                    ref="downloadProgressBar"
+                                    key="download-progress-bar" />
+
                                 <SpaceUploads
                                     ref="spaceUploads"
                                     key="space-uploads"
