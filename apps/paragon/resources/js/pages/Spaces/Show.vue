@@ -235,7 +235,7 @@ const search = reactive({
 
         <PageMain>
             <PageSection>
-                <PageSectionHeading class="border-b border-border">
+                <PageSectionHeading class="border-b border-border max-md:h-auto max-md:flex-wrap">
 
                     <!-- Collections -->
                     <Button v-if="collections.mobile" type="button" variant="ghost" size="icon-sm" title="Collections" :aria-expanded="collections.open" @click.exact="collections.show">
@@ -243,7 +243,7 @@ const search = reactive({
                         <span class="sr-only">Collections</span>
                     </Button>
 
-                    <PageSectionHeadingTitle class="me-auto">
+                    <PageSectionHeadingTitle class="me-auto max-md:flex-1">
                         <span v-if="props.isTrash" class="flex items-center gap-2 text-sm">
                             <Trash2 class="size-4 text-foreground-muted" aria-hidden="true" />
                             Trash
@@ -255,7 +255,7 @@ const search = reactive({
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space actions" aria-label="Space actions">
                                     <Layers class="size-4 text-foreground-muted" />
                                     <span class="sr-only">Space actions</span>
-                                    <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
+                                    <span v-if="!props.selectedCollection && !props.selectedFolder" class="truncate">No Collection Selected</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="truncate text-foreground-muted">{{ props.selectedCollection.name }}</span>
                                     <span v-else-if="props.selectedCollection" class="truncate text-foreground">{{ props.selectedCollection.name }}</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
@@ -352,24 +352,28 @@ const search = reactive({
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
 
-                    <!-- Empty Trash -->
-                    <ActionEmptyTrash
-                        v-if="props.isTrash && props.items.length"
-                        ref="actionEmptyTrash"
-                        key="action-empty-trash"
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        title="Empty Trash"
-                        aria-label="Empty Trash"
-                        :tooltip="false"
-                        @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
+                    <div class="flex w-full min-w-0 items-center gap-2 max-md:order-last md:contents">
 
-                    <SpaceSearch
-                        ref="spaceSearch"
-                        :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? `trash-${props.selectedSpace.uid}`}`"
-                        :search="props.filters.search"
-                        @exit="space.navigation.focusGrid" />
+                        <!-- Empty Trash -->
+                        <ActionEmptyTrash
+                            v-if="props.isTrash && props.items.length"
+                            ref="actionEmptyTrash"
+                            key="action-empty-trash"
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            title="Empty Trash"
+                            aria-label="Empty Trash"
+                            :tooltip="false"
+                            @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
+
+                        <SpaceSearch
+                            ref="spaceSearch"
+                            :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? `trash-${props.selectedSpace.uid}`}`"
+                            class="max-md:flex-1"
+                            :search="props.filters.search"
+                            @exit="space.navigation.focusGrid" />
+                    </div>
 
                     <Transition
                         enter-active-class="transition-[width,margin,opacity] duration-200 ease-out motion-reduce:transition-none"
