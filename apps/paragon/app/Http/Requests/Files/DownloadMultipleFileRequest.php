@@ -15,6 +15,8 @@ class DownloadMultipleFileRequest extends FormRequest
         return [
             'uids' => $uids,
             'uids.*' => $uid,
+            'part' => ['required', 'integer', 'min:1'],
+            'version' => ['nullable', 'string', 'size:64'],
         ];
     }
 }

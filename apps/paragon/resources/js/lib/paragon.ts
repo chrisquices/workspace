@@ -200,7 +200,7 @@ export async function download(target: { uid: string, type?: SpaceItem["type"] }
         return;
     }
 
-    const uids = Array.isArray(target) ? target : [target.uid];
+    const uids = Array.isArray(target) ? [...target] : [target.uid];
 
     if (!uids.length) return;
 
@@ -209,31 +209,60 @@ export async function download(target: { uid: string, type?: SpaceItem["type"] }
     try {
         const { url, method } = FileController.downloadMultiple();
         const token = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)?.[1];
-        const response = await fetch(url, {
-            method: method,
-            headers: {
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-                "X-XSRF-TOKEN": token ? decodeURIComponent(token) : "",
-            },
-            body: JSON.stringify({ uids: uids }),
-        });
+        let parts = 1;
+        let version: string | null = null;
 
-        if (response.status === 404) {
-            toast.error("One or more selected files are no longer available.");
-            return;
+        for (let part = 1; part <= parts; part++) {
+            const response: Response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-XSRF-TOKEN': token ? decodeURIComponent(token) : '',
+                },
+                body: JSON.stringify({
+                    uids: uids,
+                    part: part,
+                    version: version,
+                }),
+            });
+
+            if (response.status === 404 || response.status === 409) {
+                toast.error(response.status === 404 ? "One or more selected files are no longer available." : "The selected files changed. Please restart the download.");
+
+                return;
+            }
+
+            parts = Number(response.headers.get("X-Download-Parts"));
+            version = response.headers.get("X-Download-Version");
+
+            if (!response.ok || !Number.isSafeInteger(parts) || parts < part || !version) {
+                throw new Error("Invalid download response.");
+            }
+
+            const contentType = response.headers.get("content-type");
+
+            if (contentType?.includes("application/json")) {
+                const { uid } = await response.json();
+
+                link.href = FileController.show.url(uid);
+                link.download = "";
+                link.click();
+
+                continue;
+            }
+
+            if (!contentType?.includes("application/zip")) {
+                throw new Error("Invalid archive response.");
+            }
+
+            const archive = URL.createObjectURL(await response.blob());
+
+            link.href = archive;
+            link.download = parts === 1 ? "files.zip" : `files-${part}.zip`;
+            link.click();
+            window.setTimeout(function () { URL.revokeObjectURL(archive); }, 1000);
         }
-
-        if (!response.ok || !response.headers.get("content-type")?.includes("application/zip")) {
-            throw new Error("Invalid download response.");
-        }
-
-        const archive = URL.createObjectURL(await response.blob());
-
-        link.href = archive;
-        link.download = "files.zip";
-        link.click();
-        window.setTimeout(function () { URL.revokeObjectURL(archive); }, 1000);
     } catch {
         toast.error("Could not download the selected files. Please try again.");
     } finally {

@@ -279,24 +279,39 @@ class FileController extends Controller
         ])->setPrivate();
     }
 
-    public function downloadMultiple(DownloadMultipleFileRequest $request): BinaryFileResponse
+    public function downloadMultiple(DownloadMultipleFileRequest $request): BinaryFileResponse|JsonResponse
     {
-        $user = $request->user();
+        $data = $request->validated();
+        $part = (int) $data['part'];
 
         try {
-            $path = $this->fileService->prepareMultipleDownload(userId: $user->id, uids: $request->validated(key: 'uids'));
+            $download = $this->fileService->prepareMultipleDownload(userId: $request->user()->id, uids: $data['uids'], part: $part, version: $data['version'] ?? null);
         } catch (FileNotFoundException|ModelNotFoundException) {
             abort(404);
+        } catch (InvalidArgumentException $exception) {
+            abort(409, $exception->getMessage());
         } catch (Throwable $exception) {
             report($exception);
 
             abort(422, 'Unable to prepare the selected files for download.');
         }
 
-        return response()->download(file: $path, name: 'files.zip', headers: [
-            'Content-Type' => 'application/zip',
+        $headers = [
+            'X-Download-Parts' => (string) $download['parts'],
+            'X-Download-Version' => $download['version'],
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($download['path'] === null) {
+            return response()->json(data: ['uid' => $download['uid']], headers: $headers);
+        }
+
+        $name = $download['parts'] === 1 ? 'files.zip' : "files-{$part}.zip";
+
+        return response()->download(file: $download['path'], name: $name, headers: [
+            ...$headers,
+            'Content-Type' => 'application/zip',
         ])->setPrivate()->deleteFileAfterSend(shouldDelete: true);
     }
 

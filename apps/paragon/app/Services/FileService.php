@@ -22,6 +22,8 @@ use ZipArchive;
 
 class FileService
 {
+    private const DOWNLOAD_BATCH_BYTES = 2_000_000_000;
+
     public function __construct(private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
 
     /** @return Collection<int, File> */
@@ -718,12 +720,16 @@ class FileService
         ];
     }
 
-    /** @param list<string> $uids */
-    public function prepareMultipleDownload(int $userId, array $uids): string
+    /**
+     * @param  list<string>  $uids
+     * @return array{path: ?string, uid: ?string, parts: int, version: string}
+     */
+    public function prepareMultipleDownload(int $userId, array $uids, int $part, ?string $version): array
     {
         $files = File::query()
             ->where('user_id', $userId)
             ->whereIn('uid', $uids)
+            ->orderBy('id')
             ->get();
 
         if ($files->count() !== count($uids)) {
@@ -733,6 +739,98 @@ class FileService
         $folderIds = $files->where('mime_type', 'inode/directory')->modelKeys();
         $downloadFolderChildrenRaw = $this->getDownloadFolderChildren(userId: $userId, folderIds: $folderIds);
 
+        $batches = [];
+        $oversized = [];
+        $bytes = 0;
+        $index = 0;
+        $manifest = hash_init('sha256');
+        $pending = [[
+            'prefix' => '',
+            'files' => $files->all(),
+            'ancestors' => [],
+        ]];
+
+        while ($pending !== []) {
+            ['prefix' => $prefix, 'files' => $siblings, 'ancestors' => $ancestors] = array_pop($pending);
+            $names = [];
+
+            foreach ($siblings as $file) {
+                $name = basename(str_replace(['\\', "\0"], ['/', ''], $file->name));
+
+                if (rtrim($name, ' .') === '' || preg_match('/^[a-z]:/i', $name) === 1) {
+                    $name = $file->uid;
+                }
+
+                $originalName = $name;
+                $suffix = 1;
+
+                while (isset($names[strtolower($name)])) {
+                    $name = $suffix++.'-'.$originalName;
+                }
+
+                $names[strtolower($name)] = true;
+                $archiveName = $prefix.$name;
+
+                $directory = $file->mime_type === 'inode/directory';
+
+                if ($directory) {
+                    if (isset($ancestors[$file->id])) {
+                        throw new RuntimeException('Unable to download a circular folder hierarchy.');
+                    }
+
+                    if ($downloadFolderChildrenRaw[$file->id] !== []) {
+                        $pending[] = [
+                            'prefix' => $archiveName.'/',
+                            'files' => $downloadFolderChildrenRaw[$file->id],
+                            'ancestors' => $ancestors + [
+                                $file->id => true,
+                            ],
+                        ];
+
+                        continue;
+                    }
+                }
+
+                $size = $directory ? 0 : $file->size;
+                hash_update($manifest, serialize([$archiveName, $file->uid, $size]));
+
+                if ($size > self::DOWNLOAD_BATCH_BYTES) {
+                    $oversized[] = $file;
+                    continue;
+                }
+
+                if ($bytes + $size > self::DOWNLOAD_BATCH_BYTES) {
+                    $index++;
+                    $bytes = 0;
+                }
+
+                $batches[$index][] = ['name' => $archiveName, 'file' => $file];
+                $bytes += $size;
+            }
+        }
+
+        // Stop if a change to the selection would shift files between parts.
+        $currentVersion = hash_final($manifest);
+        $parts = count($batches) + count($oversized);
+
+        if ($part > $parts || ($part > 1 && $version !== $currentVersion)) {
+            throw new InvalidArgumentException('The selected files changed. Please restart the download.');
+        }
+
+        $batch = $batches[$part - 1] ?? null;
+        $largeFile = $batch === null ? $oversized[$part - count($batches) - 1] : null;
+
+        return [
+            'path' => $batch === null ? null : $this->createDownloadArchive($batch),
+            'uid' => $largeFile?->uid,
+            'parts' => $parts,
+            'version' => $currentVersion,
+        ];
+    }
+
+    /** @param list<array{name: string, file: File}> $batch */
+    private function createDownloadArchive(array $batch): string
+    {
         $path = tempnam(sys_get_temp_dir(), 'paragon-files-');
 
         if ($path === false) {
@@ -747,64 +845,23 @@ class FileService
             }
 
             try {
-                $pending = [[
-                    'prefix' => '',
-                    'files' => $files->all(),
-                    'ancestors' => [],
-                ]];
-
-                while ($pending !== []) {
-                    ['prefix' => $prefix, 'files' => $siblings, 'ancestors' => $ancestors] = array_pop($pending);
-                    $names = [];
-
-                    foreach ($siblings as $file) {
-                        $name = basename(str_replace(['\\', "\0"], ['/', ''], $file->name));
-
-                        if (rtrim($name, ' .') === '' || preg_match('/^[a-z]:/i', $name) === 1) {
-                            $name = $file->uid;
+                foreach ($batch as ['name' => $archiveName, 'file' => $file]) {
+                    if ($file->mime_type === 'inode/directory') {
+                        if (! $archive->addEmptyDir($archiveName)) {
+                            throw new RuntimeException('Unable to add a folder to the download archive.');
                         }
 
-                        $originalName = $name;
-                        $suffix = 1;
+                        continue;
+                    }
 
-                        while (isset($names[strtolower($name)])) {
-                            $name = $suffix++.'-'.$originalName;
-                        }
+                    $disk = Storage::disk($file->disk);
 
-                        $names[strtolower($name)] = true;
-                        $archiveName = $prefix.$name;
+                    if (! $disk->exists($file->path)) {
+                        throw new FileNotFoundException;
+                    }
 
-                        if ($file->mime_type === 'inode/directory') {
-                            if (isset($ancestors[$file->id])) {
-                                throw new RuntimeException('Unable to download a circular folder hierarchy.');
-                            }
-
-                            if (! $archive->addEmptyDir($archiveName)) {
-                                throw new RuntimeException('Unable to add a folder to the download archive.');
-                            }
-
-                            if ($downloadFolderChildrenRaw[$file->id] !== []) {
-                                $pending[] = [
-                                    'prefix' => $archiveName.'/',
-                                    'files' => $downloadFolderChildrenRaw[$file->id],
-                                    'ancestors' => $ancestors + [
-                                        $file->id => true,
-                                    ],
-                                ];
-                            }
-
-                            continue;
-                        }
-
-                        $disk = Storage::disk($file->disk);
-
-                        if (! $disk->exists($file->path)) {
-                            throw new FileNotFoundException;
-                        }
-
-                        if (! $archive->addFile($disk->path($file->path), $archiveName)) {
-                            throw new RuntimeException('Unable to add a file to the download archive.');
-                        }
+                    if (! $archive->addFile($disk->path($file->path), $archiveName)) {
+                        throw new RuntimeException('Unable to add a file to the download archive.');
                     }
                 }
             } finally {
