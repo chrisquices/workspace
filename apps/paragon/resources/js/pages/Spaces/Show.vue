@@ -14,7 +14,7 @@ import { ChevronDown, Trash2, Layers, Info, LayoutGrid, Table2, TriangleAlert } 
 import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { Slider } from "workspace-packages/ui/slider";
-import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group";
+import { Toggle } from "workspace-packages/ui/toggle";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
@@ -114,12 +114,6 @@ const view = reactive({
     },
 
     restoreDeleteFocus: useDeleteFocus(fileFilters),
-
-    setMode(mode: unknown): void {
-        if (mode === "grid" || mode === "table") {
-            view.mode = mode;
-        }
-    },
 });
 
 const uploads = reactive({
@@ -509,6 +503,19 @@ const search = reactive({
                                         key="badge-file-count"
                                         :count="fileFilters.items.length" />
 
+                                    <!-- Toggle table view -->
+                                    <Toggle
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        class="text-foreground-subtle"
+                                        :model-value="view.mode === 'table'"
+                                        :title="view.mode === 'grid' ? 'Switch to table view' : 'Switch to grid view'"
+                                        aria-label="Table view"
+                                        @update:model-value="view.mode = $event ? 'table' : 'grid'">
+                                        <Table2 v-if="view.mode === 'grid'" aria-hidden="true" />
+                                        <LayoutGrid v-else aria-hidden="true" />
+                                    </Toggle>
+
                                     <!-- Item size -->
                                     <Slider
                                         size="sm"
@@ -518,20 +525,6 @@ const search = reactive({
                                         :min="view.mode === 'grid' ? 8 : 0"
                                         :max="view.mode === 'grid' ? 20 : 6"
                                         :step="1" />
-
-                                    <!-- View mode -->
-                                    <ToggleGroup type="single" variant="ghost" size="xs" :model-value="view.mode" aria-label="View mode" @update:model-value="view.setMode">
-
-                                        <!-- Grid view -->
-                                        <ToggleGroupItem value="grid" title="Grid view" aria-label="Grid view">
-                                            <LayoutGrid aria-hidden="true" />
-                                        </ToggleGroupItem>
-
-                                        <!-- Table view -->
-                                        <ToggleGroupItem value="table" title="Table view" aria-label="Table view">
-                                            <Table2 aria-hidden="true" />
-                                        </ToggleGroupItem>
-                                    </ToggleGroup>
                                 </BottomBarSideRight>
                             </BottomBar>
 
