@@ -1,9 +1,5 @@
 <script setup lang="ts">
-import { Info } from "@lucide/vue";
-import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "workspace-packages/ui/sidebar";
-import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
-import { transparentSurface } from "workspace-packages/ui/utils";
-import ActionCloseDetails from "@/components/Actions/ActionCloseDetails.vue";
+import { Card, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { FileDetails } from "@/components/File";
 import type { PreviewActions, PreviewItem } from "@/components/Preview/types";
 
@@ -12,36 +8,17 @@ const props = defineProps<{
     actions: PreviewActions
 }>();
 
-const emit = defineEmits<{ close: [] }>();
 </script>
 
 <template>
-    <!-- Preview details sidebar -->
-    <Sidebar size="default" side="right" :class="[transparentSurface, 'overflow-hidden border-l border-border']" collapsible="none" data-preview-keyboard>
-        <SidebarHeader class="border-b border-border">
-            <SidebarHeaderTitle :icon="Info">
 
-                <!-- File name -->
-                <TruncateMiddle optimize>{{ props.selectedFile.name }}</TruncateMiddle>
-            </SidebarHeaderTitle>
+    <!-- Floating file details -->
+    <Card class="pointer-events-auto max-h-full min-h-0 w-full max-w-72 overflow-hidden bg-popover">
+        <CardHeader class="sr-only">
+            <CardTitle>File Details</CardTitle>
+        </CardHeader>
 
-            <SidebarHeaderAction>
-
-                <!-- Close Details -->
-                <ActionCloseDetails
-                    ref="actionCloseDetails"
-                    key="action-close-details"
-                    type="button"
-                    variant="ghost"
-                    variant-on-hover="ghost"
-                    size="icon-sm"
-                    title="Close Details"
-                    :tooltip="true"
-                    @trigger="emit('close')" />
-            </SidebarHeaderAction>
-        </SidebarHeader>
-
-        <SidebarContent class="px-4 py-4 gap-4 overscroll-y-contain" role="region" aria-label="File Details">
+        <CardContent class="min-h-0 overflow-y-auto overscroll-contain pt-2 outline-hidden" data-preview-keyboard role="region" tabindex="0" aria-label="File Details">
             <FileDetails
                 ref="fileDetails"
                 key="file-details"
@@ -51,8 +28,8 @@ const emit = defineEmits<{ close: [] }>();
                 @rename="props.actions.rename(props.selectedFile)"
                 @download="props.actions.download(props.selectedFile)"
                 @delete="props.actions.deleteFile(props.selectedFile)" />
-        </SidebarContent>
-    </Sidebar>
+        </CardContent>
+    </Card>
 </template>
 
 <style></style>

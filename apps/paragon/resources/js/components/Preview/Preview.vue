@@ -220,18 +220,17 @@ const previewActions = reactive({
 
                         <template #metadata>
                             <Transition
-                                enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
-                                enter-from-class="w-0! opacity-0"
-                                leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
-                                leave-to-class="w-0! opacity-0">
+                                enter-active-class="transition-opacity duration-150 ease-out motion-reduce:transition-none"
+                                enter-from-class="opacity-0"
+                                leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
+                                leave-to-class="opacity-0">
                                 <PreviewSidebarDetails
                                     v-show="fileDetails.open"
                                     ref="previewSidebarDetails"
                                     key="preview-sidebar-details"
                                     :id="fileDetails.id"
                                     :selected-file="file"
-                                    :actions="props.actions"
-                                    @close="fileDetails.open = false" />
+                                    :actions="props.actions" />
                             </Transition>
                         </template>
                     </PreviewContent>

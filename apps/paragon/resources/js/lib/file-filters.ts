@@ -38,10 +38,16 @@ export function useFileFilters(source: () => readonly SpaceItem[]) {
         }) : source();
 
         const field = sortBy.value;
+        const folders: SpaceItem[] = [];
         const present: SpaceItem[] = [];
         const missing: SpaceItem[] = [];
 
         for (const item of matches) {
+            if (item.type === "folder") {
+                folders.push(item);
+                continue;
+            }
+
             const value = item[field];
 
             if (value == null || (typeof value === "string" && !value.trim())) {
@@ -51,13 +57,20 @@ export function useFileFilters(source: () => readonly SpaceItem[]) {
             }
         }
 
-        const sorted = sort(present, {
+        const folderField = field === "name" || field === "createdAt" || field === "size" ? field : "name";
+        const sortedFolders = sort(folders, {
+            direction: folderField === field ? sortDirection.value : "asc",
+
+            by: function (item) { return item[folderField]; },
+        });
+
+        const sortedFiles = sort(present, {
             direction: sortDirection.value,
 
             by: function (item) { return item[field]; },
         });
 
-        return sorted.concat(sort(missing, {
+        return sortedFolders.concat(sortedFiles, sort(missing, {
             by: function (item) { return item.name; },
         }));
     });
