@@ -1,4 +1,4 @@
-const minorWords = new Set("a an the and but or nor for so yet at by from in into of on to with without".split(" "));
+const minorWords = new Set("a an the and but or nor for so yet at by from in into is of on to with without".split(" "));
 
 export function toTitleCase(text) {
 
