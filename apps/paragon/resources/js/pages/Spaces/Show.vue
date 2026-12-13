@@ -120,6 +120,7 @@ const view = reactive({
     open(item: SpaceItem): void {
         if (item.type === "folder") {
             space.navigation.openFolder(item.uid);
+
             return;
         }
 
@@ -132,7 +133,6 @@ const view = reactive({
                 rename(file) { dialogRenameFile.value?.show(file); },
 
                 download: download,
-
                 deleteFile: view.deleteFile,
             },
             space.navigation.focusCard,
@@ -142,7 +142,10 @@ const view = reactive({
     deleteFile({ uid, name }: Pick<SpaceItem, "uid" | "name">): void {
         const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
 
-        dialog.value?.show({ uid, name });
+        dialog.value?.show({
+            uid: uid,
+            name: name,
+        });
     },
 });
 

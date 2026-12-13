@@ -101,6 +101,11 @@ export function isProjectActionComponent(context, node) {
     return node.type === 'VElement' && /^Action[A-Z]/u.test(node.rawName) && isProjectVueComponent(context, node);
 }
 
+export function isProjectActionOrGroup(context, node) {
+    return isProjectActionComponent(context, node)
+        || (node.type === 'VElement' && node.rawName.includes('Actions') && isProjectVueComponent(context, node));
+}
+
 export function isProjectVueImport(context, specifier) {
     if (!specifier?.endsWith('.vue')) return false;
     registerUiComponentRoots(context);

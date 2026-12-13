@@ -14,16 +14,12 @@ import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packa
 import { download, getFolderPath, useSpaceFolderTree, type ParagonClipboard } from "@/lib/paragon";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
-import ActionDeleteCollection from "@/components/Actions/ActionDeleteCollection.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
-import ActionMoveCollectionDown from "@/components/Actions/ActionMoveCollectionDown.vue";
-import ActionMoveCollectionUp from "@/components/Actions/ActionMoveCollectionUp.vue";
 import ActionNewCollection from "@/components/Actions/ActionNewCollection.vue";
-import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
 import ActionRename from "@/components/Actions/ActionRename.vue";
-import ActionRenameCollection from "@/components/Actions/ActionRenameCollection.vue";
 import ActionSpaceSettings from "@/components/Actions/ActionSpaceSettings.vue";
+import SpaceCollectionActions from "@/pages/Spaces/partials/SpaceCollectionActions.vue";
 import type { Space, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
@@ -186,92 +182,86 @@ useFolderHover(
                         <!-- Separator -->
                         <ParagonSidebarSeparator v-if="index > 0" ref="paragonSidebarSeparator" />
                         <ParagonSidebarSection ref="paragonSidebarSection">
-                            <ParagonSidebarSectionHeading
-                                ref="paragonSidebarSectionHeading"
-                                :key="`paragon-sidebar-section-heading-${entry.uid}`"
-                                as-child
-                                :data-space-collection="entry.uid">
 
-                                <!-- Collection -->
-                                <Button :as="Link" type="button" :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" variant="ghost" variant-on-hover="ghost" size="sm" :on-error="toastFirstValidationError" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
-                                    <Layers class="size-4" aria-hidden="true" />
-                                    <span class="sr-only" aria-hidden="true">Collection</span>
-                                    <span class="truncate">{{ entry.name }}</span>
-                                </Button>
+                            <!-- Collection actions -->
+                            <ContextMenu>
+                                <ContextMenuTrigger as-child @contextmenu.stop>
+                                    <ParagonSidebarSectionHeading
+                                        ref="paragonSidebarSectionHeading"
+                                        :key="`paragon-sidebar-section-heading-${entry.uid}`"
+                                        as-child
+                                        :data-space-collection="entry.uid">
 
-                                <template #action>
-                                    <ParagonSidebarSectionAction ref="paragonSidebarSectionAction" :key="`paragon-sidebar-section-action-${entry.uid}`">
+                                        <!-- Collection -->
+                                        <Button :as="Link" type="button" :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" variant="ghost" variant-on-hover="ghost" size="sm" :on-error="toastFirstValidationError" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
+                                            <Layers class="size-4" aria-hidden="true" />
+                                            <span class="sr-only" aria-hidden="true">Collection</span>
+                                            <span class="truncate">{{ entry.name }}</span>
+                                        </Button>
 
-                                        <!-- Collection Actions -->
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger as-child>
+                                        <template #action>
+                                            <ParagonSidebarSectionAction ref="paragonSidebarSectionAction" :key="`paragon-sidebar-section-action-${entry.uid}`">
 
                                                 <!-- Collection Actions -->
-                                                <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="text-foreground-subtle" title="Collection Actions">
-                                                    <MoreHorizontal />
-                                                    <span class="sr-only">Collection Actions</span>
-                                                </Button>
-                                            </DropdownMenuTrigger>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger as-child>
 
-                                            <DropdownMenuContent align="start">
+                                                        <!-- Collection Actions -->
+                                                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="text-foreground-subtle" title="Collection Actions">
+                                                            <MoreHorizontal />
+                                                            <span class="sr-only">Collection Actions</span>
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
 
-                                                <!-- New Folder -->
-                                                <ActionNewFolder
-                                                    ref="actionNewFolder"
-                                                    :key="`action-new-folder-${entry.uid}`"
-                                                    type="dropdownMenuItem"
-                                                    title="New Folder"
-                                                    aria-label="New Folder"
-                                                    :tooltip="false"
-                                                    @trigger="emit('new-folder', entry)" />
+                                                    <DropdownMenuContent align="start">
+                                                        <SpaceCollectionActions
+                                                            ref="spaceCollectionActionsDropdown"
+                                                            :key="`space-collection-actions-dropdown-${entry.uid}`"
+                                                            type="dropdownMenuItem"
+                                                            :collection="entry"
+                                                            :index="index"
+                                                            :count="props.selectedSpace.collections.length"
+                                                            :moving="moveCollection.processing"
+                                                            @new-folder="emit('new-folder', entry)"
+                                                            @rename="emit('rename-collection', entry)"
+                                                            @move="moveCollection.handleSubmit(entry.uid, $event)"
+                                                            @delete="emit('delete-collection', entry)" />
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </ParagonSidebarSectionAction>
+                                        </template>
+                                    </ParagonSidebarSectionHeading>
+                                </ContextMenuTrigger>
 
-                                                <!-- Rename Collection -->
-                                                <ActionRenameCollection
-                                                    ref="actionRenameCollection"
-                                                    :key="`action-rename-collection-${entry.uid}`"
-                                                    type="dropdownMenuItem"
-                                                    title="Rename Collection"
-                                                    aria-label="Rename Collection"
-                                                    :tooltip="false"
-                                                    @trigger="emit('rename-collection', entry)" />
+                                <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
 
-                                                <!-- Move Up -->
-                                                <ActionMoveCollectionUp
-                                                    ref="actionMoveCollectionUp"
-                                                    :key="`action-move-collection-up-${entry.uid}`"
-                                                    type="dropdownMenuItem"
-                                                    title="Move Up"
-                                                    aria-label="Move Up"
-                                                    :tooltip="false"
-                                                    :disabled="index === 0 || moveCollection.processing"
-                                                    @trigger="moveCollection.handleSubmit(entry.uid, 'up')" />
+                                    <!-- Labels -->
+                                    <ContextMenuLabelContainer>
 
-                                                <!-- Move Down -->
-                                                <ActionMoveCollectionDown
-                                                    ref="actionMoveCollectionDown"
-                                                    :key="`action-move-collection-down-${entry.uid}`"
-                                                    type="dropdownMenuItem"
-                                                    title="Move Down"
-                                                    aria-label="Move Down"
-                                                    :tooltip="false"
-                                                    :disabled="index === props.selectedSpace.collections.length - 1 || moveCollection.processing"
-                                                    @trigger="moveCollection.handleSubmit(entry.uid, 'down')" />
+                                        <!-- Label -->
+                                        <ContextMenuLabel>
+                                            <Layers />
+                                            <span>{{ entry.name }}</span>
+                                        </ContextMenuLabel>
+                                    </ContextMenuLabelContainer>
 
-                                                <!-- Delete Collection -->
-                                                <ActionDeleteCollection
-                                                    ref="actionDeleteCollection"
-                                                    :key="`action-delete-collection-${entry.uid}`"
-                                                    type="dropdownMenuItem"
-                                                    title="Delete Collection"
-                                                    aria-label="Delete Collection"
-                                                    :tooltip="false"
-                                                    :disabled="!entry.empty"
-                                                    @trigger="emit('delete-collection', entry)" />
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </ParagonSidebarSectionAction>
-                                </template>
-                            </ParagonSidebarSectionHeading>
+                                    <!-- Separator -->
+                                    <ContextMenuSeparator />
+
+                                    <SpaceCollectionActions
+                                        ref="spaceCollectionActionsContext"
+                                        :key="`space-collection-actions-context-${entry.uid}`"
+                                        type="contextMenuItem"
+                                        :collection="entry"
+                                        :index="index"
+                                        :count="props.selectedSpace.collections.length"
+                                        :moving="moveCollection.processing"
+                                        @new-folder="emit('new-folder', entry)"
+                                        @rename="emit('rename-collection', entry)"
+                                        @move="moveCollection.handleSubmit(entry.uid, $event)"
+                                        @delete="emit('delete-collection', entry)" />
+                                </ContextMenuContent>
+                            </ContextMenu>
 
                             <!-- Folder navigation -->
                             <ParagonSidebarTree
