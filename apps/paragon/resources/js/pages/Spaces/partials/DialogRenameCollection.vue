@@ -28,7 +28,7 @@ const renameCollectionDialog = useInertiaHelperForm({
         submit(): void {
             this.patch(update.url({
                 spaceUid: this.spaceUid,
-                uid: this.uid,
+                collectionUid: this.uid,
             }), {
                 invalidateCacheTags: ["space"],
                 preserveState: true,

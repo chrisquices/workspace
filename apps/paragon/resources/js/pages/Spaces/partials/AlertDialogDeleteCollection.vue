@@ -25,7 +25,7 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
         submit(): void {
             this.delete(deleteMethod.url({
                 spaceUid: this.spaceUid,
-                uid: this.uid,
+                collectionUid: this.uid,
             }), {
                 invalidateCacheTags: ["space"],
                 preserveScroll: true,

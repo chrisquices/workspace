@@ -53,7 +53,7 @@ class FileController extends Controller
         $redirectUid = isset($data['parentUid']) ? 'fo-'.$data['parentUid'] : 'co-'.$data['collectionUid'];
 
         return to_route('spaces.show', [
-            'uid' => $redirectUid,
+            'spaceUid' => $redirectUid,
         ]);
     }
 
@@ -320,7 +320,7 @@ class FileController extends Controller
         $redirectUid = 'co-'.$fileDestinationRaw['collectionUid'];
 
         return $request->header(key: 'X-Space-Return-Collection') === '1' ? to_route('spaces.show', [
-            'uid' => $redirectUid,
+            'spaceUid' => $redirectUid,
         ]) : back();
     }
 

@@ -239,7 +239,7 @@ export function createXPageObserver() {
             return;
         }
 
-        for (const [, payload] of script.textContent.matchAll(/kind:"Result\.Ok",value:("(?:[^"\\]|\\.)*")/g)) {
+        for (const [, payload] of script.textContent.matchAll(/kind:(?:0|"Result\.Ok"),value:("(?:[^"\\]|\\.)*")/g)) {
             try {
                 remember(JSON.parse(JSON.parse(payload)));
             } catch {

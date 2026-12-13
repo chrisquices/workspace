@@ -44,7 +44,7 @@ class SpaceController extends Controller
         $redirectUid = 'sp-'.$uid;
 
         return to_route('spaces.show', [
-            'uid' => $redirectUid,
+            'spaceUid' => $redirectUid,
         ]);
     }
 
@@ -89,7 +89,7 @@ class SpaceController extends Controller
         $redirectUid = 'sp-'.$firstSpaceUidRaw;
 
         return to_route('spaces.show', [
-            'uid' => $redirectUid,
+            'spaceUid' => $redirectUid,
         ]);
     }
 

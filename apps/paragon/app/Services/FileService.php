@@ -30,11 +30,11 @@ class FileService
         $space = $this->spaceService->getSpace($userId, $spaceUid);
         $collection = $this->collectionService->getCollection($userId, $collectionUid, $space->id);
 
-        return $this->getFiles($userId, $space->id, $collection->id, $parentUid, includeFolders: false);
+        return $this->getFiles($userId, $space->id, $collection->id, $parentUid);
     }
 
     /** @return Collection<int, File> */
-    public function getFiles(int $userId, int $spaceId, ?int $collectionId, ?string $parentUid = null, ?string $search = null, bool $includeFolders = true): Collection
+    public function getFiles(int $userId, int $spaceId, ?int $collectionId, ?string $parentUid = null, ?string $search = null): Collection
     {
         if ($collectionId === null) {
             return new Collection;
@@ -55,10 +55,6 @@ class FileService
             ->where('parent_id', $parentId);
 
         $this->applyNameSearch($files, $search);
-
-        if (! $includeFolders) {
-            return $files->where('mime_type', '!=', 'inode/directory')->get();
-        }
 
         $items = $files->get();
 
