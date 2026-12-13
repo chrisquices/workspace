@@ -171,6 +171,7 @@ export function useSpaceFolderTree(
         return folders.map(folder => ({
             id: folder.uid,
             label: folder.name,
+            count: `(${folder.itemCount})`,
             linkProps: linkProps?.(folder),
             icon: Folder,
             activeIcon: FolderOpen,

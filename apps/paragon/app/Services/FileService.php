@@ -97,6 +97,7 @@ class FileService
         $folders = File::query()
             ->select(['id', 'uid', 'name', 'collection_id', 'parent_id'])
             ->with('collection:id,uid')
+            ->withCount('children')
             ->where('user_id', $userId)
             ->whereIn('collection_id', $collectionIds)
             ->where('mime_type', 'inode/directory')

@@ -19,6 +19,7 @@ class CollectionResource extends JsonResource
         $name = $collection->name;
         $icon = $collection->icon;
         $position = $collection->position;
+        $itemCount = $this->whenCounted('files');
         $folders = $this->whenLoaded('folders', function () use ($collection, $request): array {
             return FolderResource::collection(resource: $collection->folders)->resolve(request: $request);
         });
@@ -28,6 +29,7 @@ class CollectionResource extends JsonResource
             'name' => $name,
             'icon' => $icon,
             'position' => $position,
+            'itemCount' => $itemCount,
             'folders' => $folders,
         ];
     }

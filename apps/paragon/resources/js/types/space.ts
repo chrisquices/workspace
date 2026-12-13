@@ -23,7 +23,7 @@ export type Space = {
     profileImageUrl: string | null
     bannerImageUrl: string | null
     allowedExtensions: string[]
-    collections: (SpaceCollection & { folders: SpaceFolder[] })[]
+    collections: (SpaceCollection & { itemCount: number, folders: SpaceFolder[] })[]
 };
 
 export type SpaceCollection = {
@@ -55,6 +55,7 @@ export type SpaceFileActions = {
 
 export type SpaceFolder = Pick<SpaceItem, "uid" | "name"> & {
     collectionUid: string
+    itemCount: number
     children: SpaceFolder[]
 };
 
@@ -65,6 +66,7 @@ export type SpaceFolderMenuItem = Pick<SpaceFolder, "uid" | "name" | "collection
 export type SpaceFolderNode = {
     id: string
     label: string
+    count: string
     linkProps?: Pick<InertiaLinkProps, "cacheTags" | "onError" | "preserveState"> & { href: string }
     icon: unknown
     activeIcon?: unknown

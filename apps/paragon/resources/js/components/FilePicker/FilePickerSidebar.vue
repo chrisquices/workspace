@@ -91,6 +91,7 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
                             <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
                             <span class="sr-only" aria-hidden="true">Collection</span>
                             <span class="truncate">{{ entry.name }}</span>
+                            <small class="shrink-0 text-xs text-foreground-subtle">({{ entry.itemCount }})</small>
                         </Button>
                     </ParagonSidebarSectionHeading>
 

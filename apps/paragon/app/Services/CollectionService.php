@@ -20,6 +20,11 @@ class CollectionService
             ->whereHas('space', function ($query) use ($userId) {
                 return $query->where('user_id', $userId);
             })
+            ->withCount([
+                'files' => function ($query) {
+                    return $query->whereNull('parent_id');
+                },
+            ])
             ->orderBy('position')
             ->orderBy('id')
             ->get();
