@@ -3,8 +3,9 @@ import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigat
 import { useDeleteFocus } from "@/pages/Spaces/space-selection";
 import { computed, reactive, useTemplateRef } from "vue";
 import { useMediaQuery } from "@vueuse/core";
-import { Head, router, usePage } from "@inertiajs/vue3";
-import { move } from "@/actions/App/Http/Controllers/FileController";
+import { Head, usePage } from "@inertiajs/vue3";
+import { useSpaceDrag } from "@/pages/Spaces/space-drag";
+import SpaceDragPreview from "@/pages/Spaces/partials/SpaceDragPreview.vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { download, pendingDownloads } from "@/lib/paragon";
@@ -104,6 +105,7 @@ const spaceUploads = useTemplateRef<InstanceType<typeof SpaceUploads>>("spaceUpl
 const fileFilters = reactive(useFileFilters(function () { return (props.items); }));
 
 const space = reactive(useSpaceNavigation(props, details.toggle));
+const drag = useSpaceDrag(props, space);
 
 const view = reactive({
     mode: useLocalPreference("space.view-mode"),
@@ -119,57 +121,6 @@ const view = reactive({
         }
     },
 });
-
-// region --- Grid Moves -----------------------------------------------------------------------------------------------
-const gridMove = reactive({
-    processing: false,
-
-    canMove(uids: string[], target: string): boolean {
-        const destination = space.navigation.destinations.get(target);
-
-        if (gridMove.processing || !destination) {
-            return false;
-        }
-
-        let ancestor: string | null = destination.folderUid;
-
-        while (ancestor !== null) {
-            if (uids.includes(ancestor)) return false;
-
-            ancestor = space.navigation.destinations.get(ancestor)?.parentUid ?? null;
-        }
-        return true;
-    },
-
-    submit(uids: string[], target: string): void {
-        const destination = space.navigation.destinations.get(target);
-
-        if (!destination || !gridMove.canMove(uids, target)) {
-            return;
-        }
-
-        gridMove.processing = true;
-
-        router.patch(move.url(), {
-            uids: uids,
-            sourceSpaceUid: props.selectedSpace.uid,
-            destinationSpaceUid: props.selectedSpace.uid,
-            destinationCollectionUid: destination.collectionUid,
-            destinationFolderUid: destination.folderUid,
-        }, {
-            only: ["items", "selectedSpace", "selectedCollection"],
-            invalidateCacheTags: ["space"],
-            showProgress: false,
-            preserveScroll: true,
-            preserveState: true,
-            onError: toastFirstValidationError,
-
-            onFinish: function () { gridMove.processing = false; },
-        });
-    },
-});
-
-// endregion
 
 const uploads = reactive({
     page: usePage(),
@@ -210,7 +161,7 @@ const search = reactive({
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
-                :hovered-folder-uid="space.itemsGrid?.hoveredSidebarFolderUid"
+                :hovered-folder-uid="drag.sidebarRow?.dataset.treeId"
                 :clipboard="space.clipboard"
                 @open-file-picker="picker.open = true"
                 @open-folder="space.navigation.openLocation"
@@ -461,6 +412,8 @@ const search = reactive({
                                     key="items-table"
                                     :size="view.sizes.table[0]"
                                     :items="fileFilters.items"
+                                    :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
+                                    :move-folder-uid="drag.folderUid"
                                     :clipboard="space.clipboard"
                                     :is-trash="props.isTrash"
                                     :sort-by="fileFilters.sortBy"
@@ -472,19 +425,15 @@ const search = reactive({
                                     @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
 
                                 <ItemsGrid
-                                    v-if="view.mode === 'grid' && (props.selectedCollection || props.isTrash) && (fileFilters.items.length || space.itemsGrid?.dragging)"
+                                    v-if="view.mode === 'grid' && (props.selectedCollection || props.isTrash) && fileFilters.items.length"
                                     ref="itemsGrid"
                                     key="items-grid"
                                     :item-size="view.sizes.grid[0]"
                                     :items="fileFilters.items"
-                                    :selected-folder="props.selectedFolder"
                                     :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
+                                    :move-folder-uid="drag.folderUid"
                                     :clipboard="space.clipboard"
-                                    :processing="gridMove.processing"
-                                    :can-move="gridMove.canMove"
                                     @open="space.navigation.open"
-                                    @open-folder="space.navigation.openLocation"
-                                    @move="gridMove.submit"
                                     :is-trash="props.isTrash"
                                     @rename="dialogRenameFile?.show($event)"
                                     @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
@@ -592,8 +541,9 @@ const search = reactive({
                                 </BottomBarSideRight>
                             </BottomBar>
 
+                            <SpaceDragPreview ref="spaceDragPreview" key="space-drag-preview" :drag="drag" />
                             <Dropzone type="fullscreen" class="pointer-events-none" :visible="spaceUploads?.showAreaDropzone ?? false" />
-                            <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="space.itemsGrid?.movingToBackground ?? false" />
+                            <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="drag.movingToBackground" />
                         </div>
                     </ContextMenuTrigger>
 

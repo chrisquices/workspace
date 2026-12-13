@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive } from "vue";
+import { Dropzone } from "workspace-packages/ui/dropzone";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, tableSizes } from "workspace-packages/ui/table";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview } from "@/components/File";
@@ -12,6 +13,8 @@ const props = defineProps<{
     items: SpaceItem[]
     clipboard: ParagonClipboard
     isTrash: boolean
+    hoveredFolderUid?: string
+    moveFolderUid?: string
     size: number
     sortBy: string
     sortDirection: "asc" | "desc"
@@ -77,12 +80,20 @@ defineExpose({
                     @delete="table.cards.requestDelete(item.uid)">
                     <TableRow
                         v-bind="table.cards.itemAttrs(item, index)"
-                        class="cursor-pointer data-[state=selected]:bg-accent/10"
+                        class="relative cursor-pointer data-[state=selected]:bg-accent/10"
                         :data-state="table.selection.selectedKeys.has(item.uid) ? 'selected' : undefined"
                         @dblclick.exact="table.cards.open(item)">
 
                         <!-- Name -->
                         <TableCell :size="rowSize" class="max-w-80">
+                            <Dropzone
+                                v-if="item.type === 'folder'"
+                                type="fullscreen"
+                                class="pointer-events-none"
+                                :icon="null"
+                                :label="item.uid === props.moveFolderUid ? 'Move here' : 'Drop files here'"
+                                :visible="item.uid === props.moveFolderUid || item.uid === props.hoveredFolderUid" />
+
                             <div class="flex min-w-0 items-center gap-2">
                                 <FilePreview
                                     ref="filePreview"

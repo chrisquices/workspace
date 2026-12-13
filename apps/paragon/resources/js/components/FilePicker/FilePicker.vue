@@ -184,10 +184,7 @@ function clearSearch(): void {
                                 key="items-grid"
                                 :item-size="7"
                                 :items="fileFilters.items"
-                                :selected-folder="selectedFolder"
                                 :clipboard="null"
-                                :processing="true"
-                                :can-move="() => false"
                                 :is-trash="false" />
 
                             <EmptySearch

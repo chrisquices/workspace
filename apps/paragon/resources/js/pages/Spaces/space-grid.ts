@@ -130,7 +130,7 @@ function useGridSections(props: Pick<SpaceNavigationProps, "items">) {
     });
 }
 
-export function useSpaceItems(props: Pick<SpaceNavigationProps, "items">, emit: EmitFn<SpaceGridEvents>, mode: "grid" | "table") {
+export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTrash">, emit: EmitFn<SpaceGridEvents>, mode: "grid" | "table") {
     const rememberDeleteFocus = inject(rememberDeleteFocusKey);
     const gridRoot = useTemplateRef<HTMLElement>("itemsRoot");
     const gridSections = mode === "grid" ? useGridSections(props) : [];
@@ -422,8 +422,16 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items">, emit: 
     const cards = reactive({
         open: open,
 
-        enterFolder(uid: string): void {
-            emit("open-folder", uid);
+        dragItems(target: EventTarget | null): SpaceItem[] {
+            const item = cardAt(target)?.item;
+
+            if (!item) return [];
+
+            if (!selectionBindings.includesMultiple(item.uid)) {
+                return [item];
+            }
+
+            return [item, ...selectedFiles.value.filter(function (candidate) { return (candidate.uid !== item.uid); })];
         },
 
         requestDelete(uid = currentItem.value?.uid): void {
@@ -487,6 +495,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items">, emit: 
         itemAttrs(item: SpaceItem, index: number) {
             return {
                 'data-item-uid': item.uid,
+                'data-space-folder': item.type === "folder" && !props.isTrash ? item.uid : undefined,
                 'data-item-index': index,
                 'tabindex': item.uid === tabUid.value ? 0 : -1,
 
@@ -587,22 +596,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items">, emit: 
     });
 
     return {
-        itemByUid: itemByUid,
-
-        dragItems(target: EventTarget | null): SpaceItem[] {
-            const item = cardAt(target)?.item;
-
-            if (!item) return [];
-
-            if (!selectionBindings.includesMultiple(item.uid)) {
-                return [item];
-            }
-
-            return [item, ...selectedFiles.value.filter(function (candidate) { return (candidate.uid !== item.uid); })];
-        },
-
         visibleSections: visibleSections,
-        gridRoot: gridRoot,
         cards: cards,
         selection: selectionBindings,
     };

@@ -1,33 +1,27 @@
 <script setup lang="ts">
 import { useSpaceItems } from "@/pages/Spaces/space-grid";
-import { useFolderHover } from "@/pages/Spaces/space-navigation";
 import { FolderInput } from "@lucide/vue";
-import { computed, reactive, watch } from "vue";
+import { reactive } from "vue";
 import { router } from "@inertiajs/vue3";
 import { useTimeoutFn } from "@vueuse/core";
-import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { Caption } from "workspace-packages/ui/caption";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
-import { toast } from "workspace-packages/ui/toast";
-import { CardFan } from "workspace-packages/ui/card-fan";
 import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
 import SpaceItemContextMenu from "@/pages/Spaces/partials/SpaceItemContextMenu.vue";
 import type { ParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
-import type { GridMovePayload, SpaceGridEvents, SpaceItem } from "@/types/space";
+import type { SpaceGridEvents, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     items: SpaceItem[]
     itemSize: number
     hoveredFolderUid?: string
-    selectedFolder: Pick<SpaceItem, "uid"> | null
+    moveFolderUid?: string
     isTrash: boolean
     clipboard: ParagonClipboard | null
-    processing: boolean
-    canMove: (uids: string[], target: string) => boolean
 }>();
 
 const emit = defineEmits<SpaceGridEvents>();
@@ -49,133 +43,8 @@ const prefetch = reactive(useTimeoutFn(
 ));
 
 defineExpose({
-    get hoveredSidebarFolderUid(): string | undefined {
-        return sidebarMoveRow.value?.dataset.treeId;
-    },
-
-    get dragging(): boolean {
-        return dragMove.state?.dragging === true;
-    },
-
-    get movingToBackground(): boolean {
-        return enteredFolderUid.value !== null && moveFolderUid.value === enteredFolderUid.value;
-    },
-
     cards: grid.cards,
 });
-
-// region --- Drag to Move ---------------------------------------------------------------------------------------------
-const dropTarget = reactive({
-    destination(row: HTMLElement): string | undefined {
-        if (row.dataset.spaceCollection) {
-            return `co-${row.dataset.spaceCollection}`;
-        }
-
-        if (row.dataset.slot === "scroll-area-viewport") {
-            return props.selectedFolder?.uid;
-        }
-
-        return row.dataset.treeId ?? row.dataset.spaceFolder;
-    },
-});
-
-const dragMove = reactive(useDroppable<GridMovePayload, HTMLElement>({
-    element: function () { return (grid.gridRoot?.closest<HTMLElement>("[data-slot=page]")); },
-
-    config: {
-        getPayload(event) {
-            if (props.processing || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
-                return null;
-            }
-
-            if (event.target.closest("button, input, a")) {
-                return null;
-            }
-
-            const items = grid.dragItems(event.target);
-            const item = items[0];
-
-            if (!item) return null;
-
-            return {
-                items: items,
-                uids: items.map(function (candidate) { return (candidate.uid); }),
-                sourceTarget: props.isTrash ? "" : props.selectedFolder?.uid ?? `co-${item.collectionUid}`,
-            };
-        },
-
-        canDrop(payload, row) {
-            const target = dropTarget.destination(row);
-
-            return !!target && target !== payload.sourceTarget && props.canMove(payload.uids, target);
-        },
-
-        drag: {
-            suppressClick: true,
-            autoScroll: true,
-        },
-        events: {
-            onDrop(payload, row) {
-                const target = dropTarget.destination(row);
-
-                if (target) {
-                    emit("move", payload.uids, target);
-                }
-            },
-
-            onError: function (error) { return (toast.error(error.message)); },
-        },
-    },
-}));
-
-watch(
-    function () { return (dragMove.engine); },
-    function (engine, _, onCleanup) {
-        if (!engine) return;
-
-        onCleanup(engine.bindTargets({
-            selector: "[data-slot=grid] [data-space-folder], [data-space-folder-tree] [data-tree-id], [data-space-folder-tree] [data-space-collection]",
-            attributes: ["data-space-folder", "data-tree-id", "data-space-collection"],
-
-            getData: function (element) { return (element); },
-        }));
-    },
-);
-
-const moveRow = computed(() => dragMove.state?.canDropHere ? dragMove.state.activeTarget : null);
-const sidebarMoveRow = computed(() => moveRow.value?.closest("[data-space-folder-tree]") ? moveRow.value : null);
-const moveFolderUid = computed(() => moveRow.value && !sidebarMoveRow.value ? dropTarget.destination(moveRow.value) : null);
-const enteredFolderUid = computed(() => {
-    const payload = dragMove.state?.payload;
-    const uid = props.selectedFolder?.uid;
-
-    return payload && uid && uid !== payload.sourceTarget ? uid : null;
-});
-
-watch(
-    enteredFolderUid,
-    function (uid, _, onCleanup) {
-        const viewport = grid.gridRoot?.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
-
-        if (uid && viewport && dragMove.engine) {
-            onCleanup(dragMove.engine.registerTarget(viewport, viewport));
-        }
-    },
-    {
-        flush: "post",
-    },
-);
-
-useFolderHover(
-    function () {
-        const uid = moveFolderUid.value;
-
-        return uid && uid !== props.selectedFolder?.uid && grid.itemByUid(uid)?.type === "folder" ? uid : null;
-    },
-    grid.cards.enterFolder,
-);
-// endregion
-
 </script>
 
 <template>
@@ -184,40 +53,6 @@ useFolderHover(
         class="relative flex flex-col select-none outline-none"
         :class="{ 'flex-1': props.items.length }"
         v-bind="grid.cards.rootAttrs">
-        <Teleport v-if="sidebarMoveRow" :to="sidebarMoveRow">
-            <Dropzone type="fullscreen" class="pointer-events-none" :icon="null" label="Move here" />
-        </Teleport>
-
-        <Teleport to="body">
-            <Transition
-                enter-active-class="transition-[opacity,scale] duration-200 ease-out motion-reduce:transition-none"
-                enter-from-class="opacity-0 scale-95"
-                leave-active-class="transition-[opacity,scale] duration-200 ease-in motion-reduce:transition-none"
-                leave-to-class="opacity-0 scale-95">
-                <div
-                    v-if="dragMove.state?.point && dragMove.state.payload"
-                    class="pointer-events-none fixed top-0 left-0 z-overlay w-24"
-                    :style="{ transform: `translate(${dragMove.state.point.x + 12}px, ${dragMove.state.point.y + 12}px)` }"
-                    aria-hidden="true">
-
-                    <!-- Dragged items -->
-                    <CardFan
-                        v-slot="{ item }"
-                        :items="dragMove.state.payload.items"
-                        :item-key="item => item.uid"
-                        :show-item-count="dragMove.state.payload.items.length > 1">
-                        <FilePreview :item="item" play-on-hover />
-                    </CardFan>
-
-                    <div v-if="dragMove.state.payload.items.length === 1" class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">
-
-                        <!-- File name -->
-                        <TruncateMiddle class="block text-xs font-medium">{{ dragMove.state.payload.items[0].name }}</TruncateMiddle>
-                    </div>
-                </div>
-            </Transition>
-        </Teleport>
-
         <section v-for="section in grid.visibleSections" :key="section.label" class="mx-4 mb-4">
             <div class="flex items-center gap-3">
 
@@ -244,7 +79,7 @@ useFolderHover(
                     @open="grid.cards.open(item)"
                     @rename="emit('rename', item)"
                     @delete="grid.cards.requestDelete(item.uid)">
-                    <GridItem as="li" class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring" :class="{ 'brightness-50': grid.selection.selectedCount > 1 && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid }" :style="style" v-bind="grid.cards.itemAttrs(item, index)" :selected="grid.selection.selectedKeys.has(item.uid)" :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined" @dblclick.exact="grid.cards.open(item)" @pointerenter="item.type === 'folder' && !props.isTrash && !$event.buttons && $event.pointerType !== 'touch' && prefetch.start(item.uid)" @pointerleave="prefetch.stop()">
+                    <GridItem as="li" class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring" :class="{ 'brightness-50': grid.selection.selectedCount > 1 && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== props.moveFolderUid }" :style="style" v-bind="grid.cards.itemAttrs(item, index)" :selected="grid.selection.selectedKeys.has(item.uid)" @dblclick.exact="grid.cards.open(item)" @pointerenter="item.type === 'folder' && !props.isTrash && !$event.buttons && $event.pointerType !== 'touch' && prefetch.start(item.uid)" @pointerleave="prefetch.stop()">
 
                         <!-- Item preview and details -->
                         <GridItemContent>
@@ -265,7 +100,7 @@ useFolderHover(
                         <!-- Folder drop targets -->
                         <GridItemOverlay v-if="item.type === 'folder'" class="contents pointer-events-none">
                             <Dropzone type="fullscreen" class="pointer-events-none" :visible="item.uid === props.hoveredFolderUid" />
-                            <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="item.uid === moveFolderUid" />
+                            <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="item.uid === props.moveFolderUid" />
                         </GridItemOverlay>
 
                         <!-- Item name -->

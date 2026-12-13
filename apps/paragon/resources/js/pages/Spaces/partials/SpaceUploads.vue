@@ -152,7 +152,7 @@ const uploads = reactive({
     },
 
     folderAt(target?: Element): SpaceItem | undefined {
-        const uid = target?.closest<HTMLElement>("[data-slot=grid] [data-space-folder]")?.dataset.spaceFolder;
+        const uid = target?.closest<HTMLElement>("[data-space-folder]")?.dataset.spaceFolder;
 
         if (uid) {
             return uploads.page.props.items?.find(function (item) { return (item.uid === uid && item.type === "folder"); });

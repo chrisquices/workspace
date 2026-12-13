@@ -147,7 +147,7 @@ export type SpaceDragPoint = { x: number, y: number };
 
 export type RestoreFolderOption = { uid: string, label: string };
 
-export type GridMovePayload = {
+export type SpaceMovePayload = {
     items: SpaceItem[]
     uids: string[]
     sourceTarget: string
@@ -155,8 +155,6 @@ export type GridMovePayload = {
 
 export type SpaceGridEvents = {
     "open": [item: SpaceItem]
-    "open-folder": [uid: string]
-    "move": [uids: string[], target: string]
     "rename": [item: SpaceItem]
     "delete-file": [file: Pick<SpaceItem, "uid" | "name">]
     "delete-files": [files: { uids: string[] }]

@@ -321,7 +321,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
 
     return {
         navigation: navigation,
-        itemsGrid: itemsGrid,
         cards: cards,
         clipboard: clipboard,
         clipboardShortcuts: computed(() => ({
