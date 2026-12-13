@@ -30,7 +30,6 @@ const emit = defineEmits<{
     "closeAutoFocus": [event: Event]
     "update:open": [value: boolean]
     "update:modelValue": [value: number]
-    "open-preview": [uid: string]
     "rename": [uid: string]
     "download": [uid: string]
     "delete-file": [uid: string]
@@ -250,7 +249,6 @@ const previewActions = reactive({
                                     :id="fileDetails.id"
                                     :selected-file="file"
                                     @close="fileDetails.open = false"
-                                    @open-preview="emit('open-preview', $event)"
                                     :is-trash="props.isTrash ?? false"
                                     @rename="emit('rename', $event)"
                                     @download="emit('download', $event)"

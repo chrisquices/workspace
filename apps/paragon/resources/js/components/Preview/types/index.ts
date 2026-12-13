@@ -1,24 +1,16 @@
 import type { MaybeRefOrGetter } from "vue";
-import type { FileTag } from "@/types/space";
+import type { SpaceItem } from "@/types/space";
 
-export interface PreviewItem {
-    uid: string
-    name: string
-    artist?: string | null
-    type?: "image" | "video" | "audio" | "file"
-    thumbnailUrl?: string | null
-    metadata?: Record<string, string | number>
-    tags?: readonly FileTag[]
-}
+export type PreviewItem = SpaceItem & {
+    type: Exclude<SpaceItem["type"], "folder">
+};
 
 export interface PreviewItemSlot {
     file: PreviewItem
     index: number
 }
 
-export interface PreviewSourceItem extends Omit<PreviewItem, "type"> {
-    type?: PreviewItem["type"] | "folder"
-}
+export type PreviewSourceItem = SpaceItem;
 
 export type PreviewSource = MaybeRefOrGetter<readonly PreviewSourceItem[]>;
 

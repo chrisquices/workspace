@@ -1,105 +1,110 @@
 <script setup lang="ts">
 import { ChevronDown } from "@lucide/vue";
-import { reactive } from "vue";
+import { computed, reactive } from "vue";
+import { Badge } from "workspace-packages/ui/badge";
 import { Caption } from "workspace-packages/ui/caption";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "workspace-packages/ui/collapsible";
+import { Spinner } from "workspace-packages/ui/spinner";
 import FileActions from "@/components/File/FileActions.vue";
 import FileProperties from "@/components/File/FileProperties.vue";
+import FileSelectionSummary from "@/components/File/FileSelectionSummary.vue";
 import FileTags from "@/components/File/FileTags.vue";
-import FileTools from "@/components/File/FileTools.vue";
-import type { FileTag, SpaceItem } from "@/types/space";
+import { formatFileSize } from "@/lib/file-size";
+import { useLocalPreference } from "@/lib/local-preferences";
+import type { SpaceItem, SpaceSelectionSummary } from "@/types/space";
 
 const props = defineProps<{
-    file: Pick<SpaceItem, "uid" | "name"> & Partial<Pick<SpaceItem, "type" | "metadata">>
+    selectedFile?: SpaceItem
+    selectionSummary?: SpaceSelectionSummary
     isTrash: boolean
-    tags: readonly FileTag[]
-    collapsedSections: string[]
+    preview?: boolean
 }>();
 
 const emit = defineEmits<{
-    "update:collapsedSections": [value: string[]]
-    "open-preview": [uid: string]
-    "rename": [uid: string]
-    "download": [uid: string]
-    "delete-file": [uid: string]
+    open: [file: SpaceItem]
+    openInParagonAgent: [file: SpaceItem]
+    rename: [file: SpaceItem]
+    download: [file: SpaceItem]
+    delete: []
 }>();
 
-const detailsSections = reactive({
-    entries: [
-        {
-            id: "actions",
-            label: "Actions",
-        },
-        {
-            id: "properties",
-            label: "Properties",
-        },
-        {
-            id: "tools",
-            label: "Tools",
-        },
-        {
-            id: "tags",
-            label: "Tags",
-        },
-    ],
+const generatingTags = computed(() => props.selectedFile?.tagStatus === "queued" || props.selectedFile?.tagStatus === "generating");
+const sections = reactive({
+    collapsed: useLocalPreference(props.preview ? "preview.sidebar-details.collapsed-sections" : "spaces.sidebar-details.collapsed-sections"),
 
-    setOpen(sectionId: string, open: boolean): void {
+    setOpen(section: string, open: boolean): void {
         if (open) {
-            emit("update:collapsedSections", props.collapsedSections.filter(function (id) {
-                return id !== sectionId;
-            }));
-        } else if (!props.collapsedSections.includes(sectionId)) {
-            emit("update:collapsedSections", [...props.collapsedSections, sectionId]);
+            sections.collapsed = sections.collapsed.filter(function (id) { return (id !== section); });
+        } else if (!sections.collapsed.includes(section)) {
+            sections.collapsed.push(section);
         }
     },
 });
-
 </script>
 
 <template>
     <div class="flex flex-col gap-4">
-        <div v-for="section in detailsSections.entries" :key="section.id" class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center">
 
-            <!-- Section heading -->
-            <Collapsible class="contents" :open="!props.collapsedSections.includes(section.id)" @update:open="detailsSections.setOpen(section.id, $event)">
-                <CollapsibleTrigger class="group col-span-full row-start-1 grid h-4 cursor-pointer grid-cols-subgrid items-center rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
-                    <span class="flex items-center gap-3">
+        <!-- Details section -->
+        <Collapsible v-for="(label, section) in props.selectedFile ? { actions: 'Actions', properties: 'Properties', tags: `Tags (${props.selectedFile.tags.length})` } : { selectionSummary: 'Summary' }" :key="section" :open="!sections.collapsed.includes(section)" @update:open="sections.setOpen(section, $event)">
+            <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
 
-                        <!-- Section heading -->
-                        <Caption>
-                            <span class="sr-only" aria-hidden="true">Section heading</span>
-                            <span>{{ section.label }}</span>
-                        </Caption>
+                <!-- Details section -->
+                <Caption>
+                    <span class="sr-only" aria-hidden="true">Details section</span>
+                    <span>{{ label }}</span>
+                </Caption>
 
-                        <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
-                    </span>
+                <span class="flex-1 border-t border-border-faint" aria-hidden="true" />
+                <ChevronDown class="size-4 shrink-0 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+            </CollapsibleTrigger>
 
-                    <ChevronDown class="col-start-3 ml-3 size-4 text-foreground-subtle transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-                </CollapsibleTrigger>
+            <CollapsibleContent class="pt-4 motion-reduce:animate-none">
+                <FileActions
+                    v-if="section === 'actions' && props.selectedFile"
+                    ref="fileActions"
+                    key="file-actions"
+                    :selected-file="props.selectedFile"
+                    :is-trash="props.isTrash"
+                    :preview="props.preview"
+                    @open="emit('open', $event)"
+                    @open-in-paragon-agent="emit('openInParagonAgent', $event)"
+                    @rename="emit('rename', $event)"
+                    @download="emit('download', $event)"
+                    @delete="emit('delete')" />
 
-                <CollapsibleContent class="col-span-full row-start-2 *:pt-4 motion-reduce:animate-none">
-                    <FileActions
-                        v-if="section.id === 'actions'"
-                        :file="props.file"
-                        @open-preview="emit('open-preview', $event)"
-                        :is-trash="props.isTrash"
-                        @rename="emit('rename', $event.uid)"
-                        @download="emit('download', $event.uid)"
-                        @delete-file="emit('delete-file', $event.uid)" />
+                <FileSelectionSummary
+                    v-if="section === 'selectionSummary' && props.selectionSummary"
+                    ref="fileSelectionSummary"
+                    key="file-selection-summary"
+                    :summary="{
+                        'Items': props.selectionSummary.count,
+                        'Files': props.selectionSummary.files,
+                        'Folders': props.selectionSummary.folders,
+                        'Total size': formatFileSize(props.selectionSummary.bytes),
+                    }" />
 
-                    <FileProperties v-else-if="section.id === 'properties'" :selected-file="props.file" />
+                <FileProperties
+                    v-if="section === 'properties' && props.selectedFile"
+                    ref="fileProperties"
+                    key="file-properties"
+                    :selected-file="props.selectedFile" />
 
-                    <FileTags
-                        v-else-if="section.id === 'tags'"
-                        ref="fileTags"
-                        :key="`file-tags-${props.file.uid}`"
-                        :selected-file="{ uid: props.file.uid, tags: props.tags }" />
-                    <FileTools v-else />
-                </CollapsibleContent>
-            </Collapsible>
+                <!-- Generating Tags -->
+                <Badge v-if="section === 'tags' && generatingTags" as="span" variant="outline" role="status">
 
-        </div>
+                    <!-- Generating tags -->
+                    <Spinner aria-hidden="true" />
+                    <span>Generating Tags</span>
+                </Badge>
+
+                <FileTags
+                    v-if="section === 'tags' && props.selectedFile && !generatingTags"
+                    ref="fileTags"
+                    :key="`file-tags-${props.selectedFile.uid}`"
+                    :selected-file="props.selectedFile" />
+            </CollapsibleContent>
+        </Collapsible>
     </div>
 </template>
 

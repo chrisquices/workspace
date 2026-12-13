@@ -1,79 +1,120 @@
 <script setup lang="ts">
-import { Bot, Download, Pencil, Scan, Share2, Trash2 } from "@lucide/vue";
-import { computed } from "vue";
-import { Button } from "workspace-packages/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
+import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
+import ActionOpenInParagonAgent from "@/components/Actions/ActionOpenInParagonAgent.vue";
+import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
+import ActionRename from "@/components/Actions/ActionRename.vue";
+import ActionDownload from "@/components/Actions/ActionDownload.vue";
+import ActionDelete from "@/components/Actions/ActionDelete.vue";
+import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
 import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
-    file: Pick<SpaceItem, "uid" | "name"> & { type?: SpaceItem["type"] }
+    selectedFile: SpaceItem
     isTrash: boolean
+    preview: boolean
 }>();
 
 const emit = defineEmits<{
-    "open-preview": [uid: string]
-    "rename": [item: typeof props.file]
-    "download": [item: typeof props.file]
-    "delete-file": [item: typeof props.file]
+    open: [file: SpaceItem]
+    openInParagonAgent: [file: SpaceItem]
+    rename: [file: SpaceItem]
+    download: [file: SpaceItem]
+    delete: []
 }>();
-
-const actions = computed(function () {
-    const file = props.file;
-
-    return [
-        {
-            label: "Open Preview",
-            icon: Scan,
-            run: file.type === "folder" ? undefined : function () { return (emit("open-preview", file.uid)); },
-        },
-        {
-            label: "Rename",
-            icon: Pencil,
-
-            run: function () { return (emit("rename", file)); },
-        },
-        {
-            label: "Share",
-            icon: Share2,
-            run: undefined,
-        },
-        {
-            label: "Download",
-            icon: Download,
-            run: props.isTrash ? undefined : function () { return (emit("download", file)); },
-        },
-        {
-            label: props.isTrash ? "Delete Permanently" : "Delete",
-            icon: Trash2,
-
-            run: function () { return (emit("delete-file", file)); },
-        },
-    ];
-});
 </script>
 
 <template>
-    <div class="grid gap-2">
-        <div class="grid grid-cols-5 gap-2">
+    <div class="grid auto-cols-fr grid-flow-col gap-2">
 
-            <!-- File action -->
-            <Tooltip v-for="action in actions" :key="action.label">
-                <TooltipTrigger as-child>
-                    <Button type="button" variant="secondary" size="icon" class="w-full aria-disabled:cursor-default aria-disabled:opacity-50" :aria-label="action.label" :aria-disabled="!action.run" @click.exact="action.run?.()">
-                        <span class="sr-only">File action</span>
-                        <component :is="action.icon" aria-hidden="true" />
-                    </Button>
-                </TooltipTrigger>
+        <!-- Open Folder -->
+        <ActionOpenFolder
+            v-if="props.selectedFile.type === 'folder'"
+            ref="actionOpenFolder"
+            key="action-open-folder"
+            type="button"
+            variant="secondary"
+            size="icon"
+            class="w-full"
+            title="Open Folder"
+            :tooltip="true"
+            :disabled="props.isTrash"
+            @trigger="emit('open', props.selectedFile)" />
 
-                <TooltipContent>{{ action.label }}</TooltipContent>
-            </Tooltip>
-        </div>
+        <!-- Open Preview -->
+        <ActionOpenPreview
+            v-if="!props.preview && props.selectedFile.type !== 'folder'"
+            ref="actionOpenPreview"
+            key="action-open-preview"
+            type="button"
+            variant="secondary"
+            size="icon"
+            class="w-full"
+            title="Open Preview"
+            :tooltip="true"
+            @trigger="emit('open', props.selectedFile)" />
+
+        <!-- Rename -->
+        <ActionRename
+            ref="actionRename"
+            key="action-rename"
+            type="button"
+            variant="secondary"
+            size="icon"
+            class="w-full"
+            title="Rename"
+            :tooltip="true"
+            @trigger="emit('rename', props.selectedFile)" />
 
         <!-- Open in Paragon Agent -->
-        <Button type="button" variant="secondary" size="icon-sm" class="w-full" disabled>
-            <Bot aria-hidden="true" />
-            <span class="sr-only">Open in Paragon Agent</span>
-        </Button>
+        <ActionOpenInParagonAgent
+            ref="actionOpenInParagonAgent"
+            key="action-open-in-paragon-agent"
+            type="button"
+            variant="secondary"
+            size="icon"
+            class="w-full"
+            title="Open in Paragon Agent"
+            :tooltip="true"
+            @trigger="emit('openInParagonAgent', props.selectedFile)" />
+
+        <!-- Download -->
+        <ActionDownload
+            ref="actionDownload"
+            key="action-download"
+            type="button"
+            variant="secondary"
+            size="icon"
+            class="w-full"
+            title="Download"
+            :tooltip="true"
+            :disabled="props.isTrash"
+            @trigger="emit('download', props.selectedFile)" />
+
+        <!-- Delete -->
+        <ActionDelete
+            v-if="!props.isTrash"
+            ref="actionDelete"
+            key="action-delete"
+            type="button"
+            variant="secondary"
+            size="icon"
+            class="w-full"
+            title="Delete"
+            :tooltip="true"
+            @trigger="emit('delete')" />
+
+        <!-- Delete Permanently -->
+        <ActionDeletePermanently
+            v-if="props.isTrash"
+            ref="actionDeletePermanently"
+            key="action-delete-permanently"
+            type="button"
+            variant="secondary"
+            size="icon"
+            class="w-full"
+            title="Delete Permanently"
+            :tooltip="true"
+            @trigger="emit('delete')" />
     </div>
 </template>
 
