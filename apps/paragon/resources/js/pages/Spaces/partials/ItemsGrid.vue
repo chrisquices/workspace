@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { useSpaceItems } from "@/pages/Spaces/space-grid";
-import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
-import { Files, FolderInput } from "@lucide/vue";
+import { useFolderHover } from "@/pages/Spaces/space-navigation";
+import { FolderInput } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
 import { router } from "@inertiajs/vue3";
 import { useTimeoutFn } from "@vueuse/core";
 import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
 import { Caption } from "workspace-packages/ui/caption";
-import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "workspace-packages/ui/grid";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
@@ -15,17 +14,8 @@ import { toast } from "workspace-packages/ui/toast";
 import { CardFan } from "workspace-packages/ui/card-fan";
 import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
-import ActionOpenFolder from "@/components/Actions/ActionOpenFolder.vue";
-import ActionOpenPreview from "@/components/Actions/ActionOpenPreview.vue";
-import ActionRename from "@/components/Actions/ActionRename.vue";
-import ActionCopy from "@/components/Actions/ActionCopy.vue";
-import ActionPasteHere from "@/components/Actions/ActionPasteHere.vue";
-import ActionDownload from "@/components/Actions/ActionDownload.vue";
-import ActionGenerateTags from "@/components/Actions/ActionGenerateTags.vue";
-import ActionSaveHash from "@/components/Actions/ActionSaveHash.vue";
-import ActionDelete from "@/components/Actions/ActionDelete.vue";
-import ActionDeletePermanently from "@/components/Actions/ActionDeletePermanently.vue";
-import { download, type ParagonClipboard } from "@/lib/paragon";
+import SpaceItemContextMenu from "@/pages/Spaces/partials/SpaceItemContextMenu.vue";
+import type { ParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
 import type { GridMovePayload, SpaceGridEvents, SpaceItem } from "@/types/space";
 
@@ -57,12 +47,6 @@ const prefetch = reactive(useTimeoutFn(
         immediate: false,
     },
 ));
-
-const clipboard = reactive({
-    destination(item: SpaceItem): string | null {
-        return item.type === "folder" ? item.uid : props.selectedFolder?.uid ?? null;
-    },
-});
 
 defineExpose({
     get hoveredSidebarFolderUid(): string | undefined {
@@ -250,184 +234,49 @@ useFolderHover(
             <Grid :ref="section.setElement" as="ul" :item-size="`${props.itemSize}rem`" class="mt-2 gap-4" :style="section.state?.containerStyle">
 
                 <!-- Item actions -->
-                <ContextMenu
+                <SpaceItemContextMenu
                     v-for="{ item, index, style } in section.state?.items ?? []"
-                    :key="item.uid">
-                    <ContextMenuTrigger as-child :disabled="!props.clipboard">
-                        <GridItem as="li" class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring" :class="{ 'brightness-50': grid.selection.selectedCount > 1 && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid }" :style="style" v-bind="grid.cards.itemAttrs(item, index)" :selected="grid.selection.selectedKeys.has(item.uid)" :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined" @dblclick.exact="grid.cards.open(item)" @contextmenu.stop @pointerenter="item.type === 'folder' && !props.isTrash && !$event.buttons && $event.pointerType !== 'touch' && prefetch.start(item.uid)" @pointerleave="prefetch.stop()">
+                    :key="item.uid"
+                    :item="item"
+                    :targets="grid.selection.targets(item.uid)"
+                    :clipboard="props.clipboard"
+                    :is-trash="props.isTrash"
+                    @open="grid.cards.open(item)"
+                    @rename="emit('rename', item)"
+                    @delete="grid.cards.requestDelete(item.uid)">
+                    <GridItem as="li" class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring" :class="{ 'brightness-50': grid.selection.selectedCount > 1 && !grid.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== moveFolderUid }" :style="style" v-bind="grid.cards.itemAttrs(item, index)" :selected="grid.selection.selectedKeys.has(item.uid)" :data-space-folder="item.type === 'folder' && !props.isTrash ? item.uid : undefined" @dblclick.exact="grid.cards.open(item)" @pointerenter="item.type === 'folder' && !props.isTrash && !$event.buttons && $event.pointerType !== 'touch' && prefetch.start(item.uid)" @pointerleave="prefetch.stop()">
 
-                            <!-- Item preview and details -->
-                            <GridItemContent>
-                                <FilePreview
-                                    ref="filePreview"
-                                    :key="`file-preview-${item.uid}`"
-                                    :item="item"
-                                    play-on-hover />
+                        <!-- Item preview and details -->
+                        <GridItemContent>
+                            <FilePreview
+                                ref="filePreview"
+                                :key="`file-preview-${item.uid}`"
+                                :item="item"
+                                play-on-hover />
 
-                                <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
-                                    <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
-                                    <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
-                                    <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.dimensions }}</span>
-                                    <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
-                                </div>
-                            </GridItemContent>
+                            <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
+                                <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>
+                                <span v-if="item.sizeFormatted" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.sizeFormatted }}</span>
+                                <span v-if="item.dimensions" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.dimensions }}</span>
+                                <span v-if="item.durationFormatted" class="tabular-nums">{{ item.durationFormatted }}</span>
+                            </div>
+                        </GridItemContent>
 
-                            <!-- Folder drop targets -->
-                            <GridItemOverlay v-if="item.type === 'folder'" class="contents pointer-events-none">
-                                <Dropzone type="fullscreen" class="pointer-events-none" :visible="item.uid === props.hoveredFolderUid" />
-                                <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="item.uid === moveFolderUid" />
-                            </GridItemOverlay>
+                        <!-- Folder drop targets -->
+                        <GridItemOverlay v-if="item.type === 'folder'" class="contents pointer-events-none">
+                            <Dropzone type="fullscreen" class="pointer-events-none" :visible="item.uid === props.hoveredFolderUid" />
+                            <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="item.uid === moveFolderUid" />
+                        </GridItemOverlay>
+
+                        <!-- Item name -->
+                        <GridItemLabel variant="below" class="flex items-center gap-2 px-0.5">
+                            <component :is="mediaIcons[item.type]" class="size-3 shrink-0" aria-hidden="true" />
 
                             <!-- Item name -->
-                            <GridItemLabel variant="below" class="flex items-center gap-2 px-0.5">
-                                <component :is="mediaIcons[item.type]" class="size-3 shrink-0" aria-hidden="true" />
-
-                                <!-- Item name -->
-                                <TruncateMiddle class="flex-1" optimize>{{ item.name }}</TruncateMiddle>
-                            </GridItemLabel>
-                        </GridItem>
-                    </ContextMenuTrigger>
-
-                    <ContextMenuContent v-if="props.clipboard" :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
-
-                        <!-- Labels -->
-                        <ContextMenuLabelContainer>
-
-                            <!-- Label -->
-                            <ContextMenuLabel v-if="grid.selection.includesMultiple(item.uid)">
-                                <Files />
-                                <span>{{ grid.selection.selectedCount }} selected items</span>
-                            </ContextMenuLabel>
-
-                            <!-- Label -->
-                            <ContextMenuLabel v-if="!grid.selection.includesMultiple(item.uid)">
-                                <component :is="mediaIcons[item.type]" />
-                                <TruncateMiddle>{{ item.name }}</TruncateMiddle>
-                            </ContextMenuLabel>
-                        </ContextMenuLabelContainer>
-
-                        <!-- Separator -->
-                        <ContextMenuSeparator />
-
-                        <ContextMenuIconRow
-                            ref="contextMenuIconRow"
-                            :key="`context-menu-icon-row-${item.uid}`">
-
-                            <!-- Open Folder -->
-                            <ActionOpenFolder
-                                v-if="item.type === 'folder' && !grid.selection.includesMultiple(item.uid)"
-                                ref="actionOpenFolder"
-                                :key="`action-open-folder-${item.uid}`"
-                                type="contextMenuItem"
-                                title="Open Folder"
-                                :tooltip="true"
-                                :disabled="props.isTrash"
-                                @trigger="grid.cards.open(item)" />
-
-                            <!-- Open Preview -->
-                            <ActionOpenPreview
-                                v-if="item.type !== 'folder' && !grid.selection.includesMultiple(item.uid)"
-                                ref="actionOpenPreview"
-                                :key="`action-open-preview-${item.uid}`"
-                                type="contextMenuItem"
-                                title="Open Preview"
-                                :tooltip="true"
-                                @trigger="grid.cards.open(item)" />
-
-                            <!-- Rename -->
-                            <ActionRename
-                                v-if="!grid.selection.includesMultiple(item.uid)"
-                                ref="actionRename"
-                                :key="`action-rename-${item.uid}`"
-                                type="contextMenuItem"
-                                title="Rename"
-                                aria-label="Rename"
-                                :tooltip="true"
-                                @trigger="emit('rename', item)" />
-
-                            <!-- Copy -->
-                            <ActionCopy
-                                v-if="!props.isTrash"
-                                ref="actionCopy"
-                                :key="`action-copy-${item.uid}`"
-                                type="contextMenuItem"
-                                title="Copy"
-                                aria-label="Copy"
-                                :tooltip="true"
-                                :disabled="!props.clipboard?.canCopy"
-                                @trigger="props.clipboard?.copy(grid.selection.targets(item.uid))" />
-
-                            <!-- Paste here -->
-                            <ActionPasteHere
-                                ref="actionPasteHere"
-                                :key="`action-paste-here-${item.uid}`"
-                                type="contextMenuItem"
-                                :title="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
-                                :aria-label="item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
-                                :tooltip="true"
-                                :disabled="!props.clipboard?.canPasteInto(clipboard.destination(item))"
-                                @trigger="props.clipboard?.pasteInto(clipboard.destination(item))" />
-
-                            <!-- Download -->
-                            <ActionDownload
-                                v-if="!props.isTrash"
-                                ref="actionDownload"
-                                :key="`action-download-${item.uid}`"
-                                type="contextMenuItem"
-                                title="Download"
-                                aria-label="Download"
-                                :tooltip="true"
-                                @trigger="download(grid.selection.includesMultiple(item.uid) ? grid.selection.selected : item)" />
-                        </ContextMenuIconRow>
-
-                        <!-- Separator -->
-                        <ContextMenuSeparator />
-
-                        <!-- Generate Tags -->
-                        <ActionGenerateTags
-                            v-if="!props.isTrash && (item.type === 'image' || item.type === 'video') && !grid.selection.includesMultiple(item.uid)"
-                            ref="actionGenerateTags"
-                            :key="`action-generate-tags-${item.uid}`"
-                            type="contextMenuItem"
-                            title="Generate Tags"
-                            aria-label="Generate Tags"
-                            :tooltip="false"
-                            @trigger="emit('generate-tags', item.uid)" />
-
-                        <!-- Save Hash -->
-                        <ActionSaveHash
-                            v-if="!props.isTrash && item.type !== 'folder' && !grid.selection.includesMultiple(item.uid)"
-                            ref="actionSaveHash"
-                            :key="`action-save-hash-${item.uid}`"
-                            type="contextMenuItem"
-                            title="Save Hash"
-                            aria-label="Save Hash"
-                            :tooltip="false"
-                            @trigger="emit('save-hash', item.uid)" />
-
-                        <!-- Delete -->
-                        <ActionDelete
-                            v-if="!props.isTrash"
-                            ref="actionDelete"
-                            :key="`action-delete-${item.uid}`"
-                            type="contextMenuItem"
-                            title="Delete"
-                            aria-label="Delete"
-                            :tooltip="false"
-                            @trigger="grid.cards.requestDelete(item.uid)" />
-
-                        <!-- Delete Permanently -->
-                        <ActionDeletePermanently
-                            v-if="props.isTrash"
-                            ref="actionDeletePermanently"
-                            :key="`action-delete-permanently-${item.uid}`"
-                            type="contextMenuItem"
-                            title="Delete Permanently"
-                            aria-label="Delete Permanently"
-                            :tooltip="false"
-                            @trigger="grid.cards.requestDelete(item.uid)" />
-                    </ContextMenuContent>
-                </ContextMenu>
+                            <TruncateMiddle class="flex-1" optimize>{{ item.name }}</TruncateMiddle>
+                        </GridItemLabel>
+                    </GridItem>
+                </SpaceItemContextMenu>
             </Grid>
         </section>
 

@@ -4,7 +4,7 @@ import { useDeleteFocus } from "@/pages/Spaces/space-selection";
 import { computed, reactive, useTemplateRef } from "vue";
 import { useMediaQuery } from "@vueuse/core";
 import { Head, router, usePage } from "@inertiajs/vue3";
-import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
+import { move } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { download, pendingDownloads } from "@/lib/paragon";
@@ -461,8 +461,11 @@ const search = reactive({
                                     key="items-table"
                                     :size="view.sizes.table[0]"
                                     :items="fileFilters.items"
+                                    :clipboard="space.clipboard"
+                                    :is-trash="props.isTrash"
                                     :sort-by="fileFilters.sortBy"
                                     :sort-direction="fileFilters.sortDirection"
+                                    @rename="dialogRenameFile?.show($event)"
                                     @sort="fileFilters.sortByColumn"
                                     @open="space.navigation.open"
                                     @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
@@ -484,8 +487,6 @@ const search = reactive({
                                     @move="gridMove.submit"
                                     :is-trash="props.isTrash"
                                     @rename="dialogRenameFile?.show($event)"
-                                    @generate-tags="router.visit(generateTags($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
-                                    @save-hash="router.visit(saveHash($event), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })"
                                     @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
                                     @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
                             </PageSectionContent>

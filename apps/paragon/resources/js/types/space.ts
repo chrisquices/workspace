@@ -158,8 +158,6 @@ export type SpaceGridEvents = {
     "open-folder": [uid: string]
     "move": [uids: string[], target: string]
     "rename": [item: SpaceItem]
-    "generate-tags": [uid: string]
-    "save-hash": [uid: string]
     "delete-file": [file: Pick<SpaceItem, "uid" | "name">]
     "delete-files": [files: { uids: string[] }]
 };
