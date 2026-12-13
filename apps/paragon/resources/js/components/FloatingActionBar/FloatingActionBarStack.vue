@@ -7,7 +7,7 @@ defineSlots<{ default: () => unknown }>();
         tag="div"
         name="floating-bars"
         data-slot="floating-action-bar-stack"
-        class="pointer-events-none absolute left-0 right-2 bottom-header-height-sm z-20 mb-2 flex flex-col items-end gap-2 *:pointer-events-auto *:static *:mb-0 *:translate-none">
+        class="pointer-events-none absolute left-0 right-2 bottom-header-height-sm z-20 mb-2 flex max-h-[calc(100%-var(--header-height-sm)-1rem)] flex-col items-end gap-2 *:pointer-events-auto [&>[data-slot=floating-action-bar]]:static *:mb-0 *:translate-none">
         <slot />
     </TransitionGroup>
 </template>

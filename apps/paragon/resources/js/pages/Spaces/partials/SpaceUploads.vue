@@ -13,6 +13,7 @@ import { Button } from "workspace-packages/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "workspace-packages/ui/card";
 import { ScrollArea } from "workspace-packages/ui/scroll-area";
 import { Spinner } from "workspace-packages/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { store } from "@/actions/App/Http/Controllers/UploadController";
 import { useUploadConstraints } from "@/lib/upload";
@@ -427,75 +428,85 @@ onBeforeUnmount(function () {
 </script>
 
 <template>
-    <AlertDialogUploadErrorDetails ref="alertDialogUploadErrorDetails" key="alert-dialog-upload-error-details" />
-    <Teleport v-if="props.dropTarget" to="body">
 
-        <!-- Uploads -->
-        <Card v-if="uploadQueue.bindings.state.value?.items.length" class="fixed inset-x-2 bottom-2 z-overlay gap-0 overflow-hidden bg-popover py-0 shadow-xl sm:left-auto sm:w-96" role="region" aria-label="Uploads">
-            <CardHeader class="flex flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">
-                <CardTitle class="sr-only">Uploads</CardTitle>
-                <CardAction class="flex min-w-0 flex-1 items-center gap-2 self-center">
+    <!-- Uploads -->
+    <Card v-show="uploadQueue.bindings.state.value?.items.length" class="w-96 max-w-full gap-0 overflow-hidden bg-popover py-0 shadow-xl" role="region" aria-label="Uploads">
+        <CardHeader class="flex shrink-0 flex-row items-center gap-2 py-3! pl-4! pr-3! h-topbar-height-lg" :class="{'border-b border-border-faint': uploads.expanded}">
+            <CardTitle class="sr-only">Uploads</CardTitle>
+            <CardAction class="flex min-w-0 flex-1 items-center gap-2 self-center">
 
-                    <!-- Toggle uploads -->
-                    <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!" :aria-controls="uploads.queueId" :aria-expanded="uploads.expanded" @click.exact="uploads.toggleExpanded">
-                        <span class="sr-only">Toggle uploads</span>
-                        <component :is="uploadStatusIcon" :class="{'text-destructive': !uploads.isBusy && uploads.failedCount, 'text-foreground': !uploads.isBusy && !uploads.failedCount}" />
-                        <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
-                            <span>{{ uploadQueue.bindings.state.value?.statusFormatted }}</span>
-                            <span class="text-xs tabular-nums text-foreground-muted">
-                                {{ uploadQueue.bindings.state.value?.progress.remainingFormatted ?? uploadQueue.bindings.state.value?.statusSummaryFormatted }}
-                            </span>
+                <!-- Toggle uploads -->
+                <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!" :aria-controls="uploads.queueId" :aria-expanded="uploads.expanded" @click.exact="uploads.toggleExpanded">
+                    <span class="sr-only">Toggle uploads</span>
+                    <component :is="uploadStatusIcon" :class="{'text-destructive': !uploads.isBusy && uploads.failedCount, 'text-foreground': !uploads.isBusy && !uploads.failedCount}" />
+                    <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
+                        <span>{{ uploadQueue.bindings.state.value?.statusFormatted }}</span>
+                        <span class="text-xs tabular-nums text-foreground-muted">
+                            {{ uploadQueue.bindings.state.value?.progress.remainingFormatted ?? uploadQueue.bindings.state.value?.statusSummaryFormatted }}
                         </span>
-                    </Button>
+                    </span>
+                </Button>
 
-                    <!-- Clear uploads -->
-                    <Button type="button" variant="ghost" size="icon-sm" :disabled="uploads.isBusy" @click.exact="uploads.clear()">
-                        <X />
-                        <span class="sr-only">Clear uploads</span>
-                    </Button>
-                </CardAction>
-            </CardHeader>
+                <!-- Clear uploads -->
+                <Button type="button" variant="ghost" size="icon-sm" :disabled="uploads.isBusy" @click.exact="uploads.clear()">
+                    <X />
+                    <span class="sr-only">Clear uploads</span>
+                </Button>
+            </CardAction>
+        </CardHeader>
 
-            <CardContent class="min-w-0 p-0">
-                <div :id="uploads.queueId" class="grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none" :class="uploads.expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'" :inert="!uploads.expanded">
-                    <div class="min-h-0 overflow-hidden">
+        <CardContent class="min-h-0 min-w-0 grid-rows-[minmax(0,1fr)] p-0">
+            <div :id="uploads.queueId" class="grid min-h-0 transition-[grid-template-rows] duration-200 motion-reduce:transition-none" :class="uploads.expanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'" :inert="!uploads.expanded">
+                <div class="min-h-0 overflow-hidden">
 
-                        <!-- Upload list -->
-                        <ScrollArea class="h-[min(18rem,50dvh)] min-w-0 w-full [&_[data-slot=scroll-area-viewport]>div]:w-full [&_[data-slot=scroll-area-viewport]>div]:min-w-0!">
-                            <ul class="w-full min-w-0 divide-y divide-border-faint">
-                                <li v-for="item in uploadQueue.bindings.state.value.items" :key="item.id"
-                                    class="relative isolate flex items-center gap-3 overflow-hidden h-topbar-height pl-4 pr-3 py-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-z-10 before:w-(--upload-progress) before:bg-accent/10 after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-(--upload-progress) after:bg-accent"
-                                    :style="{'--upload-progress': `${item.status === 'uploading' && item.progress.ratio !== null ? item.progress.ratio * 100 : 0}%`}">
-                                    <component :is="uploads.icon(item.entry)" />
-                                    <div class="min-w-0 flex-1 space-y-1">
+                    <!-- Upload list -->
+                    <ScrollArea class="h-[min(18rem,50dvh)] max-h-full min-w-0 w-full [&_[data-slot=scroll-area-viewport]>div]:w-full [&_[data-slot=scroll-area-viewport]>div]:min-w-0!">
+                        <ul class="w-full min-w-0 divide-y divide-border-faint">
+                            <li v-for="item in uploadQueue.bindings.state.value?.items" :key="item.id"
+                                class="relative isolate flex items-center gap-3 overflow-hidden h-topbar-height pl-4 pr-3 py-2 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:-z-10 before:w-(--upload-progress) before:bg-accent/10 after:pointer-events-none after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-(--upload-progress) after:bg-accent"
+                                :class="{ 'bg-destructive/10': item.status === 'failed' }"
+                                :style="{'--upload-progress': `${item.status === 'uploading' && item.progress.ratio !== null ? item.progress.ratio * 100 : 0}%`}">
+                                <component :is="uploads.icon(item.entry)" />
+                                <div class="min-w-0 flex-1">
 
-                                        <!-- File name -->
-                                        <TruncateMiddle as="p" class="w-full text-sm" :title="item.entry.path">{{ item.entry.path }}</TruncateMiddle>
+                                    <!-- Upload error -->
+                                    <Tooltip v-if="item.status === 'failed'">
+                                        <TooltipTrigger as-child>
 
-                                        <span v-if="item.status === 'uploading'" class="sr-only" role="progressbar" :aria-label="item.entry.path" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="item.progress.ratio === null ? undefined : Math.round(item.progress.ratio * 100)" />
-                                        <p v-if="item.status === 'failed'" class="break-words text-xs text-destructive">{{ item.error.message }}</p>
-                                    </div>
+                                            <!-- File name -->
+                                            <TruncateMiddle as="p" class="w-full cursor-help text-sm" tabindex="0" title="">{{ item.entry.path }}</TruncateMiddle>
+                                        </TooltipTrigger>
 
-                                    <!-- Retry upload -->
-                                    <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click.exact="uploadQueue.bindings.engine.value?.retry(item.id)">
-                                        <RotateCcw class="text-foreground-muted" />
-                                        <span class="sr-only">Retry upload</span>
-                                    </Button>
+                                        <TooltipContent class="max-w-xs [overflow-wrap:anywhere]">{{ item.error.message }}</TooltipContent>
+                                    </Tooltip>
 
-                                    <!-- Cancel or remove upload -->
-                                    <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadQueue.bindings.engine.value?.remove(item.id)">
-                                        <component :is="uploads.statusIcon(item.status)" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" :class="{'text-foreground-muted': item.status !== 'uploading'}" aria-hidden="true" />
-                                        <X class="hidden group-hover/upload-action:block group-focus-visible/upload-action:block" aria-hidden="true" />
-                                        <span class="sr-only">Cancel or remove upload</span>
-                                    </Button>
-                                </li>
-                            </ul>
-                        </ScrollArea>
-                    </div>
+                                    <!-- File name -->
+                                    <TruncateMiddle v-else as="p" class="w-full text-sm" :title="item.entry.path">{{ item.entry.path }}</TruncateMiddle>
+
+                                    <span v-if="item.status === 'uploading'" class="sr-only" role="progressbar" :aria-label="item.entry.path" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="item.progress.ratio === null ? undefined : Math.round(item.progress.ratio * 100)" />
+                                </div>
+
+                                <!-- Retry upload -->
+                                <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click.exact="uploadQueue.bindings.engine.value?.retry(item.id)">
+                                    <RotateCcw class="text-foreground-muted" />
+                                    <span class="sr-only">Retry upload</span>
+                                </Button>
+
+                                <!-- Cancel or remove upload -->
+                                <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadQueue.bindings.engine.value?.remove(item.id)">
+                                    <component :is="uploads.statusIcon(item.status)" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" :class="{'text-foreground-muted': item.status !== 'uploading'}" aria-hidden="true" />
+                                    <X class="hidden group-hover/upload-action:block group-focus-visible/upload-action:block" aria-hidden="true" />
+                                    <span class="sr-only">Cancel or remove upload</span>
+                                </Button>
+                            </li>
+                        </ul>
+                    </ScrollArea>
                 </div>
-            </CardContent>
-        </Card>
-    </Teleport>
+            </div>
+
+            <AlertDialogUploadErrorDetails ref="alertDialogUploadErrorDetails" key="alert-dialog-upload-error-details" />
+        </CardContent>
+    </Card>
 </template>
 
 <style></style>

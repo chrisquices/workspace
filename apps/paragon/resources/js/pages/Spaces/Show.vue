@@ -55,7 +55,7 @@ import ActionClearClipboard from "@/components/Actions/ActionClearClipboard.vue"
 import ActionEmptyTrash from "@/components/Actions/ActionEmptyTrash.vue";
 import ActionToggleDetails from "@/components/Actions/ActionToggleDetails.vue";
 import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
-import UploadPanel from "@/pages/Spaces/partials/UploadPanel.vue";
+import SpaceUploads from "@/pages/Spaces/partials/SpaceUploads.vue";
 import { Folder, FolderInput } from "@lucide/vue";
 
 const props = defineProps<{
@@ -93,7 +93,7 @@ const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDel
 const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("alertDialogDeleteFilePermanently");
 const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
 const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
-const uploadPanel = useTemplateRef<InstanceType<typeof UploadPanel>>("uploadPanel");
+const spaceUploads = useTemplateRef<InstanceType<typeof SpaceUploads>>("spaceUploads");
 const fileFilters = reactive(useFileFilters(function () { return (props.items); }));
 
 const space = reactive(useSpaceNavigation(props, details.toggle));
@@ -204,7 +204,7 @@ const search = reactive({
                 @empty-trash="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
         </PageAside>
 
-        <PageMain :key="props.selectedSpace.uid">
+        <PageMain>
             <PageSection>
                 <PageSectionHeading class="border-b border-border">
                     <PageSectionHeadingTitle class="me-auto">
@@ -251,8 +251,8 @@ const search = reactive({
                                     title="Upload Files"
                                     aria-label="Upload Files"
                                     :tooltip="false"
-                                    :disabled="!uploadPanel?.canPick"
-                                    @trigger="uploadPanel?.openFilePicker()" />
+                                    :disabled="!spaceUploads?.canPick"
+                                    @trigger="spaceUploads?.openFilePicker()" />
 
                                 <!-- Upload Folder -->
                                 <ActionUploadFolder
@@ -263,8 +263,8 @@ const search = reactive({
                                     title="Upload Folder"
                                     aria-label="Upload Folder"
                                     :tooltip="false"
-                                    :disabled="!uploadPanel?.canPick"
-                                    @trigger="uploadPanel?.openFolderPicker()" />
+                                    :disabled="!spaceUploads?.canPick"
+                                    @trigger="spaceUploads?.openFolderPicker()" />
 
                                 <!-- New Folder -->
                                 <ActionNewFolder
@@ -393,7 +393,7 @@ const search = reactive({
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
                         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                            <PageSectionContent ref="pageSectionContent" key="page-section-content" class="pt-4" tabindex="-1">
+                            <PageSectionContent ref="pageSectionContent" :key="`page-section-content-${props.selectedSpace.uid}`" class="pt-4" tabindex="-1">
                                 <EmptySpace
                                     v-if="!props.isTrash && !props.selectedCollection"
                                     ref="emptySpace"
@@ -407,20 +407,20 @@ const search = reactive({
                                     ref="emptyCollection"
                                     key="empty-collection"
                                     :show-actions="true"
-                                    :can-upload="uploadPanel?.canPick ?? false"
+                                    :can-upload="spaceUploads?.canPick ?? false"
                                     @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: null })"
-                                    @upload-files="uploadPanel?.openFilePicker()"
-                                    @upload-folder="uploadPanel?.openFolderPicker()" />
+                                    @upload-files="spaceUploads?.openFilePicker()"
+                                    @upload-folder="spaceUploads?.openFolderPicker()" />
 
                                 <EmptyFolder
                                     v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyFolder"
                                     key="empty-folder"
                                     :show-actions="true"
-                                    :can-upload="uploadPanel?.canPick ?? false"
+                                    :can-upload="spaceUploads?.canPick ?? false"
                                     @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder.uid })"
-                                    @upload-files="uploadPanel?.openFilePicker()"
-                                    @upload-folder="uploadPanel?.openFolderPicker()" />
+                                    @upload-files="spaceUploads?.openFilePicker()"
+                                    @upload-folder="spaceUploads?.openFolderPicker()" />
 
                                 <EmptyTrash
                                     v-if="props.isTrash && emptyState === 'location'"
@@ -441,7 +441,7 @@ const search = reactive({
                                     :item-size="grid.size[0]"
                                     :items="fileFilters.items"
                                     :selected-folder="props.selectedFolder"
-                                    :hovered-folder-uid="uploadPanel?.hoveredFolderUid"
+                                    :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
                                     :clipboard="space.clipboard"
                                     :processing="gridMove.processing"
                                     :can-move="gridMove.canMove"
@@ -457,6 +457,15 @@ const search = reactive({
                             </PageSectionContent>
 
                             <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
+                                <SpaceUploads
+                                    ref="spaceUploads"
+                                    key="space-uploads"
+                                    :selected-space="props.selectedSpace"
+                                    :selected-collection="props.selectedCollection"
+                                    :selected-folder="props.selectedFolder"
+                                    :drop-target="space.pageSectionContent?.$el ?? null"
+                                    :can-upload="!props.isTrash && props.selectedCollection !== null && uploads.page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
+
                                 <FloatingActionBarClipboard
                                     v-if="space.clipboard.count"
                                     ref="floatingActionBarClipboard"
@@ -534,7 +543,7 @@ const search = reactive({
                                 </BottomBarSideRight>
                             </BottomBar>
 
-                            <Dropzone type="fullscreen" class="pointer-events-none" :visible="uploadPanel?.showAreaDropzone ?? false" />
+                            <Dropzone type="fullscreen" class="pointer-events-none" :visible="spaceUploads?.showAreaDropzone ?? false" />
                             <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="space.itemsGrid?.movingToBackground ?? false" />
                         </div>
                     </ContextMenuTrigger>
@@ -569,8 +578,8 @@ const search = reactive({
                                 title="Upload Files"
                                 aria-label="Upload Files"
                                 :tooltip="true"
-                                :disabled="!uploadPanel?.canPick"
-                                @trigger="uploadPanel?.openFilePicker()" />
+                                :disabled="!spaceUploads?.canPick"
+                                @trigger="spaceUploads?.openFilePicker()" />
 
                             <!-- Upload Folder -->
                             <ActionUploadFolder
@@ -581,8 +590,8 @@ const search = reactive({
                                 title="Upload Folder"
                                 aria-label="Upload Folder"
                                 :tooltip="true"
-                                :disabled="!uploadPanel?.canPick"
-                                @trigger="uploadPanel?.openFolderPicker()" />
+                                :disabled="!spaceUploads?.canPick"
+                                @trigger="spaceUploads?.openFolderPicker()" />
 
                             <!-- New Folder -->
                             <ActionNewFolder
@@ -746,15 +755,6 @@ const search = reactive({
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
         @close-auto-focus="grid.restoreDeleteFocus" />
-
-    <UploadPanel
-        ref="uploadPanel"
-        key="upload-panel"
-        :selected-space="props.selectedSpace"
-        :selected-collection="props.selectedCollection"
-        :selected-folder="props.selectedFolder"
-        :drop-target="space.pageSectionContent?.$el ?? null"
-        :can-upload="!props.isTrash && props.selectedCollection !== null && uploads.page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
 </template>
 
 <style scoped>
