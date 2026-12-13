@@ -1,49 +1,34 @@
 import { computed, reactive, ref } from "vue";
-import { sort, type SortDirection, type SortValue } from "workspace-packages/utilities/sort";
+import { sort, type SortDirection } from "workspace-packages/utilities/sort";
+import type { SpaceItem } from "@/types/space";
 
-function sortValue(item: object, field: string): SortValue {
-    const value: unknown = Reflect.get(item, field);
-    if (typeof value === "string" || typeof value === "number" || value instanceof Date) return value;
-}
+const sortLabels = {
+    name: "Name",
+    type: "Type",
+    extension: "Extension",
+    size: "Size",
+    width: "Width",
+    height: "Height",
+    duration: "Duration",
+    artist: "Artist",
+    createdAt: "Created",
+};
 
-function fieldLabel(field: string): string {
-    if (field === "createdAt") return "Created";
-    if (field === "mimeType") return "MIME Type";
+const sortOptions = Object
+    .entries(sortLabels)
+    .map(function ([field, label]) {
+        return {
+            value: field,
+            label: label,
+        };
+    });
 
-    return field.replace(/([a-z0-9])([A-Z])/gu, "$1 $2").replaceAll("_", " ").replace(/^./u, letter => letter.toUpperCase());
-}
-
-export function useFileFilters<T extends { type?: string, extension?: string | null }>(source: () => readonly T[]) {
+export function useFileFilters(source: () => readonly SpaceItem[]) {
     // null includes all types. An empty selection matches nothing.
     const types = ref<string[] | null>(null);
     const isFiltered = computed(() => types.value !== null);
     const sortDirection = ref<SortDirection>("desc");
-    const selectedField = ref("createdAt");
-
-    // Derive choices before filtering so a type change never hides the current sort field.
-    const sortOptions = computed(() => {
-        const fields = new Set<string>();
-
-        for (const item of source()) {
-            for (const field of Object.keys(item)) {
-                if (fields.has(field) || /^(?:id|uid|url)$|(?:Id|Uid|Url|Formatted)$/u.test(field)) continue;
-                if (sortValue(item, field) !== undefined) fields.add(field);
-            }
-        }
-
-        return Array.from(fields, field => ({ value: field, label: fieldLabel(field) }));
-    });
-
-    const sortBy = computed({
-        get() {
-            const options = sortOptions.value;
-            if (options.some(option => option.value === selectedField.value)) return selectedField.value;
-            return options.find(option => option.value === "name")?.value ?? options[0]?.value ?? "";
-        },
-        set(field: string) {
-            selectedField.value = field;
-        },
-    });
+    const sortBy = ref<keyof typeof sortLabels>("createdAt");
 
     const items = computed(() => {
         const selected = types.value === null ? null : new Set(types.value);
@@ -53,12 +38,28 @@ export function useFileFilters<T extends { type?: string, extension?: string | n
         }) : source();
 
         const field = sortBy.value;
-        if (!field) return [...matches];
+        const present: SpaceItem[] = [];
+        const missing: SpaceItem[] = [];
 
-        return sort(matches, {
-            by: item => sortValue(item, field),
+        for (const item of matches) {
+            const value = item[field];
+
+            if (value == null || (typeof value === "string" && !value.trim())) {
+                missing.push(item);
+            } else {
+                present.push(item);
+            }
+        }
+
+        const sorted = sort(present, {
             direction: sortDirection.value,
+
+            by: function (item) { return item[field]; },
         });
+
+        return sorted.concat(sort(missing, {
+            by: function (item) { return item.name; },
+        }));
     });
 
     return reactive({ items, types, isFiltered, sortBy, sortOptions, sortDirection });
