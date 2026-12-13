@@ -6,7 +6,7 @@ export { default as PreviewContainer } from "@/components/Preview/PreviewContain
 
 export { default as PreviewContent } from "@/components/Preview/PreviewContent.vue";
 
-export { default as PreviewDetails } from "@/components/Preview/PreviewDetails.vue";
+export { default as PreviewSidebarDetails } from "@/components/Preview/PreviewSidebarDetails.vue";
 
 export { default as PreviewFooter } from "@/components/Preview/PreviewFooter.vue";
 

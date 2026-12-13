@@ -10,7 +10,7 @@ import type { PreviewItem, PreviewItemSlot } from "@/components/Preview/types";
 import PreviewCloseButton from "@/components/Preview/PreviewCloseButton.vue";
 import PreviewContainer from "@/components/Preview/PreviewContainer.vue";
 import PreviewContent from "@/components/Preview/PreviewContent.vue";
-import PreviewDetails from "@/components/Preview/PreviewDetails.vue";
+import PreviewSidebarDetails from "@/components/Preview/PreviewSidebarDetails.vue";
 import PreviewFooter from "@/components/Preview/PreviewFooter.vue";
 import PreviewHeader from "@/components/Preview/PreviewHeader.vue";
 import PreviewHeaderActions from "@/components/Preview/PreviewHeaderActions.vue";
@@ -239,14 +239,17 @@ const previewActions = reactive({
 
                         <template #metadata>
                             <Transition
-                                enter-active-class="transition-opacity duration-150 ease-out motion-reduce:transition-none"
-                                enter-from-class="opacity-0"
-                                leave-active-class="transition-opacity duration-150 ease-in motion-reduce:transition-none"
-                                leave-to-class="opacity-0">
-                                <PreviewDetails
+                                enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
+                                enter-from-class="w-0! opacity-0"
+                                leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
+                                leave-to-class="w-0! opacity-0">
+                                <PreviewSidebarDetails
                                     v-show="fileDetails.open"
+                                    ref="previewSidebarDetails"
+                                    key="preview-sidebar-details"
                                     :id="fileDetails.id"
-                                    :file="file"
+                                    :selected-file="file"
+                                    @close="fileDetails.open = false"
                                     @open-preview="emit('open-preview', $event)"
                                     :is-trash="props.isTrash ?? false"
                                     @rename="emit('rename', $event)"
