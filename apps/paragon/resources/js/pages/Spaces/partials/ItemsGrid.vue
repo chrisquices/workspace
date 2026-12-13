@@ -8,8 +8,7 @@ import { FilePreview } from "@/components/File";
 import { mediaIcons } from "@/lib/media";
 import SpaceItemContextMenu from "@/pages/Spaces/partials/SpaceItemContextMenu.vue";
 import type { ParagonClipboard } from "@/lib/paragon";
-import type { SpaceItemsView } from "@/pages/Spaces/space-grid";
-import type { SpaceItem } from "@/types/space";
+import type { SpaceItem, SpaceItemsView } from "@/types/space";
 
 const props = defineProps<{
     view: SpaceItemsView
@@ -59,8 +58,8 @@ const emit = defineEmits<{
                         <FilePreview
                             ref="filePreview"
                             :key="`file-preview-${item.uid}`"
-                            :item="item"
-                            play-on-hover />
+                            play-on-hover
+                            :item="item" />
 
                         <div class="pointer-events-none absolute right-2 bottom-2 flex flex-col items-end gap-1 text-2xs text-foreground text-shadow-[1px_1px_1px_#000c] group">
                             <span v-if="item.extension" class="tabular-nums opacity-0 duration-100 group-hover/grid-item:opacity-100 group-focus-within/grid-item:opacity-100">{{ item.extension.toUpperCase() }}</span>

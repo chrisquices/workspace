@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
 import { Link } from "@inertiajs/vue3";
+import { computed, reactive } from "vue";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
 import { Folder, FolderOpen, Layers, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
@@ -90,7 +91,7 @@ const moveCollection = useInertiaHelperForm({
         },
     },
 });
-const { expandedNodeUids, nodes, rootFolders, selectedFolderPath } = useSpaceFolderTree(
+const folderTree = reactive(useSpaceFolderTree(
     props,
     function (folder) {
         return (({
@@ -106,15 +107,17 @@ const { expandedNodeUids, nodes, rootFolders, selectedFolderPath } = useSpaceFol
             onError: toastFirstValidationError,
         }));
     },
-);
+));
+
+const selectedFolderPath = computed(() => folderTree.selectedFolderPath);
 
 useFolderHover(
     function () {
         const uid = props.hoveredFolderUid;
 
-        return uid && !expandedNodeUids.value.includes(uid) && getFolderPath(rootFolders.value, uid).at(-1)?.children.length ? uid : null;
+        return uid && !folderTree.expandedNodeUids.includes(uid) && getFolderPath(folderTree.rootFolders, uid).at(-1)?.children.length ? uid : null;
     },
-    function (uid) { return (expandedNodeUids.value.push(uid)); },
+    function (uid) { return (folderTree.expandedNodeUids.push(uid)); },
 );
 </script>
 
@@ -190,7 +193,7 @@ useFolderHover(
                                 :data-space-collection="entry.uid">
 
                                 <!-- Collection -->
-                                <Button :as="Link" :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" variant="ghost" variant-on-hover="ghost" size="sm" :on-error="toastFirstValidationError" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
+                                <Button :as="Link" type="button" :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" variant="ghost" variant-on-hover="ghost" size="sm" :on-error="toastFirstValidationError" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
                                     <Layers class="size-4" aria-hidden="true" />
                                     <span class="sr-only" aria-hidden="true">Collection</span>
                                     <span class="truncate">{{ entry.name }}</span>
@@ -275,8 +278,8 @@ useFolderHover(
                                 ref="paragonSidebarTree"
                                 :key="`paragon-sidebar-tree-${entry.uid}`"
                                 :prefetch="true"
-                                v-model:expanded-ids="expandedNodeUids"
-                                :nodes="nodes(entry.folders)"
+                                v-model:expanded-ids="folderTree.expandedNodeUids"
+                                :nodes="folderTree.nodes(entry.folders)"
                                 :selected-node-id="props.selectedFolder?.uid"
                                 @contextmenu.stop
                                 @activate="emit('open-folder', $event.id)">

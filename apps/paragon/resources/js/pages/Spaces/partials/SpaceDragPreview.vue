@@ -33,7 +33,7 @@ const props = defineProps<{
                     :items="props.drag.state.payload.items"
                     :item-key="item => item.uid"
                     :show-item-count="props.drag.state.payload.items.length > 1">
-                    <FilePreview :item="item" play-on-hover />
+                    <FilePreview play-on-hover :item="item" />
                 </CardFan>
 
                 <div v-if="props.drag.state.payload.items.length === 1" class="absolute inset-x-0 bottom-0 rounded-b-lg bg-linear-to-t from-black/80 to-transparent px-2 pb-2 pt-6 text-white">

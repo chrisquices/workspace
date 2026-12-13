@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { reactive } from "vue";
 import type { ParagonClipboard } from "@/lib/paragon";
 import { useSpaceItems } from "@/pages/Spaces/space-grid";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
@@ -20,7 +21,7 @@ const props = defineProps<{
 
 const emit = defineEmits<SpaceItemEvents>();
 
-const view = useSpaceItems(props, emit);
+const view = reactive(useSpaceItems(props, emit));
 
 defineExpose({
     cards: view.cards,
@@ -35,12 +36,12 @@ defineExpose({
             v-if="props.mode === 'grid'"
             ref="itemsGrid"
             key="items-grid"
-            :view="view"
             :size="props.size"
-            :clipboard="props.clipboard"
-            :is-trash="props.isTrash"
+            :view="view"
             :hovered-folder-uid="props.hoveredFolderUid"
             :move-folder-uid="props.moveFolderUid"
+            :clipboard="props.clipboard"
+            :is-trash="props.isTrash"
             @rename="emit('rename', $event)" />
 
         <!-- Table view -->
@@ -48,16 +49,16 @@ defineExpose({
             v-else
             ref="itemsTable"
             key="items-table"
-            :view="view"
             :size="props.size"
-            :clipboard="props.clipboard"
-            :is-trash="props.isTrash"
+            :view="view"
             :hovered-folder-uid="props.hoveredFolderUid"
             :move-folder-uid="props.moveFolderUid"
+            :clipboard="props.clipboard"
             :sort-by="props.sortBy"
             :sort-direction="props.sortDirection"
-            @rename="emit('rename', $event)"
-            @sort="emit('sort', $event)" />
+            @sort="emit('sort', $event)"
+            :is-trash="props.isTrash"
+            @rename="emit('rename', $event)" />
     </div>
 </template>
 

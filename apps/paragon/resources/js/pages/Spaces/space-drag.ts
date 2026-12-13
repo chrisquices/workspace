@@ -12,9 +12,15 @@ export function useSpaceDrag(props: SpaceNavigationProps, space: UnwrapRef<Retur
     let processing = false;
 
     function destinationFor(payload: SpaceMovePayload, row: HTMLElement) {
-        const target = row.dataset.spaceCollection
-            ? `co-${row.dataset.spaceCollection}`
-            : row.dataset.slot === "scroll-area-viewport" ? props.selectedFolder?.uid : row.dataset.treeId ?? row.dataset.spaceFolder;
+        let target: string | undefined;
+
+        if (row.dataset.spaceCollection) {
+            target = `co-${row.dataset.spaceCollection}`;
+        } else if (row.dataset.slot === "scroll-area-viewport") {
+            target = props.selectedFolder?.uid;
+        } else {
+            target = row.dataset.treeId ?? row.dataset.spaceFolder;
+        }
 
         if (processing || !target || target === payload.sourceTarget) {
             return;

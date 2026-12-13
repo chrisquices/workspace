@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, shallowRef } from "vue";
+import { onBeforeUnmount, reactive, shallowRef } from "vue";
 import { router } from "@inertiajs/vue3";
 import { useTimeoutFn } from "@vueuse/core";
 import { Dropzone } from "workspace-packages/ui/dropzone";
@@ -8,8 +8,7 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { FilePreview } from "@/components/File";
 import type { ParagonClipboard } from "@/lib/paragon";
 import SpaceItemContextMenu from "@/pages/Spaces/partials/SpaceItemContextMenu.vue";
-import type { SpaceItemsView } from "@/pages/Spaces/space-grid";
-import type { SpaceItem } from "@/types/space";
+import type { SpaceItem, SpaceItemEvents, SpaceItemsView } from "@/types/space";
 
 const props = defineProps<{
     view: SpaceItemsView
@@ -22,37 +21,45 @@ const props = defineProps<{
     sortDirection?: "asc" | "desc"
 }>();
 
-const columns = {
-    name: "Name",
-    type: "Type",
-    size: "Size",
-    createdAt: "Created",
-};
-
 const emit = defineEmits<{
     rename: [item: SpaceItem]
-    sort: [column: keyof typeof columns]
+    sort: SpaceItemEvents["sort"]
 }>();
 
-const sizes = Object.keys(tableSizes) as (keyof typeof tableSizes)[];
-const rowSize = computed(() => sizes[props.size]);
-
-function columnClass(column: keyof typeof columns): string {
-    return props.sortBy === column
-        ? "text-foreground hover:text-foreground"
-        : "text-foreground-muted hover:text-foreground-muted";
-}
-
-const transferred = shallowRef<Set<string>>();
-const { start: clearTransferred } = useTimeoutFn(
-    function () {
-        transferred.value = undefined;
+const table = reactive({
+    columns: {
+        name: "Name",
+        type: "Type",
+        size: "Size",
+        createdAt: "Created",
     },
-    350,
-    {
-        immediate: false,
+
+    sizes: Object.keys(tableSizes) as (keyof typeof tableSizes)[],
+
+    get rowSize(): keyof typeof tableSizes {
+        return table.sizes[props.size];
     },
-);
+
+    columnClass(column: SpaceItemEvents["sort"][0]): string {
+        return props.sortBy === column
+            ? "text-foreground hover:text-foreground"
+            : "text-foreground-muted hover:text-foreground-muted";
+    },
+});
+
+const transfer = reactive({
+    uids: shallowRef<Set<string>>(),
+
+    timer: useTimeoutFn(
+        function () {
+            transfer.uids = undefined;
+        },
+        350,
+        {
+            immediate: false,
+        },
+    ),
+});
 
 onBeforeUnmount(router.on(
     "flash",
@@ -61,9 +68,9 @@ onBeforeUnmount(router.on(
 
         if (!uids?.length) return;
 
-        transferred.value = new Set(uids);
+        transfer.uids = new Set(uids);
 
-        clearTransferred();
+        transfer.timer.start();
     },
 ));
 </script>
@@ -77,10 +84,10 @@ onBeforeUnmount(router.on(
 
                 <!-- Sort columns -->
                 <TableHead
-                    v-for="(label, column) in columns"
+                    v-for="(label, column) in table.columns"
                     :key="column"
-                    :size="rowSize"
-                    :class="columnClass(column)"
+                    :size="table.rowSize"
+                    :class="table.columnClass(column)"
                     sortable
                     :sorted="props.sortBy === column"
                     :sort-direction="props.sortDirection"
@@ -107,14 +114,14 @@ onBeforeUnmount(router.on(
                 @rename="emit('rename', item)"
                 @delete="props.view.cards.requestDelete(item.uid)">
                 <TableRow
-                    v-bind="props.view.cards.itemAttrs(item, index)"
                     class="relative cursor-pointer data-[state=selected]:bg-accent/10"
-                    :class="{ 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': transferred?.has(item.uid) }"
+                    :class="{ 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': transfer.uids?.has(item.uid) }"
+                    v-bind="props.view.cards.itemAttrs(item, index)"
                     :data-state="props.view.selection.selectedKeys.has(item.uid) ? 'selected' : undefined"
                     @dblclick.exact="props.view.cards.open(item)">
 
                     <!-- Name -->
-                    <TableCell :size="rowSize" class="max-w-80" :class="columnClass('name')">
+                    <TableCell :size="table.rowSize" class="max-w-80" :class="table.columnClass('name')">
                         <Dropzone
                             v-if="item.type === 'folder'"
                             type="fullscreen"
@@ -127,10 +134,10 @@ onBeforeUnmount(router.on(
                             <FilePreview
                                 ref="filePreview"
                                 :key="`file-preview-${item.uid}`"
+                                play-on-hover
                                 class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]"
                                 icon-class="size-full"
-                                :item="item"
-                                play-on-hover />
+                                :item="item" />
 
                             <!-- File name -->
                             <TruncateMiddle class="min-w-0 flex-1" optimize>{{ item.name }}</TruncateMiddle>
@@ -138,17 +145,17 @@ onBeforeUnmount(router.on(
                     </TableCell>
 
                     <!-- Type -->
-                    <TableCell :size="rowSize" class="capitalize" :class="columnClass('type')">
+                    <TableCell :size="table.rowSize" class="capitalize" :class="table.columnClass('type')">
                         {{ item.type }}
                     </TableCell>
 
                     <!-- Size -->
-                    <TableCell :size="rowSize" :class="columnClass('size')">
+                    <TableCell :size="table.rowSize" :class="table.columnClass('size')">
                         {{ item.type === 'folder' ? '—' : item.sizeFormatted }}
                     </TableCell>
 
                     <!-- Created -->
-                    <TableCell :size="rowSize" :class="columnClass('createdAt')">
+                    <TableCell :size="table.rowSize" :class="table.columnClass('createdAt')">
                         {{ item.createdAtFormatted }}
                     </TableCell>
                 </TableRow>

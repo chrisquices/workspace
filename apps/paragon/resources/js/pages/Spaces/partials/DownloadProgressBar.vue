@@ -5,6 +5,8 @@ import { Spinner } from "workspace-packages/ui/spinner";
 
 <template>
     <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" class="text-sm" role="status">
+
+        <!-- Preparing download -->
         <Spinner aria-hidden="true" />
         <span>Preparing download</span>
     </FloatingActionBar>

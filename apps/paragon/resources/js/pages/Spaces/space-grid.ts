@@ -1,14 +1,13 @@
 import { router } from "@inertiajs/vue3";
 import { useTimeoutFn } from "@vueuse/core";
 import { show as spaceShow } from "@/routes/spaces";
-import type { LocalPreferences } from "@/types/local-preferences";
 import { computed, inject, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type EmitFn, type VNode } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { toast } from "workspace-packages/ui/toast";
 import { rememberDeleteFocusKey } from "@/pages/Spaces/space-selection";
-import type { SpaceItemEvents, SpaceGridSection, SpaceItem, SpaceNavigationProps, SpaceSelectionSummary } from "@/types/space";
+import type { SpaceItemEvents, SpaceGridSection, SpaceItem, SpaceItemsViewProps, SpaceNavigationProps, SpaceSelectionSummary } from "@/types/space";
 
 export function tryFocus(element: HTMLElement | null | undefined): boolean {
     if (!element) return false;
@@ -135,7 +134,7 @@ function useGridSections(props: Pick<SpaceNavigationProps, "items">) {
 }
 
 export function useSpaceItems(
-    props: Pick<SpaceNavigationProps, "items" | "isTrash"> & { mode: LocalPreferences["space.view-mode"] },
+    props: SpaceItemsViewProps,
     emit: EmitFn<SpaceItemEvents>,
 ) {
     const rememberDeleteFocus = inject(rememberDeleteFocusKey);
@@ -151,8 +150,7 @@ export function useSpaceItems(
         engine: null,
     };
 
-    type Section = (typeof gridSections)[number] | typeof tableSection;
-    const sections = computed<Section[]>(() => props.mode === "grid" ? visibleSections.value : [tableSection]);
+    const sections = computed<SpaceGridSection[]>(() => props.mode === "grid" ? visibleSections.value : [tableSection]);
 
     const prefetch = useTimeoutFn(
         function (uid: string) {
@@ -170,7 +168,7 @@ export function useSpaceItems(
 
     const layout = computed(() => {
         const items: SpaceItem[] = [];
-        const byUid = new Map<string, { section: Section, index: number, flatIndex: number }>();
+        const byUid = new Map<string, { section: SpaceGridSection, index: number, flatIndex: number }>();
 
         for (const section of sections.value) {
             for (const [index, item] of section.items.entries()) {
@@ -349,7 +347,7 @@ export function useSpaceItems(
     });
 
     const navigation = {
-        focusAt(section: Section, index: number): boolean {
+        focusAt(section: SpaceGridSection, index: number): boolean {
             pendingUid.value = null;
             const uid = section.items[index].uid;
             const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
@@ -638,4 +636,3 @@ export function useSpaceItems(
     });
 }
 
-export type SpaceItemsView = ReturnType<typeof useSpaceItems>;

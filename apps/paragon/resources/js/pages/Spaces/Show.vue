@@ -6,7 +6,6 @@ import { useMediaQuery } from "@vueuse/core";
 import { Head, usePage } from "@inertiajs/vue3";
 import { useSpaceDrag } from "@/pages/Spaces/space-drag";
 import SpaceDragPreview from "@/pages/Spaces/partials/SpaceDragPreview.vue";
-import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { download, pendingDownloads } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
@@ -75,7 +74,6 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
-const mobile = useMediaQuery("(width < 48rem), (any-pointer: coarse)");
 const picker = reactive({
     open: false,
 });
@@ -104,8 +102,10 @@ const fileFilters = reactive(useFileFilters(function () { return (props.items); 
 
 const space = reactive(useSpaceNavigation(props, details.toggle));
 
-const drag = useSpaceDrag(props, space);
+const drag = reactive(useSpaceDrag(props, space));
+
 const view = reactive({
+    mobile: useMediaQuery("(width < 48rem), (any-pointer: coarse)"),
     mode: useLocalPreference("space.view-mode"),
 
     sizes: {
@@ -148,7 +148,7 @@ const search = reactive({
     <Head :title="props.isTrash ? 'Trash' : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name" />
 
     <EmptyNotSupported
-        v-if="mobile"
+        v-if="view.mobile"
         ref="emptyNotSupported"
         key="empty-not-supported"
         class="absolute inset-0 z-10 rounded-none bg-background" />
@@ -156,7 +156,7 @@ const search = reactive({
     <Page
         key="page"
         class="isolate"
-        :inert="mobile"
+        :inert="view.mobile"
         @dragstart.prevent>
         <PageAside>
             <SpaceSidebar
@@ -414,18 +414,18 @@ const search = reactive({
                                     v-if="(props.selectedCollection || props.isTrash) && fileFilters.items.length"
                                     ref="spaceItems"
                                     key="space-items"
-                                    :mode="view.mode"
                                     :size="view.sizes[view.mode][0]"
+                                    :mode="view.mode"
                                     :items="fileFilters.items"
                                     :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
                                     :move-folder-uid="drag.folderUid"
                                     :clipboard="space.clipboard"
-                                    :is-trash="props.isTrash"
                                     :sort-by="fileFilters.sortBy"
                                     :sort-direction="fileFilters.sortDirection"
-                                    @rename="dialogRenameFile?.show($event)"
-                                    @sort="fileFilters.sortByColumn"
                                     @open="space.navigation.open"
+                                    @sort="fileFilters.sortByColumn"
+                                    :is-trash="props.isTrash"
+                                    @rename="dialogRenameFile?.show($event)"
                                     @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
                                     @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
                             </PageSectionContent>
@@ -443,7 +443,7 @@ const search = reactive({
                                     :selected-collection="props.selectedCollection"
                                     :selected-folder="props.selectedFolder"
                                     :drop-target="space.pageSectionContent?.$el ?? null"
-                                    :can-upload="!mobile && !props.isTrash && props.selectedCollection !== null && uploads.page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
+                                    :can-upload="!view.mobile && !props.isTrash && props.selectedCollection !== null && uploads.page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
 
                                 <FloatingActionBarClipboard
                                     v-if="space.clipboard.count"
@@ -521,10 +521,13 @@ const search = reactive({
 
                                     <!-- View mode -->
                                     <ToggleGroup type="single" variant="ghost" size="xs" :model-value="view.mode" aria-label="View mode" @update:model-value="view.setMode">
+
+                                        <!-- Grid view -->
                                         <ToggleGroupItem value="grid" title="Grid view" aria-label="Grid view">
                                             <LayoutGrid aria-hidden="true" />
                                         </ToggleGroupItem>
 
+                                        <!-- Table view -->
                                         <ToggleGroupItem value="table" title="Table view" aria-label="Table view">
                                             <Table2 aria-hidden="true" />
                                         </ToggleGroupItem>

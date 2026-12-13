@@ -1,4 +1,7 @@
 import type { InertiaLinkProps } from "@inertiajs/vue3";
+import type { VirtualizerEngine, VirtualizerState } from "workspace-packages/ui-engines/virtualize";
+import type { useSpaceItems } from "@/pages/Spaces/space-grid";
+import type { LocalPreferences } from "@/types/local-preferences";
 import type { UploadFile } from "@/components/Upload";
 
 export type SpaceImageField = "profileImage" | "bannerImage";
@@ -170,7 +173,15 @@ export type SpaceSelectionSummary = {
 
 export type SpaceGridSection = {
     items: readonly SpaceItem[]
-    state: { columns: number } | null
+    element: HTMLElement | null
+    state: VirtualizerState<SpaceItem> | null
+    engine: VirtualizerEngine<SpaceItem> | null
+};
+
+export type SpaceItemsView = ReturnType<typeof useSpaceItems>;
+
+export type SpaceItemsViewProps = Pick<SpaceNavigationProps, "items" | "isTrash"> & {
+    mode: LocalPreferences["space.view-mode"]
 };
 
 export type SpaceNavigationProps = {
