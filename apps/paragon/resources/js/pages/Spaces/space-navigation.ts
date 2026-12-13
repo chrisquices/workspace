@@ -3,10 +3,9 @@ import { router } from "@inertiajs/vue3";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
 import { tryFocus } from "@/pages/Spaces/space-grid";
-import { usePreview } from "@/components/Preview";
 import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
-import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
+import type { SpaceFolder, SpaceNavigationProps } from "@/types/space";
 import type { PageSectionContent } from "@/components/Page";
 import type SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
@@ -38,7 +37,6 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
 
     const cards = computed(() => spaceItems.value?.cards);
     const clipboard = useParagonClipboard();
-    const preview = usePreview();
     const destinations = computed(() => {
         const destinations = new Map<string, { parentUid: string | null, collectionUid: string, folderUid: string | null }>();
 
@@ -91,16 +89,10 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
             return tryFocus(pageSectionContent.value?.$el);
         },
 
-        open(item: SpaceItem): void {
-            if (item.type === "folder") {
-                if (!props.isTrash) {
-                    navigation.openLocation(item.uid, function () { return (navigation.focusCard(cards.value?.orderedItems[0]?.uid)); });
-                }
+        openFolder(uid: string): void {
+            if (props.isTrash) return;
 
-                return;
-            }
-
-            preview.open(function () { return (cards.value?.orderedItems ?? []); }, item.uid, function (uid) { return (cards.value?.focusItem(uid) ?? false); });
+            navigation.openLocation(uid, function () { return (navigation.focusCard(cards.value?.orderedItems[0]?.uid)); });
         },
 
         openLocation(target: string, afterVisit?: () => void): void {

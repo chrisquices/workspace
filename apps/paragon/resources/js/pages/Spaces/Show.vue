@@ -10,6 +10,7 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { download, pendingDownloads } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
+import { usePreview } from "@/components/Preview";
 import { ChevronDown, Trash2, Layers, Info, LayoutGrid, Table2, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
@@ -105,6 +106,7 @@ const space = reactive(useSpaceNavigation(props, details.toggle));
 const drag = reactive(useSpaceDrag(props, space));
 
 const view = reactive({
+    preview: usePreview(),
     mobile: useMediaQuery("(width < 48rem), (any-pointer: coarse)"),
     mode: useLocalPreference("space.view-mode"),
 
@@ -114,6 +116,34 @@ const view = reactive({
     },
 
     restoreDeleteFocus: useDeleteFocus(fileFilters),
+
+    open(item: SpaceItem): void {
+        if (item.type === "folder") {
+            space.navigation.openFolder(item.uid);
+            return;
+        }
+
+        view.preview.open(
+            function () { return space.cards?.orderedItems ?? []; },
+            item.uid,
+            {
+                get isTrash() { return props.isTrash; },
+
+                rename(file) { dialogRenameFile.value?.show(file); },
+
+                download: download,
+
+                deleteFile: view.deleteFile,
+            },
+            space.navigation.focusCard,
+        );
+    },
+
+    deleteFile({ uid, name }: Pick<SpaceItem, "uid" | "name">): void {
+        const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
+
+        dialog.value?.show({ uid, name });
+    },
 });
 
 const uploads = reactive({
@@ -416,11 +446,11 @@ const search = reactive({
                                     :clipboard="space.clipboard"
                                     :sort-by="fileFilters.sortBy"
                                     :sort-direction="fileFilters.sortDirection"
-                                    @open="space.navigation.open"
+                                    @open="view.open"
                                     @sort="fileFilters.sortByColumn"
                                     :is-trash="props.isTrash"
                                     @rename="dialogRenameFile?.show($event)"
-                                    @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
+                                    @delete-file="view.deleteFile"
                                     @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
                             </PageSectionContent>
 
@@ -670,7 +700,7 @@ const search = reactive({
                     :key="`space-sidebar-details-${props.selectedSpace.uid}`"
                     :selected-files="space.cards?.selectedFiles ?? []"
                     :selection-summary="space.cards?.selectionSummary"
-                    @open="space.navigation.open"
+                    @open="view.open"
                     @close="details.toggle"
                     :is-trash="props.isTrash"
                     @rename="dialogRenameFile?.show($event)"

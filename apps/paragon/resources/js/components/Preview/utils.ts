@@ -38,7 +38,7 @@ function createPreview() {
             }
         },
 
-        open(source: PreviewSource, uid: string, onCloseFocus?: (uid: string) => boolean, actions?: PreviewActions): void {
+        open(source: PreviewSource, uid: string, actions: PreviewActions, onCloseFocus?: (uid: string) => boolean): void {
             if (!toValue(source).some(function (file) {
                 return file.uid === uid && file.type !== "folder";
             })) {
@@ -50,7 +50,7 @@ function createPreview() {
             };
             this.currentUid = uid;
             this.onCloseFocus = onCloseFocus ?? null;
-            this.actions = actions ?? null;
+            this.actions = actions;
             this.isOpen = true;
         },
 

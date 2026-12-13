@@ -16,7 +16,7 @@ export type PreviewSource = MaybeRefOrGetter<readonly PreviewSourceItem[]>;
 
 export interface PreviewActions {
     isTrash: boolean
-    rename: (uid: string) => void
-    download: (uid: string) => void
-    deleteFile: (uid: string) => void
+    rename: (file: PreviewItem) => void
+    download: (file: PreviewItem) => void
+    deleteFile: (file: PreviewItem) => void
 }

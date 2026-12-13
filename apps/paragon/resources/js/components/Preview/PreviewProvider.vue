@@ -32,14 +32,15 @@ watch(
 <template>
     <slot />
     <Preview
+        v-if="preview.state.actions"
         v-model="preview.state.index"
         v-model:open="preview.state.isOpen"
         :files="preview.state.files"
         @close-auto-focus="preview.restoreFocus"
-        :is-trash="preview.state.actions?.isTrash ?? false"
-        @rename="preview.state.actions?.rename($event)"
-        @download="preview.state.actions?.download($event)"
-        @delete-file="preview.state.actions?.deleteFile($event)">
+        :is-trash="preview.state.actions.isTrash"
+        @rename="preview.state.actions.rename"
+        @download="preview.state.actions.download"
+        @delete-file="preview.state.actions.deleteFile">
         <template v-if="$slots.media" #default="{file, index}">
             <slot name="media" :index="index" :file="file" />
         </template>

@@ -14,9 +14,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     "close": []
-    "rename": [uid: string]
-    "download": [uid: string]
-    "delete-file": [uid: string]
+    "rename": [file: PreviewItem]
+    "download": [file: PreviewItem]
+    "delete-file": [file: PreviewItem]
 }>();
 </script>
 
@@ -53,9 +53,9 @@ const emit = defineEmits<{
                 preview
                 :selected-file="props.selectedFile"
                 :is-trash="props.isTrash"
-                @rename="emit('rename', $event.uid)"
-                @download="emit('download', $event.uid)"
-                @delete="emit('delete-file', props.selectedFile.uid)" />
+                @rename="emit('rename', props.selectedFile)"
+                @download="emit('download', props.selectedFile)"
+                @delete="emit('delete-file', props.selectedFile)" />
         </SidebarContent>
     </Sidebar>
 </template>

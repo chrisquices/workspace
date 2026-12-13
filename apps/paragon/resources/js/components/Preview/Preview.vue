@@ -23,16 +23,16 @@ const props = defineProps<{
     files: readonly PreviewItem[]
     open: boolean
     modelValue: number
-    isTrash?: boolean
+    isTrash: boolean
 }>();
 
 const emit = defineEmits<{
     "closeAutoFocus": [event: Event]
     "update:open": [value: boolean]
     "update:modelValue": [value: number]
-    "rename": [uid: string]
-    "download": [uid: string]
-    "delete-file": [uid: string]
+    "rename": [file: PreviewItem]
+    "download": [file: PreviewItem]
+    "delete-file": [file: PreviewItem]
 }>();
 
 defineSlots<{
@@ -249,7 +249,7 @@ const previewActions = reactive({
                                     :id="fileDetails.id"
                                     :selected-file="file"
                                     @close="fileDetails.open = false"
-                                    :is-trash="props.isTrash ?? false"
+                                    :is-trash="props.isTrash"
                                     @rename="emit('rename', $event)"
                                     @download="emit('download', $event)"
                                     @delete-file="emit('delete-file', $event)" />
