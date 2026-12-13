@@ -89,7 +89,7 @@ providePreview();
             <!-- Global sidebar -->
             <Sidebar size="icon" class="h-auto bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Spaces">
                 <SidebarContent>
-                    <SidebarMenu class="items-center gap-4 pb-4 pt-2.25">
+                    <SidebarMenu class="items-center gap-4 pb-4 pt-2.5">
                         <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
                             <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
                                 <Link :href="space(`sp-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" :aria-label="entry.name" :aria-current="navigation.page.props.selectedSpace?.uid === entry.uid ? 'true' : undefined">
