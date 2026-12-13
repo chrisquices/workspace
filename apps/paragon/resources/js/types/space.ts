@@ -29,6 +29,7 @@ export type Space = {
 export type SpaceCollection = {
     uid: string
     name: string
+    icon: string | null
     position: number
 };
 

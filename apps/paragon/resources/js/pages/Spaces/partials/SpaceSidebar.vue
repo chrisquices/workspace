@@ -4,14 +4,14 @@ import { Link } from "@inertiajs/vue3";
 import { computed, reactive } from "vue";
 import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
 import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
-import { Folder, FolderOpen, Layers, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
+import { Folder, FolderOpen, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
 import { ParagonSidebar, ParagonSidebarContent, ParagonSidebarFooter, ParagonSidebarHeader, ParagonSidebarHeaderAction, ParagonSidebarHeaderTitle, ParagonSidebarSection, ParagonSidebarSectionAction, ParagonSidebarSectionHeading, ParagonSidebarSeparator, ParagonSidebarTree } from "@/components/ParagonSidebar";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
-import { download, getFolderPath, useSpaceFolderTree, type ParagonClipboard } from "@/lib/paragon";
+import { collectionIcon, download, getFolderPath, useSpaceFolderTree, type ParagonClipboard } from "@/lib/paragon";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
 import ActionDelete from "@/components/Actions/ActionDelete.vue";
 import ActionDownload from "@/components/Actions/ActionDownload.vue";
@@ -37,6 +37,7 @@ const emit = defineEmits<{
     "new-collection": []
     "space-settings": []
     "rename-collection": [collection: SpaceCollection]
+    "edit-collection-icon": [collection: SpaceCollection]
     "delete-collection": [collection: SpaceCollection]
     "new-folder": [collection: SpaceCollection]
     "rename-folder": [folder: Pick<SpaceFolder, "uid" | "name"> & { type: "folder" }]
@@ -194,12 +195,18 @@ useFolderHover(
 
                                         <!-- Collection -->
                                         <Button :as="Link" type="button" :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" variant="ghost" variant-on-hover="ghost" size="sm" :on-error="toastFirstValidationError" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
-                                            <Layers class="size-4" aria-hidden="true" />
+                                            <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
                                             <span class="sr-only" aria-hidden="true">Collection</span>
                                             <span class="truncate">{{ entry.name }}</span>
                                         </Button>
 
                                         <template #action>
+
+                                            <!-- Edit Icon -->
+                                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="absolute left-4 size-4" title="Edit Icon" :aria-label="`Edit icon for ${entry.name}`" @click.exact="emit('edit-collection-icon', entry)">
+                                                <span class="sr-only">Edit Icon</span>
+                                            </Button>
+
                                             <ParagonSidebarSectionAction ref="paragonSidebarSectionAction" :key="`paragon-sidebar-section-action-${entry.uid}`">
 
                                                 <!-- Collection Actions -->
@@ -240,7 +247,7 @@ useFolderHover(
 
                                         <!-- Label -->
                                         <ContextMenuLabel>
-                                            <Layers />
+                                            <component :is="collectionIcon(entry.icon)" aria-hidden="true" />
                                             <span>{{ entry.name }}</span>
                                         </ContextMenuLabel>
                                     </ContextMenuLabelContainer>

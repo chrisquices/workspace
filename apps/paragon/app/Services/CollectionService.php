@@ -65,18 +65,17 @@ class CollectionService
         }, attempts: 3);
     }
 
-    public function update(int $userId, string $spaceUid, string $uid, string $name): void
+    /** @param array{name?: string, icon?: string|null} $data */
+    public function update(int $userId, string $spaceUid, string $uid, array $data): void
     {
-        DB::transaction(function () use ($userId, $spaceUid, $uid, $name): void {
+        DB::transaction(function () use ($userId, $spaceUid, $uid, $data): void {
             User::query()
                 ->whereKey($userId)
                 ->lockForUpdate()
                 ->firstOrFail();
             $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
             $collectionRaw = $this->getCollection(userId: $userId, uid: $uid, spaceId: $spaceRaw->id);
-            $collectionRaw->update([
-                'name' => $name,
-            ]);
+            $collectionRaw->update($data);
         }, attempts: 3);
     }
 

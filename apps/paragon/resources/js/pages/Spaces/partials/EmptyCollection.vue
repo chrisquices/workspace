@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Layers } from "@lucide/vue";
+import { collectionIcon } from "@/lib/paragon";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 import ActionNewFolder from "@/components/Actions/ActionNewFolder.vue";
 import ActionUploadFiles from "@/components/Actions/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/components/Actions/ActionUploadFolder.vue";
 
 const props = defineProps<{
+    icon: string | null
     showActions: boolean
     canUpload: boolean
 }>();
@@ -19,7 +20,7 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
     <Empty>
         <EmptyHeader>
             <EmptyMedia variant="icon">
-                <Layers aria-hidden="true" />
+                <component :is="collectionIcon(props.icon)" aria-hidden="true" />
             </EmptyMedia>
 
             <EmptyTitle>This Collection is Empty</EmptyTitle>

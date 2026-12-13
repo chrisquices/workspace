@@ -2,9 +2,9 @@
 import { computed, reactive, useTemplateRef, watch } from "vue";
 import { usePage } from "@inertiajs/vue3";
 import { index } from "@/actions/App/Http/Controllers/FileController";
-import { getFolderPath } from "@/lib/paragon";
+import { collectionIcon, getFolderPath } from "@/lib/paragon";
 import { Spinner } from "workspace-packages/ui/spinner";
-import { Folder, Layers } from "@lucide/vue";
+import { Folder } from "@lucide/vue";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Dialog, DialogContent, DialogTitle } from "workspace-packages/ui/dialog";
@@ -149,7 +149,7 @@ function clearSearch(): void {
                     <PageSection>
                         <PageSectionHeading>
                             <PageSectionHeadingTitle class="text-sm">
-                                <Layers v-if="selectedCollection || !selectedFolder" class="size-4 text-foreground-muted" />
+                                <component :is="collectionIcon(selectedCollection?.icon)" v-if="selectedCollection || !selectedFolder" class="size-4 text-foreground-muted" aria-hidden="true" />
                                 <span v-if="!selectedCollection && !selectedFolder">No Collection Selected</span>
                                 <span v-if="selectedCollection" class="truncate" :class="selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ selectedCollection.name }}</span>
                                 <span v-if="selectedCollection && selectedFolder" aria-hidden="true">·</span>
@@ -206,6 +206,7 @@ function clearSearch(): void {
                                 v-else
                                 ref="emptyCollection"
                                 key="empty-collection"
+                                :icon="selectedCollection.icon"
                                 :show-actions="false"
                                 :can-upload="false" />
                         </PageSectionContent>

@@ -7,11 +7,11 @@ import { Head, usePage } from "@inertiajs/vue3";
 import { useSpaceDrag } from "@/pages/Spaces/space-drag";
 import SpaceDragPreview from "@/pages/Spaces/partials/SpaceDragPreview.vue";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { download, pendingDownloads } from "@/lib/paragon";
+import { collectionIcon, download, pendingDownloads } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
 import { usePreview } from "@/components/Preview";
-import { ChevronDown, Trash2, Layers, Info, LayoutGrid, Table2, TriangleAlert } from "@lucide/vue";
+import { ChevronDown, Trash2, Info, LayoutGrid, Table2, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { Slider } from "workspace-packages/ui/slider";
@@ -42,6 +42,7 @@ import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
 import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
 import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
 import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
+import DialogEditCollectionIcon from "@/pages/Spaces/partials/DialogEditCollectionIcon.vue";
 import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
 import DialogSpaceSettings from "@/pages/Spaces/partials/DialogSpaceSettings.vue";
 import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
@@ -90,6 +91,7 @@ const details = reactive({
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
 const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
+const dialogEditCollectionIcon = useTemplateRef<InstanceType<typeof DialogEditCollectionIcon>>("dialogEditCollectionIcon");
 const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
 const dialogSpaceSettings = useTemplateRef<InstanceType<typeof DialogSpaceSettings>>("dialogSpaceSettings");
 const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
@@ -201,6 +203,7 @@ const search = reactive({
                 @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })"
                 :is-trash="props.isTrash"
                 @rename-collection="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
+                @edit-collection-icon="dialogEditCollectionIcon?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, icon: $event.icon })"
                 @rename-folder="dialogRenameFile?.show($event)"
                 @delete-collection="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name, returnToSpace: props.selectedCollection?.uid === $event.uid })"
                 @delete-folder="alertDialogDeleteFile?.show($event)"
@@ -220,7 +223,7 @@ const search = reactive({
                         <DropdownMenu v-else>
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space Actions" aria-label="Space Actions">
-                                    <Layers class="size-4 text-foreground-muted" />
+                                    <component :is="collectionIcon(props.selectedCollection?.icon)" class="size-4 text-foreground-muted" aria-hidden="true" />
                                     <span class="sr-only">Space Actions</span>
                                     <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="truncate text-foreground-muted">{{ props.selectedCollection.name }}</span>
@@ -409,6 +412,7 @@ const search = reactive({
                                     v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyCollection"
                                     key="empty-collection"
+                                    :icon="props.selectedCollection.icon"
                                     :show-actions="true"
                                     :can-upload="spaceUploads?.canPick ?? false"
                                     @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: null })"
@@ -580,7 +584,7 @@ const search = reactive({
                             <ContextMenuLabel>
                                 <Trash2 v-if="props.isTrash" />
                                 <Folder v-else-if="props.selectedFolder" />
-                                <Layers v-else />
+                                <component :is="collectionIcon(props.selectedCollection?.icon)" v-else aria-hidden="true" />
                                 <span>{{ props.isTrash ? "Trash" : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name }}</span>
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
@@ -737,6 +741,10 @@ const search = reactive({
     <DialogRenameCollection
         ref="dialogRenameCollection"
         :key="`dialog-rename-collection-${props.selectedSpace.uid}`" />
+
+    <DialogEditCollectionIcon
+        ref="dialogEditCollectionIcon"
+        :key="`dialog-edit-collection-icon-${props.selectedSpace.uid}`" />
 
     <DialogRenameFile
         ref="dialogRenameFile"

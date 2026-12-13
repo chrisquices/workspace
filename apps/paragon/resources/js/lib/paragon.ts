@@ -1,7 +1,7 @@
 import FileController from "@/actions/App/Http/Controllers/FileController";
 import type { Space, SpaceFolder, SpaceFolderNode, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
-import { Folder, FolderOpen } from "@lucide/vue";
+import { Folder, FolderOpen, icons, Layers } from "@lucide/vue";
 import { usePage } from "@inertiajs/vue3";
 import { toast } from "workspace-packages/ui/toast";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
@@ -140,6 +140,10 @@ export function useParagonClipboard() {
 }
 
 export type ParagonClipboard = ReturnType<typeof useParagonClipboard>;
+
+export function collectionIcon(name: string | null | undefined) {
+    return icons[name as keyof typeof icons] ?? Layers;
+}
 
 export function getFolderPath(folders: SpaceFolder[], uid: string | null): SpaceFolder[] {
     if (uid === null) return [];

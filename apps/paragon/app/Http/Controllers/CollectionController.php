@@ -33,7 +33,7 @@ class CollectionController extends Controller
     public function update(UpdateCollectionRequest $request, string $spaceUid, string $uid): RedirectResponse
     {
         $user = $request->user();
-        $this->collectionService->update(userId: $user->id, spaceUid: $spaceUid, uid: $uid, name: $request->validated(key: 'name'));
+        $this->collectionService->update(userId: $user->id, spaceUid: $spaceUid, uid: $uid, data: $request->validated());
 
         return back();
     }

@@ -17,6 +17,7 @@ class CollectionResource extends JsonResource
 
         $uid = $collection->uid;
         $name = $collection->name;
+        $icon = $collection->icon;
         $position = $collection->position;
         $folders = $this->whenLoaded('folders', function () use ($collection, $request): array {
             return FolderResource::collection(resource: $collection->folders)->resolve(request: $request);
@@ -25,6 +26,7 @@ class CollectionResource extends JsonResource
         return [
             'uid' => $uid,
             'name' => $name,
+            'icon' => $icon,
             'position' => $position,
             'folders' => $folders,
         ];

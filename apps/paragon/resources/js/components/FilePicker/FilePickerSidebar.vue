@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, Layers, Lens } from "@lucide/vue";
+import { ChevronDown, Lens } from "@lucide/vue";
 import { Button } from "workspace-packages/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import {
@@ -12,7 +12,7 @@ import {
     ParagonSidebarSeparator,
     ParagonSidebarTree,
 } from "@/components/ParagonSidebar";
-import { useSpaceFolderTree } from "@/lib/paragon";
+import { collectionIcon, useSpaceFolderTree } from "@/lib/paragon";
 import type { Space, SpaceCollection, SpaceFolder } from "@/types/space";
 
 const props = defineProps<{
@@ -88,7 +88,7 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
                             size="sm"
                             :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined"
                             @click="emit('select', entry.uid)">
-                            <Layers class="size-4" aria-hidden="true" />
+                            <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
                             <span class="sr-only" aria-hidden="true">Collection</span>
                             <span class="truncate">{{ entry.name }}</span>
                         </Button>
