@@ -6,6 +6,7 @@ import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-n
 import { getVueAttributeBindings } from '#eslint/helpers/get-vue-attribute-bindings.js';
 import { isImportedLucideIcon } from '#eslint/helpers/is-imported-lucide-icon.js';
 import { getComponentLabel } from '#eslint/helpers/get-component-label.js';
+import { toTitleCase } from '#eslint/helpers/title-case.js';
 
 const commentBans = new WeakMap();
 
@@ -150,7 +151,7 @@ function sourceText(sourceCode, instance) {
         for (const source of candidate.entry.commentSources) {
             const text = source === 'comment-source' ? literalText(sourceCode, candidate.node, boundaries, instance.node)
                 : attributeText(candidate.node, source.slice('comment-source:'.length), instance.node);
-            if (text) return text;
+            if (text) return {text, description: candidate.entry.name.endsWith('Description')};
         }
     }
 
@@ -235,10 +236,13 @@ export function checkComponentComments(context, instance, matchers = {}, comment
     const fixedText = instance.entry.comment.text;
     const from = instance.entry.comment.from;
     const policy = commentPolicy?.(instance);
-    const expected = policy ? policy.expected : from ? referencedComment(sourceCode, tokenStore, instance, matchers)
-        : (fixedText ?? sourceText(sourceCode, instance))?.replace(/--|[<>]/g, (part) => (
+    const source = !policy && !from && fixedText === undefined ? sourceText(sourceCode, instance) : undefined;
+    let expected = policy ? policy.expected : from ? referencedComment(sourceCode, tokenStore, instance, matchers)
+        : (fixedText ?? source?.text)?.replace(/--|[<>]/g, (part) => (
         part === '--' ? '&#45;&#45;' : part === '<' ? '&lt;' : '&gt;'
     ));
+    const titleCase = instance.entry.comment.titleCase && !source?.description && !from && !fixedText;
+    if (titleCase && expected) expected = toTitleCase(expected);
     if (from && !expected) {
         context.report({
             loc: node.startTag.loc,
@@ -250,10 +254,12 @@ export function checkComponentComments(context, instance, matchers = {}, comment
 
     // Authored comments are sufficient when no source can provide reliable text.
     if (comment?.value.trim()) {
+        const manual = titleCase && !expected;
+        if (manual) expected = toTitleCase(comment.value.trim());
         if (expected && comment.value.trim() !== expected) {
             context.report({
                 loc: comment.loc,
-                messageId: from ? 'commentReferenceMismatch' : fixedText === undefined ? 'commentMismatch' : 'commentFixed',
+                messageId: from ? 'commentReferenceMismatch' : manual || fixedText !== undefined ? 'commentFixed' : 'commentMismatch',
                 data: {element: node.rawName, expected, source: from?.name},
                 fix: (fixer) => fixer.replaceText(comment, `<!-- ${expected} -->`),
             });

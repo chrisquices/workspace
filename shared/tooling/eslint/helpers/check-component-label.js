@@ -21,6 +21,7 @@ import { getVueAttributeBindings } from '#eslint/helpers/get-vue-attribute-bindi
 import { isImportedLucideIcon } from '#eslint/helpers/is-imported-lucide-icon.js';
 import { getComponentLabel } from '#eslint/helpers/get-component-label.js';
 import { getComponentLabelContent } from '#eslint/helpers/get-component-label-content.js';
+import { checkTitleCase, titleCaseMessage } from '#eslint/helpers/title-case.js';
 
 function isNamedSlot(node) {
     if (node.type !== 'VElement' || node.rawName !== 'template') return false;
@@ -59,6 +60,7 @@ function hasUnknownClass(value) {
 }
 
 export const labelMessages = {
+    titleCase: titleCaseMessage,
     labelRequired: 'Add a direct-child <span> containing a nonempty static label to <{{element}}>. Its first direct-child span supplies the stable label and comment text. A single plain-text label can be wrapped automatically. Resolve mixed or dynamic content manually and keep dynamic display content in a separate span.',
     labelRequiredAsChild: 'Add a direct-child <span> containing a nonempty static label inside the as-child element of <{{element}}>. Keep dynamic display content in a separate span.',
     labelPosition: 'Place the static label span {{placement}} inside <{{element}}>. Preserve its text, bindings, and surrounding comments.',
@@ -109,11 +111,27 @@ function checkLabelVisibility(context, owner, span, hidden) {
     });
 }
 
+// Accept one static label, optionally wrapped in a span and accompanied by icons.
+// Leave mixed content and nested components to their own rules.
+function checkStaticLabel(context, node) {
+    const bindings = getVueAttributeBindings(context.sourceCode, node);
+    if (!bindings || bindings.uncertain || bindings.attributes.has('innerHTML') || bindings.attributes.has('textContent')
+        || node.startTag.attributes.some((attr) => attr.directive && ['text', 'html', 'slot'].includes(attr.key.name.name))) return;
+    const children = node.children.filter((child) => child.type === 'VText' ? child.value.trim()
+        : child.type !== 'VElement' || !isImportedLucideIcon(child, context.sourceCode));
+    if (children.length !== 1) return;
+    const [child] = children;
+    if (child.type === 'VText') checkTitleCase(context, child);
+    if (child.type === 'VElement' && child.rawName === 'span') checkStaticLabel(context, child);
+}
+
 export function checkComponentLabel(context, instance) {
     const {entry, node} = instance;
+    if (entry.titleCase && !entry.labelRequired) checkStaticLabel(context, node);
     if (!entry.labelRequired) return;
     const sourceCode = context.sourceCode;
     const label = getComponentLabel(sourceCode, node);
+    if (entry.titleCase && label?.text) checkStaticLabel(context, label.node);
     const content = getComponentLabelContent(node);
     const children = content.children.filter((child) => !isNamedSlot(child) && (child.type !== 'VText' || child.value.trim()));
     const dynamic = children.filter((child) => hasDynamicContent(sourceCode, child));

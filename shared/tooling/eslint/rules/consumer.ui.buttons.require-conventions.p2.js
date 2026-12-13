@@ -17,16 +17,18 @@ import { getVueAttributeBindings } from '#eslint/helpers/get-vue-attribute-bindi
 export const structure = [
     {
         Comment: {
-            flags: ['required', 'not-within:TooltipTrigger,DialogClose,DropdownMenuTrigger, AlertDialogAction'],
+            flags: ['required', 'title-case', 'not-within:TooltipTrigger,DialogClose,DropdownMenuTrigger, AlertDialogAction'],
         },
     },
     {
         Button: {
-            flags: ['required', 'label-required', 'label-after-first-icon', 'label-sr-only-when-dynamic', 'comment-source', 'multi-liner', 'single-liner-attributes', 'non-empty', 'no-blank-line-between-children'],
+            flags: ['required', 'label-required', 'title-case', 'label-after-first-icon', 'label-sr-only-when-dynamic', 'comment-source', 'multi-liner', 'single-liner-attributes', 'non-empty', 'no-blank-line-between-children'],
             attributes: {
                 type: ['required', 'non-empty'],
                 variant: ['required', 'non-empty'],
                 size: ['required', 'non-empty'],
+                title: ['title-case'],
+                'aria-label': ['title-case'],
             },
         },
     },

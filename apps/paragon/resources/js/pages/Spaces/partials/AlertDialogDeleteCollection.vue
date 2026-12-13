@@ -15,6 +15,7 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
         spaceUid: "",
         uid: "",
         name: "",
+        returnToSpace: false,
 
         handleSubmit(): void {
             if (this.processing) return;
@@ -27,6 +28,7 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
                 spaceUid: this.spaceUid,
                 collectionUid: this.uid,
             }), {
+                headers: this.returnToSpace ? { "X-Space-Return-Root": "1" } : {},
                 invalidateCacheTags: ["space"],
                 preserveScroll: true,
                 preserveState: true,
@@ -45,7 +47,7 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
 });
 
 defineExpose({
-    show(data: Pick<typeof deleteCollectionAlertDialog, "spaceUid" | "uid" | "name">): void {
+    show(data: Pick<typeof deleteCollectionAlertDialog, "spaceUid" | "uid" | "name" | "returnToSpace">): void {
         deleteCollectionAlertDialog.show(data);
     },
 });
@@ -53,7 +55,7 @@ defineExpose({
 
 <template>
 
-    <!-- Only empty collections can be deleted. Items in Trash must also be moved or permanently deleted first. -->
+    <!-- Delete Collection -->
     <AlertDialog
         :open="deleteCollectionAlertDialog.isOpen"
         :dismissible="!deleteCollectionAlertDialog.processing"
@@ -68,7 +70,7 @@ defineExpose({
                     <TruncateMiddle class="min-w-0 w-fit" optimize>"{{ deleteCollectionAlertDialog.name }}"?</TruncateMiddle>
                 </AlertDialogTitle>
 
-                <AlertDialogDescription>Only empty collections can be deleted. Items in Trash must also be moved or permanently deleted first.</AlertDialogDescription>
+                <AlertDialogDescription>The collection will be permanently deleted. Its files and folders will move to Trash.</AlertDialogDescription>
             </AlertDialogHeader>
 
             <AlertDialogFooter>

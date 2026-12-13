@@ -3,14 +3,14 @@ import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-ru
 import createComponentRules from '#eslint/helpers/create-component-rules.js';
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {Comment: {flags: ['required', 'title-case']}},
     {
         Field: {
             flags: ['required', 'unordered', 'non-empty', 'blank-line-after-if-next-sibling'],
             attributes: {'data-invalid': ['required', 'bound']},
             children: [
-                {FieldLabel: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},
-                {FieldTitle: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
+                {FieldLabel: {flags: ['optional', 'title-case', 'comment-source', 'single-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},
+                {FieldTitle: {flags: ['optional', 'title-case', 'comment-source', 'single-liner', 'non-empty']}},
                 {Checkbox: {flags: ['optional']}},
                 {RadioGroup: {flags: ['optional']}},
                 {RadioGroupItem: {flags: ['optional']}},
@@ -24,8 +24,8 @@ export const structure = [
                     FieldContent: {
                         flags: ['required', 'unordered', 'non-empty'],
                         children: [
-                            {FieldLabel: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},
-                            {FieldTitle: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
+                            {FieldLabel: {flags: ['optional', 'title-case', 'comment-source', 'single-liner', 'non-empty'], attributes: {for: ['required', 'non-empty']}}},
+                            {FieldTitle: {flags: ['optional', 'title-case', 'comment-source', 'single-liner', 'non-empty']}},
                             {Input: {flags: ['optional']}},
                             {Textarea: {flags: ['optional']}},
                             {Select: {flags: ['optional']}},
@@ -66,7 +66,7 @@ export const setStructure = [
         FieldSet: {
             flags: ['required'],
             children: [
-                {FieldLegend: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
+                {FieldLegend: {flags: ['required', 'title-case', 'comment-source', 'single-liner', 'non-empty']}},
                 {BlankLine: {flags: ['required']}},
                 {FieldGroup: {flags: ['required']}},
             ],

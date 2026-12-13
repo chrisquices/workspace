@@ -82,7 +82,6 @@ const emit = defineEmits<{
         title="Delete Collection"
         aria-label="Delete Collection"
         :tooltip="false"
-        :disabled="!props.collection.empty"
         @trigger="emit('delete')" />
 </template>
 

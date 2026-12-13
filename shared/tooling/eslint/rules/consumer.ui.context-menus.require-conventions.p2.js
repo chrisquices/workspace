@@ -15,6 +15,7 @@ const contextMenuItemFlags = [
     'optional',
     'repeatable',
     'label-required',
+    'title-case',
     'label-after-first-icon',
     'label-sr-only-when-dynamic',
     'no-blank-line-between-children',
@@ -30,8 +31,8 @@ const labelContainer = {
         children: [
             {Comment: {flags: ['required']}},
             {Badge: {flags: ['optional', 'multi-liner', 'non-empty']}},
-            {Comment: {flags: ['required', 'text:Label']}},
-            {ContextMenuLabel: {flags: ['required', 'repeatable', 'multi-liner', 'non-empty']}},
+            {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+            {ContextMenuLabel: {flags: ['required', 'title-case', 'repeatable', 'multi-liner', 'non-empty']}},
         ],
     },
 };
@@ -46,7 +47,7 @@ const iconRow = {
 };
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {Comment: {flags: ['required', 'title-case']}},
     {
         ContextMenu: {
             flags: ['required', 'blank-line-after-if-next-sibling'],
@@ -57,8 +58,8 @@ export const structure = [
                     ContextMenuContent: {
                         flags: ['required', 'unordered', 'non-empty', 'blank-line-between-children'],
                         children: [
-                            {Comment: {flags: ['required', 'text:Label']}},
-                            {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
+                            {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+                            {ContextMenuLabel: {flags: ['optional', 'title-case', 'repeatable', 'multi-liner', 'non-empty']}},
                             {Comment: {flags: ['required', 'text:Labels']}},
                             {
                                 ContextMenuLabelContainer: {
@@ -66,9 +67,9 @@ export const structure = [
                                     flags: ['required', 'repeatable', 'non-empty', 'first-in-parent'],
                                 },
                             },
-                            {Comment: {flags: ['required']}},
+                            {Comment: {flags: ['required', 'title-case']}},
                             {ContextMenuItem: {flags: contextMenuItemFlags}},
-                            {Comment: {flags: ['required']}},
+                            {Comment: {flags: ['required', 'title-case']}},
                             {ContextMenuCheckboxItem: {flags: contextMenuItemFlags}},
                             {Comment: {flags: ['required']}},
                             {
@@ -87,13 +88,13 @@ export const structure = [
                                 ContextMenuGroup: {
                                     flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                     children: [
-                                        {Comment: {flags: ['required', 'text:Label']}},
-                                        {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
+                                        {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+                                        {ContextMenuLabel: {flags: ['optional', 'title-case', 'repeatable', 'multi-liner', 'non-empty']}},
                                         {Comment: {flags: ['required', 'text:Labels']}},
                                         labelContainer,
-                                        {Comment: {flags: ['required']}},
+                                        {Comment: {flags: ['required', 'title-case']}},
                                         {ContextMenuItem: {flags: contextMenuItemFlags}},
-                                        {Comment: {flags: ['required']}},
+                                        {Comment: {flags: ['required', 'title-case']}},
                                         {ContextMenuCheckboxItem: {flags: contextMenuItemFlags}},
                                         {Comment: {flags: ['required']}},
                                         {
@@ -115,18 +116,18 @@ export const structure = [
                                 ContextMenuSub: {
                                     flags: ['optional', 'repeatable'],
                                     children: [
-                                        {ContextMenuSubTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
+                                        {ContextMenuSubTrigger: {flags: ['required', 'title-case', 'comment-source', 'non-empty']}},
                                         {
                                             ContextMenuSubContent: {
                                                 flags: ['required', 'unordered', 'non-empty'],
                                                 children: [
-                                                    {Comment: {flags: ['required', 'text:Label']}},
-                                                    {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
+                                                    {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+                                                    {ContextMenuLabel: {flags: ['optional', 'title-case', 'repeatable', 'multi-liner', 'non-empty']}},
                                                     {Comment: {flags: ['required', 'text:Labels']}},
                                                     labelContainer,
-                                                    {Comment: {flags: ['required']}},
+                                                    {Comment: {flags: ['required', 'title-case']}},
                                                     {ContextMenuItem: {flags: contextMenuItemFlags}},
-                                                    {Comment: {flags: ['required']}},
+                                                    {Comment: {flags: ['required', 'title-case']}},
                                                     {ContextMenuCheckboxItem: {flags: contextMenuItemFlags}},
                                                     {Comment: {flags: ['required']}},
                                                     {
@@ -145,13 +146,13 @@ export const structure = [
                                                         ContextMenuGroup: {
                                                             flags: ['optional', 'repeatable', 'unordered', 'non-empty'],
                                                             children: [
-                                                                {Comment: {flags: ['required', 'text:Label']}},
-                                                                {ContextMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
+                                                                {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+                                                                {ContextMenuLabel: {flags: ['optional', 'title-case', 'repeatable', 'multi-liner', 'non-empty']}},
                                                                 {Comment: {flags: ['required', 'text:Labels']}},
                                                                 labelContainer,
-                                                                {Comment: {flags: ['required']}},
+                                                                {Comment: {flags: ['required', 'title-case']}},
                                                                 {ContextMenuItem: {flags: contextMenuItemFlags}},
-                                                                {Comment: {flags: ['required']}},
+                                                                {Comment: {flags: ['required', 'title-case']}},
                                                                 {ContextMenuCheckboxItem: {flags: contextMenuItemFlags}},
                                                                 {Comment: {flags: ['required']}},
                                                                 {
@@ -173,7 +174,7 @@ export const structure = [
                                                         ContextMenuSub: {
                                                             flags: ['optional', 'repeatable'],
                                                             children: [
-                                                                {ContextMenuSubTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
+                                                                {ContextMenuSubTrigger: {flags: ['required', 'title-case', 'comment-source', 'non-empty']}},
                                                                 {ContextMenuSubContent: {flags: ['required', 'non-empty']}},
                                                             ],
                                                         },

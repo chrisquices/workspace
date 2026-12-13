@@ -126,15 +126,7 @@ class FileService
         $uidWithoutPrefix = str_starts_with($uid, 'fo-') ? substr($uid, 3) : $uid;
 
         $query = File::query()
-            ->with([
-                'collection' => function ($query) {
-                    return $query->with('space')->withCount([
-                        'files' => function ($files) {
-                            return $files->withTrashed();
-                        },
-                    ]);
-                },
-            ])
+            ->with('collection.space')
             ->where('user_id', $userId)
             ->where('mime_type', 'inode/directory')
             ->where('uid', $uidWithoutPrefix)
@@ -1192,6 +1184,23 @@ class FileService
         ];
 
         return $destination;
+    }
+
+    public function deleteCollection(int $userId, string $spaceUid, string $collectionUid): void
+    {
+        DB::transaction(function () use ($userId, $spaceUid, $collectionUid): void {
+            $this->lockFolderSizes($userId);
+            $space = $this->spaceService->getSpace($userId, $spaceUid);
+            $collection = $this->collectionService->getCollection($userId, $collectionUid, $space->id);
+            $roots = $collection->files()->whereNull('parent_id')->pluck('uid')->all();
+
+            if ($roots !== []) {
+                $this->deleteMultiple($userId, $roots);
+            }
+
+            $collection->files()->onlyTrashed()->update(['collection_id' => null]);
+            $collection->delete();
+        }, attempts: 3);
     }
 
     /** @param list<string> $uids */

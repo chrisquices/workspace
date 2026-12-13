@@ -1,4 +1,5 @@
 import { getVueAttributeBindings } from '#eslint/helpers/get-vue-attribute-bindings.js';
+import { checkTitleCase } from '#eslint/helpers/title-case.js';
 import { getStaticTemplateValue, unknownTemplateValue } from '#eslint/helpers/get-static-template-value.js';
 import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
 import { walkComponentStructure } from '#eslint/helpers/walk-component-structure.js';
@@ -89,6 +90,9 @@ export function checkComponentAttributes(context, instance) {
             continue;
         }
         if (!attribute && !bindings.uncertain) continue;
+        if (constraint.titleCase && authored?.value && !authored.directive && attribute?.node === authored) {
+            checkTitleCase(context, authored.value);
+        }
         if (constraint.nonEmpty && attribute && (attribute.value == null || (typeof attribute.value === 'string' && !attribute.value.trim()))) {
             report('attributeEmpty');
             continue;

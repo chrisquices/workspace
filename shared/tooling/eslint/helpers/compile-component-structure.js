@@ -1,6 +1,6 @@
 import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
 
-const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'blank-line-after-if-next-sibling', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file', 'label-required', 'label-after-first-icon', 'label-sr-only-when-dynamic']);
+const supportedFlags = new Set(['required', 'optional', 'forbidden', 'repeatable', 'one-of', 'comment-source', 'title-case', 'single-liner', 'single-liner:unless-child-elements', 'multi-liner', 'single-liner-attributes', 'multi-liner-attributes', 'self-closing', 'blank-line-between-children', 'blank-line-after-if-next-sibling', 'no-blank-line-between-children', 'no-direct-child-comments', 'non-empty', 'unordered', 'first-in-parent', 'top-level', 'last-in-template', 'once-per-file', 'label-required', 'label-after-first-icon', 'label-sr-only-when-dynamic']);
 const countedAttributeLayout = /^single-liner-attributes-otherwise-multi-liner-at-([1-9]\d*)$/;
 const attributeCommentSource = /^comment-source:[a-zA-Z_][\w.:-]*$/;
 const specialNames = new Set(['Comment', 'BlankLine']);
@@ -58,6 +58,8 @@ export function compileComponentStructure(structure) {
             const required = options.flags.includes('required');
             const forbidden = options.flags.includes('forbidden');
             const group = name === 'Group';
+            const titleCase = options.flags.includes('title-case');
+            if (titleCase && (group || name === 'BlankLine')) invalid(position, 'title-case requires a component or Comment.');
             const oneOf = options.flags.includes('one-of');
             if (options.flags.filter((flag) => ['required', 'optional', 'forbidden'].includes(flag)).length !== 1) {
                 invalid(position, 'choose exactly one of required, optional, or forbidden.');
@@ -129,10 +131,10 @@ export function compileComponentStructure(structure) {
                     if (!attributeName.test(name) || names.has(normalized)) invalid(position, 'attribute names must be valid and unique, including camelCase/kebab-case aliases.');
                     names.add(normalized);
                     if (!Array.isArray(constraints) || !constraints.length || new Set(constraints).size !== constraints.length
-                        || constraints.some((flag) => typeof flag !== 'string' || !(['required', 'bound', 'non-empty'].includes(flag) || attributeMatch.test(flag)
+                        || constraints.some((flag) => typeof flag !== 'string' || !(['required', 'bound', 'non-empty', 'title-case'].includes(flag) || attributeMatch.test(flag)
                             || requiredIfBound.test(flag) || requiredIfDescendant.test(flag)
                             || (flag.startsWith('value:') && flag.slice(6).trim() && !/[\r\n]/.test(flag))))) {
-                        invalid(position, `constraints for ${name} must be unique values: required, bound, non-empty, required-if-bound:<attribute>, required-if-descendant:<Component>, value:<text>, matches:<Component>.<attribute>.`);
+                        invalid(position, `constraints for ${name} must be unique values: required, bound, non-empty, title-case, required-if-bound:<attribute>, required-if-descendant:<Component>, value:<text>, matches:<Component>.<attribute>.`);
                     }
                     const values = constraints.filter((flag) => flag.startsWith('value:'));
                     const matches = constraints.filter((flag) => flag.startsWith('matches:'));
@@ -140,6 +142,7 @@ export function compileComponentStructure(structure) {
                     const match = matches[0]?.match(attributeMatch);
                     if (name.startsWith('@') && constraints.includes('bound')) invalid(position, 'event listeners use @event, not bound.');
                     attributes.push({name, required: constraints.includes('required'), bound: constraints.includes('bound'),
+                        titleCase: constraints.includes('title-case'),
                         requiredIfBound: constraints.flatMap((flag) => flag.match(requiredIfBound)?.slice(1) ?? []),
                         requiredIfDescendant: constraints.flatMap((flag) => flag.match(requiredIfDescendant)?.slice(1) ?? []),
                         nonEmpty: constraints.includes('non-empty'), value: values[0]?.slice(6),
@@ -244,6 +247,7 @@ export function compileComponentStructure(structure) {
                 labelRequired,
                 labelAfterFirstIcon,
                 labelSrOnlyWhenDynamic,
+                titleCase,
                 commentSources,
                 text,
                 from,

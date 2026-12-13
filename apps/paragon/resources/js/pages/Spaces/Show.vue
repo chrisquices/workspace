@@ -202,7 +202,7 @@ const search = reactive({
                 :is-trash="props.isTrash"
                 @rename-collection="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
                 @rename-folder="dialogRenameFile?.show($event)"
-                @delete-collection="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
+                @delete-collection="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name, returnToSpace: props.selectedCollection?.uid === $event.uid })"
                 @delete-folder="alertDialogDeleteFile?.show($event)"
                 @empty-trash="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
         </PageAside>

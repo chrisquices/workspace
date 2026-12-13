@@ -7,7 +7,7 @@ export const settings = {
 };
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {Comment: {flags: ['required', 'title-case']}},
     {
         Action: {
             flags: ['required', 'comment-source:title'],
@@ -15,8 +15,8 @@ export const structure = [
                 ref: ['required'],
                 key: ['required'],
                 type: ['required', 'non-empty'],
-                title: ['required', 'non-empty'],
-                'aria-label': ['non-empty'],
+                title: ['required', 'non-empty', 'title-case'],
+                'aria-label': ['non-empty', 'title-case'],
                 tooltip: ['required'],
                 '@trigger': ['required'],
             },

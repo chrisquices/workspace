@@ -16,7 +16,7 @@ export const structure = [
                         flags: ['required'],
                         children: [
                             {EmptyMedia: {flags: ['optional', 'multi-liner']}},
-                            {EmptyTitle: {flags: ['required', 'comment-source', 'single-liner']}},
+                            {EmptyTitle: {flags: ['required', 'title-case', 'comment-source', 'single-liner']}},
                             {EmptyDescription: {flags: ['optional', 'comment-source', 'single-liner']}},
                         ],
                     },

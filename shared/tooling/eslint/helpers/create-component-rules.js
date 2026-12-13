@@ -10,6 +10,7 @@ import {checkComponentSpacing} from '#eslint/helpers/check-component-spacing.js'
 import { registerComponentSpacingPolicy } from '#eslint/helpers/has-component-spacing-policy.js';
 import {checkComponentLayout} from '#eslint/helpers/check-component-layout.js';
 import {checkComponentAttributes} from '#eslint/helpers/check-component-attributes.js';
+import { titleCaseMessage } from '#eslint/helpers/title-case.js';
 import { checkComponentProps } from '#eslint/helpers/check-component-props.js';
 import {checkComponentLabel, labelMessages} from '#eslint/helpers/check-component-label.js';
 import { registerComponentLabels } from '#eslint/helpers/get-component-label.js';
@@ -142,12 +143,14 @@ export default function createComponentRules(structure, {forbiddenMessage, onceP
             `Enforce declared attribute values and associations within ${root.name}.`,
             {
                 attributeRequired: 'Add the required {{ attribute }} attribute or listener to <{{ element }}>. Preserve its behavior and bindings.',
+                titleCase: titleCaseMessage,
                 attributeBound: 'Use :{{ attribute }} on <{{ element }}>; this attribute requires an explicit binding.',
                 attributeEmpty: 'Set {{ attribute }} on <{{ element }}> to a nonempty value.',
                 attributeValue: 'Set {{ attribute }} on <{{ element }}> to {{ expected }}; received {{ actual }}.',
                 attributeMismatch: 'Set {{ attribute }} on <{{ element }}> to the same value or binding as {{ targetAttribute }} on a single <{{ target }}> in the same {{ scope }}.',
             },
             checkComponentAttributes,
+            {fixable: 'code'},
         ),
 
         [`require-valid-${family}-props`]: createRule(

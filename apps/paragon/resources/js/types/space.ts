@@ -30,7 +30,6 @@ export type SpaceCollection = {
     uid: string
     name: string
     position: number
-    empty: boolean
 };
 
 export type SpaceUploadItem = UploadFile & {

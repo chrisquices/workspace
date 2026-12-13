@@ -8,7 +8,7 @@ import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-n
 import { readLeadingLucideIcon } from '#eslint/helpers/read-leading-lucide-icon.js';
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {Comment: {flags: ['required', 'title-case']}},
     {
         AlertDialog: {
             flags: ['required', 'top-level', 'last-in-template', 'multi-liner-attributes', 'blank-line-after-if-next-sibling'],
@@ -27,7 +27,7 @@ export const structure = [
                                     flags: ['required'],
                                     children: [
                                         {AlertDialogIcon: {flags: ['optional']}},
-                                        {AlertDialogTitle: {flags: ['required', 'comment-source', 'single-liner:unless-child-elements']}},
+                                        {AlertDialogTitle: {flags: ['required', 'title-case', 'comment-source', 'single-liner:unless-child-elements']}},
                                         {AlertDialogDescription: {flags: ['required', 'comment-source', 'single-liner']}},
                                     ],
                                 },
@@ -37,10 +37,10 @@ export const structure = [
                                 AlertDialogFooter: {
                                     flags: ['required'],
                                     children: [
-                                        {Comment: {flags: ['required']}},
-                                        {AlertDialogAction: {flags: ['required', 'comment-source']}},
-                                        {Comment: {flags: ['optional']}},
-                                        {AlertDialogCancel: {flags: ['optional', 'comment-source'], attributes: {'as-child': ['required-if-descendant:Button']}}},
+                                        {Comment: {flags: ['required', 'title-case']}},
+                                        {AlertDialogAction: {flags: ['required', 'title-case', 'comment-source']}},
+                                        {Comment: {flags: ['optional', 'title-case']}},
+                                        {AlertDialogCancel: {flags: ['optional', 'title-case', 'comment-source'], attributes: {'as-child': ['required-if-descendant:Button']}}},
                                     ],
                                 },
                             },

@@ -29,7 +29,7 @@ function splitName(name) {
 }
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {Comment: {flags: ['required', 'title-case']}},
     {
         Dialog: {
             flags: ['required', 'top-level', 'last-in-template', 'multi-liner-attributes', 'blank-line-after-if-next-sibling'],
@@ -52,7 +52,7 @@ export const structure = [
                                             DialogHeader: {
                                                 flags: ['required'],
                                                 children: [
-                                                    {DialogTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
+                                                    {DialogTitle: {flags: ['required', 'title-case', 'comment-source', 'single-liner', 'non-empty']}},
                                                     {DialogDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                                                 ],
                                             },
@@ -65,8 +65,8 @@ export const structure = [
                                             DialogFooter: {
                                                 flags: ['optional', 'unordered'],
                                                 children: [
-                                                    {Comment: {flags: ['required']}},
-                                                    {DialogClose: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty'], attributes: {'as-child': ['required-if-descendant:Button']}}},
+                                                    {Comment: {flags: ['required', 'title-case']}},
+                                                    {DialogClose: {flags: ['optional', 'title-case', 'repeatable', 'comment-source', 'non-empty'], attributes: {'as-child': ['required-if-descendant:Button']}}},
                                                     {Button: {flags: ['optional', 'repeatable']}},
                                                 ],
                                             },
@@ -82,7 +82,7 @@ export const structure = [
                                             DialogHeader: {
                                                 flags: ['required'],
                                                 children: [
-                                                    {DialogTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
+                                                    {DialogTitle: {flags: ['required', 'title-case', 'comment-source', 'single-liner', 'non-empty']}},
                                                     {DialogDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
                                                 ],
                                             },
@@ -95,8 +95,8 @@ export const structure = [
                                             DialogFooter: {
                                                 flags: ['optional', 'unordered'],
                                                 children: [
-                                                    {Comment: {flags: ['required']}},
-                                                    {DialogClose: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty'], attributes: {'as-child': ['required-if-descendant:Button']}}},
+                                                    {Comment: {flags: ['required', 'title-case']}},
+                                                    {DialogClose: {flags: ['optional', 'title-case', 'repeatable', 'comment-source', 'non-empty'], attributes: {'as-child': ['required-if-descendant:Button']}}},
                                                     {Button: {flags: ['optional', 'repeatable']}},
                                                 ],
                                             },

@@ -4,14 +4,14 @@ import createComponentRules from '#eslint/helpers/create-component-rules.js';
 import { combineUiRules } from '#eslint/helpers/combine-ui-rules.js';
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {Comment: {flags: ['required', 'title-case']}},
     {
         Tooltip: {
             flags: ['required', 'blank-line-after-if-next-sibling'],
             children: [
                 {TooltipTrigger: {flags: ['required', 'non-empty']}},
                 {BlankLine: {flags: ['required']}},
-                {TooltipContent: {flags: ['required', 'comment-source', 'non-empty']}},
+                {TooltipContent: {flags: ['required', 'title-case', 'comment-source', 'non-empty']}},
             ],
         },
     },

@@ -20,11 +20,6 @@ class CollectionService
             ->whereHas('space', function ($query) use ($userId) {
                 return $query->where('user_id', $userId);
             })
-            ->withCount([
-                'files' => function ($query) {
-                    return $query->withTrashed();
-                },
-            ])
             ->orderBy('position')
             ->orderBy('id')
             ->get();
@@ -36,11 +31,6 @@ class CollectionService
 
         $query = Collection::query()
             ->with('space')
-            ->withCount([
-                'files' => function ($query) {
-                    return $query->withTrashed();
-                },
-            ])
             ->where('uid', $uidWithoutPrefix)
             ->whereHas('space', function ($query) use ($userId) {
                 return $query->where('user_id', $userId);
@@ -111,24 +101,6 @@ class CollectionService
                     'position' => $position + 1,
                 ]);
             }
-        }, attempts: 3);
-    }
-
-    public function delete(int $userId, string $spaceUid, string $uid): void
-    {
-        DB::transaction(function () use ($userId, $spaceUid, $uid): void {
-            User::query()
-                ->whereKey($userId)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
-            $collectionRaw = $this->getCollection(userId: $userId, uid: $uid, spaceId: $spaceRaw->id);
-
-            if ($collectionRaw->files()->withTrashed()->exists()) {
-                throw new InvalidArgumentException('Only empty collections can be deleted. Move or permanently delete their contents, including items in Trash, first.');
-            }
-
-            $collectionRaw->delete();
         }, attempts: 3);
     }
 }

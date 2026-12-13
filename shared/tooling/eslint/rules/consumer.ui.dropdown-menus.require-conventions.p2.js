@@ -15,6 +15,7 @@ const dropdownMenuItemFlags = [
     'optional',
     'repeatable',
     'label-required',
+    'title-case',
     'label-after-first-icon',
     'label-sr-only-when-dynamic',
     'comment-source',
@@ -26,6 +27,7 @@ const dropdownMenuCheckboxItemFlags = [
     'optional',
     'repeatable',
     'label-required',
+    'title-case',
     'label-after-first-icon',
     'label-sr-only-when-dynamic',
     'no-blank-line-between-children',
@@ -35,7 +37,7 @@ const dropdownMenuCheckboxItemFlags = [
 ];
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {Comment: {flags: ['required', 'title-case']}},
     {
         DropdownMenu: {
             flags: ['required', 'blank-line-after-if-next-sibling'],
@@ -78,13 +80,13 @@ export const structure = [
                     DropdownMenuContent: {
                         flags: ['required', 'unordered', 'non-empty', 'blank-line-between-children', 'single-liner-attributes'],
                         children: [
-                            {Comment: {flags: ['required', 'text:Label']}},
-                            {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
+                            {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+                            {DropdownMenuLabel: {flags: ['optional', 'title-case', 'repeatable', 'multi-liner', 'non-empty']}},
                             {Comment: {flags: ['required']}},
                             {Slider: {flags: ['optional', 'single-liner']}},
-                            {Comment: {flags: ['required']}},
+                            {Comment: {flags: ['required', 'title-case']}},
                             {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
-                            {Comment: {flags: ['required']}},
+                            {Comment: {flags: ['required', 'title-case']}},
                             {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
                             {BlankLine: {flags: ['required']}},
                             {
@@ -102,11 +104,11 @@ export const structure = [
                                 DropdownMenuGroup: {
                                     flags: ['optional', 'repeatable', 'unordered', 'non-empty', 'single-liner-attributes'],
                                     children: [
-                                        {Comment: {flags: ['required', 'text:Label']}},
-                                        {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'multi-liner', 'non-empty']}},
-                                        {Comment: {flags: ['required']}},
+                                        {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+                                        {DropdownMenuLabel: {flags: ['optional', 'title-case', 'repeatable', 'multi-liner', 'non-empty']}},
+                                        {Comment: {flags: ['required', 'title-case']}},
                                         {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
-                                        {Comment: {flags: ['required']}},
+                                        {Comment: {flags: ['required', 'title-case']}},
                                         {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
                                         {Comment: {flags: ['required']}},
                                         {
@@ -127,16 +129,16 @@ export const structure = [
                                 DropdownMenuSub: {
                                     flags: ['optional', 'repeatable'],
                                     children: [
-                                        {DropdownMenuSubTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
+                                        {DropdownMenuSubTrigger: {flags: ['required', 'title-case', 'comment-source', 'non-empty']}},
                                         {
                                             DropdownMenuSubContent: {
                                                 flags: ['required', 'unordered', 'non-empty'],
                                                 children: [
-                                                    {Comment: {flags: ['required', 'text:Label']}},
-                                                    {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
-                                                    {Comment: {flags: ['required']}},
+                                                    {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+                                                    {DropdownMenuLabel: {flags: ['optional', 'title-case', 'repeatable', 'single-liner', 'non-empty']}},
+                                                    {Comment: {flags: ['required', 'title-case']}},
                                                     {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
-                                                    {Comment: {flags: ['required']}},
+                                                    {Comment: {flags: ['required', 'title-case']}},
                                                     {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
                                                     {Comment: {flags: ['required']}},
                                                     {
@@ -154,11 +156,11 @@ export const structure = [
                                                         DropdownMenuGroup: {
                                                             flags: ['optional', 'repeatable', 'unordered', 'non-empty', 'single-liner-attributes'],
                                                             children: [
-                                                                {Comment: {flags: ['required', 'text:Label']}},
-                                                                {DropdownMenuLabel: {flags: ['optional', 'repeatable', 'single-liner', 'non-empty']}},
-                                                                {Comment: {flags: ['required']}},
+                                                                {Comment: {flags: ['required', 'title-case', 'text:Label']}},
+                                                                {DropdownMenuLabel: {flags: ['optional', 'title-case', 'repeatable', 'single-liner', 'non-empty']}},
+                                                                {Comment: {flags: ['required', 'title-case']}},
                                                                 {DropdownMenuItem: {flags: dropdownMenuItemFlags}},
-                                                                {Comment: {flags: ['required']}},
+                                                                {Comment: {flags: ['required', 'title-case']}},
                                                                 {DropdownMenuCheckboxItem: {flags: dropdownMenuCheckboxItemFlags}},
                                                                 {Comment: {flags: ['required']}},
                                                                 {
@@ -179,7 +181,7 @@ export const structure = [
                                                         DropdownMenuSub: {
                                                             flags: ['optional', 'repeatable'],
                                                             children: [
-                                                                {DropdownMenuSubTrigger: {flags: ['required', 'comment-source', 'non-empty']}},
+                                                                {DropdownMenuSubTrigger: {flags: ['required', 'title-case', 'comment-source', 'non-empty']}},
                                                                 {DropdownMenuSubContent: {flags: ['required', 'non-empty']}},
                                                             ],
                                                         },

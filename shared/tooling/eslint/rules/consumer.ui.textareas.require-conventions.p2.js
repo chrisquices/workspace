@@ -3,8 +3,8 @@ import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-ru
 import createComponentRules from '#eslint/helpers/create-component-rules.js';
 
 export const structure = [
-    {Comment: {flags: ['required']}},
-    {Textarea: {flags: ['required', 'single-liner', 'blank-line-after-if-next-sibling']}},
+    {Comment: {flags: ['required', 'title-case']}},
+    {Textarea: {flags: ['required', 'single-liner', 'blank-line-after-if-next-sibling'], attributes: {placeholder: ['title-case']}}},
 ];
 
 const uiRuleOrChecks = createComponentRules(structure);

@@ -3,10 +3,10 @@ import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-ru
 import createComponentRules from '#eslint/helpers/create-component-rules.js';
 
 export const structure = [
-    {Comment: {flags: ['required', 'not-within:FieldContent']}},
+    {Comment: {flags: ['required', 'title-case', 'not-within:FieldContent']}},
     {Input: {
         flags: ['required', 'multi-liner-attributes', 'blank-line-after-if-next-sibling'],
-        attributes: {id: ['required', 'non-empty'], type: ['required', 'non-empty']},
+        attributes: {id: ['required', 'non-empty'], type: ['required', 'non-empty'], placeholder: ['title-case']},
     }},
 ];
 
