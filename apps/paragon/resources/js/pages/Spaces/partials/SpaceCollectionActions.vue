@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ButtonGroup, ButtonGroupSeparator } from "workspace-packages/ui/button-group";
+import { Separator } from "workspace-packages/ui/separator";
 import ActionDeleteCollection from "@/components/Actions/ActionDeleteCollection.vue";
 import ActionMoveCollectionDown from "@/components/Actions/ActionMoveCollectionDown.vue";
 import ActionMoveCollectionUp from "@/components/Actions/ActionMoveCollectionUp.vue";
@@ -26,34 +26,33 @@ const emit = defineEmits<{
 <template>
 
     <!-- Move Collection -->
-    <ButtonGroup class="w-full" aria-label="Move Collection">
+    <div class="grid grid-cols-[1fr_auto_auto] items-center whitespace-nowrap" role="group" aria-label="Move Collection">
 
         <!-- Move Up -->
         <ActionMoveCollectionUp
             ref="actionMoveCollectionUp"
             :key="`action-move-collection-up-${props.collection.uid}`"
             :type="props.type"
-            class="flex-1 justify-center gap-1 px-1.5 whitespace-nowrap"
             title="Move Up"
             aria-label="Move Up"
             :tooltip="false"
             :disabled="props.index === 0 || props.moving"
             @trigger="emit('move', 'up')" />
 
-        <ButtonGroupSeparator />
+        <!-- Separator -->
+        <Separator orientation="vertical" class="data-[orientation=vertical]:h-4" />
 
         <!-- Move Down -->
         <ActionMoveCollectionDown
             ref="actionMoveCollectionDown"
             :key="`action-move-collection-down-${props.collection.uid}`"
             :type="props.type"
-            class="flex-1 justify-center gap-1 px-1.5 whitespace-nowrap"
             title="Move Down"
             aria-label="Move Down"
             :tooltip="false"
             :disabled="props.index === props.count - 1 || props.moving"
             @trigger="emit('move', 'down')" />
-    </ButtonGroup>
+    </div>
 
     <!-- New Folder -->
     <ActionNewFolder
