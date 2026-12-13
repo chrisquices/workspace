@@ -10,10 +10,11 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { download, pendingDownloads } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
-import { ChevronDown, Trash2, Layers, Info, TriangleAlert } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers, Info, LayoutGrid, Table2, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { Slider } from "workspace-packages/ui/slider";
+import { ToggleGroup, ToggleGroupItem } from "workspace-packages/ui/toggle-group";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/BottomBar";
 import { Button } from "workspace-packages/ui/button";
 import { Dropzone } from "workspace-packages/ui/dropzone";
@@ -30,6 +31,7 @@ import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
+import ItemsTable from "@/pages/Spaces/partials/ItemsTable.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDirection.vue";
@@ -103,9 +105,19 @@ const fileFilters = reactive(useFileFilters(function () { return (props.items); 
 
 const space = reactive(useSpaceNavigation(props, details.toggle));
 
-const grid = reactive({
-    size: useLocalPreference("space.grid-size"),
+const view = reactive({
+    mode: useLocalPreference("space.view-mode"),
+    sizes: {
+        grid: useLocalPreference("space.grid-size"),
+        table: useLocalPreference("space.table-size"),
+    },
     restoreDeleteFocus: useDeleteFocus(fileFilters),
+
+    setMode(mode: unknown): void {
+        if (mode === "grid" || mode === "table") {
+            view.mode = mode;
+        }
+    },
 });
 
 // region --- Grid Moves -----------------------------------------------------------------------------------------------
@@ -443,11 +455,18 @@ const search = reactive({
                                     :is-filtered="emptyState === 'filters'"
                                     @clear="search.clear" />
 
+                                <ItemsTable
+                                    v-if="view.mode === 'table' && (props.selectedCollection || props.isTrash) && fileFilters.items.length"
+                                    ref="itemsTable"
+                                    key="items-table"
+                                    :items="fileFilters.items"
+                                    :size="view.sizes.table[0]" />
+
                                 <ItemsGrid
-                                    v-if="(props.selectedCollection || props.isTrash) && (fileFilters.items.length || space.itemsGrid?.dragging)"
+                                    v-if="view.mode === 'grid' && (props.selectedCollection || props.isTrash) && (fileFilters.items.length || space.itemsGrid?.dragging)"
                                     ref="itemsGrid"
                                     key="items-grid"
-                                    :item-size="grid.size[0]"
+                                    :item-size="view.sizes.grid[0]"
                                     :items="fileFilters.items"
                                     :selected-folder="props.selectedFolder"
                                     :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
@@ -544,16 +563,25 @@ const search = reactive({
                                         key="badge-file-count"
                                         :count="fileFilters.items.length" />
 
-                                    <!-- Grid item size -->
+                                    <!-- Item size -->
                                     <Slider
+                                        v-model="view.sizes[view.mode]"
                                         size="sm"
                                         class="w-28"
-                                        :model-value="grid.size"
-                                        :thumb-attrs="{ 'aria-label': 'Grid item size' }"
-                                        :min="8"
-                                        :max="20"
-                                        :step="1"
-                                        @update:model-value="grid.size = $event ?? grid.size" />
+                                        :thumb-attrs="{ 'aria-label': view.mode === 'grid' ? 'Grid item size' : 'Table row size' }"
+                                        :min="view.mode === 'grid' ? 8 : 0"
+                                        :max="view.mode === 'grid' ? 20 : 6"
+                                        :step="1" />
+
+                                    <!-- View mode -->
+                                    <ToggleGroup type="single" variant="ghost" size="xs" aria-label="View mode" :model-value="view.mode" @update:model-value="view.setMode">
+                                        <ToggleGroupItem value="grid" title="Grid view" aria-label="Grid view">
+                                            <LayoutGrid aria-hidden="true" />
+                                        </ToggleGroupItem>
+                                        <ToggleGroupItem value="table" title="Table view" aria-label="Table view">
+                                            <Table2 aria-hidden="true" />
+                                        </ToggleGroupItem>
+                                    </ToggleGroup>
                                 </BottomBarSideRight>
                             </BottomBar>
 
@@ -747,28 +775,28 @@ const search = reactive({
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="grid.restoreDeleteFocus" />
+        @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="grid.restoreDeleteFocus" />
+        @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="grid.restoreDeleteFocus" />
+        @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
         :data-block-hotkeys="blockedHotkeys.overlay"
-        @close-auto-focus="grid.restoreDeleteFocus" />
+        @close-auto-focus="view.restoreDeleteFocus" />
 </template>
 
 <style scoped>
