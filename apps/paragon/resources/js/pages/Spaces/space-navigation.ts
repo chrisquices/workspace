@@ -125,7 +125,8 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
     };
 
     function canUseGridShortcuts(): boolean {
-        return !document.activeElement?.closest("input, select, [role=slider], [role=combobox], [role=spinbutton], [popover]")
+        return pageSectionContent.value !== null
+            && !document.activeElement?.closest("input, select, [role=slider], [role=combobox], [role=spinbutton], [popover]")
             && !document.querySelector("dialog[open], [data-state=open]:is([role=dialog], [role=alertdialog], [role=menu], [role=listbox])");
     }
 

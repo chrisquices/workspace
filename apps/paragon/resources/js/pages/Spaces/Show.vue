@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
 import { useDeleteFocus } from "@/pages/Spaces/space-selection";
-import { computed, reactive, useTemplateRef, watch } from "vue";
-import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
+import { computed, reactive, useTemplateRef } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import { Head, router, usePage } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
@@ -10,7 +10,7 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
-import { ChevronDown, Trash2, Layers, Info, PanelLeft, TriangleAlert } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers, Info, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { Slider } from "workspace-packages/ui/slider";
@@ -23,6 +23,7 @@ import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/Page";
 import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
 import SpaceSidebarDetails from "@/pages/Spaces/partials/SpaceSidebarDetails.vue";
+import EmptyNotSupported from "@/pages/Spaces/partials/EmptyNotSupported.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
@@ -71,43 +72,19 @@ const props = defineProps<{
     isTrash: boolean
 }>();
 
+const mobile = useMediaQuery("(width < 48rem), (any-pointer: coarse)");
+
 const picker = reactive({
     open: false,
 });
 
-const breakpoints = useBreakpoints(breakpointsTailwind);
-const collections = reactive({
-    mobile: breakpoints.smaller("md"),
-    open: false,
-
-    show(): void {
-        collections.open = true;
-    },
-});
-
 const details = reactive({
     open: useLocalPreference("spaces.sidebar-details.is-open"),
-    mobile: breakpoints.smaller("lg"),
-    openMobile: false,
 
     toggle(): void {
-        if (details.mobile) {
-            details.openMobile = !details.openMobile;
-        } else {
-            details.open = !details.open;
-        }
+        details.open = !details.open;
     },
 });
-
-watch(
-    function () { return collections.mobile ? props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? props.isTrash : null; },
-    function () { collections.open = false; },
-);
-
-watch(
-    function () { return details.mobile; },
-    function () { details.openMobile = false; },
-);
 
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
@@ -206,15 +183,16 @@ const search = reactive({
 <template>
     <Head :title="props.isTrash ? 'Trash' : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name" />
 
+    <EmptyNotSupported v-if="mobile" />
+
     <Page
+        v-else
         key="page"
         @dragstart.prevent>
         <PageAside>
             <SpaceSidebar
                 ref="spaceSidebar"
                 :key="`space-sidebar-${props.selectedSpace.uid}`"
-                v-model:open="collections.open"
-                :mobile="collections.mobile"
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
@@ -235,15 +213,8 @@ const search = reactive({
 
         <PageMain>
             <PageSection>
-                <PageSectionHeading class="border-b border-border max-md:h-auto max-md:flex-wrap">
-
-                    <!-- Collections -->
-                    <Button v-if="collections.mobile" type="button" variant="ghost" size="icon-sm" title="Collections" :aria-expanded="collections.open" @click.exact="collections.show">
-                        <PanelLeft aria-hidden="true" />
-                        <span class="sr-only">Collections</span>
-                    </Button>
-
-                    <PageSectionHeadingTitle class="me-auto max-md:flex-1">
+                <PageSectionHeading class="border-b border-border">
+                    <PageSectionHeadingTitle class="me-auto">
                         <span v-if="props.isTrash" class="flex items-center gap-2 text-sm">
                             <Trash2 class="size-4 text-foreground-muted" aria-hidden="true" />
                             Trash
@@ -255,7 +226,7 @@ const search = reactive({
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space actions" aria-label="Space actions">
                                     <Layers class="size-4 text-foreground-muted" />
                                     <span class="sr-only">Space actions</span>
-                                    <span v-if="!props.selectedCollection && !props.selectedFolder" class="truncate">No Collection Selected</span>
+                                    <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="truncate text-foreground-muted">{{ props.selectedCollection.name }}</span>
                                     <span v-else-if="props.selectedCollection" class="truncate text-foreground">{{ props.selectedCollection.name }}</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
@@ -352,35 +323,31 @@ const search = reactive({
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
 
-                    <div class="flex w-full min-w-0 items-center gap-2 max-md:order-last md:contents">
+                    <!-- Empty Trash -->
+                    <ActionEmptyTrash
+                        v-if="props.isTrash && props.items.length"
+                        ref="actionEmptyTrash"
+                        key="action-empty-trash"
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        title="Empty Trash"
+                        aria-label="Empty Trash"
+                        :tooltip="false"
+                        @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
 
-                        <!-- Empty Trash -->
-                        <ActionEmptyTrash
-                            v-if="props.isTrash && props.items.length"
-                            ref="actionEmptyTrash"
-                            key="action-empty-trash"
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            title="Empty Trash"
-                            aria-label="Empty Trash"
-                            :tooltip="false"
-                            @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
-
-                        <SpaceSearch
-                            ref="spaceSearch"
-                            :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? `trash-${props.selectedSpace.uid}`}`"
-                            class="max-md:flex-1"
-                            :search="props.filters.search"
-                            @exit="space.navigation.focusGrid" />
-                    </div>
+                    <SpaceSearch
+                        ref="spaceSearch"
+                        :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? `trash-${props.selectedSpace.uid}`}`"
+                        :search="props.filters.search"
+                        @exit="space.navigation.focusGrid" />
 
                     <Transition
                         enter-active-class="transition-[width,margin,opacity] duration-200 ease-out motion-reduce:transition-none"
                         enter-from-class="w-0! -ms-2 opacity-0"
                         leave-active-class="pointer-events-none transition-[width,margin,opacity] duration-250 ease-in motion-reduce:transition-none"
                         leave-to-class="w-0! -ms-2 opacity-0">
-                        <div v-if="details.mobile || !details.open" class="flex w-control-height shrink-0 justify-end">
+                        <div v-if="!details.open" class="flex w-control-height shrink-0 justify-end">
 
                             <!-- Details -->
                             <ActionToggleDetails
@@ -392,7 +359,7 @@ const search = reactive({
                                 title="Details"
                                 :tooltip="false"
                                 aria-controls="space-details-sidebar"
-                                :aria-expanded="details.mobile ? details.openMobile : details.open"
+                                :aria-expanded="details.open"
                                 @trigger="details.toggle" />
                         </div>
                     </Transition>
@@ -714,12 +681,10 @@ const search = reactive({
             enter-from-class="w-0! opacity-0"
             leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
             leave-to-class="w-0! opacity-0">
-            <PageAside v-if="details.mobile || details.open" class="lg:w-sidebar-width max-w-full overflow-hidden">
+            <PageAside v-if="details.open" class="w-sidebar-width max-w-full overflow-hidden">
                 <SpaceSidebarDetails
                     ref="spaceSidebarDetails"
                     :key="`space-sidebar-details-${props.selectedSpace.uid}`"
-                    v-model:open="details.openMobile"
-                    :mobile="details.mobile"
                     :selected-files="space.cards?.selectedFiles ?? []"
                     :selection-summary="space.cards?.selectionSummary"
                     @open="space.navigation.open"

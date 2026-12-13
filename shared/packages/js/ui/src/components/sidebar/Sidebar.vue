@@ -25,15 +25,12 @@ const sidebarStyle = computed(() => ({
       : "var(--sidebar-width)",
 }))
 
-const open = defineModel<boolean>("open", { default: false })
-const { isMobile, state, openMobile } = useSidebar(props.collapsible === "none" ? null : undefined) ?? {}
-const showSheet = computed(() => props.collapsible === "none" ? props.mobile : isMobile?.value)
-const sheetOpen = props.collapsible === "none" ? open : openMobile ?? open
+const { isMobile, state, openMobile, setOpenMobile } = useSidebar(props.collapsible === "none" ? null : undefined) ?? {}
 </script>
 
 <template>
   <div
-    v-if="!showSheet && collapsible === 'none'"
+    v-if="collapsible === 'none'"
     data-slot="sidebar"
     :style="sidebarStyle"
     :class="cn('bg-sidebar solid-surface noise-texture text-sidebar-foreground flex h-full w-(--sidebar-instance-width) flex-col shrink-0', props.class)"
@@ -43,8 +40,8 @@ const sheetOpen = props.collapsible === "none" ? open : openMobile ?? open
   </div>
 
   <div
-    v-else-if="!showSheet"
-    class="group peer text-sidebar-foreground"
+    v-else-if="!isMobile"
+    class="group peer text-sidebar-foreground hidden md:block"
     data-slot="sidebar"
     :data-state="state"
     :data-collapsible="state === 'collapsed' ? collapsible : ''"
@@ -67,7 +64,7 @@ const sheetOpen = props.collapsible === "none" ? open : openMobile ?? open
     />
     <div
       :class="cn(
-        'z-10 flex h-svh w-(--sidebar-instance-width) shrink-0 transition-[left,right,width] duration-200 ease-linear',
+        'z-10 hidden h-svh w-(--sidebar-instance-width) shrink-0 transition-[left,right,width] duration-200 ease-linear md:flex',
         position === 'fixed'
           ? 'fixed inset-y-0'
           : 'sticky top-0 group-data-[collapsible=offcanvas]:w-0 group-data-[collapsible=offcanvas]:overflow-hidden',
@@ -95,9 +92,8 @@ const sheetOpen = props.collapsible === "none" ? open : openMobile ?? open
   </div>
 
   <!-- Sidebar -->
-  <Sheet v-else v-model:open="sheetOpen">
+  <Sheet v-else v-bind="$attrs" :open="openMobile ?? false" @update:open="setOpenMobile?.($event)">
     <SheetContent
-      v-bind="$attrs"
       data-sidebar="sidebar"
       data-slot="sidebar"
       data-mobile="true"

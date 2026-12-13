@@ -6,7 +6,6 @@ export interface SidebarProps {
   size?: "default" | "sm" | "icon"
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
-  mobile?: boolean
   position?: "fixed" | "sticky"
   class?: HTMLAttributes["class"]
 }
