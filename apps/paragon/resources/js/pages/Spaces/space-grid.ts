@@ -1,10 +1,14 @@
+import { router } from "@inertiajs/vue3";
+import { useTimeoutFn } from "@vueuse/core";
+import { show as spaceShow } from "@/routes/spaces";
+import type { LocalPreferences } from "@/types/local-preferences";
 import { computed, inject, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type EmitFn, type VNode } from "vue";
 import { useSelection } from "workspace-packages/ui-engines/selection/vue";
 import type { SelectionRect } from "workspace-packages/ui-engines/selection";
 import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
 import { toast } from "workspace-packages/ui/toast";
 import { rememberDeleteFocusKey } from "@/pages/Spaces/space-selection";
-import type { SpaceGridEvents, SpaceGridSection, SpaceItem, SpaceNavigationProps, SpaceSelectionSummary } from "@/types/space";
+import type { SpaceItemEvents, SpaceGridSection, SpaceItem, SpaceNavigationProps, SpaceSelectionSummary } from "@/types/space";
 
 export function tryFocus(element: HTMLElement | null | undefined): boolean {
     if (!element) return false;
@@ -130,23 +134,42 @@ function useGridSections(props: Pick<SpaceNavigationProps, "items">) {
     });
 }
 
-export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTrash">, emit: EmitFn<SpaceGridEvents>, mode: "grid" | "table") {
+export function useSpaceItems(
+    props: Pick<SpaceNavigationProps, "items" | "isTrash"> & { mode: LocalPreferences["space.view-mode"] },
+    emit: EmitFn<SpaceItemEvents>,
+) {
     const rememberDeleteFocus = inject(rememberDeleteFocusKey);
-    const gridRoot = useTemplateRef<HTMLElement>("itemsRoot");
-    const gridSections = mode === "grid" ? useGridSections(props) : [];
-    const visibleSections = computed(() => gridSections.filter(function (section) { return (section.items.length > 0); }));
-    const sections = mode === "grid" ? gridSections : [{
+    const itemsRoot = useTemplateRef<HTMLElement>("itemsRoot");
+    const gridSections = useGridSections(props);
+    const visibleSections = computed(() => gridSections.filter(section => section.items.length));
+    const tableSection = {
         get items() { return props.items; },
-        get element() { return gridRoot.value; },
+        get element() { return itemsRoot.value; },
         state: null,
         engine: null,
-    }];
+    };
+    type Section = (typeof gridSections)[number] | typeof tableSection;
+    const sections = computed<Section[]>(() => props.mode === "grid" ? visibleSections.value : [tableSection]);
+
+    const prefetch = useTimeoutFn(
+        function (uid: string) {
+            router.prefetch(spaceShow.url(`fo-${uid}`, {
+                mergeQuery: {},
+            }), {}, {
+                cacheTags: ["space"],
+            });
+        },
+        75,
+        {
+            immediate: false,
+        },
+    );
 
     const layout = computed(() => {
         const items: SpaceItem[] = [];
-        const byUid = new Map<string, { section: (typeof sections)[number], index: number, flatIndex: number }>();
+        const byUid = new Map<string, { section: Section, index: number, flatIndex: number }>();
 
-        for (const section of sections) {
+        for (const section of sections.value) {
             for (const [index, item] of section.items.entries()) {
                 byUid.set(item.uid, {
                     section: section,
@@ -172,7 +195,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
     }
 
     const selectionBindings = reactive(useSelection<string>({
-        element: gridRoot,
+        element: itemsRoot,
 
         config: function () {
             const items = layout.value.items;
@@ -194,10 +217,10 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
                     },
                 },
                 marquee: {
-                    enabled: mode === "grid",
+                    enabled: props.mode === "grid",
 
                     collectIndicesInRect(rect: SelectionRect): number[] {
-                        const root = gridRoot.value;
+                        const root = itemsRoot.value;
 
                         if (!root) return [];
 
@@ -207,7 +230,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
                         const hits: number[] = [];
                         let offset = 0;
 
-                        for (const section of sections) {
+                        for (const section of sections.value) {
                             if (section.element && section.engine) {
                                 const grid = section.element.getBoundingClientRect();
                                 const indices = section.engine.getIndicesInRect({
@@ -243,7 +266,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
         function () { return (selectionBindings.marqueeing); },
         function (active) {
             if (active) {
-                gridRoot.value?.focus({
+                itemsRoot.value?.focus({
                     preventScroll: true,
                 });
             }
@@ -267,7 +290,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
     }
 
     function focusRoot(): boolean {
-        const root = gridRoot.value;
+        const root = itemsRoot.value;
 
         if (!root) return false;
 
@@ -315,7 +338,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
     const tabOnRoot = computed(() => {
         const uid = tabUid.value;
 
-        if (!uid || mode === "table") return false;
+        if (!uid || props.mode === "table") return false;
 
         const position = layout.value.byUid.get(uid);
 
@@ -323,7 +346,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
     });
 
     const navigation = {
-        focusAt(section: (typeof sections)[number], index: number): boolean {
+        focusAt(section: Section, index: number): boolean {
             pendingUid.value = null;
             const uid = section.items[index].uid;
             const card = section.element?.querySelector<HTMLElement>(`[data-item-index="${index}"]`);
@@ -352,7 +375,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
             pendingUid.value = null;
 
             if (!tryFocus(element)) {
-                tryFocus(gridRoot.value);
+                tryFocus(itemsRoot.value);
             }
         },
     };
@@ -362,7 +385,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
 
         const card = target.closest<HTMLElement>("[data-item-uid]");
 
-        if (!card || !gridRoot.value?.contains(card)) {
+        if (!card || !itemsRoot.value?.contains(card)) {
             return;
         }
 
@@ -442,7 +465,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
             if (!item) return;
 
             const uids = selectionBindings.targets(uid);
-            const content = gridRoot.value?.closest<HTMLElement>("[data-slot=page-section-content]");
+            const content = itemsRoot.value?.closest<HTMLElement>("[data-slot=page-section-content]");
 
             rememberDeleteFocus?.(
                 layout.value.items,
@@ -486,18 +509,28 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
             onFocusout(event: FocusEvent) {
                 const next = event.relatedTarget;
 
-                if (next instanceof Node && !gridRoot.value?.contains(next)) {
+                if (next instanceof Node && !itemsRoot.value?.contains(next)) {
                     pendingUid.value = null;
                 }
             },
         })),
 
         itemAttrs(item: SpaceItem, index: number) {
+            const folder = item.type === "folder" && !props.isTrash;
+
             return {
                 'data-item-uid': item.uid,
-                'data-space-folder': item.type === "folder" && !props.isTrash ? item.uid : undefined,
+                'data-space-folder': folder ? item.uid : undefined,
                 'data-item-index': index,
                 'tabindex': item.uid === tabUid.value ? 0 : -1,
+
+                onPointerenter(event: PointerEvent) {
+                    if (folder && !event.buttons && event.pointerType !== "touch") {
+                        prefetch.start(item.uid);
+                    }
+                },
+
+                onPointerleave: prefetch.stop,
 
                 'onVnodeMounted'(node: VNode) { navigation.focusOnMount(item.uid, node.el); },
             };
@@ -555,7 +588,7 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
 
             if (!position) return;
 
-            const activeSections: (typeof sections)[number][] = mode === "grid" ? visibleSections.value : sections;
+            const activeSections = sections.value;
             const target = getGridArrowTarget(activeSections, activeSections.indexOf(position.section), position.index, event.key);
 
             if (!target) return;
@@ -595,9 +628,11 @@ export function useSpaceItems(props: Pick<SpaceNavigationProps, "items" | "isTra
         selectAll: selectionBindings.selectAll,
     });
 
-    return {
+    return reactive({
         visibleSections: visibleSections,
         cards: cards,
         selection: selectionBindings,
-    };
+    });
 }
+
+export type SpaceItemsView = ReturnType<typeof useSpaceItems>;

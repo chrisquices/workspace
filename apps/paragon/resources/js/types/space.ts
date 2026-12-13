@@ -153,7 +153,8 @@ export type SpaceMovePayload = {
     sourceTarget: string
 };
 
-export type SpaceGridEvents = {
+export type SpaceItemEvents = {
+    "sort": [column: "name" | "type" | "size" | "createdAt"]
     "open": [item: SpaceItem]
     "rename": [item: SpaceItem]
     "delete-file": [file: Pick<SpaceItem, "uid" | "name">]

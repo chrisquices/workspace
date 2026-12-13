@@ -16,7 +16,7 @@ import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
-import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
+import SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDirection.vue";
@@ -27,7 +27,7 @@ const props = defineProps<{
     spaces: Space[]
 }>();
 
-const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
+const spaceItems = useTemplateRef<InstanceType<typeof SpaceItems>>("spaceItems");
 const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
 const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
 
@@ -56,7 +56,7 @@ const selectedCollection = computed(() => selectedSpace.value?.collections.find(
 const selectedFolder = computed(() => getFolderPath(selectedCollection.value?.folders ?? [], navigation.folderUid ?? null).at(-1) ?? null);
 
 function focusGrid(): void {
-    if (!itemsGrid.value?.cards.focusRoot()) pageSectionContent.value?.$el.focus();
+    if (!spaceItems.value?.cards.focusRoot()) pageSectionContent.value?.$el.focus();
 }
 
 // endregion
@@ -178,11 +178,12 @@ function clearSearch(): void {
 
                             <p v-else-if="files.failed" class="m-auto text-sm text-foreground-muted" role="alert">Could not load files.</p>
 
-                            <ItemsGrid
+                            <SpaceItems
                                 v-else-if="fileFilters.items.length"
-                                ref="itemsGrid"
-                                key="items-grid"
-                                :item-size="7"
+                                ref="spaceItems"
+                                key="space-items"
+                                mode="grid"
+                                :size="7"
                                 :items="fileFilters.items"
                                 :clipboard="null"
                                 :is-trash="false" />
@@ -259,7 +260,7 @@ function clearSearch(): void {
                     <FilePickerSidebarDetails
                         ref="filePickerSidebarDetails"
                         :key="`file-picker-sidebar-details-${selectedSpace.uid}`"
-                        :selected-files="itemsGrid?.cards.selectedFiles ?? []" />
+                        :selected-files="spaceItems?.cards.selectedFiles ?? []" />
                 </PageAside>
             </Page>
         </DialogContent>

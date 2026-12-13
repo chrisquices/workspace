@@ -8,8 +8,7 @@ import { useParagonClipboard } from "@/lib/paragon";
 import { show as spaceShow } from "@/routes/spaces";
 import type { SpaceFolder, SpaceItem, SpaceNavigationProps } from "@/types/space";
 import type { PageSectionContent } from "@/components/Page";
-import type ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
-import type ItemsTable from "@/pages/Spaces/partials/ItemsTable.vue";
+import type SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 
 const itemActions = "select-all-items copy-items delete-items paste-items move-items-here clear-item-selection";
@@ -34,11 +33,10 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
 
 export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: () => void) {
     const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
-    const itemsGrid = useTemplateRef<InstanceType<typeof ItemsGrid>>("itemsGrid");
-    const itemsTable = useTemplateRef<InstanceType<typeof ItemsTable>>("itemsTable");
+    const spaceItems = useTemplateRef<InstanceType<typeof SpaceItems>>("spaceItems");
     const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
 
-    const cards = computed(() => itemsGrid.value?.cards ?? itemsTable.value?.cards);
+    const cards = computed(() => spaceItems.value?.cards);
     const clipboard = useParagonClipboard();
     const preview = usePreview();
     const destinations = computed(() => {

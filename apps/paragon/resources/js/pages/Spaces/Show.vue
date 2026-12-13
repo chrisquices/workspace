@@ -31,8 +31,7 @@ import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
-import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
-import ItemsTable from "@/pages/Spaces/partials/ItemsTable.vue";
+import SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/Actions/ActionToggleSortDirection.vue";
@@ -406,11 +405,12 @@ const search = reactive({
                                     :is-filtered="emptyState === 'filters'"
                                     @clear="search.clear" />
 
-                                <ItemsTable
-                                    v-if="view.mode === 'table' && (props.selectedCollection || props.isTrash) && fileFilters.items.length"
-                                    ref="itemsTable"
-                                    key="items-table"
-                                    :size="view.sizes.table[0]"
+                                <SpaceItems
+                                    v-if="(props.selectedCollection || props.isTrash) && fileFilters.items.length"
+                                    ref="spaceItems"
+                                    key="space-items"
+                                    :mode="view.mode"
+                                    :size="view.sizes[view.mode][0]"
                                     :items="fileFilters.items"
                                     :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
                                     :move-folder-uid="drag.folderUid"
@@ -424,20 +424,6 @@ const search = reactive({
                                     @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
                                     @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
 
-                                <ItemsGrid
-                                    v-if="view.mode === 'grid' && (props.selectedCollection || props.isTrash) && fileFilters.items.length"
-                                    ref="itemsGrid"
-                                    key="items-grid"
-                                    :item-size="view.sizes.grid[0]"
-                                    :items="fileFilters.items"
-                                    :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
-                                    :move-folder-uid="drag.folderUid"
-                                    :clipboard="space.clipboard"
-                                    @open="space.navigation.open"
-                                    :is-trash="props.isTrash"
-                                    @rename="dialogRenameFile?.show($event)"
-                                    @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
-                                    @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
                             </PageSectionContent>
 
                             <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
