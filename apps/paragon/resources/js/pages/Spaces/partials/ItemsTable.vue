@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount, shallowRef } from "vue";
+import { router } from "@inertiajs/vue3";
+import { useTimeoutFn } from "@vueuse/core";
 import { Dropzone } from "workspace-packages/ui/dropzone";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, tableSizes } from "workspace-packages/ui/table";
 import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
@@ -34,11 +36,34 @@ const emit = defineEmits<{
 
 const sizes = Object.keys(tableSizes) as (keyof typeof tableSizes)[];
 const rowSize = computed(() => sizes[props.size]);
+
+function columnClass(column: keyof typeof columns): string {
+    return props.sortBy === column
+        ? "text-foreground hover:text-foreground"
+        : "text-foreground-muted hover:text-foreground-muted";
+}
+
+const transferred = shallowRef<Set<string>>();
+const { start: clearTransferred } = useTimeoutFn(function () {
+    transferred.value = undefined;
+}, 350, { immediate: false });
+
+onBeforeUnmount(router.on(
+    "flash",
+    function ({ detail }) {
+        const uids = detail.flash.affectedItemUids;
+
+        if (!uids?.length) return;
+
+        transferred.value = new Set(uids);
+        clearTransferred();
+    },
+));
 </script>
 
 <template>
     <!-- File table -->
-    <Table class="text-foreground-muted">
+    <Table>
         <TableHeader>
             <TableRow>
 
@@ -47,6 +72,7 @@ const rowSize = computed(() => sizes[props.size]);
                     v-for="(label, column) in columns"
                     :key="column"
                     :size="rowSize"
+                    :class="columnClass(column)"
                     sortable
                     :sorted="props.sortBy === column"
                     :sort-direction="props.sortDirection"
@@ -75,11 +101,12 @@ const rowSize = computed(() => sizes[props.size]);
                 <TableRow
                     v-bind="props.view.cards.itemAttrs(item, index)"
                     class="relative cursor-pointer data-[state=selected]:bg-accent/10"
+                    :class="{ 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': transferred?.has(item.uid) }"
                     :data-state="props.view.selection.selectedKeys.has(item.uid) ? 'selected' : undefined"
                     @dblclick.exact="props.view.cards.open(item)">
 
                     <!-- Name -->
-                    <TableCell :size="rowSize" class="max-w-80">
+                    <TableCell :size="rowSize" class="max-w-80" :class="columnClass('name')">
                         <Dropzone
                             v-if="item.type === 'folder'"
                             type="fullscreen"
@@ -103,17 +130,17 @@ const rowSize = computed(() => sizes[props.size]);
                     </TableCell>
 
                     <!-- Type -->
-                    <TableCell :size="rowSize" class="capitalize">
+                    <TableCell :size="rowSize" class="capitalize" :class="columnClass('type')">
                         {{ item.type }}
                     </TableCell>
 
                     <!-- Size -->
-                    <TableCell :size="rowSize">
+                    <TableCell :size="rowSize" :class="columnClass('size')">
                         {{ item.type === 'folder' ? '—' : item.sizeFormatted }}
                     </TableCell>
 
                     <!-- Created -->
-                    <TableCell :size="rowSize">
+                    <TableCell :size="rowSize" :class="columnClass('createdAt')">
                         {{ item.createdAtFormatted }}
                     </TableCell>
                 </TableRow>
