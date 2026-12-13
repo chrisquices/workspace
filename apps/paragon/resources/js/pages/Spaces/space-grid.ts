@@ -141,13 +141,16 @@ export function useSpaceItems(
     const rememberDeleteFocus = inject(rememberDeleteFocusKey);
     const itemsRoot = useTemplateRef<HTMLElement>("itemsRoot");
     const gridSections = useGridSections(props);
-    const visibleSections = computed(() => gridSections.filter(section => section.items.length));
+    const visibleSections = computed(() => gridSections.filter(function (section) { return (section.items.length); }));
     const tableSection = {
         get items() { return props.items; },
+
         get element() { return itemsRoot.value; },
+
         state: null,
         engine: null,
     };
+
     type Section = (typeof gridSections)[number] | typeof tableSection;
     const sections = computed<Section[]>(() => props.mode === "grid" ? visibleSections.value : [tableSection]);
 
@@ -524,13 +527,13 @@ export function useSpaceItems(
                 'data-item-index': index,
                 'tabindex': item.uid === tabUid.value ? 0 : -1,
 
-                onPointerenter(event: PointerEvent) {
+                'onPointerenter'(event: PointerEvent) {
                     if (folder && !event.buttons && event.pointerType !== "touch") {
                         prefetch.start(item.uid);
                     }
                 },
 
-                onPointerleave: prefetch.stop,
+                'onPointerleave': prefetch.stop,
 
                 'onVnodeMounted'(node: VNode) { navigation.focusOnMount(item.uid, node.el); },
             };

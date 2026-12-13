@@ -2,6 +2,7 @@
 import { Monitor } from "@lucide/vue";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/ui/empty";
 </script>
+
 <template>
 
     <!-- Not supported -->
@@ -15,4 +16,5 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/u
         </EmptyHeader>
     </Empty>
 </template>
+
 <style></style>

@@ -15,7 +15,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    exit: []
+    "exit": []
     "update:search": [value: string]
 }>();
 
@@ -36,6 +36,7 @@ const search = reactive({
 
         if (props.local) {
             emit("update:search", value);
+
             return;
         }
 
@@ -74,7 +75,9 @@ const search = reactive({
     },
 
     update(value: string | number): void {
-        if (props.local) return search.submit(String(value));
+        if (props.local) {
+            return search.submit(String(value));
+        }
 
         search.query = String(value);
 

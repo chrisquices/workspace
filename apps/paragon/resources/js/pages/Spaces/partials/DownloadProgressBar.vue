@@ -4,7 +4,7 @@ import { Spinner } from "workspace-packages/ui/spinner";
 </script>
 
 <template>
-    <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" role="status" class="text-sm">
+    <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" class="text-sm" role="status">
         <Spinner aria-hidden="true" />
         <span>Preparing download</span>
     </FloatingActionBar>

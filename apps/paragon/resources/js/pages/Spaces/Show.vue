@@ -76,7 +76,6 @@ const props = defineProps<{
 }>();
 
 const mobile = useMediaQuery("(width < 48rem), (any-pointer: coarse)");
-
 const picker = reactive({
     open: false,
 });
@@ -104,14 +103,16 @@ const spaceUploads = useTemplateRef<InstanceType<typeof SpaceUploads>>("spaceUpl
 const fileFilters = reactive(useFileFilters(function () { return (props.items); }));
 
 const space = reactive(useSpaceNavigation(props, details.toggle));
-const drag = useSpaceDrag(props, space);
 
+const drag = useSpaceDrag(props, space);
 const view = reactive({
     mode: useLocalPreference("space.view-mode"),
+
     sizes: {
         grid: useLocalPreference("space.grid-size"),
         table: useLocalPreference("space.table-size"),
     },
+
     restoreDeleteFocus: useDeleteFocus(fileFilters),
 
     setMode(mode: unknown): void {
@@ -146,7 +147,11 @@ const search = reactive({
 <template>
     <Head :title="props.isTrash ? 'Trash' : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name" />
 
-    <EmptyNotSupported v-if="mobile" ref="emptyNotSupported" key="empty-not-supported" class="absolute inset-0 z-10 rounded-none bg-background" />
+    <EmptyNotSupported
+        v-if="mobile"
+        ref="emptyNotSupported"
+        key="empty-not-supported"
+        class="absolute inset-0 z-10 rounded-none bg-background" />
 
     <Page
         key="page"
@@ -423,7 +428,6 @@ const search = reactive({
                                     @open="space.navigation.open"
                                     @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
                                     @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
-
                             </PageSectionContent>
 
                             <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
@@ -507,19 +511,20 @@ const search = reactive({
 
                                     <!-- Item size -->
                                     <Slider
-                                        v-model="view.sizes[view.mode]"
                                         size="sm"
                                         class="w-28"
+                                        v-model="view.sizes[view.mode]"
                                         :thumb-attrs="{ 'aria-label': view.mode === 'grid' ? 'Grid item size' : 'Table row size' }"
                                         :min="view.mode === 'grid' ? 8 : 0"
                                         :max="view.mode === 'grid' ? 20 : 6"
                                         :step="1" />
 
                                     <!-- View mode -->
-                                    <ToggleGroup type="single" variant="ghost" size="xs" aria-label="View mode" :model-value="view.mode" @update:model-value="view.setMode">
+                                    <ToggleGroup type="single" variant="ghost" size="xs" :model-value="view.mode" aria-label="View mode" @update:model-value="view.setMode">
                                         <ToggleGroupItem value="grid" title="Grid view" aria-label="Grid view">
                                             <LayoutGrid aria-hidden="true" />
                                         </ToggleGroupItem>
+
                                         <ToggleGroupItem value="table" title="Table view" aria-label="Table view">
                                             <Table2 aria-hidden="true" />
                                         </ToggleGroupItem>
@@ -527,7 +532,11 @@ const search = reactive({
                                 </BottomBarSideRight>
                             </BottomBar>
 
-                            <SpaceDragPreview ref="spaceDragPreview" key="space-drag-preview" :drag="drag" />
+                            <SpaceDragPreview
+                                ref="spaceDragPreview"
+                                key="space-drag-preview"
+                                :drag="drag" />
+
                             <Dropzone type="fullscreen" class="pointer-events-none" :visible="spaceUploads?.showAreaDropzone ?? false" />
                             <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="drag.movingToBackground" />
                         </div>

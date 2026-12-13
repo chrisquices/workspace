@@ -44,9 +44,15 @@ function columnClass(column: keyof typeof columns): string {
 }
 
 const transferred = shallowRef<Set<string>>();
-const { start: clearTransferred } = useTimeoutFn(function () {
-    transferred.value = undefined;
-}, 350, { immediate: false });
+const { start: clearTransferred } = useTimeoutFn(
+    function () {
+        transferred.value = undefined;
+    },
+    350,
+    {
+        immediate: false,
+    },
+);
 
 onBeforeUnmount(router.on(
     "flash",
@@ -56,12 +62,14 @@ onBeforeUnmount(router.on(
         if (!uids?.length) return;
 
         transferred.value = new Set(uids);
+
         clearTransferred();
     },
 ));
 </script>
 
 <template>
+
     <!-- File table -->
     <Table>
         <TableHeader>

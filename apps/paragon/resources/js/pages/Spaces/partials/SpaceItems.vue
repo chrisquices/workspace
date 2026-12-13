@@ -19,6 +19,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<SpaceItemEvents>();
+
 const view = useSpaceItems(props, emit);
 
 defineExpose({

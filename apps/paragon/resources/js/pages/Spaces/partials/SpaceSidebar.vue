@@ -8,19 +8,7 @@ import { Button } from "workspace-packages/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "workspace-packages/ui/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "workspace-packages/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "workspace-packages/ui/sidebar";
-import {
-    ParagonSidebar,
-    ParagonSidebarContent,
-    ParagonSidebarFooter,
-    ParagonSidebarHeader,
-    ParagonSidebarHeaderAction,
-    ParagonSidebarHeaderTitle,
-    ParagonSidebarSection,
-    ParagonSidebarSectionAction,
-    ParagonSidebarSectionHeading,
-    ParagonSidebarSeparator,
-    ParagonSidebarTree,
-} from "@/components/ParagonSidebar";
+import { ParagonSidebar, ParagonSidebarContent, ParagonSidebarFooter, ParagonSidebarHeader, ParagonSidebarHeaderAction, ParagonSidebarHeaderTitle, ParagonSidebarSection, ParagonSidebarSectionAction, ParagonSidebarSectionHeading, ParagonSidebarSeparator, ParagonSidebarTree } from "@/components/ParagonSidebar";
 import { toastFirstValidationError, useInertiaHelperForm } from "workspace-packages/inertia-helper";
 import { download, getFolderPath, useSpaceFolderTree, type ParagonClipboard } from "@/lib/paragon";
 import ActionCopy from "@/components/Actions/ActionCopy.vue";
@@ -102,15 +90,23 @@ const moveCollection = useInertiaHelperForm({
         },
     },
 });
-
-const { expandedNodeUids, nodes, rootFolders, selectedFolderPath } = useSpaceFolderTree(props, folder => ({
-    href: spaceShow.url(`fo-${folder.uid}`, {
-        mergeQuery: props.selectedCollection?.uid === folder.collectionUid && !props.isTrash ? {} : { search: null },
-    }),
-    preserveState: true,
-    cacheTags: "space",
-    onError: toastFirstValidationError,
-}));
+const { expandedNodeUids, nodes, rootFolders, selectedFolderPath } = useSpaceFolderTree(
+    props,
+    function (folder) {
+        return (({
+            href: spaceShow.url(`fo-${folder.uid}`, {
+                mergeQuery: props.selectedCollection?.uid === folder.collectionUid && !props.isTrash
+                    ? {}
+                    : {
+                            search: null,
+                        },
+            }),
+            preserveState: true,
+            cacheTags: "space",
+            onError: toastFirstValidationError,
+        }));
+    },
+);
 
 useFolderHover(
     function () {
@@ -185,9 +181,7 @@ useFolderHover(
                     <template v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid">
 
                         <!-- Separator -->
-                        <ParagonSidebarSeparator v-if="index > 0" ref="paragonSidebarSeparator">
-                        </ParagonSidebarSeparator>
-
+                        <ParagonSidebarSeparator v-if="index > 0" ref="paragonSidebarSeparator" />
                         <ParagonSidebarSection ref="paragonSidebarSection">
                             <ParagonSidebarSectionHeading
                                 ref="paragonSidebarSectionHeading"
@@ -196,18 +190,7 @@ useFolderHover(
                                 :data-space-collection="entry.uid">
 
                                 <!-- Collection -->
-                                <Button
-                                    :as="Link"
-                                    variant="ghost"
-                                    variant-on-hover="ghost"
-                                    size="sm"
-                                    :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined"
-                                    :href="spaceShow.url(`co-${entry.uid}`)"
-                                    preserve-state
-                                    view-transition
-                                    prefetch
-                                    cache-tags="space"
-                                    :on-error="toastFirstValidationError">
+                                <Button :as="Link" :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" variant="ghost" variant-on-hover="ghost" size="sm" :on-error="toastFirstValidationError" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
                                     <Layers class="size-4" aria-hidden="true" />
                                     <span class="sr-only" aria-hidden="true">Collection</span>
                                     <span class="truncate">{{ entry.name }}</span>
@@ -215,6 +198,7 @@ useFolderHover(
 
                                 <template #action>
                                     <ParagonSidebarSectionAction ref="paragonSidebarSectionAction" :key="`paragon-sidebar-section-action-${entry.uid}`">
+
                                         <!-- Collection Actions -->
                                         <DropdownMenu>
                                             <DropdownMenuTrigger as-child>
