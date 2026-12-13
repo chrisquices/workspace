@@ -15,14 +15,14 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
 
 <template>
 
-    <!-- This Folder Is Empty -->
+    <!-- This Folder is Empty -->
     <Empty>
         <EmptyHeader>
             <EmptyMedia variant="icon">
                 <Folder aria-hidden="true" />
             </EmptyMedia>
 
-            <EmptyTitle>This Folder Is Empty</EmptyTitle>
+            <EmptyTitle>This Folder is Empty</EmptyTitle>
             <EmptyDescription v-if="props.showActions">Upload files or a folder, or create a new subfolder.</EmptyDescription>
         </EmptyHeader>
 
