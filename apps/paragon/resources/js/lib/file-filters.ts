@@ -62,5 +62,10 @@ export function useFileFilters(source: () => readonly SpaceItem[]) {
         }));
     });
 
-    return reactive({ items, types, isFiltered, sortBy, sortOptions, sortDirection });
+    function sortByColumn(column: keyof typeof sortLabels): void {
+        sortDirection.value = sortBy.value === column && sortDirection.value === "asc" ? "desc" : "asc";
+        sortBy.value = column;
+    }
+
+    return reactive({ items, types, isFiltered, sortBy, sortOptions, sortDirection, sortByColumn });
 }

@@ -68,8 +68,7 @@ function getGridArrowTarget(
     };
 }
 
-export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: EmitFn<SpaceGridEvents>) {
-    const rememberDeleteFocus = inject(rememberDeleteFocusKey);
+function useGridSections(props: Pick<SpaceNavigationProps, "items">) {
     const groupedItems = computed(() => {
         const folders: SpaceItem[] = [];
         const files: SpaceItem[] = [];
@@ -88,7 +87,7 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
         };
     });
 
-    const sections = (["Folders", "Files"] as const).map(function (label) {
+    return (["Folders", "Files"] as const).map(function (label) {
         const element = shallowRef<HTMLElement | null>(null);
         const items = computed(() => groupedItems.value[label]);
         const { state, engine } = useVirtualizer<SpaceItem>({
@@ -129,9 +128,20 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
             setElement: setElement,
         });
     });
+}
 
-    const visibleSections = computed(() => sections.filter(function (section) { return (section.items.length > 0); }));
-    const gridRoot = useTemplateRef<HTMLElement>("gridRoot");
+export function useSpaceItems(props: Pick<SpaceNavigationProps, "items">, emit: EmitFn<SpaceGridEvents>, mode: "grid" | "table") {
+    const rememberDeleteFocus = inject(rememberDeleteFocusKey);
+    const gridRoot = useTemplateRef<HTMLElement>("itemsRoot");
+    const gridSections = mode === "grid" ? useGridSections(props) : [];
+    const visibleSections = computed(() => gridSections.filter(function (section) { return (section.items.length > 0); }));
+    const sections = mode === "grid" ? gridSections : [{
+        get items() { return props.items; },
+        get element() { return gridRoot.value; },
+        state: null,
+        engine: null,
+    }];
+
     const layout = computed(() => {
         const items: SpaceItem[] = [];
         const byUid = new Map<string, { section: (typeof sections)[number], index: number, flatIndex: number }>();
@@ -184,6 +194,8 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
                     },
                 },
                 marquee: {
+                    enabled: mode === "grid",
+
                     collectIndicesInRect(rect: SelectionRect): number[] {
                         const root = gridRoot.value;
 
@@ -303,7 +315,7 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
     const tabOnRoot = computed(() => {
         const uid = tabUid.value;
 
-        if (!uid) return false;
+        if (!uid || mode === "table") return false;
 
         const position = layout.value.byUid.get(uid);
 
@@ -534,12 +546,12 @@ export function useSpaceGrid(props: Pick<SpaceNavigationProps, "items">, emit: E
 
             if (!position) return;
 
-            const sections = visibleSections.value;
-            const target = getGridArrowTarget(sections, sections.indexOf(position.section), position.index, event.key);
+            const activeSections: (typeof sections)[number][] = mode === "grid" ? visibleSections.value : sections;
+            const target = getGridArrowTarget(activeSections, activeSections.indexOf(position.section), position.index, event.key);
 
             if (!target) return;
 
-            const section = sections[target.sectionIndex];
+            const section = activeSections[target.sectionIndex];
 
             if (!navigation.focusAt(section, target.itemIndex)) {
                 return;

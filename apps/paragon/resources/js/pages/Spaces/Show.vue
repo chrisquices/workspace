@@ -459,8 +459,14 @@ const search = reactive({
                                     v-if="view.mode === 'table' && (props.selectedCollection || props.isTrash) && fileFilters.items.length"
                                     ref="itemsTable"
                                     key="items-table"
+                                    :size="view.sizes.table[0]"
                                     :items="fileFilters.items"
-                                    :size="view.sizes.table[0]" />
+                                    :sort-by="fileFilters.sortBy"
+                                    :sort-direction="fileFilters.sortDirection"
+                                    @sort="fileFilters.sortByColumn"
+                                    @open="space.navigation.open"
+                                    @delete-file="(props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile)?.show($event)"
+                                    @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
 
                                 <ItemsGrid
                                     v-if="view.mode === 'grid' && (props.selectedCollection || props.isTrash) && (fileFilters.items.length || space.itemsGrid?.dragging)"

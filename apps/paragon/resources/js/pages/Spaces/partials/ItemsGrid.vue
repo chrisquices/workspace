@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSpaceGrid } from "@/pages/Spaces/space-grid";
+import { useSpaceItems } from "@/pages/Spaces/space-grid";
 import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
 import { Files, FolderInput } from "@lucide/vue";
 import { computed, reactive, watch } from "vue";
@@ -42,7 +42,7 @@ const props = defineProps<{
 
 const emit = defineEmits<SpaceGridEvents>();
 
-const grid = reactive(useSpaceGrid(props, emit));
+const grid = reactive(useSpaceItems(props, emit, "grid"));
 
 const prefetch = reactive(useTimeoutFn(
     function (uid: string) {
@@ -196,7 +196,7 @@ useFolderHover(
 
 <template>
     <div
-        ref="gridRoot"
+        ref="itemsRoot"
         class="relative flex flex-col select-none outline-none"
         :class="{ 'flex-1': props.items.length }"
         v-bind="grid.cards.rootAttrs">
