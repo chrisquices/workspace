@@ -124,12 +124,12 @@ useFolderHover(
 
 <template>
 
-    <!-- Sidebar background actions -->
-    <ContextMenu>
-        <ContextMenuTrigger as-child>
+    <!-- Space navigation -->
+    <ParagonSidebar ref="paragonSidebar" key="paragon-sidebar" size="default">
 
-            <!-- Space navigation -->
-            <ParagonSidebar ref="paragonSidebar" key="paragon-sidebar" size="default">
+        <!-- Sidebar background actions -->
+        <ContextMenu>
+            <ContextMenuTrigger as="div" class="flex min-h-0 flex-1 flex-col">
                 <ParagonSidebarHeader ref="paragonSidebarHeader" key="paragon-sidebar-header">
                     <ParagonSidebarHeaderTitle
                         ref="paragonSidebarHeaderTitle"
@@ -395,46 +395,46 @@ useFolderHover(
                         </DropdownMenu>
                     </div>
                 </ParagonSidebarFooter>
-            </ParagonSidebar>
-        </ContextMenuTrigger>
+            </ContextMenuTrigger>
 
-        <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+            <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
 
-            <!-- Labels -->
-            <ContextMenuLabelContainer>
+                <!-- Labels -->
+                <ContextMenuLabelContainer>
 
-                <!-- Label -->
-                <ContextMenuLabel>
-                    <Lens />
-                    <span>{{ props.selectedSpace.name }}</span>
-                </ContextMenuLabel>
-            </ContextMenuLabelContainer>
+                    <!-- Label -->
+                    <ContextMenuLabel>
+                        <Lens />
+                        <span>{{ props.selectedSpace.name }}</span>
+                    </ContextMenuLabel>
+                </ContextMenuLabelContainer>
 
-            <!-- Separator -->
-            <ContextMenuSeparator />
+                <!-- Separator -->
+                <ContextMenuSeparator />
 
-            <!-- New Collection -->
-            <ActionNewCollection
-                ref="actionNewCollection"
-                key="action-new-collection"
-                type="contextMenuItem"
-                title="New Collection"
-                aria-label="New Collection"
-                :tooltip="false"
-                @trigger="emit('new-collection')" />
+                <!-- New Collection -->
+                <ActionNewCollection
+                    ref="actionNewCollection"
+                    key="action-new-collection"
+                    type="contextMenuItem"
+                    title="New Collection"
+                    aria-label="New Collection"
+                    :tooltip="false"
+                    @trigger="emit('new-collection')" />
 
-            <!-- Space Settings -->
-            <ActionSpaceSettings
-                ref="actionSpaceSettings"
-                key="action-space-settings"
-                type="contextMenuItem"
-                title="Space Settings"
-                aria-label="Space Settings"
-                :tooltip="false"
-                :disabled="true"
-                @trigger="emit('space-settings')" />
-        </ContextMenuContent>
-    </ContextMenu>
+                <!-- Space Settings -->
+                <ActionSpaceSettings
+                    ref="actionSpaceSettings"
+                    key="action-space-settings"
+                    type="contextMenuItem"
+                    title="Space Settings"
+                    aria-label="Space Settings"
+                    :tooltip="false"
+                    :disabled="true"
+                    @trigger="emit('space-settings')" />
+            </ContextMenuContent>
+        </ContextMenu>
+    </ParagonSidebar>
 </template>
 
 <style></style>

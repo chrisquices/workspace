@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
 import { useDeleteFocus } from "@/pages/Spaces/space-selection";
-import { computed, reactive, useTemplateRef } from "vue";
+import { computed, reactive, useTemplateRef, watch } from "vue";
+import { breakpointsTailwind, useBreakpoints } from "@vueuse/core";
 import { Head, router, usePage } from "@inertiajs/vue3";
 import { generateTags, move, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { toastFirstValidationError } from "workspace-packages/inertia-helper";
@@ -9,7 +10,7 @@ import { useLocalPreference } from "@/lib/local-preferences";
 import { download } from "@/lib/paragon";
 import { FloatingActionBarStack } from "@/components/FloatingActionBar";
 import { FilePicker } from "@/components/FilePicker";
-import { ChevronDown, Trash2, Layers, Info, TriangleAlert } from "@lucide/vue";
+import { ChevronDown, Trash2, Layers, Info, PanelLeft, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "workspace-packages/ui/alert";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
 import { Slider } from "workspace-packages/ui/slider";
@@ -74,13 +75,39 @@ const picker = reactive({
     open: false,
 });
 
-const details = reactive({
-    open: useLocalPreference("spaces.sidebar-details.is-open"),
+const breakpoints = useBreakpoints(breakpointsTailwind);
+const collections = reactive({
+    mobile: breakpoints.smaller("md"),
+    open: false,
 
-    toggle(): void {
-        details.open = !details.open;
+    show(): void {
+        collections.open = true;
     },
 });
+
+const details = reactive({
+    open: useLocalPreference("spaces.sidebar-details.is-open"),
+    mobile: breakpoints.smaller("lg"),
+    openMobile: false,
+
+    toggle(): void {
+        if (details.mobile) {
+            details.openMobile = !details.openMobile;
+        } else {
+            details.open = !details.open;
+        }
+    },
+});
+
+watch(
+    function () { return collections.mobile ? props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? props.isTrash : null; },
+    function () { collections.open = false; },
+);
+
+watch(
+    function () { return details.mobile; },
+    function () { details.openMobile = false; },
+);
 
 const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
 const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
@@ -186,6 +213,8 @@ const search = reactive({
             <SpaceSidebar
                 ref="spaceSidebar"
                 :key="`space-sidebar-${props.selectedSpace.uid}`"
+                v-model:open="collections.open"
+                :mobile="collections.mobile"
                 :selected-space="props.selectedSpace"
                 :selected-collection="props.selectedCollection"
                 :selected-folder="props.selectedFolder"
@@ -207,6 +236,13 @@ const search = reactive({
         <PageMain>
             <PageSection>
                 <PageSectionHeading class="border-b border-border">
+
+                    <!-- Collections -->
+                    <Button v-if="collections.mobile" type="button" variant="ghost" size="icon-sm" title="Collections" :aria-expanded="collections.open" @click.exact="collections.show">
+                        <PanelLeft aria-hidden="true" />
+                        <span class="sr-only">Collections</span>
+                    </Button>
+
                     <PageSectionHeadingTitle class="me-auto">
                         <span v-if="props.isTrash" class="flex items-center gap-2 text-sm">
                             <Trash2 class="size-4 text-foreground-muted" aria-hidden="true" />
@@ -340,7 +376,7 @@ const search = reactive({
                         enter-from-class="w-0! -ms-2 opacity-0"
                         leave-active-class="pointer-events-none transition-[width,margin,opacity] duration-250 ease-in motion-reduce:transition-none"
                         leave-to-class="w-0! -ms-2 opacity-0">
-                        <div v-if="!details.open" class="flex w-control-height shrink-0 justify-end">
+                        <div v-if="details.mobile || !details.open" class="flex w-control-height shrink-0 justify-end">
 
                             <!-- Details -->
                             <ActionToggleDetails
@@ -352,7 +388,7 @@ const search = reactive({
                                 title="Details"
                                 :tooltip="false"
                                 aria-controls="space-details-sidebar"
-                                :aria-expanded="details.open"
+                                :aria-expanded="details.mobile ? details.openMobile : details.open"
                                 @trigger="details.toggle" />
                         </div>
                     </Transition>
@@ -674,14 +710,16 @@ const search = reactive({
             enter-from-class="w-0! opacity-0"
             leave-active-class="transition-[width,opacity] duration-200 ease-in motion-reduce:transition-none"
             leave-to-class="w-0! opacity-0">
-            <PageAside v-if="details.open" class="w-sidebar-width max-w-full overflow-hidden">
+            <PageAside v-if="details.mobile || details.open" class="lg:w-sidebar-width max-w-full overflow-hidden">
                 <SpaceSidebarDetails
                     ref="spaceSidebarDetails"
                     :key="`space-sidebar-details-${props.selectedSpace.uid}`"
+                    v-model:open="details.openMobile"
+                    :mobile="details.mobile"
                     :selected-files="space.cards?.selectedFiles ?? []"
                     :selection-summary="space.cards?.selectionSummary"
                     @open="space.navigation.open"
-                    @close="details.open = false"
+                    @close="details.toggle"
                     :is-trash="props.isTrash"
                     @rename="dialogRenameFile?.show($event)"
                     @download="download"
