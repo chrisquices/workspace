@@ -23,8 +23,16 @@ watch(
     function () {
         return preview.state.index;
     },
-    function (index) {
-        if (index < 0) preview.state.close();
+    function (index, previousIndex) {
+        if (!preview.state.isOpen || index >= 0) return;
+
+        const count = preview.state.files.length;
+
+        if (count) {
+            preview.state.index = Math.min(previousIndex, count - 1);
+        } else {
+            preview.state.close();
+        }
     },
 );
 </script>
@@ -36,11 +44,8 @@ watch(
         v-model="preview.state.index"
         v-model:open="preview.state.isOpen"
         :files="preview.state.files"
-        @close-auto-focus="preview.restoreFocus"
-        :is-trash="preview.state.actions.isTrash"
-        @rename="preview.state.actions.rename"
-        @download="preview.state.actions.download"
-        @delete-file="preview.state.actions.deleteFile">
+        :actions="preview.state.actions"
+        @close-auto-focus="preview.restoreFocus">
         <template v-if="$slots.media" #default="{file, index}">
             <slot name="media" :index="index" :file="file" />
         </template>

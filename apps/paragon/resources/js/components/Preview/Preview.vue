@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { Info } from "@lucide/vue";
 import { computed, nextTick, reactive, useId, useTemplateRef, watch } from "vue";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
-import { Button } from "workspace-packages/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "workspace-packages/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "workspace-packages/ui/tooltip";
 import { show } from "@/actions/App/Http/Controllers/FileController";
-import type { PreviewItem, PreviewItemSlot } from "@/components/Preview/types";
+import ActionToggleDetails from "@/components/Actions/ActionToggleDetails.vue";
+import type { PreviewActions, PreviewItem, PreviewItemSlot } from "@/components/Preview/types";
 import PreviewCloseButton from "@/components/Preview/PreviewCloseButton.vue";
 import PreviewContainer from "@/components/Preview/PreviewContainer.vue";
 import PreviewContent from "@/components/Preview/PreviewContent.vue";
@@ -21,30 +19,17 @@ import { useLocalPreference } from "@/lib/local-preferences";
 
 const props = defineProps<{
     files: readonly PreviewItem[]
-    open: boolean
-    modelValue: number
-    isTrash: boolean
+    actions: PreviewActions
 }>();
 
-const emit = defineEmits<{
-    "closeAutoFocus": [event: Event]
-    "update:open": [value: boolean]
-    "update:modelValue": [value: number]
-    "rename": [file: PreviewItem]
-    "download": [file: PreviewItem]
-    "delete-file": [file: PreviewItem]
-}>();
+const emit = defineEmits<{ closeAutoFocus: [event: Event] }>();
 
 defineSlots<{
     default?: (props: PreviewItemSlot) => unknown
 }>();
 
 // region --- Current file ---------------------------------------------------------------------------------------------
-const index = computed({
-    get: function () { return props.modelValue; },
-
-    set: function (value) { emit("update:modelValue", value); },
-});
+const index = defineModel<number>({ required: true });
 const file = computed(function () {
     return props.files[index.value] ?? null;
 });
@@ -90,11 +75,7 @@ const previewDialog = computed(function () {
 
     return element instanceof HTMLElement ? element.closest<HTMLElement>("[data-slot=\"dialog-content\"]") : null;
 });
-const open = computed({
-    get: function () { return props.open; },
-
-    set: function (value) { emit("update:open", value); },
-});
+const open = defineModel<boolean>("open", { required: true });
 const previewLoad = reactive({
     mediaReady: false,
 });
@@ -102,10 +83,8 @@ const previewLoad = reactive({
 watch(
     [open, previewDialog],
     async function ([isOpen, dialog], _previous, onCleanup) {
-        if (!isOpen) return;
-
         previewLoad.mediaReady = false;
-        if (!dialog) return;
+        if (!isOpen || !dialog) return;
 
         let cancelled = false;
 
@@ -150,7 +129,7 @@ useHotkeys({
 
 const previewActions = reactive({
     closePreview(): void {
-        emit("update:open", false);
+        open.value = false;
     },
 
     focusPreview(event: Event): void {
@@ -209,16 +188,19 @@ const previewActions = reactive({
                         <PreviewHeaderActions>
 
                             <!-- File details -->
-                            <Tooltip v-if="file">
-                                <TooltipTrigger as-child>
-                                    <Button type="button" variant="ghost" size="icon" :aria-label="detailsToggleLabel" :aria-controls="fileDetails.id" :aria-expanded="fileDetails.open" aria-keyshortcuts="I" @click.exact="fileDetails.toggle()">
-                                        <Info />
-                                        <span class="sr-only">Toggle File Details</span>
-                                    </Button>
-                                </TooltipTrigger>
-
-                                <TooltipContent>{{ detailsToggleLabel }}</TooltipContent>
-                            </Tooltip>
+                            <ActionToggleDetails
+                                v-if="file"
+                                ref="actionToggleDetails"
+                                key="action-toggle-details"
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                :title="detailsToggleLabel"
+                                :tooltip="true"
+                                :aria-controls="fileDetails.id"
+                                :aria-expanded="fileDetails.open"
+                                aria-keyshortcuts="I"
+                                @trigger="fileDetails.toggle" />
 
                             <PreviewCloseButton @close="previewActions.closePreview" />
                         </PreviewHeaderActions>
@@ -248,11 +230,8 @@ const previewActions = reactive({
                                     key="preview-sidebar-details"
                                     :id="fileDetails.id"
                                     :selected-file="file"
-                                    @close="fileDetails.open = false"
-                                    :is-trash="props.isTrash"
-                                    @rename="emit('rename', $event)"
-                                    @download="emit('download', $event)"
-                                    @delete-file="emit('delete-file', $event)" />
+                                    :actions="props.actions"
+                                    @close="fileDetails.open = false" />
                             </Transition>
                         </template>
                     </PreviewContent>
@@ -262,7 +241,7 @@ const previewActions = reactive({
                             <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                         </template>
 
-                        <PreviewPaginator v-model="index" :count="props.files.length" />
+                        <PreviewPaginator :index="index" :count="props.files.length" @navigate="currentFile.navigate" />
                         <template #after>
                             <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                         </template>

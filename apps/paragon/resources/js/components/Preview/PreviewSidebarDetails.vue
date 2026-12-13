@@ -5,19 +5,14 @@ import { TruncateMiddle } from "workspace-packages/ui/truncate-middle";
 import { transparentSurface } from "workspace-packages/ui/utils";
 import ActionCloseDetails from "@/components/Actions/ActionCloseDetails.vue";
 import { FileDetails } from "@/components/File";
-import type { PreviewItem } from "@/components/Preview/types";
+import type { PreviewActions, PreviewItem } from "@/components/Preview/types";
 
 const props = defineProps<{
     selectedFile: PreviewItem
-    isTrash: boolean
+    actions: PreviewActions
 }>();
 
-const emit = defineEmits<{
-    "close": []
-    "rename": [file: PreviewItem]
-    "download": [file: PreviewItem]
-    "delete-file": [file: PreviewItem]
-}>();
+const emit = defineEmits<{ close: [] }>();
 </script>
 
 <template>
@@ -52,10 +47,10 @@ const emit = defineEmits<{
                 key="file-details"
                 preview
                 :selected-file="props.selectedFile"
-                :is-trash="props.isTrash"
-                @rename="emit('rename', props.selectedFile)"
-                @download="emit('download', props.selectedFile)"
-                @delete="emit('delete-file', props.selectedFile)" />
+                :is-trash="props.actions.isTrash"
+                @rename="props.actions.rename(props.selectedFile)"
+                @download="props.actions.download(props.selectedFile)"
+                @delete="props.actions.deleteFile(props.selectedFile)" />
         </SidebarContent>
     </Sidebar>
 </template>

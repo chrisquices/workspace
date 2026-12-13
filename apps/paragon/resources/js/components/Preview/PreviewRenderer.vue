@@ -54,6 +54,7 @@ const emit = defineEmits<{ backgroundClick: [] }>();
 
         <PreviewRendererUnsupportedFile
             v-else
+            :key="props.file.uid"
             :name="props.file.name"
             :thumbnail-url="props.file.thumbnailUrl" />
     </div>

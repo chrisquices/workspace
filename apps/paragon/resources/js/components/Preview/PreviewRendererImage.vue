@@ -201,10 +201,10 @@ onBeforeUnmount(background.resetBackgroundPointer);
                 :style="{transform: `translate(-50%, -50%) ${state?.transform ?? ''}`, transformOrigin: 'center center'}"
                 draggable="false">
 
-            <div v-if="state?.loading" :class="props.thumbnailUrl ? 'sr-only' : 'pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60'" role="status">
+            <div v-if="state?.loading" :class="thumbnail.aspectRatio ? 'sr-only' : 'pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60'" role="status">
 
                 <!-- Loading indicator -->
-                <Spinner v-if="!props.thumbnailUrl" />
+                <Spinner v-if="!thumbnail.aspectRatio" />
                 <span class="sr-only">Loading image</span>
             </div>
 
