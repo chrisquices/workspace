@@ -183,11 +183,12 @@ const search = reactive({
 <template>
     <Head :title="props.isTrash ? 'Trash' : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name" />
 
-    <EmptyNotSupported v-if="mobile" />
+    <EmptyNotSupported v-if="mobile" ref="emptyNotSupported" key="empty-not-supported" class="absolute inset-0 z-10 rounded-none bg-background" />
 
     <Page
-        v-else
         key="page"
+        class="isolate"
+        :inert="mobile"
         @dragstart.prevent>
         <PageAside>
             <SpaceSidebar
@@ -471,7 +472,7 @@ const search = reactive({
                                     :selected-collection="props.selectedCollection"
                                     :selected-folder="props.selectedFolder"
                                     :drop-target="space.pageSectionContent?.$el ?? null"
-                                    :can-upload="!props.isTrash && props.selectedCollection !== null && uploads.page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
+                                    :can-upload="!mobile && !props.isTrash && props.selectedCollection !== null && uploads.page.props.config.spaceTypes[props.selectedSpace.type]?.allowsUploads === true" />
 
                                 <FloatingActionBarClipboard
                                     v-if="space.clipboard.count"

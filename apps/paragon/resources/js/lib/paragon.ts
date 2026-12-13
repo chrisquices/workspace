@@ -192,7 +192,17 @@ export function download(target: { uid: string, type?: SpaceItem["type"] } | str
         const uids = Array.isArray(target) ? target : [target.uid];
         if (!uids.length) return;
 
-        window.location.assign(FileController.downloadMultiple.url({ query: { uids } }));
+        const form = Object.assign(document.createElement("form"), FileController.downloadMultiple.form());
+
+        // Send one field to avoid PHP's input count limit and let the browser stream the ZIP.
+        form.onformdata = function ({ formData }) {
+            formData.set("uids", JSON.stringify(uids));
+        };
+
+        document.body.append(form);
+        form.submit();
+        form.remove();
+
         return;
     }
 

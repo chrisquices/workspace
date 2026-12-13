@@ -124,8 +124,12 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
         },
     };
 
+    function gridAvailable(): boolean {
+        return pageSectionContent.value !== null && !pageSectionContent.value.$el.closest("[inert]");
+    }
+
     function canUseGridShortcuts(): boolean {
-        return pageSectionContent.value !== null
+        return gridAvailable()
             && !document.activeElement?.closest("input, select, [role=slider], [role=combobox], [role=spinbutton], [popover]")
             && !document.querySelector("dialog[open], [data-state=open]:is([role=dialog], [role=alertdialog], [role=menu], [role=listbox])");
     }
@@ -216,7 +220,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
                 allowInControls: true,
                 allowInEditable: true,
 
-                when: function () { return (spaceSearch.value !== null); },
+                when: function () { return (spaceSearch.value !== null && gridAvailable()); },
 
                 handler: function () { return (spaceSearch.value?.focus()); },
             },

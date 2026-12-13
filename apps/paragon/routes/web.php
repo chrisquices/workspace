@@ -103,7 +103,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/copy', [FileController::class, 'copy'])->name('copy');
         Route::delete('/delete-multiple', [FileController::class, 'deleteMultiple'])->name('delete-multiple');
         Route::delete('/delete-multiple-permanently', [FileController::class, 'deleteMultiplePermanently'])->name('delete-multiple-permanently');
-        Route::get('/download-multiple', [FileController::class, 'downloadMultiple'])->name('download-multiple');
+        Route::post('/download-multiple', [FileController::class, 'downloadMultiple'])->name('download-multiple');
         Route::patch('/{uid}/update', [FileController::class, 'update'])->name('update');
         Route::get('/{uid}/tag-options', [FileController::class, 'tagOptions'])->name('tag-options');
         Route::post('/{uid}/add-tags', [FileController::class, 'addTags'])->name('add-tags');
