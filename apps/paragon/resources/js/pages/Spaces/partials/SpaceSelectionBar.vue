@@ -29,14 +29,14 @@ const emit = defineEmits<{
     <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" aria-label="Grid selection">
         <span class="whitespace-nowrap text-xs tabular-nums pl-1 pr-2" role="status">{{ props.selectionSummary.count }} of {{ props.itemCount }} selected · {{ formatFileSize(props.selectionSummary.bytes) }}</span>
 
-        <!-- Select all -->
+        <!-- Select All -->
         <ActionSelectAll
             ref="actionSelectAll"
             key="action-select-all"
             type="button"
             variant="secondary"
             size="sm"
-            title="Select all"
+            title="Select All"
             :tooltip="false"
             :disabled="props.selectionSummary.count === props.itemCount"
             @trigger="emit('select-all')" />
@@ -90,14 +90,14 @@ const emit = defineEmits<{
             :tooltip="false"
             @trigger="emit('delete')" />
 
-        <!-- Clear selection -->
+        <!-- Clear Selection -->
         <ActionClearSelection
             ref="actionClearSelection"
             key="action-clear-selection"
             type="button"
             variant="ghost"
             size="sm"
-            title="Clear selection"
+            title="Clear Selection"
             :tooltip="false"
             @trigger="emit('clear')" />
     </FloatingActionBar>

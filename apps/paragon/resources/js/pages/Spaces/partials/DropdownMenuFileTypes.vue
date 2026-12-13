@@ -79,14 +79,14 @@ const label = computed(() => {
 
 <template>
 
-    <!-- Filter by file type -->
+    <!-- Filter by File Type -->
     <Popover>
         <PopoverTrigger as-child>
 
-            <!-- Filter by file type -->
-            <Button type="button" variant="ghost" variant-on-hover="ghost" size="xs" class="rounded-full text-foreground-subtle" title="Filter by file type">
+            <!-- Filter by File Type -->
+            <Button type="button" variant="ghost" variant-on-hover="ghost" size="xs" class="rounded-full text-foreground-subtle" title="Filter by File Type">
                 <FileType aria-hidden="true" />
-                <span class="sr-only">Filter by file type</span>
+                <span class="sr-only">Filter by File Type</span>
                 <span>{{ label }}</span>
             </Button>
         </PopoverTrigger>

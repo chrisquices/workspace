@@ -18,7 +18,7 @@ const props = defineProps<{
     <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" aria-label="Clipboard">
         <span class="px-2 text-xs tabular-nums" role="status">{{ props.clipboard.count }} {{ props.clipboard.count === 1 ? 'item' : 'items' }} copied</span>
 
-        <!-- Paste here -->
+        <!-- Paste Here -->
         <ActionPasteHere
             ref="actionPasteHereClipboard"
             key="action-paste-here-clipboard"
@@ -26,12 +26,12 @@ const props = defineProps<{
             variant="secondary"
             size="sm"
             :shortcut="props.shortcuts.paste"
-            title="Paste here"
+            title="Paste Here"
             :tooltip="false"
             :disabled="!props.clipboard.canPasteHere"
             @trigger="props.clipboard.pasteHere" />
 
-        <!-- Move here -->
+        <!-- Move Here -->
         <ActionMoveHere
             ref="actionMoveHereClipboard"
             key="action-move-here-clipboard"
@@ -39,19 +39,19 @@ const props = defineProps<{
             variant="secondary"
             size="sm"
             :shortcut="props.shortcuts.move"
-            title="Move here"
+            title="Move Here"
             :tooltip="false"
             :disabled="!props.clipboard.canMoveHere"
             @trigger="props.clipboard.moveHere" />
 
-        <!-- Clear clipboard -->
+        <!-- Clear Clipboard -->
         <ActionClearClipboard
             ref="actionClearClipboardFloating"
             key="action-clear-clipboard-floating"
             type="button"
             variant="ghost"
             size="sm"
-            title="Clear clipboard"
+            title="Clear Clipboard"
             :tooltip="false"
             :disabled="props.clipboard.processing"
             @trigger="props.clipboard.clear" />

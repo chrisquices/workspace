@@ -41,7 +41,7 @@ const emit = defineEmits<{
         <!-- Items in this group -->
         <Grid :ref="section.setElement" as="ul" :item-size="`${props.size}rem`" class="mt-2 gap-4" :style="section.state?.containerStyle">
 
-            <!-- Item actions -->
+            <!-- Item Actions -->
             <ContextMenu v-for="{ item, index, style } in section.state?.items ?? []" :key="item.uid">
                 <ContextMenuTrigger as-child :disabled="!props.clipboard" @contextmenu.stop>
                     <GridItem as="li" class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring" :class="{ 'brightness-50': props.view.selection.selectedCount > 1 && !props.view.selection.selectedKeys.has(item.uid) && item.uid !== props.hoveredFolderUid && item.uid !== props.moveFolderUid }" :style="style" v-bind="props.view.cards.itemAttrs(item, index)" :selected="props.view.selection.selectedKeys.has(item.uid)" @dblclick.exact="props.view.cards.open(item)">

@@ -5,14 +5,14 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "wo
 
 <template>
 
-    <!-- Trash is empty -->
+    <!-- Trash Is Empty -->
     <Empty>
         <EmptyHeader>
             <EmptyMedia variant="icon">
                 <Trash2 aria-hidden="true" />
             </EmptyMedia>
 
-            <EmptyTitle>Trash is empty</EmptyTitle>
+            <EmptyTitle>Trash Is Empty</EmptyTitle>
             <EmptyDescription>Files and folders deleted from this space appear here.</EmptyDescription>
         </EmptyHeader>
     </Empty>

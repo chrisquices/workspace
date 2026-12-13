@@ -15,12 +15,12 @@ const emit = defineEmits<{
 
 <template>
 
-    <!-- Sort by -->
+    <!-- Sort By -->
     <DropdownMenu>
         <DropdownMenuTrigger as-child>
-            <Button type="button" variant="ghost" variant-on-hover="ghost" size="xs" class="rounded-full text-foreground-subtle" :disabled="!props.options.length" title="Sort by">
+            <Button type="button" variant="ghost" variant-on-hover="ghost" size="xs" class="rounded-full text-foreground-subtle" :disabled="!props.options.length" title="Sort By">
                 <ArrowDownWideNarrow aria-hidden="true" />
-                <span class="sr-only">Sort by</span>
+                <span class="sr-only">Sort By</span>
                 <span>{{ props.options.find(option => option.value === props.sortBy)?.label ?? 'Sort by' }}</span>
             </Button>
         </DropdownMenuTrigger>

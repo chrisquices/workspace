@@ -92,9 +92,9 @@ const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.sel
                 key="file-details"
                 :selected-file="selectedFile"
                 :selection-summary="props.selectionSummary"
-                :is-trash="props.isTrash"
                 @open="emit('open', $event)"
                 @open-in-paragon-agent="emit('openInParagonAgent', $event)"
+                :is-trash="props.isTrash"
                 @rename="emit('rename', $event)"
                 @download="emit('download', $event)"
                 @delete="emit('delete')" />

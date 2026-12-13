@@ -435,9 +435,9 @@ onBeforeUnmount(function () {
             <CardTitle class="sr-only">Uploads</CardTitle>
             <CardAction class="flex min-w-0 flex-1 items-center gap-2 self-center">
 
-                <!-- Toggle uploads -->
+                <!-- Toggle Uploads -->
                 <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!" :aria-controls="uploads.queueId" :aria-expanded="uploads.expanded" @click.exact="uploads.toggleExpanded">
-                    <span class="sr-only">Toggle uploads</span>
+                    <span class="sr-only">Toggle Uploads</span>
                     <component :is="uploadStatusIcon" :class="{'text-destructive': !uploads.isBusy && uploads.failedCount, 'text-foreground': !uploads.isBusy && !uploads.failedCount}" />
                     <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
                         <span>{{ uploadQueue.bindings.state.value?.statusFormatted }}</span>
@@ -447,10 +447,10 @@ onBeforeUnmount(function () {
                     </span>
                 </Button>
 
-                <!-- Clear uploads -->
+                <!-- Clear Uploads -->
                 <Button type="button" variant="ghost" size="icon-sm" :disabled="uploads.isBusy" @click.exact="uploads.clear()">
                     <X />
-                    <span class="sr-only">Clear uploads</span>
+                    <span class="sr-only">Clear Uploads</span>
                 </Button>
             </CardAction>
         </CardHeader>
@@ -469,7 +469,7 @@ onBeforeUnmount(function () {
                                 <component :is="uploads.icon(item.entry)" />
                                 <div class="min-w-0 flex-1">
 
-                                    <!-- Upload error -->
+                                    <!-- Upload Error -->
                                     <Tooltip v-if="item.status === 'failed'">
                                         <TooltipTrigger as-child>
 
@@ -486,17 +486,17 @@ onBeforeUnmount(function () {
                                     <span v-if="item.status === 'uploading'" class="sr-only" role="progressbar" :aria-label="item.entry.path" aria-valuemin="0" aria-valuemax="100" :aria-valuenow="item.progress.ratio === null ? undefined : Math.round(item.progress.ratio * 100)" />
                                 </div>
 
-                                <!-- Retry upload -->
+                                <!-- Retry Upload -->
                                 <Button v-if="item.status === 'failed' || item.status === 'cancelled'" type="button" variant="ghost" size="icon-sm" @click.exact="uploadQueue.bindings.engine.value?.retry(item.id)">
                                     <RotateCcw class="text-foreground-muted" />
-                                    <span class="sr-only">Retry upload</span>
+                                    <span class="sr-only">Retry Upload</span>
                                 </Button>
 
-                                <!-- Cancel or remove upload -->
+                                <!-- Cancel or Remove Upload -->
                                 <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadQueue.bindings.engine.value?.remove(item.id)">
                                     <component :is="uploads.statusIcon(item.status)" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" :class="{'text-foreground-muted': item.status !== 'uploading'}" aria-hidden="true" />
                                     <X class="hidden group-hover/upload-action:block group-focus-visible/upload-action:block" aria-hidden="true" />
-                                    <span class="sr-only">Cancel or remove upload</span>
+                                    <span class="sr-only">Cancel or Remove Upload</span>
                                 </Button>
                             </li>
                         </ul>

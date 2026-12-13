@@ -216,12 +216,12 @@ const search = reactive({
                             Trash
                         </span>
 
-                        <!-- Space actions -->
+                        <!-- Space Actions -->
                         <DropdownMenu v-else>
                             <DropdownMenuTrigger as-child>
-                                <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space actions" aria-label="Space actions">
+                                <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space Actions" aria-label="Space Actions">
                                     <Layers class="size-4 text-foreground-muted" />
-                                    <span class="sr-only">Space actions</span>
+                                    <span class="sr-only">Space Actions</span>
                                     <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="truncate text-foreground-muted">{{ props.selectedCollection.name }}</span>
                                     <span v-else-if="props.selectedCollection" class="truncate text-foreground">{{ props.selectedCollection.name }}</span>
@@ -292,26 +292,26 @@ const search = reactive({
                                     :disabled="!space.clipboard.canPasteHere"
                                     @trigger="space.clipboard.pasteHere" />
 
-                                <!-- Move here -->
+                                <!-- Move Here -->
                                 <ActionMoveHere
                                     v-if="space.clipboard.showPasteActions"
                                     ref="actionMoveHere"
                                     key="action-move-here"
                                     type="dropdownMenuItem"
-                                    title="Move here"
-                                    aria-label="Move here"
+                                    title="Move Here"
+                                    aria-label="Move Here"
                                     :tooltip="false"
                                     :disabled="!space.clipboard.canMoveHere"
                                     @trigger="space.clipboard.moveHere" />
 
-                                <!-- Clear clipboard -->
+                                <!-- Clear Clipboard -->
                                 <ActionClearClipboard
                                     v-if="space.clipboard.count"
                                     ref="actionClearClipboard"
                                     key="action-clear-clipboard"
                                     type="dropdownMenuItem"
-                                    title="Clear clipboard"
-                                    aria-label="Clear clipboard"
+                                    title="Clear Clipboard"
+                                    aria-label="Clear Clipboard"
                                     :tooltip="false"
                                     :disabled="space.clipboard.processing"
                                     @trigger="space.clipboard.clear()" />
@@ -392,7 +392,7 @@ const search = reactive({
                     </div>
                 </Transition>
 
-                <!-- Space background actions -->
+                <!-- Space Background Actions -->
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
                         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
@@ -507,7 +507,7 @@ const search = reactive({
                                         v-model:sort-by="fileFilters.sortBy"
                                         :options="fileFilters.sortOptions" />
 
-                                    <!-- Toggle sort direction -->
+                                    <!-- Toggle Sort Direction -->
                                     <ActionToggleSortDirection
                                         ref="actionToggleSortDirection"
                                         key="action-toggle-sort-direction"
@@ -517,7 +517,7 @@ const search = reactive({
                                         size="xs"
                                         :direction="fileFilters.sortDirection"
                                         class="rounded-full text-foreground-subtle"
-                                        title="Toggle sort direction"
+                                        title="Toggle Sort Direction"
                                         :tooltip="false"
                                         @trigger="fileFilters.sortDirection = $event" />
 
@@ -627,13 +627,13 @@ const search = reactive({
                                 :tooltip="true"
                                 @trigger="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder?.uid ?? null })" />
 
-                            <!-- Paste here -->
+                            <!-- Paste Here -->
                             <ActionPasteHere
                                 ref="actionPasteHereBackground"
                                 key="action-paste-here-background"
                                 type="contextMenuItem"
-                                title="Paste here"
-                                aria-label="Paste here"
+                                title="Paste Here"
+                                aria-label="Paste Here"
                                 :tooltip="true"
                                 :disabled="!space.clipboard.canPasteHere"
                                 @trigger="space.clipboard.pasteHere" />
@@ -653,26 +653,26 @@ const search = reactive({
                             :tooltip="false"
                             @trigger="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
 
-                        <!-- Move here -->
+                        <!-- Move Here -->
                         <ActionMoveHere
                             v-if="space.clipboard.showPasteActions"
                             ref="actionMoveHereBackground"
                             key="action-move-here-background"
                             type="contextMenuItem"
-                            title="Move here"
-                            aria-label="Move here"
+                            title="Move Here"
+                            aria-label="Move Here"
                             :tooltip="false"
                             :disabled="!space.clipboard.canMoveHere"
                             @trigger="space.clipboard.moveHere" />
 
-                        <!-- Clear clipboard -->
+                        <!-- Clear Clipboard -->
                         <ActionClearClipboard
                             v-if="space.clipboard.count"
                             ref="actionClearClipboardBackground"
                             key="action-clear-clipboard-background"
                             type="contextMenuItem"
-                            title="Clear clipboard"
-                            aria-label="Clear clipboard"
+                            title="Clear Clipboard"
+                            aria-label="Clear Clipboard"
                             :tooltip="false"
                             :disabled="space.clipboard.processing"
                             @trigger="space.clipboard.clear()" />

@@ -67,9 +67,9 @@ defineExpose({
             <Form id="edit-space-dialog-form" @submit.prevent="editSpaceDialog.handleSubmit()">
                 <FieldGroup>
 
-                    <!-- Space name -->
+                    <!-- Space Name -->
                     <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.name)">
-                        <FieldLabel for="edit-space-dialog-form-name">Space name</FieldLabel>
+                        <FieldLabel for="edit-space-dialog-form-name">Space Name</FieldLabel>
                         <FieldContent>
                             <Input
                                 id="edit-space-dialog-form-name"

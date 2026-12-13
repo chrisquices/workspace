@@ -119,7 +119,7 @@ useFolderHover(
 
 <template>
 
-    <!-- Sidebar background actions -->
+    <!-- Sidebar Background Actions -->
     <ContextMenu>
         <ContextMenuTrigger as-child>
 
@@ -183,7 +183,7 @@ useFolderHover(
                         <ParagonSidebarSeparator v-if="index > 0" ref="paragonSidebarSeparator" />
                         <ParagonSidebarSection ref="paragonSidebarSection">
 
-                            <!-- Collection actions -->
+                            <!-- Collection Actions -->
                             <ContextMenu>
                                 <ContextMenuTrigger as-child @contextmenu.stop>
                                     <ParagonSidebarSectionHeading
@@ -218,13 +218,13 @@ useFolderHover(
                                                             ref="spaceCollectionActionsDropdown"
                                                             :key="`space-collection-actions-dropdown-${entry.uid}`"
                                                             type="dropdownMenuItem"
-                                                            :collection="entry"
-                                                            :index="index"
                                                             :count="props.selectedSpace.collections.length"
+                                                            :index="index"
+                                                            :collection="entry"
                                                             :moving="moveCollection.processing"
                                                             @new-folder="emit('new-folder', entry)"
-                                                            @rename="emit('rename-collection', entry)"
                                                             @move="moveCollection.handleSubmit(entry.uid, $event)"
+                                                            @rename="emit('rename-collection', entry)"
                                                             @delete="emit('delete-collection', entry)" />
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
@@ -252,13 +252,13 @@ useFolderHover(
                                         ref="spaceCollectionActionsContext"
                                         :key="`space-collection-actions-context-${entry.uid}`"
                                         type="contextMenuItem"
-                                        :collection="entry"
-                                        :index="index"
                                         :count="props.selectedSpace.collections.length"
+                                        :index="index"
+                                        :collection="entry"
                                         :moving="moveCollection.processing"
                                         @new-folder="emit('new-folder', entry)"
-                                        @rename="emit('rename-collection', entry)"
                                         @move="moveCollection.handleSubmit(entry.uid, $event)"
+                                        @rename="emit('rename-collection', entry)"
                                         @delete="emit('delete-collection', entry)" />
                                 </ContextMenuContent>
                             </ContextMenu>

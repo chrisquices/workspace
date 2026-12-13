@@ -5,14 +5,14 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "workspace-packages/u
 
 <template>
 
-    <!-- Not supported -->
+    <!-- Not Supported -->
     <Empty>
         <EmptyHeader>
             <EmptyMedia variant="icon">
                 <Monitor aria-hidden="true" />
             </EmptyMedia>
 
-            <EmptyTitle>Not supported</EmptyTitle>
+            <EmptyTitle>Not Supported</EmptyTitle>
         </EmptyHeader>
     </Empty>
 </template>

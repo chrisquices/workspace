@@ -68,9 +68,9 @@ defineExpose({
             <Form id="rename-collection-dialog-form" @submit.prevent="renameCollectionDialog.handleSubmit()">
                 <FieldGroup>
 
-                    <!-- Collection name -->
+                    <!-- Collection Name -->
                     <Field orientation="vertical" :data-invalid="Boolean(renameCollectionDialog.errors.name)">
-                        <FieldLabel for="rename-collection-dialog-form-name">Collection name</FieldLabel>
+                        <FieldLabel for="rename-collection-dialog-form-name">Collection Name</FieldLabel>
                         <FieldContent>
                             <Input
                                 id="rename-collection-dialog-form-name"

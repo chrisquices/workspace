@@ -107,7 +107,7 @@ const multiple = computed(() => props.targets.length > 1);
                 :disabled="!props.clipboard.canCopy"
                 @trigger="props.clipboard.copy(props.targets)" />
 
-            <!-- Paste here -->
+            <!-- Paste Here -->
             <ActionPasteHere
                 ref="actionPasteHere"
                 :key="`action-paste-here-${props.item.uid}`"

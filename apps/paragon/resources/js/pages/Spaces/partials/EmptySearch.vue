@@ -15,14 +15,14 @@ const emit = defineEmits<{
 
 <template>
 
-    <!-- No files found -->
+    <!-- No Files Found -->
     <Empty>
         <EmptyHeader>
             <EmptyMedia variant="icon">
                 <Search aria-hidden="true" />
             </EmptyMedia>
 
-            <EmptyTitle>No files found</EmptyTitle>
+            <EmptyTitle>No Files Found</EmptyTitle>
             <EmptyDescription>{{ props.isFiltered ? 'No files match the current filters.' : 'No files match your search.' }}</EmptyDescription>
         </EmptyHeader>
 

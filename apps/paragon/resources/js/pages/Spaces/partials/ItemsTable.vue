@@ -136,7 +136,7 @@ onBeforeUnmount(router.on(
 
         <TableBody>
 
-            <!-- Files and folders -->
+            <!-- Files and Folders -->
             <ContextMenu v-for="(item, index) in props.view.cards.orderedItems" :key="item.uid">
                 <ContextMenuTrigger as-child :disabled="!props.clipboard" @contextmenu.stop>
                     <TableRow

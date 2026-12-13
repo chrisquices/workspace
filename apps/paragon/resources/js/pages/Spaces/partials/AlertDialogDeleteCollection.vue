@@ -28,7 +28,7 @@ const deleteCollectionAlertDialog = useInertiaHelperForm({
                 spaceUid: this.spaceUid,
                 collectionUid: this.uid,
             }), {
-                headers: this.returnToSpace ? { "X-Space-Return-Root": "1" } : {},
+                headers: this.returnToSpace ? { 'X-Space-Return-Root': "1" } : {},
                 invalidateCacheTags: ["space"],
                 preserveScroll: true,
                 preserveState: true,
@@ -55,7 +55,7 @@ defineExpose({
 
 <template>
 
-    <!-- Delete Collection -->
+    <!-- The collection will be permanently deleted. Its files and folders will move to Trash. -->
     <AlertDialog
         :open="deleteCollectionAlertDialog.isOpen"
         :dismissible="!deleteCollectionAlertDialog.processing"

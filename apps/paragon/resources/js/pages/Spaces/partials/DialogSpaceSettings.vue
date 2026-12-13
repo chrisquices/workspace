@@ -184,7 +184,7 @@ const fileTypes = reactive({
             <Form id="edit-space-dialog-form" class="min-w-0" @submit.prevent="editSpaceDialog.handleSubmit()">
                 <FieldGroup class="min-w-0">
 
-                    <!-- Space images -->
+                    <!-- Space Images -->
                     <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.profileImage || editSpaceDialog.errors.bannerImage)">
                         <FieldContent>
                             <div class="flex items-center gap-4">
@@ -204,16 +204,16 @@ const fileTypes = reactive({
 
                                     <span class="absolute right-2 bottom-2 flex gap-1">
 
-                                        <!-- Remove image -->
+                                        <!-- Remove Image -->
                                         <Button v-if="image.url" type="button" variant="secondary" size="icon-sm" :disabled="editSpaceDialog.processing" :aria-label="`Remove ${image.label}`" @click.stop="imagePicker.set(image.field, null)">
                                             <Trash2 aria-hidden="true" />
-                                            <span class="sr-only">Remove image</span>
+                                            <span class="sr-only">Remove Image</span>
                                         </Button>
 
-                                        <!-- Choose image -->
+                                        <!-- Choose Image -->
                                         <Button type="button" variant="secondary" size="icon-sm" :disabled="editSpaceDialog.processing" :aria-label="`Choose ${image.label}`">
                                             <Camera aria-hidden="true" />
-                                            <span class="sr-only">Choose image</span>
+                                            <span class="sr-only">Choose Image</span>
                                         </Button>
                                     </span>
                                 </div>
@@ -253,23 +253,23 @@ const fileTypes = reactive({
                         </FieldContent>
                     </Field>
 
-                    <!-- Space type -->
+                    <!-- Space Type -->
                     <FieldSet class="min-w-0" :disabled="editSpaceDialog.processing">
-                        <FieldLegend>Space type</FieldLegend>
+                        <FieldLegend>Space Type</FieldLegend>
 
                         <FieldGroup class="min-w-0">
 
-                            <!-- Space type selection -->
+                            <!-- Space Type Selection -->
                             <Field orientation="vertical" :data-invalid="Boolean(editSpaceDialog.errors.type)">
 
                                 <!-- Space types -->
                                 <RadioGroup orientation="horizontal" class="flex flex-wrap gap-6" v-model="editSpaceDialog.type" aria-label="Space type">
 
-                                    <!-- Space type description -->
+                                    <!-- Space Type Description -->
                                     <Tooltip v-for="(option, value) in types" :key="value">
                                         <TooltipTrigger as-child>
 
-                                            <!-- Space type option -->
+                                            <!-- Space Type Option -->
                                             <Field orientation="horizontal" class="w-fit flex-none" :data-invalid="Boolean(editSpaceDialog.errors.type)">
                                                 <RadioGroupItem :id="`space-type-${value}`" :value="value" />
                                                 <FieldContent>
@@ -287,7 +287,7 @@ const fileTypes = reactive({
                                 </FieldContent>
                             </Field>
 
-                            <!-- Allowed file formats -->
+                            <!-- Allowed File Formats -->
                             <Field v-if="singleFamily" orientation="vertical" class="min-w-0" :data-invalid="Boolean(editSpaceDialog.errors.allowedExtensions)">
                                 <FieldContent class="min-w-0">
                                     <div class="flex divide-x divide-border overflow-x-auto rounded-lg border border-border">
