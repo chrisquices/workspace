@@ -187,27 +187,50 @@ export function useSpaceFolderTree(
     return { expandedNodeUids, rootFolders, selectedFolderPath, nodes };
 }
 
-export function download(target: { uid: string, type?: SpaceItem["type"] } | string[]): void {
-    if (Array.isArray(target) || target.type === "folder") {
-        const uids = Array.isArray(target) ? target : [target.uid];
-        if (!uids.length) return;
+export async function download(target: { uid: string, type?: SpaceItem["type"] } | string[]): Promise<void> {
+    const link = document.createElement("a");
 
-        const form = Object.assign(document.createElement("form"), FileController.downloadMultiple.form());
-
-        // Send one field to avoid PHP's input count limit and let the browser stream the ZIP.
-        form.onformdata = function ({ formData }) {
-            formData.set("uids", JSON.stringify(uids));
-        };
-
-        document.body.append(form);
-        form.submit();
-        form.remove();
+    if (!Array.isArray(target) && target.type !== "folder") {
+        link.href = FileController.show.url(target.uid);
+        link.download = "";
+        link.click();
 
         return;
     }
 
-    const link = document.createElement("a");
-    link.href = FileController.show.url(target.uid);
-    link.download = "";
-    link.click();
+    const uids = Array.isArray(target) ? target : [target.uid];
+
+    if (!uids.length) return;
+
+    try {
+        const { url, method } = FileController.downloadMultiple();
+        const token = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)?.[1];
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+                "X-XSRF-TOKEN": token ? decodeURIComponent(token) : "",
+            },
+            body: JSON.stringify({ uids: uids }),
+        });
+
+        if (response.status === 404) {
+            toast.error("One or more selected files are no longer available.");
+            return;
+        }
+
+        if (!response.ok || !response.headers.get("content-type")?.includes("application/zip")) {
+            throw new Error("Invalid download response.");
+        }
+
+        const archive = URL.createObjectURL(await response.blob());
+
+        link.href = archive;
+        link.download = "files.zip";
+        link.click();
+        window.setTimeout(function () { URL.revokeObjectURL(archive); }, 1000);
+    } catch {
+        toast.error("Could not download the selected files. Please try again.");
+    }
 }
