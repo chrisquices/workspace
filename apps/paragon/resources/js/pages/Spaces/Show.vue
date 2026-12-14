@@ -224,12 +224,12 @@ const search = reactive({
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space Actions" aria-label="Space Actions">
                                     <component :is="collectionIcon(props.selectedCollection?.icon)" class="size-4 text-foreground-muted" aria-hidden="true" />
+                                    <span class="sr-only">Space Actions</span>
                                     <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="truncate text-foreground-muted">{{ props.selectedCollection.name }}</span>
                                     <span v-else-if="props.selectedCollection" class="truncate text-foreground">{{ props.selectedCollection.name }}</span>
                                     <span v-if="props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
                                     <Folder v-if="props.selectedFolder" class="size-4 text-foreground" />
-                                    <span class="sr-only">Space Actions</span>
                                     <span v-if="props.selectedFolder" class="truncate text-foreground">{{ props.selectedFolder.name }}</span>
                                     <ChevronDown class="text-foreground-muted" />
                                 </Button>

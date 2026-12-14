@@ -437,8 +437,8 @@ onBeforeUnmount(function () {
 
                 <!-- Toggle Uploads -->
                 <Button type="button" variant="link" size="sm" class="min-w-0 flex-1 justify-start px-0!" :aria-controls="uploads.queueId" :aria-expanded="uploads.expanded" @click.exact="uploads.toggleExpanded">
-                    <span class="sr-only">Toggle Uploads</span>
                     <component :is="uploadStatusIcon" :class="{'text-destructive': !uploads.isBusy && uploads.failedCount, 'text-foreground': !uploads.isBusy && !uploads.failedCount}" />
+                    <span class="sr-only">Toggle Uploads</span>
                     <span class="flex flex-col gap-1 pl-1.5 text-sm text-left">
                         <span>{{ uploadQueue.bindings.state.value?.statusFormatted }}</span>
                         <span class="text-xs tabular-nums text-foreground-muted">
@@ -495,8 +495,8 @@ onBeforeUnmount(function () {
                                 <!-- Cancel or Remove Upload -->
                                 <Button type="button" variant="ghost" size="icon-sm" class="group/upload-action" :title="item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'" :aria-label="`${uploads.labels[item.status]}: ${item.status === 'uploading' ? 'Cancel upload' : 'Remove upload'}`" @click.exact="uploadQueue.bindings.engine.value?.remove(item.id)">
                                     <component :is="uploads.statusIcon(item.status)" class="group-hover/upload-action:hidden group-focus-visible/upload-action:hidden" :class="{'text-foreground-muted': item.status !== 'uploading'}" aria-hidden="true" />
-                                    <X class="hidden group-hover/upload-action:block group-focus-visible/upload-action:block" aria-hidden="true" />
                                     <span class="sr-only">Cancel or Remove Upload</span>
+                                    <X class="hidden group-hover/upload-action:block group-focus-visible/upload-action:block" aria-hidden="true" />
                                 </Button>
                             </li>
                         </ul>

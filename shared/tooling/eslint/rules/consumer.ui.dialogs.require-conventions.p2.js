@@ -59,6 +59,11 @@ export const structure = [
                                         },
                                         {BlankLine: {flags: ['required']}},
                                         {Form: {flags: ['optional', 'non-empty']}},
+                                        {
+                                            IconPicker: {
+                                                flags: ["optional"],
+                                            },
+                                        },
                                         {div: {flags: ['optional', 'repeatable']}},
                                         {BlankLine: {flags: ['required']}},
                                         {

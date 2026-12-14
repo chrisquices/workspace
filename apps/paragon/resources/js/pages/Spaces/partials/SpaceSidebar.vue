@@ -195,10 +195,10 @@ useFolderHover(
 
                                         <!-- Collection -->
                                         <Button :as="Link" type="button" :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" variant="ghost" variant-on-hover="ghost" size="sm" :on-error="toastFirstValidationError" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
-                                            <span class="sr-only" aria-hidden="true">Collection</span>
                                             <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
+                                            <span class="sr-only" aria-hidden="true">Collection</span>
                                             <span class="truncate">{{ entry.name }}</span>
-                                            <small class="shrink-0 text-xs text-foreground-subtle">({{ entry.itemCount }})</small>
+                                            <span class="shrink-0 text-xs text-foreground-subtle">({{ entry.itemCount }})</span>
                                         </Button>
 
                                         <template #action>

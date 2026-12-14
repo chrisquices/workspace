@@ -1,6 +1,6 @@
 // Opt in through label-required on any component definition. Its first direct
 // span is the stable, nonempty, plain-text label and the comment-source text.
-// label-after-first-icon places it after the first imported icon and its
+// label-after-first-icon places it after the first imported or dynamic icon and its
 // conditional branches, or first without an icon. Never split a v-if/v-else
 // chain with the label. label-sr-only-when-dynamic hides that stable label when
 // other content contains interpolation or text-changing directives, or a Button
@@ -19,6 +19,7 @@
 import {normalizeClass} from '@vue/shared';
 import { getVueAttributeBindings } from '#eslint/helpers/get-vue-attribute-bindings.js';
 import { isImportedLucideIcon } from '#eslint/helpers/is-imported-lucide-icon.js';
+import { isDynamicLabelIcon } from "#eslint/helpers/has-label-icon.js";
 import { getComponentLabel } from '#eslint/helpers/get-component-label.js';
 import { getComponentLabelContent } from '#eslint/helpers/get-component-label-content.js';
 import { checkTitleCase, titleCaseMessage } from '#eslint/helpers/title-case.js';
@@ -208,7 +209,12 @@ export function checkComponentLabel(context, instance) {
     }
 
     if (entry.labelAfterFirstIcon) {
-        const icon = children.find((child) => child.type === 'VElement' && isImportedLucideIcon(child, sourceCode));
+        function isLabelIcon(child) {
+            return child.type === "VElement" && (isImportedLucideIcon(child, sourceCode)
+                || (child.startTag.selfClosing && isDynamicLabelIcon(child)));
+        }
+
+        const icon = children.find(isLabelIcon);
         const leadingSlot = content.children.filter((child) => isNamedSlot(child)
             && child.range[1] <= children[0]?.range[0]).at(-1);
         let anchor = icon ?? leadingSlot ?? content.startTag;
@@ -218,7 +224,8 @@ export function checkComponentLabel(context, instance) {
             const siblings = children.filter((child) => child !== label.node);
             for (let index = siblings.indexOf(icon) + 1; index < siblings.length; index++) {
                 const branch = siblings[index];
-                if (branch.type !== 'VElement' || !isImportedLucideIcon(branch, sourceCode)) break;
+
+                if (!isLabelIcon(branch)) break;
                 const directive = branch.startTag.attributes.find((attribute) => attribute.directive
                     && ['if', 'else-if', 'else'].includes(attribute.key.name.name))?.key.name.name;
                 if (!['else-if', 'else'].includes(directive)) break;

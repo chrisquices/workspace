@@ -655,8 +655,8 @@ const settings = reactive({
 
                         <!-- Mute or Unmute -->
                         <Button type="button" variant="ghost" size="icon" class="shrink-0" title="Mute (M)" :aria-label="playback.state?.muted ? 'Unmute' : 'Mute'" @click.exact="settings.toggleMuted()">
-                            <span class="sr-only">Mute or Unmute</span>
                             <component :is="settings.volumeIcon" />
+                            <span class="sr-only">Mute or Unmute</span>
                         </Button>
 
                         <div class="grid grid-cols-[0fr] transition-[grid-template-columns,padding,opacity] duration-200 ease-out opacity-0 group-hover/volume:grid-cols-[1fr] group-hover/volume:pl-2 group-hover/volume:opacity-100 group-focus-within/volume:grid-cols-[1fr] group-focus-within/volume:pl-2 group-focus-within/volume:opacity-100">
