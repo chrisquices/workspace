@@ -64,12 +64,12 @@ class RequireMatchingUriAndRouteName implements Rule
         } else {
             $segments = explode('/', trim($uri, '/'));
 
-            if ($name === 'show') {
-                if (! in_array('show', $segments, true)) {
+            if (in_array($name, ['show', 'index'], true)) {
+                if (! in_array($name, $segments, true)) {
                     return [];
                 }
 
-                $message = 'A route named "show" must omit the literal "show" segment from its local URI.';
+                $message = sprintf('A route named "%1$s" must omit the literal "%1$s" segment from its local URI.', $name);
             } else {
                 if (end($segments) === $name) {
                     return [];

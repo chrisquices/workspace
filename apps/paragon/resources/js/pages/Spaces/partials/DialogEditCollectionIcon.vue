@@ -19,7 +19,12 @@ const editCollectionIconDialog = useInertiaHelperForm({
         submit(icon: string | null = null): void {
             if (this.processing) return;
 
-            this.transform(() => ({ icon }));
+            this.transform(function () {
+                return (({
+                    icon: icon,
+                }));
+            });
+
             this.patch(update.url({
                 spaceUid: this.spaceUid,
                 collectionUid: this.uid,
@@ -50,7 +55,7 @@ defineExpose({
 
 <template>
 
-    <!-- Edit Collection Icon -->
+    <!-- Edit Collection Icon Dialog -->
     <Dialog
         :open="editCollectionIconDialog.isOpen"
         :dismissible="!editCollectionIconDialog.processing"

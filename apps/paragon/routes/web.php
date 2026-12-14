@@ -48,6 +48,8 @@ Route::middleware('guest')->group(function () {
 // Authenticated routes
 Route::middleware('auth')->group(function () {
 
+    Route::get('/', [HomeController::class, 'show'])->name('show');
+
     // Logout routes
     Route::prefix('logout')->name('logout.')->group(function () {
         Route::post('/destroy', [AuthenticatedSessionController::class, 'destroy'])->name('destroy');
