@@ -458,6 +458,7 @@ const attributeOrder = [
     'is-trash',
     '@rename',
     '@rename-collection',
+    "@edit-collection-icon",
     '@rename-folder',
     '@generate-tags',
     '@save-hash',
