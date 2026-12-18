@@ -33,9 +33,9 @@ providePreview();
     <SidebarProvider class="relative isolate flex-col flex overflow-hidden bg-background solid-surface noise-texture" :class="{ 'h-dvh': navigation.page.component.startsWith('Spaces/') }">
 
         <!-- Topbar -->
-        <Sidebar size="icon" class="h-topbar-height flex pl-20 pr-4 pb-1 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
-            <SidebarContent>
-                <SidebarMenu class="gap-0 flex-row h-full">
+        <Sidebar size="icon" class="h-topbar-height flex pl-20 pr-4 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
+            <SidebarContent class="justify-center">
+                <SidebarMenu class="gap-0 flex-row">
                     <SidebarMenuItem>
                         <Button
                             :as="Link"
