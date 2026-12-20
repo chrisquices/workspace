@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import type { HTMLAttributes } from "vue"
+import { cn } from "@/lib/ui"
+
+const props = defineProps<{
+  class?: HTMLAttributes["class"]
+}>()
+</script>
+
+<template>
+  <div
+    data-slot="context-menu-label-container"
+    :class="cn('w-full flex flex-col', props.class)"
+  >
+    <slot />
+  </div>
+</template>

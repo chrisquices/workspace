@@ -1,0 +1,1450 @@
+<?php
+
+namespace App\Services;
+
+use App\Helpers\FileHelper;
+use App\Jobs\GenerateFileThumbnail;
+use App\Models\File;
+use Illuminate\Contracts\Filesystem\FileNotFoundException;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use InvalidArgumentException;
+use RuntimeException;
+use Throwable;
+use ZipArchive;
+
+class FileService
+{
+    private const DOWNLOAD_BATCH_BYTES = 2_000_000_000;
+
+    public function __construct(private readonly SpaceService $spaceService, private readonly CollectionService $collectionService) {}
+
+    /** @return Collection<int, File> */
+    public function getFilesByUid(int $userId, string $spaceUid, string $collectionUid, ?string $parentUid): Collection
+    {
+        $space = $this->spaceService->getSpace($userId, $spaceUid);
+        $collection = $this->collectionService->getCollection($userId, $collectionUid, $space->id);
+
+        return $this->getFiles($userId, $space->id, $collection->id, $parentUid);
+    }
+
+    /** @return Collection<int, File> */
+    public function getFiles(int $userId, int $spaceId, ?int $collectionId, ?string $parentUid = null, ?string $search = null): Collection
+    {
+        if ($collectionId === null) {
+            return new Collection;
+        }
+
+        $parentId = null;
+
+        if ($parentUid !== null) {
+            $folderRaw = $this->getFolder(userId: $userId, spaceId: $spaceId, collectionId: $collectionId, uid: $parentUid);
+            $parentId = $folderRaw->id;
+        }
+
+        $files = File::query()
+            ->with(['collection:id,uid,space_id,name,position,created_at,updated_at', 'tags'])
+            ->where('user_id', $userId)
+            ->where('space_id', $spaceId)
+            ->where('collection_id', $collectionId)
+            ->where('parent_id', $parentId);
+
+        $this->applyNameSearch($files, $search);
+
+        $items = $files->get();
+
+        $items->where('mime_type', 'inode/directory')->load([
+            'previewFiles' => function ($previews) use ($userId, $spaceId, $collectionId) {
+                return $previews->select(['id', 'parent_id', 'uid'])
+                    ->where('user_id', $userId)
+                    ->where('space_id', $spaceId)
+                    ->where('collection_id', $collectionId);
+            },
+        ]);
+
+        return $items;
+    }
+
+    /** @param  Builder<File>  $files */
+    private function applyNameSearch(Builder $files, ?string $search): void
+    {
+        if ($search === null || $search === '') {
+            return;
+        }
+
+        $pattern = strtr($search, [
+            '!' => '!!',
+            '%' => '!%',
+            '_' => '!_',
+        ]);
+
+        $files->whereRaw("LOWER(name) LIKE LOWER(?) ESCAPE '!'", ['%'.$pattern.'%']);
+    }
+
+    /**
+     * @param  list<int>  $collectionIds
+     * @return Collection<int, File>
+     */
+    public function getFolders(int $userId, array $collectionIds): Collection
+    {
+        $folders = File::query()
+            ->select(['id', 'uid', 'name', 'collection_id', 'parent_id'])
+            ->with('collection:id,uid')
+            ->withCount('children')
+            ->where('user_id', $userId)
+            ->whereIn('collection_id', $collectionIds)
+            ->where('mime_type', 'inode/directory')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+
+        $foldersById = $folders->keyBy('id');
+
+        foreach ($folders as $folder) {
+            $folder->setRelation('children', new Collection);
+        }
+
+        foreach ($folders as $folder) {
+            $parent = $foldersById->get($folder->parent_id);
+
+            if ($parent !== null && $parent->collection_id === $folder->collection_id) {
+                $parent->children->push($folder);
+            }
+        }
+
+        return $folders->whereNull('parent_id')->values();
+    }
+
+    public function getFolder(int $userId, string $uid, ?int $spaceId = null, ?int $collectionId = null): File
+    {
+        $uidWithoutPrefix = str_starts_with($uid, 'fo-') ? substr($uid, 3) : $uid;
+
+        $query = File::query()
+            ->with('collection.space')
+            ->where('user_id', $userId)
+            ->where('mime_type', 'inode/directory')
+            ->where('uid', $uidWithoutPrefix)
+            ->whereHas('collection.space', function ($query) use ($userId) {
+                return $query->where('user_id', $userId);
+            });
+
+        if ($spaceId !== null) {
+            $query->where('space_id', $spaceId);
+        }
+
+        if ($collectionId !== null) {
+            $query->where('collection_id', $collectionId);
+        }
+
+        return $query->firstOrFail();
+    }
+
+    /** @return Collection<int, File> */
+    public function getFolderPath(int $userId, int $spaceId, ?int $collectionId, ?string $uid): Collection
+    {
+        if ($uid === null) {
+            return new Collection;
+        }
+
+        if ($collectionId === null) {
+            throw (new ModelNotFoundException)->setModel(File::class);
+        }
+
+        $folderRaw = $this->getFolder(userId: $userId, spaceId: $spaceId, collectionId: $collectionId, uid: $uid);
+
+        $folders = File::query()
+            ->with('collection:id,uid,space_id,name,position,created_at,updated_at')
+            ->where('user_id', $userId)
+            ->where('space_id', $spaceId)
+            ->where('collection_id', $collectionId)
+            ->where('mime_type', 'inode/directory')
+            ->get()
+            ->keyBy('id');
+        $folderRaw->load('collection');
+        $path = new Collection;
+        $visited = [];
+
+        while ($folderRaw !== null && ! isset($visited[$folderRaw->id])) {
+            $visited[$folderRaw->id] = true;
+            $path->prepend($folderRaw);
+            $folderRaw = $folders->get($folderRaw->parent_id);
+        }
+
+        return $path;
+    }
+
+    public function getFile(int $userId, string $uid): File
+    {
+        return File::query()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->firstOrFail();
+    }
+
+    private function lockFolderSizes(int $userId): void
+    {
+        if (DB::table('users')->where('id', $userId)->lockForUpdate()->first() === null) {
+            throw (new ModelNotFoundException)->setModel(File::class);
+        }
+    }
+
+    private function adjustFolderSizes(int $userId, ?int $parentId, int $change): void
+    {
+        if ($change === 0) {
+            return;
+        }
+
+        $visited = [];
+
+        while ($parentId !== null) {
+            if (isset($visited[$parentId])) {
+                throw new RuntimeException('Unable to update sizes in a circular folder hierarchy.');
+            }
+
+            $visited[$parentId] = true;
+            $folder = File::query()
+                ->where('user_id', $userId)
+                ->where('mime_type', 'inode/directory')
+                ->whereKey($parentId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $size = $folder->size + $change;
+
+            if ($size < 0) {
+                throw new RuntimeException('The stored folder size is inconsistent.');
+            }
+
+            $folder->size = $size;
+            $folder->save();
+            $parentId = $folder->parent_id;
+        }
+    }
+
+    /**
+     * @param  list<string>  $uids
+     * @return list<string>
+     */
+    public function move(int $userId, string $sourceSpaceUid, string $destinationSpaceUid, string $destinationCollectionUid, array $uids, ?string $destinationFolderUid): array
+    {
+        $move = function () use ($userId, $sourceSpaceUid, $destinationSpaceUid, $destinationCollectionUid, $uids, $destinationFolderUid): array {
+            $movedUids = [];
+            $this->lockFolderSizes($userId);
+            $transferSpacesRaw = $this->spaceService->getTransferSpaces($userId, $sourceSpaceUid, $destinationSpaceUid);
+            $sourceSpace = $transferSpacesRaw['sourceSpace'];
+            $destinationSpace = $transferSpacesRaw['destinationSpace'];
+            $collectionRaw = $this->collectionService->getCollection(userId: $userId, uid: $destinationCollectionUid, spaceId: $destinationSpace->id);
+            $folders = File::query()
+                ->where('user_id', $userId)
+                ->where('mime_type', 'inode/directory')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+            $destinationFolder = $destinationFolderUid === null ? null : $folders->where('collection_id', $collectionRaw->id)->where('space_id', $destinationSpace->id)->firstWhere('uid', $destinationFolderUid);
+
+            if ($destinationFolderUid !== null && $destinationFolder === null) {
+                throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            $files = File::query()
+                ->withTrashed()
+                ->where('user_id', $userId)
+                ->where('space_id', $sourceSpace->id)
+                ->whereNull('trash_root_uid')
+                ->whereIn('uid', $uids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($files->count() !== count($uids)) {
+                throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            $trashRootUids = $files->filter(function (File $file): bool {
+                return $file->trashed();
+            })->pluck('uid')->all();
+
+            $rootIds = array_values($files->map(function (File $file): int {
+                return $file->id;
+            })->all());
+            $transferFilesRaw = $this->getTransferFiles($userId, $sourceSpace->id, $rootIds);
+            foreach ($transferFilesRaw as $transferFile) {
+                if ($sourceSpace->id !== $destinationSpace->id && $transferFile->mime_type !== 'inode/directory') {
+                    $this->spaceService->ensureExtensionAllowed($destinationSpace, $transferFile->name);
+                }
+            }
+
+            $ancestor = $destinationFolder;
+            $visited = [];
+
+            while ($ancestor !== null) {
+                if (isset($visited[$ancestor->id]) || $files->contains('id', $ancestor->id)) {
+                    throw new InvalidArgumentException('A folder cannot be moved into itself or one of its descendants.');
+                }
+
+                $visited[$ancestor->id] = true;
+                $ancestor = $folders->get($ancestor->parent_id);
+            }
+
+            $ordered = $files->sortByDesc(function (File $file) use ($folders): int {
+                $depth = 0;
+                $ancestor = $folders->get($file->parent_id);
+                $visited = [];
+
+                while ($ancestor !== null) {
+                    if (isset($visited[$ancestor->id])) {
+                        throw new RuntimeException('Unable to move items in a circular folder hierarchy.');
+                    }
+
+                    $visited[$ancestor->id] = true;
+                    $depth++;
+                    $ancestor = $folders->get($ancestor->parent_id);
+                }
+
+                return $depth;
+            });
+
+            foreach ($ordered as $file) {
+                $current = File::query()
+                    ->withTrashed()
+                    ->where('user_id', $userId)
+                    ->whereKey($file->id)
+                    ->firstOrFail();
+                if (! $current->trashed() && $current->parent_id === $destinationFolder?->id && $current->space_id === $destinationSpace->id && $current->collection_id === $collectionRaw->id) {
+                    continue;
+                }
+
+                if ($current->trashed()) {
+                    $current->deleted_at = null;
+                } else {
+                    $this->adjustFolderSizes($userId, $current->parent_id, -$current->size);
+                }
+
+                $this->adjustFolderSizes($userId, $destinationFolder?->id, $current->size);
+                $current->parent_id = $destinationFolder?->id;
+
+                if (! $current->save()) {
+                    throw new RuntimeException('Unable to move the file record.');
+                }
+
+                $movedUids[] = $current->uid;
+            }
+
+            $transferIds = $transferFilesRaw->modelKeys();
+
+            if ($trashRootUids !== []) {
+                File::query()
+                    ->onlyTrashed()
+                    ->where('user_id', $userId)
+                    ->whereIn('id', $transferIds)
+                    ->whereIn('trash_root_uid', $trashRootUids)
+                    ->update([
+                        'deleted_at' => null,
+                        'trash_root_uid' => null,
+                    ]);
+            }
+
+            File::query()
+                ->where('user_id', $userId)
+                ->whereIn('id', $transferIds)
+                ->update([
+                    'space_id' => $destinationSpace->id,
+                    'collection_id' => $collectionRaw->id,
+                ]);
+
+            File::query()
+                ->onlyTrashed()
+                ->where('user_id', $userId)
+                ->whereIn('id', $transferIds)
+                ->update([
+                    'space_id' => $destinationSpace->id,
+                    'collection_id' => null,
+                ]);
+
+            return $movedUids;
+        };
+
+        $trashLock = Cache::lock('files-trash:'.$userId, 600);
+        $trashLock->block(5);
+
+        try {
+            return DB::transaction($move, attempts: 3);
+        } finally {
+            $trashLock->release();
+        }
+    }
+
+    /**
+     * @param  list<string>  $uids
+     * @return list<string>
+     */
+    public function copy(int $userId, string $sourceSpaceUid, string $destinationSpaceUid, string $destinationCollectionUid, array $uids, ?string $destinationFolderUid): array
+    {
+        $storedPaths = [];
+        $pendingThumbnails = [];
+
+        try {
+            $copiedUids = DB::transaction(function () use ($userId, $sourceSpaceUid, $destinationSpaceUid, $destinationCollectionUid, $uids, $destinationFolderUid, &$storedPaths, &$pendingThumbnails): array {
+                $copiedUids = [];
+                $this->lockFolderSizes($userId);
+                $transferSpacesRaw = $this->spaceService->getTransferSpaces($userId, $sourceSpaceUid, $destinationSpaceUid);
+                $sourceSpace = $transferSpacesRaw['sourceSpace'];
+                $destinationSpace = $transferSpacesRaw['destinationSpace'];
+                $collectionRaw = $this->collectionService->getCollection(userId: $userId, uid: $destinationCollectionUid, spaceId: $destinationSpace->id);
+                $folders = File::query()
+                    ->where('user_id', $userId)
+                    ->where('mime_type', 'inode/directory')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+                $destination = $destinationFolderUid === null ? null : $folders->where('collection_id', $collectionRaw->id)->where('space_id', $destinationSpace->id)->firstWhere('uid', $destinationFolderUid);
+                $sources = File::query()
+                    ->where('user_id', $userId)
+                    ->where('space_id', $sourceSpace->id)
+                    ->whereIn('uid', $uids)
+                    ->lockForUpdate()
+                    ->get();
+
+                if (($destinationFolderUid !== null && $destination === null) || $sources->count() !== count($uids)) {
+                    throw (new ModelNotFoundException)->setModel(File::class);
+                }
+
+                $ancestor = $destination;
+                $visited = [];
+                while ($ancestor !== null) {
+                    if (isset($visited[$ancestor->id]) || $sources->contains('id', $ancestor->id)) {
+                        throw new InvalidArgumentException('A folder cannot be copied into itself or one of its descendants.');
+                    }
+                    $visited[$ancestor->id] = true;
+                    $ancestor = $folders->get($ancestor->parent_id);
+                }
+
+                $queue = [];
+                foreach ($sources as $source) {
+                    $ancestor = $folders->get($source->parent_id);
+                    $visited = [];
+                    while ($ancestor !== null) {
+                        if (isset($visited[$ancestor->id])) {
+                            throw new RuntimeException('Unable to copy items in a circular folder hierarchy.');
+                        }
+                        if ($sources->contains('id', $ancestor->id)) {
+                            continue 2;
+                        }
+                        $visited[$ancestor->id] = true;
+                        $ancestor = $folders->get($ancestor->parent_id);
+                    }
+                    $queue[] = [$source, $destination?->id];
+                }
+
+                $visited = [];
+                for ($index = 0; $index < count($queue); $index++) {
+                    [$source, $parentId] = $queue[$index];
+                    if (isset($visited[$source->id])) {
+                        throw new RuntimeException('Unable to copy items in a circular folder hierarchy.');
+                    }
+                    $visited[$source->id] = true;
+                    $copy = $source->replicate(['uid', 'client_id', 'path', 'thumbnail_path', 'thumbnail_animated_path', 'tag_status', 'trash_root_uid', 'deleted_at']);
+                    $copy->uid = (string) Str::uuid();
+                    $copy->client_id = Str::random(32);
+                    $copy->parent_id = $parentId;
+                    $copy->space_id = $destinationSpace->id;
+                    $copy->collection_id = $collectionRaw->id;
+                    $copy->path = '';
+                    $extension = $source->mime_type === 'inode/directory' ? '' : pathinfo($source->name, PATHINFO_EXTENSION);
+                    $copy->name = $this->copyName($userId, $collectionRaw->id, $parentId, $source->name, $extension);
+
+                    if ($source->mime_type === 'inode/directory') {
+                        $copy->size = 0;
+                    } else {
+                        $this->spaceService->ensureExtensionAllowed($destinationSpace, $source->name);
+                        $disk = Storage::disk($source->disk);
+                        foreach (['path', 'thumbnail_path', 'thumbnail_animated_path'] as $attribute) {
+                            $path = $source->{$attribute};
+                            if (! $path) {
+                                if ($attribute === 'path') {
+                                    throw new FileNotFoundException;
+                                }
+
+                                continue;
+                            }
+                            $copiedPath = dirname($path).'/'.$copy->uid;
+                            $copiedPath .= $attribute === 'thumbnail_animated_path' ? '.animated.webp' : '.'.pathinfo($path, PATHINFO_EXTENSION);
+                            $storedPaths[] = [$source->disk, $copiedPath];
+                            if (! $disk->copy($path, $copiedPath)) {
+                                throw new RuntimeException('Unable to copy the stored file.');
+                            }
+                            $copy->{$attribute} = $copiedPath;
+                        }
+                    }
+
+                    $copy->save();
+                    $this->adjustFolderSizes($userId, $parentId, $copy->size);
+
+                    if ($parentId === $destination?->id) {
+                        $copiedUids[] = $copy->uid;
+                    }
+
+                    if ($source->mime_type === 'inode/directory') {
+                        $children = File::query()
+                            ->where('user_id', $userId)
+                            ->where('space_id', $sourceSpace->id)
+                            ->where('parent_id', $source->id)
+                            ->lockForUpdate()
+                            ->get();
+                        foreach ($children as $child) {
+                            $queue[] = [$child, $copy->id];
+                        }
+                    } elseif ($copy->thumbnail_pending) {
+                        $pendingThumbnails[] = $copy->id;
+                    }
+                }
+
+                return $copiedUids;
+            });
+        } catch (Throwable $exception) {
+            foreach ($storedPaths as [$disk, $path]) {
+                try {
+                    if (! Storage::disk($disk)->delete($path)) {
+                        throw new RuntimeException('Unable to clean up an incomplete file copy.');
+                    }
+                } catch (Throwable $cleanupException) {
+                    report($cleanupException);
+                }
+            }
+            throw $exception;
+        }
+
+        foreach ($pendingThumbnails as $fileId) {
+            try {
+                GenerateFileThumbnail::dispatch($fileId, $this);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $copiedUids;
+    }
+
+    /**
+     * @param  list<int>  $rootIds
+     * @return Collection<int, File>
+     */
+    private function getTransferFiles(int $userId, int $spaceId, array $rootIds): Collection
+    {
+        $files = new Collection;
+        $pending = $rootIds;
+
+        while ($pending !== []) {
+            $batch = File::query()
+                ->withTrashed()
+                ->where('user_id', $userId)
+                ->where('space_id', $spaceId)
+                ->whereIn('id', $pending)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $files = $files->merge($batch);
+            $pending = File::query()
+                ->withTrashed()
+                ->where('user_id', $userId)
+                ->where('space_id', $spaceId)
+                ->whereIn('parent_id', $pending)
+                ->whereNotIn('id', $files->modelKeys())
+                ->pluck('id')
+                ->all();
+        }
+
+        return $files;
+    }
+
+    private function copyName(int $userId, int $collectionId, ?int $parentId, string $name, string $extension): string
+    {
+        $candidate = $name;
+        $suffix = $extension === '' ? '' : '.'.$extension;
+        $base = $suffix !== '' && str_ends_with($name, $suffix) ? mb_substr($name, 0, -mb_strlen($suffix)) : $name;
+        $number = 1;
+
+        while (File::query()
+            ->where('user_id', $userId)
+            ->where('collection_id', $collectionId)
+            ->where('parent_id', $parentId)
+            ->where('name', $candidate)
+            ->exists()) {
+            $label = $number === 1 ? ' copy' : ' copy '.$number;
+            $candidate = mb_substr($base, 0, 255 - mb_strlen($label.$suffix)).$label.$suffix;
+            $number++;
+        }
+
+        return $candidate;
+    }
+
+    public function update(int $userId, string $uid, string $name): void
+    {
+        $file = File::query()
+            ->withTrashed()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->firstOrFail();
+        $extension = $file->mime_type === 'inode/directory' ? '' : pathinfo($file->name, PATHINFO_EXTENSION);
+        $filename = $extension === '' ? $name : $name.'.'.$extension;
+
+        if (mb_strlen($filename) > 255) {
+            throw new InvalidArgumentException('The file name must be 255 characters or fewer, including the extension.');
+        }
+
+        $file->name = $filename;
+        $file->save();
+    }
+
+    public function store(int $userId, string $spaceUid, string $collectionUid, string $name, ?string $parentUid = null, ?string $uid = null): void
+    {
+        DB::transaction(function () use ($userId, $spaceUid, $collectionUid, $name, $parentUid, $uid): void {
+            $this->lockFolderSizes($userId);
+            $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+            $collectionRaw = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $spaceRaw->id);
+            $parent = $parentUid === null ? null : File::query()
+                ->where('user_id', $userId)
+                ->where('space_id', $spaceRaw->id)
+                ->where('collection_id', $collectionRaw->id)
+                ->where('mime_type', 'inode/directory')
+                ->where('uid', $parentUid)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            File::query()
+                ->create([
+                    'uid' => $uid ?? (string) Str::uuid(),
+                    'user_id' => $userId,
+                    'space_id' => $spaceRaw->id,
+                    'collection_id' => $collectionRaw->id,
+                    'parent_id' => $parent?->id,
+                    'client_id' => Str::random(32),
+                    'name' => $name,
+                    'extension' => '',
+                    'disk' => 'local',
+                    'path' => '',
+                    'mime_type' => 'inode/directory',
+                    'size' => 0,
+                ]);
+        }, attempts: 3);
+    }
+
+    /** @return array{path: string, name: string, mimeType: string} */
+    public function prepareDisplay(int $userId, string $uid, bool $thumbnail = false, bool $animated = false): array
+    {
+        $fileRaw = File::query()
+            ->withTrashed()
+            ->where('user_id', $userId)
+            ->where('uid', $uid)
+            ->firstOrFail();
+        $disk = Storage::disk($fileRaw->disk);
+        $path = $thumbnail ? ($animated ? $fileRaw->thumbnail_animated_path : $fileRaw->thumbnail_path) : $fileRaw->path;
+
+        if (! $path || ! $disk->exists($path)) {
+            throw new FileNotFoundException;
+        }
+
+        $path = $disk->path($path);
+        $name = $fileRaw->name;
+        $mimeType = $thumbnail ? 'image/webp' : $fileRaw->mime_type;
+
+        return [
+            'path' => $path,
+            'name' => $name,
+            'mimeType' => $mimeType,
+        ];
+    }
+
+    /** @return array{path: string, name: string, mimeType: string}|array{path: null, contents: string, name: string, mimeType: string} */
+    public function prepareDownload(int $userId, string $uid, string $format): array
+    {
+        $fileRaw = $this->getFile($userId, $uid);
+        $disk = Storage::disk($fileRaw->disk);
+
+        if (! $fileRaw->path || ! $disk->exists($fileRaw->path)) {
+            throw new FileNotFoundException;
+        }
+
+        $path = $disk->path($fileRaw->path);
+
+        $name = $fileRaw->name;
+        $mimeType = $fileRaw->mime_type;
+
+        if ($format === 'original') {
+            return [
+                'path' => $path,
+                'name' => $name,
+                'mimeType' => $mimeType,
+            ];
+        }
+
+        if (! str_starts_with($fileRaw->mime_type, 'image/')) {
+            throw new InvalidArgumentException('Image variations are only available for photos.');
+        }
+
+        $resolution = Str::before($format, '-');
+        $encoding = Str::after($format, '-');
+        $variant = collect(FileHelper::imageResolutions($fileRaw->width, $fileRaw->height))->firstWhere('value', $resolution);
+
+        if ($variant === null || ! in_array($encoding, ['source', 'png', 'jpg'], true)) {
+            throw new InvalidArgumentException('This image resolution is not available for this file.');
+        }
+
+        $extension = $encoding === 'source' ? strtolower($fileRaw->extension) : $encoding;
+        $mimeType = $encoding === 'source' ? $fileRaw->mime_type : ($encoding === 'png' ? 'image/png' : 'image/jpeg');
+
+        $contents = FileHelper::generateImageVariation($path, max($variant['width'], $variant['height']), $extension);
+        $name = pathinfo($fileRaw->name, PATHINFO_FILENAME).'-'.Str::before($format, '-').'.'.$extension;
+        $path = null;
+
+        return [
+            'path' => $path,
+            'contents' => $contents,
+            'name' => $name,
+            'mimeType' => $mimeType,
+        ];
+    }
+
+    /**
+     * @param  list<string>  $uids
+     * @return array{path: ?string, uid: ?string, parts: int, version: string}
+     */
+    public function prepareMultipleDownload(int $userId, array $uids, int $part, ?string $version): array
+    {
+        $files = File::query()
+            ->where('user_id', $userId)
+            ->whereIn('uid', $uids)
+            ->orderBy('id')
+            ->get();
+
+        if ($files->count() !== count($uids)) {
+            throw (new ModelNotFoundException)->setModel(File::class);
+        }
+
+        $folderIds = $files->where('mime_type', 'inode/directory')->modelKeys();
+        $downloadFolderChildrenRaw = $this->getDownloadFolderChildren(userId: $userId, folderIds: $folderIds);
+
+        $batches = [];
+        $oversized = [];
+        $bytes = 0;
+        $index = 0;
+        $manifest = hash_init('sha256');
+        $pending = [[
+            'prefix' => '',
+            'files' => $files->all(),
+            'ancestors' => [],
+        ]];
+
+        while ($pending !== []) {
+            ['prefix' => $prefix, 'files' => $siblings, 'ancestors' => $ancestors] = array_pop($pending);
+            $names = [];
+
+            foreach ($siblings as $file) {
+                $name = basename(str_replace(['\\', "\0"], ['/', ''], $file->name));
+
+                if (rtrim($name, ' .') === '' || preg_match('/^[a-z]:/i', $name) === 1) {
+                    $name = $file->uid;
+                }
+
+                $originalName = $name;
+                $suffix = 1;
+
+                while (isset($names[strtolower($name)])) {
+                    $name = $suffix++.'-'.$originalName;
+                }
+
+                $names[strtolower($name)] = true;
+                $archiveName = $prefix.$name;
+
+                $directory = $file->mime_type === 'inode/directory';
+
+                if ($directory) {
+                    if (isset($ancestors[$file->id])) {
+                        throw new RuntimeException('Unable to download a circular folder hierarchy.');
+                    }
+
+                    if ($downloadFolderChildrenRaw[$file->id] !== []) {
+                        $pending[] = [
+                            'prefix' => $archiveName.'/',
+                            'files' => $downloadFolderChildrenRaw[$file->id],
+                            'ancestors' => $ancestors + [
+                                $file->id => true,
+                            ],
+                        ];
+
+                        continue;
+                    }
+                }
+
+                $size = $directory ? 0 : $file->size;
+                hash_update($manifest, serialize([$archiveName, $file->uid, $size]));
+
+                if ($size > self::DOWNLOAD_BATCH_BYTES) {
+                    $oversized[] = $file;
+                    continue;
+                }
+
+                if ($bytes + $size > self::DOWNLOAD_BATCH_BYTES) {
+                    $index++;
+                    $bytes = 0;
+                }
+
+                $batches[$index][] = ['name' => $archiveName, 'file' => $file];
+                $bytes += $size;
+            }
+        }
+
+        // Stop if a change to the selection would shift files between parts.
+        $currentVersion = hash_final($manifest);
+        $parts = count($batches) + count($oversized);
+
+        if ($part > $parts || ($part > 1 && $version !== $currentVersion)) {
+            throw new InvalidArgumentException('The selected files changed. Please restart the download.');
+        }
+
+        $batch = $batches[$part - 1] ?? null;
+        $largeFile = $batch === null ? $oversized[$part - count($batches) - 1] : null;
+
+        return [
+            'path' => $batch === null ? null : $this->createDownloadArchive($batch),
+            'uid' => $largeFile?->uid,
+            'parts' => $parts,
+            'version' => $currentVersion,
+        ];
+    }
+
+    /** @param list<array{name: string, file: File}> $batch */
+    private function createDownloadArchive(array $batch): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'paragon-files-');
+
+        if ($path === false) {
+            throw new RuntimeException('Unable to create the download archive.');
+        }
+
+        try {
+            $archive = new ZipArchive;
+
+            if ($archive->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+                throw new RuntimeException('Unable to open the download archive.');
+            }
+
+            try {
+                foreach ($batch as ['name' => $archiveName, 'file' => $file]) {
+                    if ($file->mime_type === 'inode/directory') {
+                        if (! $archive->addEmptyDir($archiveName)) {
+                            throw new RuntimeException('Unable to add a folder to the download archive.');
+                        }
+
+                        continue;
+                    }
+
+                    $disk = Storage::disk($file->disk);
+
+                    if (! $disk->exists($file->path)) {
+                        throw new FileNotFoundException;
+                    }
+
+                    if (! $archive->addFile($disk->path($file->path), $archiveName)) {
+                        throw new RuntimeException('Unable to add a file to the download archive.');
+                    }
+                }
+            } finally {
+                if (! $archive->close()) {
+                    throw new RuntimeException('Unable to finish the download archive.');
+                }
+            }
+
+            clearstatcache(true, $path);
+
+            return $path;
+        } catch (Throwable $exception) {
+            if (is_file($path)) {
+                unlink($path);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<int, array-key>  $folderIds
+     * @return array<int, list<File>>
+     */
+    private function getDownloadFolderChildren(int $userId, array $folderIds): array
+    {
+        $downloadFolderChildrenRaw = [];
+
+        while ($folderIds !== []) {
+            foreach ($folderIds as $folderId) {
+                $downloadFolderChildrenRaw[$folderId] = [];
+            }
+
+            $children = File::query()
+                ->where('user_id', $userId)
+                ->whereIntegerInRaw('parent_id', $folderIds)
+                ->orderBy('id')
+                ->get();
+
+            $folderIds = [];
+
+            foreach ($children as $child) {
+                $downloadFolderChildrenRaw[(int) $child->parent_id][] = $child;
+
+                if ($child->mime_type === 'inode/directory' && ! isset($downloadFolderChildrenRaw[$child->id])) {
+                    $folderIds[] = $child->id;
+                }
+            }
+        }
+
+        return $downloadFolderChildrenRaw;
+    }
+
+    /** @return array{width: int, height: int}|null */
+    private function getFileDimensions(int $fileId): ?array
+    {
+        $file = File::query()
+            ->withTrashed()
+            ->findOrFail($fileId);
+        if ($file->width && $file->height) {
+            return null;
+        }
+
+        $path = Storage::disk($file->disk)->path($file->path);
+
+        return match (true) {
+            str_starts_with($file->mime_type, 'image/') => FileHelper::readImageDimensions($path),
+            str_starts_with($file->mime_type, 'video/'), in_array($file->extension, ['mp4', 'mov'], true) => FileHelper::readVideoDimensions($path),
+            default => null,
+        };
+
+    }
+
+    /** @param array{width: int, height: int} $dimensions */
+    private function storeFileDimensions(int $fileId, array $dimensions): void
+    {
+        $file = File::query()
+            ->withTrashed()
+            ->findOrFail($fileId);
+
+        if (! $file->update($dimensions)) {
+            throw new RuntimeException('Unable to save the file dimensions.');
+        }
+    }
+
+    /** @return array{updated: int, failed: int} */
+    public function backfillFileDimensions(): array
+    {
+        $updated = 0;
+        $failed = 0;
+        $files = File::query()
+            ->where(function ($query): void {
+                $query->where('mime_type', 'like', 'image/%')
+                    ->orWhere('mime_type', 'like', 'video/%')
+                    ->orWhereIn('extension', ['mp4', 'mov']);
+            })
+            ->where(function ($query): void {
+                $query->whereNull('width')->orWhereNull('height');
+            })
+            ->lazyById(100);
+
+        foreach ($files as $file) {
+            try {
+                $fileDimensionsRaw = $this->getFileDimensions($file->getKey());
+
+                if ($fileDimensionsRaw !== null) {
+                    $this->storeFileDimensions($file->getKey(), $fileDimensionsRaw);
+                    $updated++;
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+                $failed++;
+            }
+        }
+
+        return [
+            'updated' => $updated,
+            'failed' => $failed,
+        ];
+    }
+
+    /** @param list<string> $folderPath */
+    public function uploadFile(?UploadedFile $file, int $userId, string $spaceUid, string $collectionUid, string $clientId, ?string $parentUid = null, array $folderPath = []): File
+    {
+        $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+        $collectionRaw = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $spaceRaw->id);
+        $parentId = null;
+
+        if ($parentUid !== null) {
+            $folderRaw = $this->getFolder(userId: $userId, spaceId: $spaceRaw->id, collectionId: $collectionRaw->id, uid: $parentUid);
+            $parentId = $folderRaw->id;
+        }
+
+        if ($file === null) {
+            return $this->resolveUploadFolder(userId: $userId, spaceUid: $spaceUid, collectionUid: $collectionUid, parentId: $parentId, folderPath: $folderPath);
+        }
+
+        $existingFileQuery = File::query()
+            ->withTrashed()
+            ->where('user_id', $userId)
+            ->where('client_id', $clientId)
+            ->useWritePdo();
+        $existingFile = $existingFileQuery->first();
+
+        if ($existingFile) {
+            if ($existingFile->space_id !== $spaceRaw->id || $existingFile->collection_id !== $collectionRaw->id) {
+                throw new InvalidArgumentException('This upload was already saved to another collection or space.');
+            }
+
+            return $existingFile;
+        }
+
+        if (! $file->isValid()) {
+            throw new RuntimeException('The uploaded file is not valid.');
+        }
+
+        $this->spaceService->ensureExtensionAllowed($spaceRaw, $file->getClientOriginalName());
+        $size = $file->getSize();
+
+        if ($size === false) {
+            throw new RuntimeException('Unable to determine the uploaded file size.');
+        }
+
+        if ($folderPath !== []) {
+            $parentId = $this->resolveUploadFolder(userId: $userId, spaceUid: $spaceUid, collectionUid: $collectionUid, parentId: $parentId, folderPath: $folderPath)->id;
+        }
+
+        $uid = Str::uuid()->toString();
+        $mimeType = $file->getMimeType() ?? 'application/octet-stream';
+        $extension = $file->extension() ?: 'bin';
+        $supportsThumbnail = str_starts_with($mimeType, 'image/')
+            || str_starts_with($mimeType, 'video/')
+            || str_starts_with($mimeType, 'audio/')
+            || in_array($extension, ['mp4', 'mov', 'mp3', 'wav', 'ogg'], true);
+        $directory = 'users/'.$userId.'/files';
+        $filename = $uid.'.'.$extension;
+        $path = $directory.'/'.$filename;
+        $disk = Storage::disk('local');
+
+        try {
+            if ($disk->putFileAs($directory, $file, $filename, 'private') === false) {
+                throw new RuntimeException('Unable to store the uploaded file.');
+            }
+
+            $storedFile = DB::transaction(function () use ($uid, $userId, $spaceUid, $collectionUid, $clientId, $file, $extension, $path, $mimeType, $size, $parentId, $supportsThumbnail): File {
+                $this->lockFolderSizes($userId);
+                $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+                $collectionRaw = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $spaceRaw->id);
+                $this->spaceService->ensureExtensionAllowed($spaceRaw, $file->getClientOriginalName());
+
+                if ($parentId !== null) {
+                    File::query()
+                        ->where('user_id', $userId)
+                        ->where('space_id', $spaceRaw->id)
+                        ->where('collection_id', $collectionRaw->id)
+                        ->where('mime_type', 'inode/directory')
+                        ->whereKey($parentId)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+                }
+
+                $name = $file->getClientOriginalName();
+                if (File::query()
+                    ->where('user_id', $userId)
+                    ->where('collection_id', $collectionRaw->id)
+                    ->where('parent_id', $parentId)
+                    ->where('name', $name)
+                    ->where('mime_type', '!=', 'inode/directory')
+                    ->where('client_id', '!=', $clientId)
+                    ->exists()) {
+                    throw new InvalidArgumentException('A file named "'.$name.'" already exists here.');
+                }
+
+                $stored = File::create([
+                    'uid' => $uid,
+                    'user_id' => $userId,
+                    'space_id' => $spaceRaw->id,
+                    'collection_id' => $collectionRaw->id,
+                    'client_id' => $clientId,
+                    'parent_id' => $parentId,
+                    'name' => $name,
+                    'extension' => $extension,
+                    'disk' => 'local',
+                    'path' => $path,
+                    'mime_type' => $mimeType,
+                    'size' => $size,
+                    'supports_thumbnail' => $supportsThumbnail,
+                    'thumbnail_pending' => $supportsThumbnail,
+                ]);
+
+                $this->adjustFolderSizes($userId, $parentId, $size);
+
+                return $stored;
+            }, attempts: 3);
+        } catch (Throwable $exception) {
+            try {
+                if (! $disk->delete($path)) {
+                    throw new RuntimeException("Unable to clean up failed upload [{$path}].");
+                }
+            } catch (Throwable $cleanupException) {
+                report($cleanupException);
+            }
+
+            if ($exception instanceof UniqueConstraintViolationException) {
+                $existingFile = $existingFileQuery->first();
+
+                if ($existingFile) {
+                    if ($existingFile->space_id !== $spaceRaw->id || $existingFile->collection_id !== $collectionRaw->id) {
+                        throw new InvalidArgumentException('This upload was already saved to another collection or space.');
+                    }
+
+                    return $existingFile;
+                }
+            }
+
+            throw $exception;
+        }
+
+        if ($storedFile->supports_thumbnail) {
+            DB::afterCommit(function () use ($storedFile): void {
+                try {
+                    GenerateFileThumbnail::dispatch($storedFile->getKey(), $this);
+                } catch (Throwable $exception) {
+                    report($exception);
+                    $this->completeThumbnail($storedFile->getKey());
+                }
+            });
+        }
+
+        return $storedFile;
+    }
+
+    /** @param list<string> $folderPath */
+    private function resolveUploadFolder(int $userId, string $spaceUid, string $collectionUid, ?int $parentId, array $folderPath): File
+    {
+        if ($folderPath === []) {
+            throw new InvalidArgumentException('An upload folder path is required.');
+        }
+
+        return Cache::lock('folder-upload:'.$userId.':'.$spaceUid.':'.$collectionUid, 30)->block(10, function () use ($userId, $spaceUid, $collectionUid, $parentId, $folderPath): File {
+            return DB::transaction(function () use ($userId, $spaceUid, $collectionUid, $parentId, $folderPath): File {
+                $this->lockFolderSizes($userId);
+                $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+                $collectionRaw = $this->collectionService->getCollection(userId: $userId, uid: $collectionUid, spaceId: $spaceRaw->id);
+                $parent = $parentId === null ? null : File::query()
+                    ->where('user_id', $userId)
+                    ->where('space_id', $spaceRaw->id)
+                    ->where('collection_id', $collectionRaw->id)
+                    ->whereKey($parentId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                foreach ($folderPath as $name) {
+                    $folderRaw = File::query()
+                        ->where('user_id', $userId)
+                        ->where('space_id', $spaceRaw->id)
+                        ->where('collection_id', $collectionRaw->id)
+                        ->where('parent_id', $parent?->id)
+                        ->where('mime_type', 'inode/directory')
+                        ->where('name', $name)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($folderRaw === null) {
+                        $uid = (string) Str::uuid();
+                        $this->store(userId: $userId, spaceUid: $spaceUid, collectionUid: $collectionUid, name: $name, parentUid: $parent?->uid, uid: $uid);
+                        $folderRaw = $this->getFolder(userId: $userId, spaceId: $spaceRaw->id, collectionId: $collectionRaw->id, uid: $uid);
+                    }
+
+                    $parent = $folderRaw;
+                }
+
+                return $parent;
+            }, attempts: 3);
+        });
+    }
+
+    /** @return array{spaceUid: string, collectionUid: string} */
+    public function getFileDestination(int $userId, string $uid): array
+    {
+        $fileRaw = $this->getFile($userId, $uid);
+        $spaceUid = $fileRaw->space->uid;
+        $collectionUid = $fileRaw->collection->uid;
+        $destination = [
+            'spaceUid' => $spaceUid,
+            'collectionUid' => $collectionUid,
+        ];
+
+        return $destination;
+    }
+
+    public function deleteCollection(int $userId, string $spaceUid, string $collectionUid): void
+    {
+        DB::transaction(function () use ($userId, $spaceUid, $collectionUid): void {
+            $this->lockFolderSizes($userId);
+            $space = $this->spaceService->getSpace($userId, $spaceUid);
+            $collection = $this->collectionService->getCollection($userId, $collectionUid, $space->id);
+            $roots = $collection->files()->whereNull('parent_id')->pluck('uid')->all();
+
+            if ($roots !== []) {
+                $this->deleteMultiple($userId, $roots);
+            }
+
+            $collection->files()->onlyTrashed()->update(['collection_id' => null]);
+            $collection->delete();
+        }, attempts: 3);
+    }
+
+    /** @param list<string> $uids */
+    public function deleteMultiple(int $userId, array $uids): void
+    {
+        DB::transaction(function () use ($userId, $uids): void {
+            $this->lockFolderSizes($userId);
+            $folders = File::query()
+                ->where('user_id', $userId)
+                ->where('mime_type', 'inode/directory')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $files = File::query()
+                ->where('user_id', $userId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+            $selected = $files->whereIn('uid', $uids);
+            if ($selected->count() !== count($uids)) {
+                throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            $children = $files->groupBy('parent_id');
+            foreach ($selected as $root) {
+                $ancestor = $folders->get($root->parent_id);
+                $visited = [];
+                while ($ancestor !== null && ! $selected->has($ancestor->id)) {
+                    if (isset($visited[$ancestor->id])) {
+                        throw new RuntimeException('Unable to trash items in a circular folder hierarchy.');
+                    }
+
+                    $visited[$ancestor->id] = true;
+                    $ancestor = $folders->get($ancestor->parent_id);
+                }
+
+                if ($ancestor !== null) {
+                    continue;
+                }
+
+                $this->adjustFolderSizes($userId, $root->parent_id, -$root->size);
+                $root->parent_id = null;
+
+                $pending = [$root];
+                while ($pending !== []) {
+                    $file = array_pop($pending);
+                    foreach ($children->get($file->id, []) as $child) {
+                        $pending[] = $child;
+                    }
+
+                    $file->collection_id = null;
+                    $file->trash_root_uid = $file->id === $root->id ? null : $root->uid;
+                    $file->save();
+                    $file->delete();
+                }
+            }
+        }, attempts: 3);
+    }
+
+    /** @return Collection<int, File> */
+    public function getTrash(int $userId, int $spaceId, ?string $search = null): Collection
+    {
+        $files = File::query()
+            ->with(['collection:id,uid,space_id,name,position,created_at,updated_at', 'tags'])
+            ->onlyTrashed()
+            ->where('user_id', $userId)
+            ->where('space_id', $spaceId)
+            ->whereNull('trash_root_uid');
+
+        $this->applyNameSearch($files, $search);
+
+        return $files->get();
+    }
+
+    public function deletePermanently(int $userId, string $uid): void
+    {
+        $this->deleteMultiplePermanently(userId: $userId, uids: [$uid]);
+    }
+
+    /** @param list<string> $uids */
+    public function deleteMultiplePermanently(int $userId, array $uids): void
+    {
+        $this->deleteTrashedFilesPermanently(userId: $userId, uids: $uids, spaceId: null);
+    }
+
+    public function emptyTrash(int $userId, string $spaceUid): void
+    {
+        $spaceRaw = $this->spaceService->getSpace($userId, $spaceUid);
+        $this->deleteTrashedFilesPermanently(userId: $userId, uids: null, spaceId: $spaceRaw->id);
+    }
+
+    /** @param list<string>|null $uids */
+    private function deleteTrashedFilesPermanently(int $userId, ?array $uids, ?int $spaceId): void
+    {
+        Cache::lock('files-trash:'.$userId, 600)->block(5, function () use ($userId, $uids, $spaceId): void {
+            $query = File::query()
+                ->onlyTrashed()
+                ->where('user_id', $userId)
+                ->whereNull('trash_root_uid');
+
+            if ($spaceId !== null) {
+                $query->where('space_id', $spaceId);
+            }
+
+            if ($uids !== null) {
+                $query->whereIn('uid', $uids);
+            }
+
+            $roots = $query->orderBy('id')->get();
+
+            if ($uids !== null && $roots->count() !== count($uids)) {
+                throw (new ModelNotFoundException)->setModel(File::class);
+            }
+
+            foreach ($roots as $root) {
+                $descendants = File::query()
+                    ->onlyTrashed()
+                    ->where('user_id', $userId)
+                    ->where('space_id', $root->space_id)
+                    ->where('trash_root_uid', $root->uid)
+                    ->get();
+
+                foreach ($descendants->push($root) as $file) {
+                    Cache::lock('files:'.$file->id, 120)->block(5, function () use ($file): void {
+                        $file = File::query()
+                            ->onlyTrashed()
+                            ->find($file->id);
+                        if ($file === null) {
+                            return;
+                        }
+
+                        $disk = Storage::disk($file->disk);
+                        foreach ([$file->thumbnail_path, $file->thumbnail_animated_path, $file->path] as $path) {
+                            if ($path && ! $disk->delete($path)) {
+                                throw new RuntimeException('Unable to delete the stored file.');
+                            }
+                        }
+
+                        if (! $file->forceDelete()) {
+                            throw new RuntimeException('Unable to delete the file record.');
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    public function generateThumbnail(int $fileId): void
+    {
+        Cache::lock('files:'.$fileId, 120)->block(5, function () use ($fileId): void {
+            $file = File::query()
+                ->withTrashed()
+                ->find($fileId);
+
+            if (! $file || ! $file->thumbnail_pending) {
+                return;
+            }
+
+            $disk = Storage::disk($file->disk);
+            $path = $disk->path($file->path);
+            $isVideo = str_starts_with($file->mime_type, 'video/') || in_array($file->extension, ['mp4', 'mov'], true);
+            $isAudio = str_starts_with($file->mime_type, 'audio/') || in_array($file->extension, ['mp3', 'wav', 'ogg'], true);
+
+            try {
+                $fileDimensionsRaw = $this->getFileDimensions($file->getKey());
+
+                if ($fileDimensionsRaw !== null) {
+                    $this->storeFileDimensions($file->getKey(), $fileDimensionsRaw);
+                }
+            } catch (Throwable $exception) {
+                if (! $isVideo) {
+                    throw $exception;
+                }
+
+                report($exception);
+            }
+
+            if (($isVideo || $isAudio) && $file->duration === null) {
+                $file->update($isVideo
+                    ? [
+                        'duration' => FileHelper::readMediaDuration($path),
+                    ]
+                    : FileHelper::readAudioMetadata($path));
+            }
+
+            $thumbnail = match (true) {
+                str_starts_with($file->mime_type, 'image/') => FileHelper::generateImageThumbnail($path),
+                $isVideo => FileHelper::generateVideoThumbnail($path),
+                $isAudio => FileHelper::generateAudioThumbnail($path),
+                default => null,
+            };
+            if ($thumbnail !== null) {
+                $thumbnailPath = 'users/'.$file->user_id.'/thumbs/'.$file->uid.'.webp';
+
+                if (! $disk->put($thumbnailPath, $thumbnail, 'private')) {
+                    throw new RuntimeException('Unable to store the thumbnail.');
+                }
+
+                $file->update([
+                    'thumbnail_path' => $thumbnailPath,
+                ]);
+            }
+
+            if ($isVideo) {
+                $thumbnailAnimated = FileHelper::generateAnimatedVideoThumbnail($path, $file->duration);
+                $thumbnailAnimatedPath = 'users/'.$file->user_id.'/thumbs/'.$file->uid.'.animated.webp';
+
+                if (! $disk->put($thumbnailAnimatedPath, $thumbnailAnimated, 'private')) {
+                    throw new RuntimeException('Unable to store the animated thumbnail.');
+                }
+
+                $file->update([
+                    'thumbnail_animated_path' => $thumbnailAnimatedPath,
+                ]);
+            }
+
+            $this->completeThumbnail($fileId);
+        });
+    }
+
+    public function completeThumbnail(int $fileId): void
+    {
+        $file = File::query()
+            ->withTrashed()
+            ->find($fileId);
+
+        if ($file === null) {
+            return;
+        }
+
+        $updated = File::query()
+            ->withTrashed()
+            ->whereKey($fileId)
+            ->where('thumbnail_pending', true)
+            ->update([
+                'thumbnail_pending' => false,
+            ]);
+
+        if ($updated) {
+            SpaceItemUpdateService::publish($file->user_id, $file->space_id);
+        }
+    }
+}
