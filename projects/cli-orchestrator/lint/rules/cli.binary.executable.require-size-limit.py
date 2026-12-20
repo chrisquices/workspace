@@ -3,12 +3,14 @@
 from pathlib import Path
 import stat
 
+from helpers.command import executable_name
+
 
 MAX_BYTES = 4_000_000_000
 
 
 def check(root):
-    name = root.resolve().name.removeprefix("cli-")
+    name = executable_name(root)
     target = Path("dist") / name
     binary = root / target
     if binary.parent.is_symlink():

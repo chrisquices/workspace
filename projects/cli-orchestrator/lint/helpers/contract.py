@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator, SchemaError, ValidationError, valid
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from helpers.command import GRAMMAR, STANDARD, flag_name, read_command, tokenize, written_commands
+from helpers.command import GRAMMAR, STANDARD, executable_name, flag_name, read_command, tokenize, written_commands
 
 
 @contextmanager
@@ -161,7 +161,7 @@ class Contract:
         dialect = load_yaml(STANDARD / "cli-contract.schema.yaml")
         Draft202012Validator(dialect).validate(doc)
         Draft202012Validator.check_schema(doc)
-        self.cli = doc["x-cli"]
+        self.executable = executable_name(path.parent)
         self.defs = doc["$defs"]
         self.validator = Validator(doc)
         self.grammar = GRAMMAR
@@ -170,10 +170,10 @@ class Contract:
         for name, spec in self.defs.items():
             check_links(spec, self.defs, (name,))
         for target in ("source", "runtime"):
-            if target in self.cli and definition(self.cli[target]) not in self.defs:
-                raise ValueError(f"Unknown {target} schema")
-        source = self.defs.get(definition(self.cli.get("source", "")), {}).get("properties", {})
-        if "runtime" in self.cli:
+            if target in self.defs and not isinstance(self.defs[target], dict):
+                raise ValueError(f"$defs.{target} must be an object schema")
+        source = self.defs.get("source", {}).get("properties", {})
+        if "runtime" in self.defs:
             self.runtime = self.runtime_settings()
         for kind in ("name", "value", "integer", "number"):
             re.compile(self.grammar[kind])
@@ -198,8 +198,9 @@ class Contract:
         if binding["action"] == "run":
             if switches:
                 raise ValueError(f"Unexpected discovery switch in {name}")
-            if source and binding.get("input-kind") not in source.get("kind", {}).get("enum", []):
-                raise ValueError(f"Unknown input kind in {name}")
+            if "source" in self.defs or "input-kind" in binding:
+                if binding.get("input-kind") not in source.get("kind", {}).get("enum", []):
+                    raise ValueError(f"Unknown input kind in {name}")
         elif (switches != {binding["action"]} or not switches.issubset(node.get("required", []))
               or "input-kind" in binding):
             raise ValueError(f"Discovery switch mismatch in {name}")
@@ -219,7 +220,7 @@ class Contract:
         return fields
 
     def runtime_settings(self):
-        policy = self.defs[definition(self.cli["runtime"])]
+        policy = self.defs["runtime"]
         fields = policy.get("properties", {})
         closed = policy.get("additionalProperties") is False
         if not fields or not closed or set(policy.get("required", [])) != set(fields):
@@ -233,7 +234,7 @@ class Contract:
         return settings
 
     def validate_runtime(self, settings):
-        self.validator.evolve(schema={"$ref": self.cli["runtime"]}).validate(settings)
+        self.validator.evolve(schema=self.defs["runtime"]).validate(settings)
 
     def parse(self, tokens):
         return self.parse_options(tokenize(tokens, self.names))
@@ -274,8 +275,8 @@ class Contract:
         binding = self.defs[name]["x-cli"]
         if binding["action"] != "run":
             return name, options
-        if "source" in self.cli:
-            self.validator.evolve(schema={"$ref": self.cli["source"]}).validate(facts)
+        if "source" in self.defs:
+            self.validator.evolve(schema=self.defs["source"]).validate(facts)
         if "input-kind" in binding and facts.get("kind") != binding["input-kind"]:
             raise ValueError("Input kind mismatch")
         for flag, field in self.branches[name][0].items():
@@ -295,7 +296,7 @@ class Contract:
 
     def check_command(self, command, declared=None):
         names = self.names if declared is None else self.names & declared
-        raw, quoted = read_command(command, self.cli["executable"], names)
+        raw, quoted = read_command(command, self.executable, names)
         name, options = self.parse_options(raw)
         for key in raw:
             if isinstance(options[key], str) != (key in quoted):
@@ -305,7 +306,7 @@ class Contract:
 
     def check_text(self, text, declared=None):
         count = 0
-        for line, command in written_commands(text, self.cli["executable"]):
+        for line, command in written_commands(text, self.executable):
             try:
                 self.check_command(command, declared)
             except ValueError as error:
@@ -320,7 +321,7 @@ class Contract:
         for name, spec in self.defs.items():
             for example in spec.get("examples", []):
                 self.validator.evolve(schema=spec).validate(example)
-        sources = self.defs.get(definition(self.cli.get("source", "")), {})
+        sources = self.defs.get("source", {})
         facts = {item["kind"]: item for item in sources.get("examples", [])}
         count = 0
         for name in self.branches:

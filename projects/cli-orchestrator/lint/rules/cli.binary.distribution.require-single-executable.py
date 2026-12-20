@@ -2,9 +2,11 @@
 
 import stat
 
+from helpers.command import executable_name
+
 
 def check(root):
-    name = root.resolve().name.removeprefix("cli-")
+    name = executable_name(root)
     dist = root / "dist"
     try:
         if not stat.S_ISDIR(dist.lstat().st_mode):

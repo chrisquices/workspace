@@ -1,4 +1,6 @@
 {
+  "project-prefix": "cli-",
+  "executable-name": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
   "prefix": "--",
   "name": "^(?=.{2,}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$",
   "switches": ["help", "describe"],

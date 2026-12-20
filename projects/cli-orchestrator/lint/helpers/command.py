@@ -10,6 +10,15 @@ QUOTE = STYLE["string-quote"]
 CONTINUATION = " " + STYLE["continuation"]
 
 
+def executable_name(root):
+    project = root.resolve().name
+    prefix = GRAMMAR["project-prefix"]
+    name = project.removeprefix(prefix)
+    if name == project or not re.fullmatch(GRAMMAR["executable-name"], name):
+        raise ValueError(f"Expected a {prefix}<executable> project directory, got {project!r}")
+    return name
+
+
 def flag_name(flag):
     name = flag.removeprefix(GRAMMAR["prefix"])
     if name == flag or not re.fullmatch(GRAMMAR["name"], name):

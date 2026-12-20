@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import subprocess
 
+from helpers.command import executable_name
+
 
 # Any rule may trigger the first launch of a multi-gigabyte executable.
 TIMEOUT_SECONDS = 60
@@ -13,7 +15,7 @@ UNKNOWN_OPTION = "--invalid-cli-orchestrator-option"
 
 
 def executable(root):
-    target = Path("dist") / root.resolve().name.removeprefix("cli-")
+    target = Path("dist") / executable_name(root)
     binary = root / target
     if (binary.parent.is_symlink() or binary.is_symlink()
             or not binary.is_file() or not os.access(binary, os.X_OK)):
@@ -58,8 +60,8 @@ def load_contract(binary):
     from helpers.contract import Contract
 
     contract = Contract.from_root(binary.parent.parent)
-    if contract.cli["executable"] != binary.name:
-        raise ValueError(f"{binary.name} must match the contract executable.")
+    if binary.name != contract.executable:
+        raise ValueError(f"Expected dist/{contract.executable}, got {binary.name}.")
     return contract
 
 

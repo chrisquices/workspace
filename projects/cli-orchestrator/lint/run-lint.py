@@ -14,9 +14,12 @@ RULES = LINT / "rules"
 
 
 def projects():
+    from helpers.command import GRAMMAR
+
+    prefix = GRAMMAR["project-prefix"]
     return sorted(
         path for path in ROOT.parent.iterdir()
-        if path != ROOT and path.name.startswith("cli-") and not path.is_symlink() and path.is_dir()
+        if path != ROOT and path.name.startswith(prefix) and not path.is_symlink() and path.is_dir()
     )
 
 
