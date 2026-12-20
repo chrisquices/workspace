@@ -1,3 +1,19 @@
+import type { PreviewItem } from "@/components/blocks/preview/types";
+
+export interface PreviewState {
+    session: number;
+    file: PreviewItem;
+    index: number;
+    count: number;
+    isTrash: boolean;
+}
+
+export interface PreviewAction {
+    session: number;
+    uid?: string;
+    action: "previous" | "next" | "rename" | "deleteFile" | "close";
+}
+
 export interface FolderEntry {
     name: string;
     size?: string;
@@ -13,9 +29,16 @@ export type FolderCommand =
     | { action: "cancelUpload"; path: string[]; name: string };
 
 declare global {
+    interface WindowEventMap {
+        "paragon-preview": CustomEvent<PreviewState>;
+        "paragon-preview-action": CustomEvent<PreviewAction>;
+    }
+
     interface Window {
         webkit: {
             messageHandlers: {
+                showPreview: { postMessage(state: (PreviewState & { open: boolean }) | { session: number; file: null }): void };
+                previewAction?: { postMessage(action: PreviewAction): void };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };
             };

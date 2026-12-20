@@ -1,55 +1,72 @@
 <script setup lang="ts">
-import { reactive, watch } from "vue";
+import { watch } from "vue";
+import { useEventListener } from "@vueuse/core";
 import { usePreview } from "@/components/blocks/preview/utils";
-import Preview from "@/components/blocks/preview/Preview.vue";
-import type { PreviewItemSlot } from "@/components/blocks/preview/types";
 
-const preview = reactive({
-    state: usePreview(),
+const state = usePreview();
 
-    restoreFocus(event: Event): void {
-        if (preview.state.currentUid && preview.state.onCloseFocus?.(preview.state.currentUid)) {
-            event.preventDefault();
-        }
-    },
-});
-
-defineSlots<{
-    default?: () => unknown
-    media?: (props: PreviewItemSlot) => unknown
-}>();
-
+// region --- Preview selection
 watch(
     function () {
-        return preview.state.index;
+        return state.isOpen ? state.index : -1;
     },
     function (index, previousIndex) {
-        if (!preview.state.isOpen || index >= 0) return;
+        if (!state.isOpen || index >= 0) return;
 
-        const count = preview.state.files.length;
+        const count = state.files.length;
 
         if (count) {
-            preview.state.index = Math.min(previousIndex, count - 1);
+            state.index = Math.min(previousIndex, count - 1);
         } else {
-            preview.state.close();
+            state.close();
         }
     },
 );
+// endregion
+
+// region --- Native preview window
+watch(
+    () => {
+        if (!state.isOpen || !state.actions) return null;
+        const index = state.index;
+        if (index < 0) return null;
+
+        // Only send the current file to WebKit, without its Vue proxy.
+        const files = state.files;
+        return { session: state.session, file: { ...files[index] }, index, count: files.length, isTrash: state.actions.isTrash };
+    },
+    (current, previous) => {
+        const windowBridge = window.webkit.messageHandlers.showPreview;
+        if (current) {
+            windowBridge.postMessage({ ...current, open: current.session !== previous?.session });
+        } else if (previous) {
+            windowBridge.postMessage({ session: previous.session, file: null });
+        }
+    },
+    { flush: "post" },
+);
+
+useEventListener(window, "paragon-preview-action", ({ detail }) => {
+    if (!state.isOpen || detail.session !== state.session) return;
+
+    if (detail.action === "next" || detail.action === "previous") {
+        state.index += detail.action === "next" ? 1 : -1;
+        return;
+    }
+
+    const file = state.files[state.index];
+    if (detail.action !== "close" && file?.uid !== detail.uid) return;
+
+    const { actions, onCloseFocus } = state;
+    state.close();
+    if (!file) return;
+    onCloseFocus?.(file.uid);
+    if (detail.action === "rename") actions?.rename(file);
+    if (detail.action === "deleteFile") actions?.deleteFile(file);
+});
+// endregion
 </script>
 
 <template>
     <slot />
-    <Preview
-        v-if="preview.state.actions"
-        v-model="preview.state.index"
-        v-model:open="preview.state.isOpen"
-        :files="preview.state.files"
-        :actions="preview.state.actions"
-        @close-auto-focus="preview.restoreFocus">
-        <template v-if="$slots.media" #default="{file, index}">
-            <slot name="media" :index="index" :file="file" />
-        </template>
-    </Preview>
 </template>
-
-<style></style>

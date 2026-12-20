@@ -9,8 +9,9 @@ private final class WindowDragArea: NSView {
 
 @main
 @MainActor
-final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate {
+final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWindowDelegate {
     private var window: NSWindow?
+    private var preview: PreviewWindow?
     private let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "desktop")
 
     static func main() {
@@ -29,24 +30,43 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             NSApp.terminate(nil)
             return
         }
-        let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(PreviewHandler(), forURLScheme: "paragon-media")
-        config.mediaTypesRequiringUserActionForPlayback = []
-        config.preferences.isElementFullscreenEnabled = true
+        let config = Self.webConfiguration()
         let folders = FolderBridge(index: index)
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "listFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editFolder")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1024, height: 700),
+        let preview = PreviewWindow(browser: web, index: index)
+        web.configuration.userContentController.add(preview, name: "showPreview")
+        self.preview = preview
+        let window = Self.makeWindow(web: web, title: "Paragon", size: NSSize(width: 1024, height: 700),
+                                     dragLeading: 264, dragTrailing: 64)
+        window.delegate = self
+        self.window = window
+        web.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    static func webConfiguration() -> WKWebViewConfiguration {
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(PreviewHandler(), forURLScheme: "paragon-media")
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.preferences.isElementFullscreenEnabled = true
+        return config
+    }
+
+    static func makeWindow(web: WKWebView, title: String, size: NSSize,
+                           dragLeading: CGFloat, dragTrailing: CGFloat) -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
-        window.title = "Paragon"
+        window.title = title
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.titlebarSeparatorStyle = .none
         window.toolbarStyle = .unified
-        window.toolbar = NSToolbar(identifier: "Paragon")
+        window.toolbar = NSToolbar(identifier: NSToolbar.Identifier(title))
         window.showsToolbarButton = false
         window.isReleasedWhenClosed = false
         window.contentView = web
@@ -58,19 +78,36 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         NSLayoutConstraint.activate([
             dragArea.topAnchor.constraint(equalTo: web.topAnchor),
             dragArea.heightAnchor.constraint(equalToConstant: 48),
-            dragArea.leadingAnchor.constraint(equalTo: web.leadingAnchor, constant: 264),
-            dragArea.trailingAnchor.constraint(equalTo: web.trailingAnchor, constant: -64),
+            dragArea.leadingAnchor.constraint(equalTo: web.leadingAnchor, constant: dragLeading),
+            dragArea.trailingAnchor.constraint(equalTo: web.trailingAnchor, constant: -dragTrailing),
         ])
         window.center()
-        self.window = window
-        web.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        return window
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         decisionHandler(action.targetFrame?.isMainFrame == true && action.request.url == index ? .allow : .cancel)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        preview?.didLoad(webView)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        preview?.loadFailed(webView, error)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        preview?.loadFailed(webView, error)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        preview?.close()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        preview?.close()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

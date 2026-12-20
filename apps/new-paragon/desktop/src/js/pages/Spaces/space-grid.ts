@@ -432,9 +432,10 @@ export function useSpaceItems(
 
         const hit = cardAt(event.target);
 
-        if (!hit || event.target !== hit.card) return;
+        const item = event.target === itemsRoot.value ? currentItem.value
+            : event.target === hit?.card ? hit.item : undefined;
 
-        const { item } = hit;
+        if (!item || event.repeat) return;
 
         switch (event.key) {
             case "Enter":

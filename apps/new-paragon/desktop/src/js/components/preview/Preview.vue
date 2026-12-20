@@ -17,7 +17,8 @@ import PreviewRenderer from "@/components/blocks/preview/PreviewRenderer.vue";
 import { useLocalPreference } from "@/lib/local-preferences";
 
 const props = defineProps<{
-    files: readonly PreviewItem[]
+    file: PreviewItem
+    count: number
     actions: PreviewActions
 }>();
 
@@ -30,7 +31,7 @@ defineSlots<{
 // region --- Current file ---------------------------------------------------------------------------------------------
 const index = defineModel<number>({ required: true });
 const file = computed(function () {
-    return props.files[index.value] ?? null;
+    return props.file;
 });
 const source = computed(function () {
     return file.value?.source ?? "";
@@ -39,7 +40,7 @@ const currentFile = reactive({
     navigate(direction: -1 | 1): void {
         const nextIndex = index.value + direction;
 
-        if (nextIndex >= 0 && nextIndex < props.files.length) {
+        if (nextIndex >= 0 && nextIndex < props.count) {
             index.value = nextIndex;
         }
     },
@@ -148,6 +149,7 @@ const previewActions = reactive({
         }
 
         if (event.key === " ") {
+            if (event.repeat) return;
             if (event.target instanceof Element && event.target.closest("button, a[href], [role=button]")) {
                 return;
             }
@@ -239,7 +241,7 @@ const previewActions = reactive({
                             <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                         </template>
 
-                        <PreviewPaginator :index="index" :count="props.files.length" @navigate="currentFile.navigate" />
+                        <PreviewPaginator :index="index" :count="props.count" @navigate="currentFile.navigate" />
                         <template #after>
                             <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                         </template>

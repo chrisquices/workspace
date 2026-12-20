@@ -5,6 +5,7 @@ import type { PreviewSourceItem, PreviewActions, PreviewItem, PreviewSource } fr
 function createPreview() {
     return reactive({
         isOpen: false,
+        session: 0,
 
         source: function (): readonly PreviewSourceItem[] {
             return [];
@@ -51,11 +52,16 @@ function createPreview() {
             this.currentUid = uid;
             this.onCloseFocus = onCloseFocus ?? null;
             this.actions = actions;
+            this.session++;
             this.isOpen = true;
         },
 
         close(): void {
             this.isOpen = false;
+            this.source = () => [];
+            this.currentUid = null;
+            this.onCloseFocus = null;
+            this.actions = null;
         },
     });
 }
