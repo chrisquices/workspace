@@ -1,0 +1,15 @@
+{
+  "prefix": "--",
+  "name": "^(?=.{2,}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+  "switches": ["help", "describe"],
+  "value": "^(?!-)[^\\u0000]*$",
+  "max-safe-integer": 9007199254740991,
+  "integer": "^(0|[1-9][0-9]*)$",
+  "number": "^(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+  "boolean": {"true": true, "false": false},
+  "examples": {
+    "indent": "  ",
+    "continuation": "\\",
+    "string-quote": "\""
+  }
+}
