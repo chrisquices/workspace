@@ -37,6 +37,14 @@ export const files = reactive({
         }
     },
 
+    async openTrash() {
+        try {
+            await window.webkit.messageHandlers.openTrash.postMessage(null);
+        } catch (error) {
+            files.error = reason(error);
+        }
+    },
+
     confirmTrash(paths: string[]) {
         if (files.processing) return;
         files.error = "";

@@ -34,6 +34,7 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWi
         let folders = FolderBridge(index: index)
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "listFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editFolder")
+        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "openTrash")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         let preview = PreviewWindow(browser: web, index: index)

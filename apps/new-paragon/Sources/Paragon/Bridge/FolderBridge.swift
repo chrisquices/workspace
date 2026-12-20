@@ -1,3 +1,4 @@
+import AppKit
 import WebKit
 
 @MainActor
@@ -46,6 +47,20 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
                                replyHandler: @escaping (Any?, String?) -> Void) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url == index else {
             replyHandler(nil, "Invalid folder request.")
+            return
+        }
+        if message.name == "openTrash" {
+            do {
+                let trash = try FileManager.default.url(for: .trashDirectory, in: .userDomainMask,
+                                                        appropriateFor: nil, create: false)
+                if NSWorkspace.shared.open(trash) {
+                    replyHandler(true, nil)
+                } else {
+                    replyHandler(nil, "Finder could not open the Trash.")
+                }
+            } catch {
+                replyHandler(nil, error.localizedDescription)
+            }
             return
         }
         if monitor == nil {

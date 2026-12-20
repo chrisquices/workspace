@@ -45,6 +45,7 @@ declare global {
                 showPreview: { postMessage(state: PreviewMessage): void };
                 seekPreview: { postMessage(request: { session: number; uid: string; key: "ArrowLeft" | "ArrowRight" }): void };
                 previewAction?: { postMessage(action: PreviewAction): void };
+                openTrash: { postMessage(message: null): Promise<boolean> };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };
             };

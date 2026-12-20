@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSpaceActions } from "@/lib/file-actions";
+import { files, useSpaceActions } from "@/lib/file-actions";
 import { Folder, FolderOpen, Layers, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { Button } from "@/components/primitives/button";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
@@ -18,7 +18,7 @@ import ParagonSidebarSeparator from "@/components/paragon-sidebar/ParagonSidebar
 import ActionCopy from "@/components/blocks/actions/ActionCopy.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDownload from "@/components/blocks/actions/ActionDownload.vue";
-import ActionEmptyTrash from "@/components/blocks/actions/ActionEmptyTrash.vue";
+// import ActionEmptyTrash from "@/components/blocks/actions/ActionEmptyTrash.vue";
 import ActionNewCollection from "@/components/blocks/actions/ActionNewCollection.vue";
 import ActionRename from "@/components/blocks/actions/ActionRename.vue";
 import ActionSpaceSettings from "@/components/blocks/actions/ActionSpaceSettings.vue";
@@ -256,25 +256,17 @@ const actions = useSpaceActions();
                 </ParagonSidebarContent>
 
                 <ParagonSidebarFooter ref="paragonSidebarFooter" key="paragon-sidebar-footer">
-                    <SidebarMenu>
-                        <SidebarMenuItem>
-                            <SidebarMenuButton type="button" size="icon" disabled tooltip="Open FilePicker" aria-label="Open FilePicker">
-                                <FolderOpen aria-hidden="true" />
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                    </SidebarMenu>
-
                     <div class="flex h-header-height items-center justify-between">
-                        <div class="flex items-center gap-2">
+                        <button type="button" class="flex items-center gap-2 text-sm" @click="files.openTrash()">
                             <Trash2 class="text-foreground-muted" aria-hidden="true" />
-                            <button type="button" disabled class="text-sm">Trash</button>
-                        </div>
+                            Trash
+                        </button>
 
                         <!-- Trash Actions -->
+                        <!--
                         <DropdownMenu>
                             <DropdownMenuTrigger as-child>
 
-                                <!-- Trash Actions -->
                                 <Button type="button" variant="ghost" size="icon-sm" title="Trash Actions">
                                     <MoreHorizontal class="text-foreground-muted" aria-hidden="true" />
                                     <span class="sr-only">Trash Actions</span>
@@ -283,7 +275,6 @@ const actions = useSpaceActions();
 
                             <DropdownMenuContent side="top" align="end">
 
-                                <!-- Empty Trash -->
                                 <ActionEmptyTrash
                                     ref="actionEmptyTrash"
                                     key="action-empty-trash"
@@ -294,6 +285,7 @@ const actions = useSpaceActions();
                                     disabled />
                             </DropdownMenuContent>
                         </DropdownMenu>
+                        -->
                     </div>
                 </ParagonSidebarFooter>
             </ParagonSidebar>
