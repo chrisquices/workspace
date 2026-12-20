@@ -1,6 +1,8 @@
 import Foundation
 
 enum Folder {
+    static let root = URL.downloadsDirectory.appending(path: "ParagonData", directoryHint: .isDirectory)
+
     private static let keys: Set<URLResourceKey> = [
         .isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isPackageKey, .isHiddenKey
     ]
@@ -10,10 +12,11 @@ enum Folder {
     }
 
     static func contents(at path: [String]) throws -> [[String: String]] {
-        let downloads = try FileManager.default.url(for: .downloadsDirectory, in: .userDomainMask,
-                                                     appropriateFor: nil, create: false)
-        var directory = downloads
-        for name in ["ParagonData"] + path {
+        var directory = root
+        guard isFolder(try directory.resourceValues(forKeys: keys)) else {
+            throw CocoaError(.fileReadNoPermission)
+        }
+        for name in path {
             guard !name.isEmpty, !name.hasPrefix("."), !name.contains("/"), !name.utf8.contains(0) else {
                 throw CocoaError(.fileReadInvalidFileName)
             }

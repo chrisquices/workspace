@@ -1,27 +1,51 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import { listFolder, type FolderEntry } from "../bridge";
 
+// region --- Folder navigation
 const path = ref<string[]>([]);
 const entries = ref<FolderEntry[]>([]);
 const busy = ref(false);
 const error = ref("");
+let pendingChange = false;
 
 async function browse(destination: string[]) {
     if (busy.value) return;
     busy.value = true;
     error.value = "";
     try {
-        entries.value = await listFolder(destination);
-        path.value = destination;
+        const listing = await listFolder(destination);
+        path.value = listing.path;
+        entries.value = listing.entries;
     } catch (reason) {
+        entries.value = [];
         error.value = reason instanceof Error ? reason.message : String(reason);
     } finally {
         busy.value = false;
+        if (pendingChange) {
+            pendingChange = false;
+            void browse(path.value);
+        }
     }
 }
+// endregion
 
-onMounted(() => browse([]));
+// region --- Live folder updates
+function folderChanged() {
+    if (busy.value) {
+        pendingChange = true;
+        return;
+    }
+    void browse(path.value);
+}
+
+onMounted(() => {
+    window.addEventListener("paragon-folder-change", folderChanged);
+    void browse([]);
+});
+
+onUnmounted(() => window.removeEventListener("paragon-folder-change", folderChanged));
+// endregion
 </script>
 
 <template>
@@ -34,7 +58,6 @@ onMounted(() => browse([]));
                     <button :disabled="busy" @click="browse(path.slice(0, index + 1))">{{ part }}</button>
                 </template>
             </nav>
-            <button class="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground" :disabled="busy" @click="browse(path)">Refresh</button>
         </header>
         <p v-if="error" role="alert" class="mt-6">{{ error }}</p>
         <p v-else-if="!busy && !entries.length" class="mt-6 text-foreground-muted">

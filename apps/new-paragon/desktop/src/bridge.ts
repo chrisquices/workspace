@@ -7,7 +7,7 @@ declare global {
     interface Window {
         webkit: {
             messageHandlers: {
-                listFolder: { postMessage(path: string[]): Promise<FolderEntry[]> };
+                listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };
             };
         };
     }
