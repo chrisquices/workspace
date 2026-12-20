@@ -2,11 +2,19 @@ import Foundation
 import Darwin
 
 struct FolderCommand: Decodable, Sendable {
-    enum Action: String, Decodable, Sendable { case create, rename, copy, move, trash }
+    enum Action: String, Decodable, Sendable { case create, rename, copy, move, trash, upload, cancelUpload }
     let action: Action
     let path: [String]
     let destination: [String]?
     let name: String?
+    let upload: UploadChunk?
+
+    struct UploadChunk: Decodable, Sendable {
+        let id: String
+        let offset: Int
+        let total: Int
+        let data: String
+    }
 
     func requestedName() throws -> String {
         guard let name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -20,10 +28,70 @@ struct FolderCommand: Decodable, Sendable {
 /// Serialize writes while directory reads and the web view stay responsive.
 actor FolderEditor {
     private let manager = FileManager.default
+    private var pending: [String: PendingFile] = [:]
+
+    private final class PendingFile {
+        let url: URL
+        let handle: FileHandle
+        let target: URL
+        let total: Int
+
+        init(target: URL, total: Int) throws {
+            self.target = target
+            self.total = total
+            url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try Data().write(to: url, options: .withoutOverwriting)
+            do {
+                handle = try FileHandle(forWritingTo: url)
+            } catch {
+                try? FileManager.default.removeItem(at: url)
+                throw error
+            }
+        }
+
+        deinit {
+            try? handle.close()
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    // Keep incomplete drops out of the library. Publish only the exact byte count.
+    private func write(_ command: FolderCommand) throws {
+        guard command.path.count >= 2, let chunk = command.upload,
+              (0...536_870_912).contains(chunk.total), (0...chunk.total).contains(chunk.offset),
+              let bytes = Data(base64Encoded: chunk.data), bytes.count <= 1_048_576,
+              bytes.count <= chunk.total - chunk.offset, !bytes.isEmpty || chunk.total == 0 else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        let parent = try Folder.directory(at: command.path)
+        let target = try parent.appendingPathComponent(command.requestedName(), isDirectory: false)
+        let file: PendingFile
+        if chunk.offset == 0 {
+            guard !manager.fileExists(atPath: target.path) else { throw CocoaError(.fileWriteFileExists) }
+            file = try PendingFile(target: target, total: chunk.total)
+        } else {
+            guard let current = pending.removeValue(forKey: chunk.id),
+                  current.target == target, current.total == chunk.total,
+                  try current.handle.offset() == UInt64(chunk.offset) else { throw CocoaError(.fileWriteUnknown) }
+            file = current
+        }
+        try file.handle.write(contentsOf: bytes)
+        if chunk.offset + bytes.count == chunk.total {
+            try file.handle.close()
+            try move(file.url, to: target)
+        } else {
+            pending[chunk.id] = file
+        }
+    }
+
 
     func perform(_ command: FolderCommand) throws {
         let path = command.path
         switch command.action {
+        case .upload:
+            try write(command)
+        case .cancelUpload:
+            if let id = command.name { pending.removeValue(forKey: id) }
         case .create:
             let parent = try Folder.directory(at: path)
             let url = try parent.appendingPathComponent(command.requestedName(), isDirectory: true)

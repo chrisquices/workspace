@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import { onBeforeUnmount, reactive, shallowRef } from "vue";
-import { router } from "@inertiajs/vue3";
-import { useTimeoutFn } from "@vueuse/core";
+import { reactive } from "vue";
 import { Dropzone } from "@/components/primitives/dropzone";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, tableSizes } from "@/components/primitives/table";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
-import { FilePreview } from "@/components/blocks/file";
-import type { ParagonClipboard } from "@/lib/paragon";
+import FilePreview from "@/components/blocks/file/FilePreview.vue";
+import type { SpaceActions } from "@/lib/file-actions";
 import { ContextMenu, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import SpaceItemContextMenuContent from "@/pages/Spaces/partials/SpaceItemContextMenuContent.vue";
-import type { SpaceItem, SpaceItemEvents, SpaceItemsView } from "@/types/space";
+import type { SpaceItem } from "../space-browser";
+import type { SpaceItemEvents, SpaceItemsView } from "../space-grid";
 
 const props = defineProps<{
     view: SpaceItemsView
-    clipboard: ParagonClipboard | null
+    clipboard: SpaceActions | null
     isTrash: boolean
     hoveredFolderUid?: string
     moveFolderUid?: string
@@ -40,33 +39,6 @@ const table = reactive({
             : "text-foreground-muted hover:text-foreground-muted";
     },
 });
-
-const transfer = reactive({
-    uids: shallowRef<Set<string>>(),
-
-    timer: useTimeoutFn(
-        function () {
-            transfer.uids = undefined;
-        },
-        350,
-        {
-            immediate: false,
-        },
-    ),
-});
-
-onBeforeUnmount(router.on(
-    "flash",
-    function ({ detail }) {
-        const uids = detail.flash.affectedItemUids;
-
-        if (!uids?.length) return;
-
-        transfer.uids = new Set(uids);
-
-        transfer.timer.start();
-    },
-));
 </script>
 
 <template>
@@ -141,7 +113,6 @@ onBeforeUnmount(router.on(
                 <ContextMenuTrigger as-child :disabled="!props.clipboard" @contextmenu.stop>
                     <TableRow
                         class="relative cursor-pointer data-[state=selected]:bg-accent/10"
-                        :class="{ 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': transfer.uids?.has(item.uid) }"
                         v-bind="props.view.cards.itemAttrs(item, index)"
                         :data-state="props.view.selection.selectedKeys.has(item.uid) ? 'selected' : undefined"
                         @dblclick.exact="props.view.cards.open(item)">
@@ -191,13 +162,10 @@ onBeforeUnmount(router.on(
                     v-if="props.clipboard"
                     ref="spaceItemContextMenuContent"
                     :key="`space-item-context-menu-content-${item.uid}`"
-                    :clipboard="props.clipboard"
                     @open="props.view.cards.open(item)"
                     :item="item"
                     :targets="props.view.selection.targets(item.uid)"
-                    :is-trash="props.isTrash"
-                    @rename="emit('rename', item)"
-                    @delete="props.view.cards.requestDelete(item.uid)" />
+                    :is-trash="props.isTrash" />
             </ContextMenu>
         </TableBody>
     </Table>

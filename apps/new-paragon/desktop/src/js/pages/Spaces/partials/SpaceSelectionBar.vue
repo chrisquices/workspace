@@ -7,7 +7,7 @@ import ActionDownload from "@/components/blocks/actions/ActionDownload.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/blocks/actions/ActionDeletePermanently.vue";
 import ActionClearSelection from "@/components/blocks/actions/ActionClearSelection.vue";
-import type { SpaceSelectionSummary } from "@/types/space";
+import type { SpaceSelectionSummary } from "../space-grid";
 
 const props = defineProps<{
     selectionSummary: SpaceSelectionSummary
@@ -64,7 +64,7 @@ const emit = defineEmits<{
             size="sm"
             title="Download"
             :tooltip="false"
-            @trigger="emit('download')" />
+            disabled />
 
         <!-- Delete -->
         <ActionDelete

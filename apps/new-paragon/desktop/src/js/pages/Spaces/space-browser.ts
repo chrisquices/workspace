@@ -1,5 +1,6 @@
 import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
+import { formatFileSize } from "@/lib/file-size";
 import { listFolder, type FolderEntry } from "../../../bridge";
 
 export type SpaceCollection = { uid: string; name: string };
@@ -8,8 +9,21 @@ export type SpaceItem = {
     name: string;
     type: "folder" | "file" | "image" | "video" | "audio";
     extension: string;
+    size: number;
+    sizeFormatted?: string;
+    createdAt?: number;
+    createdAtFormatted?: string;
+    dimensions?: string;
+    durationFormatted?: string;
+    thumbnailUrl?: string | null;
+    thumbnailAnimatedUrl?: string | null;
+    previewFiles?: string[];
+    supportsThumbnail?: boolean;
+    thumbnailPending?: boolean;
 };
 export type FileTypeGroup = { type: string; label: string; formats: { key: string; label: string }[] };
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 function itemFor(entry: FolderEntry, parent: string): SpaceItem {
     const name = entry.name;
@@ -18,7 +32,13 @@ function itemFor(entry: FolderEntry, parent: string): SpaceItem {
         : /^(png|jpe?g|gif|webp|avif|heic|tiff?|bmp|svg)$/.test(extension) ? "image"
         : /^(mov|mp4|m4v|webm|mkv|avi)$/.test(extension) ? "video"
         : /^(mp3|wav|aac|m4a|flac|ogg|aiff)$/.test(extension) ? "audio" : "file";
-    return { uid: parent + "/" + name, name, type, extension };
+    const size = Number(entry.size ?? 0);
+    const createdAt = entry.createdAt ? Number(entry.createdAt) * 1000 : undefined;
+    return {
+        uid: parent + "/" + name, name, type, extension, size, createdAt,
+        sizeFormatted: entry.size === undefined ? undefined : formatFileSize(size),
+        createdAtFormatted: createdAt === undefined ? undefined : dateFormat.format(createdAt),
+    };
 }
 
 export function useSpaceBrowser(name: string) {

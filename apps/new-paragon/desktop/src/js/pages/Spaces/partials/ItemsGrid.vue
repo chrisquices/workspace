@@ -4,12 +4,13 @@ import { Caption } from "@/components/primitives/caption";
 import { Dropzone } from "@/components/primitives/dropzone";
 import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "@/components/primitives/grid";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
-import { FilePreview } from "@/components/blocks/file";
+import FilePreview from "@/components/blocks/file/FilePreview.vue";
 import { mediaIcons } from "@/lib/media";
 import { ContextMenu, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import SpaceItemContextMenuContent from "@/pages/Spaces/partials/SpaceItemContextMenuContent.vue";
-import type { ParagonClipboard } from "@/lib/paragon";
-import type { SpaceItem, SpaceItemsView } from "@/types/space";
+import type { SpaceActions } from "@/lib/file-actions";
+import type { SpaceItem } from "../space-browser";
+import type { SpaceItemsView } from "../space-grid";
 
 const props = defineProps<{
     view: SpaceItemsView
@@ -17,7 +18,7 @@ const props = defineProps<{
     hoveredFolderUid?: string
     moveFolderUid?: string
     isTrash: boolean
-    clipboard: ParagonClipboard | null
+    clipboard: SpaceActions | null
 }>();
 
 const emit = defineEmits<{
@@ -82,13 +83,10 @@ const emit = defineEmits<{
                     v-if="props.clipboard"
                     ref="spaceItemContextMenuContent"
                     :key="`space-item-context-menu-content-${item.uid}`"
-                    :clipboard="props.clipboard"
                     @open="props.view.cards.open(item)"
                     :item="item"
                     :targets="props.view.selection.targets(item.uid)"
-                    :is-trash="props.isTrash"
-                    @rename="emit('rename', item)"
-                    @delete="props.view.cards.requestDelete(item.uid)" />
+                    :is-trash="props.isTrash" />
             </ContextMenu>
         </Grid>
     </section>

@@ -1,38 +1,35 @@
 <script setup lang="ts">
-import { router, usePage } from "@inertiajs/vue3";
-import { http, HttpResponseError, objectToFormData } from "@inertiajs/core";
-import { toastFirstValidationError } from "@/lib/inertia-helper";
+import { editFolder, uploadFile } from "../../../../bridge";
+import { files } from "@/lib/file-actions";
 import { Check, CircleAlert, Clock9, RotateCcw, X } from "@lucide/vue";
-import { computed, onBeforeUnmount, reactive, shallowRef, useId, useTemplateRef, watch } from "vue";
-import { toast } from "@/components/primitives/toast";
-import { useDropzone } from "@/lib/dropzone/vue";
-import type { DropzoneError, DropzoneState } from "@/lib/dropzone";
-import { useUpload } from "@/lib/upload/vue";
-import type { UploadContext, UploadEntry, UploadError } from "@/lib/upload";
+import { computed, reactive, shallowRef, useId, useTemplateRef } from "vue";
+import { useDropzone } from "workspace-packages/ui-engines/dropzone/vue";
+import type { DropzoneError, DropzoneState } from "workspace-packages/ui-engines/dropzone";
+import { useUpload } from "workspace-packages/ui-engines/upload/vue";
+import type { UploadContext, UploadEntry, UploadError } from "workspace-packages/ui-engines/upload";
 import { Button } from "@/components/primitives/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/primitives/card";
 import { ScrollArea } from "@/components/primitives/scroll-area";
 import { Spinner } from "@/components/primitives/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/primitives/tooltip";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
-import { store } from "@/actions/App/Http/Controllers/UploadController";
-import { useUploadConstraints } from "@/lib/upload-constraints";
+import { supportedFileFormats, useUploadConstraints } from "@/lib/upload-constraints";
 import { mediaIcons } from "@/lib/media";
 import AlertDialogUploadErrorDetails from "@/pages/Spaces/partials/AlertDialogUploadErrorDetails.vue";
-import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
-import type { SpaceUploadIntake, SpaceUploadTarget, UploadValidationResponse } from "@/types/upload";
+import type { SpaceCollection, SpaceItem } from "../space-browser";
+import type { SpaceUploadIntake, SpaceUploadTarget } from "@/types/upload";
 
 const props = defineProps<{
     dropTarget: HTMLElement | null
-    selectedSpace: Space
+    selectedSpace: { uid: string }
+    items: SpaceItem[]
     selectedCollection: SpaceCollection | null
-    selectedFolder: SpaceItem | null
+    selectedFolder: { uid: string } | null
     canUpload: boolean
 }>();
 
 const alertDialogUploadErrorDetails = useTemplateRef<InstanceType<typeof AlertDialogUploadErrorDetails>>("alertDialogUploadErrorDetails");
 const uploads = reactive({
-    page: usePage<{ config: { supportedFileFormats: Record<string, string[]> }, selectedSpace?: Space, items?: SpaceItem[] }>(),
     queueId: useId(),
 
     toggleExpanded(): void {
@@ -41,11 +38,9 @@ const uploads = reactive({
 
     collecting: false,
     intake: null as SpaceUploadIntake | null,
-    constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? props.selectedSpace.allowedExtensions; }),
+    constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? []; }),
     targets: new Map<string, SpaceUploadTarget>(),
     expanded: true,
-    refreshUrl: "",
-    cancelRefresh: null as (() => void) | null,
     validationErrors: [] as DropzoneError[],
     validationErrorPending: false,
     validationDescription: "Files were not uploaded because of the following errors.",
@@ -105,7 +100,7 @@ const uploads = reactive({
         const extension = name.includes(".") ? name.slice(name.lastIndexOf(".") + 1) : "";
 
         for (const type of ["image", "audio", "video"] as const) {
-            if (uploads.page.props.config.supportedFileFormats[type]?.includes(extension)) {
+            if (supportedFileFormats[type]?.includes(extension)) {
                 return mediaIcons[type];
             }
         }
@@ -147,7 +142,7 @@ const uploads = reactive({
                 return;
             }
 
-            toast.error([uploads.validationDescription, ...details.map(function (detail) { return `• ${detail}`; })].join("\n"));
+            files.error = [uploads.validationDescription, ...details.map(function (detail) { return `• ${detail}`; })].join("\n");
         });
     },
 
@@ -155,7 +150,7 @@ const uploads = reactive({
         const uid = target?.closest<HTMLElement>("[data-space-folder]")?.dataset.spaceFolder;
 
         if (uid) {
-            return uploads.page.props.items?.find(function (item) { return (item.uid === uid && item.type === "folder"); });
+            return props.items.find(function (item) { return (item.uid === uid && item.type === "folder"); });
         }
     },
 
@@ -165,7 +160,7 @@ const uploads = reactive({
                 spaceUid: props.selectedSpace.uid,
                 collectionUid: props.selectedCollection.uid,
                 parentUid: uploads.folderAt(state.dropTarget)?.uid ?? props.selectedFolder?.uid ?? null,
-                allowedExtensions: props.selectedSpace.allowedExtensions.slice(),
+                allowedExtensions: [],
             };
         }
 
@@ -251,74 +246,17 @@ const uploads = reactive({
 
         context.signal.throwIfAborted();
 
+        const destination = [target.spaceUid, ...(target.parentUid ?? target.collectionUid).split("/")];
         const path = entry.path.split("/");
-        const file = entry.kind === "file" ? entry.file : null;
-        const folderPath = entry.kind === "directory" ? path : path.slice(0, -1);
-
-        try {
-            const response = await http
-                .getClient()
-                .request({
-                    method: "post",
-                    url: store.url(),
-                    data: objectToFormData({
-                        file: file,
-                        clientId: target.clientId,
-                        spaceUid: target.spaceUid,
-                        collectionUid: target.collectionUid,
-                        parentUid: target.parentUid,
-                        folderPath: folderPath,
-                    }),
-                    headers: {
-                        Accept: "application/json",
-                    },
-                    signal: context.signal,
-
-                    onUploadProgress: function (progress) {
-                        context.reportProgress({
-                            loaded: progress.loaded,
-                            total: progress.total,
-                        });
-                    },
-                });
-
-            if (!response.headers["content-type"]?.includes("application/json")) {
-                throw new Error("The upload could not finish. Please sign in and try again.");
-            }
-        } catch (error) {
-            if (context.signal.aborted) {
-                throw new DOMException("Upload cancelled.", "AbortError");
-            }
-
-            if (error instanceof HttpResponseError && error.response.headers["content-type"]?.includes("application/json")) {
-                const response = JSON.parse(error.response.data) as UploadValidationResponse;
-
-                throw new Error(response.message ?? "The upload failed.");
-            }
-
-            throw error;
-        }
-
-        router.flushByCacheTags(["space"]);
-
-        if (uploads.page.props.selectedSpace?.uid === target.spaceUid) {
-            uploads.cancelRefresh?.();
-
-            uploads.refreshUrl = uploads.page.url;
-
-            router.reload({
-                onCancelToken: function (token) {
-                    uploads.cancelRefresh = token.cancel;
-                },
-
-                only: ["items", "selectedSpace", "selectedCollection"],
-                showProgress: false,
-
-                onError: function (errors) {
-                    toastFirstValidationError(errors);
-                },
+        const name = path.pop()!;
+        if (entry.kind === "directory") {
+            await editFolder({ action: "create", path: [...destination, ...path], name });
+        } else {
+            await uploadFile([...destination, ...path], entry.file, target.clientId, context.signal, loaded => {
+                context.reportProgress({ loaded, total: entry.file.size });
             });
         }
+        window.dispatchEvent(new Event("paragon-folder-change"));
     },
 });
 
@@ -344,7 +282,7 @@ const uploadQueue = reactive({
 
             events: {
                 onError: function (error: UploadError) {
-                    toast.error(error.message);
+                    files.error = error.message;
                 },
             },
         }),
@@ -409,22 +347,6 @@ defineExpose({
 });
 
 // endregion
-
-watch(
-    function () { return uploads.page.url; },
-    function (url) {
-        if (url !== uploads.refreshUrl) {
-            uploads.cancelRefresh?.();
-        }
-    },
-    {
-        flush: "sync",
-    },
-);
-
-onBeforeUnmount(function () {
-    uploads.cancelRefresh?.();
-});
 </script>
 
 <template>

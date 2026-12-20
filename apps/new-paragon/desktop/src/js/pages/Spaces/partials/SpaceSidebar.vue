@@ -187,7 +187,7 @@ const actions = useSpaceActions();
                                 <SidebarMenuItem v-for="node in folders" :key="node.uid">
                                     <ContextMenu>
                                         <ContextMenuTrigger as-child @contextmenu.stop>
-                                            <SidebarMenuButton type="button" :is-active="node.uid === selectedFolder?.uid"
+                                            <SidebarMenuButton type="button" class="relative" :data-tree-id="node.uid" :is-active="node.uid === selectedFolder?.uid"
                                                 :style="{ paddingLeft: node.uid.split('/').length + 'rem' }"
                                                 @click="emit('browse', node.uid)">
                                                 <FolderOpen v-if="node.uid === selectedFolder?.uid" aria-hidden="true" />

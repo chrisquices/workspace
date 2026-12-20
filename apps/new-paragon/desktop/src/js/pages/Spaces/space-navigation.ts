@@ -1,11 +1,8 @@
 import { computed, nextTick, useTemplateRef, watch } from "vue";
-import { router } from "@inertiajs/vue3";
-import { useHotkeys } from "@/lib/hotkeys/vue";
-import { toastFirstValidationError } from "@/lib/inertia-helper";
-import { tryFocus } from "@/pages/Spaces/space-grid";
-import { useParagonClipboard } from "@/lib/paragon";
-import { show as spaceShow } from "@/routes/spaces";
-import type { SpaceFolder, SpaceNavigationProps } from "@/types/space";
+import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
+import { tryFocus } from "./space-grid";
+import { files, type SpaceActions } from "@/lib/file-actions";
+import type { useSpaceBrowser } from "./space-browser";
 import type { PageSectionContent } from "@/components/blocks/page";
 import type SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
@@ -30,38 +27,24 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
     );
 }
 
-export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: () => void) {
+export function useSpaceNavigation(browser: ReturnType<typeof useSpaceBrowser>, clipboard: SpaceActions, props: { isTrash?: boolean }, toggleDetails?: () => void) {
     const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
     const spaceItems = useTemplateRef<InstanceType<typeof SpaceItems>>("spaceItems");
     const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
 
     const cards = computed(() => spaceItems.value?.cards);
-    const clipboard = useParagonClipboard();
-    const destinations = computed(() => {
-        const destinations = new Map<string, { parentUid: string | null, collectionUid: string, folderUid: string | null }>();
+    let pendingVisit: { uid: string, focus: () => void } | undefined;
 
-        function index(children: SpaceFolder[], parentUid: string | null): void {
-            for (const folder of children) {
-                destinations.set(folder.uid, {
-                    parentUid: parentUid,
-                    collectionUid: folder.collectionUid,
-                    folderUid: folder.uid,
-                });
-                index(folder.children, folder.uid);
-            }
-        }
-
-        for (const collection of props.selectedSpace.collections) {
-            destinations.set(`co-${collection.uid}`, {
-                parentUid: null,
-                collectionUid: collection.uid,
-                folderUid: null,
-            });
-            index(collection.folders, null);
-        }
-
-        return destinations;
-    });
+    watch(
+        () => browser.loading,
+        function (loading) {
+            if (loading || !pendingVisit) return;
+            const visit = pendingVisit;
+            pendingVisit = undefined;
+            if (browser.location === visit.uid && !browser.error) void nextTick(visit.focus);
+        },
+        { flush: "post" },
+    );
 
     function focusGridContent(): void {
         if (!cards.value?.focusRoot()) {
@@ -70,10 +53,11 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
     }
 
     const navigation = {
-        get destinations() { return destinations.value; },
-
         copySelection(): boolean {
-            return clipboard.copy(cards.value?.selectedUids ?? []);
+            if (!cards.value?.hasSelection || clipboard.processing) return false;
+
+            clipboard.copy(cards.value.selectedUids);
+            return true;
         },
 
         async focusGrid(): Promise<void> {
@@ -96,28 +80,13 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
         },
 
         openLocation(target: string, afterVisit?: () => void): void {
-            const destination = destinations.value.get(target);
-
-            if (!destination) return;
-
-            const sameCollection = destination.collectionUid === props.selectedCollection?.uid;
-            const url = spaceShow.url(destination.folderUid ? `fo-${destination.folderUid}` : `co-${destination.collectionUid}`, {
-                mergeQuery: sameCollection && !props.isTrash ? {} : { search: null },
-            });
-
-            router.get(url, {}, {
-                preserveState: true,
-                viewTransition: false,
-
-                onSuccess: function () { return (afterVisit && nextTick(afterVisit)); },
-
-                onError: toastFirstValidationError,
-            });
+            pendingVisit = afterVisit ? { uid: target, focus: afterVisit } : undefined;
+            browser.browse(target);
         },
     };
 
     function gridAvailable(): boolean {
-        return pageSectionContent.value !== null && !pageSectionContent.value.$el.closest("[inert]");
+        return !files.prompt && !files.trash.length && !files.processing && pageSectionContent.value !== null && !pageSectionContent.value.$el.closest("[inert]");
     }
 
     function canUseGridShortcuts(): boolean {
@@ -161,18 +130,14 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
                 allowInControls: true,
                 stopPropagation: true,
 
-                when: function () { return (!props.isTrash && !!props.selectedFolder && canUseGridShortcuts()); },
+                when: function () { return (!props.isTrash && !!browser.selectedFolder && canUseGridShortcuts()); },
 
                 handler: function () {
-                    const uid = props.selectedFolder?.uid;
+                    const uid = browser.selectedFolder?.uid;
 
                     if (!uid) return;
 
-                    const folder = navigation.destinations.get(uid);
-
-                    if (folder) {
-                        navigation.openLocation(folder.parentUid ?? `co-${folder.collectionUid}`, function () { return (navigation.focusCard(uid)); });
-                    }
+                    navigation.openLocation(uid.slice(0, uid.lastIndexOf("/")), function () { return (navigation.focusCard(uid)); });
                 },
             },
             {
@@ -220,7 +185,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
                 id: "select-all-items",
                 keys: "mod+a",
                 allowInControls: true,
-                when: canUseGridShortcuts,
+                when: function () { return (!!cards.value && canUseGridShortcuts()); },
 
                 handler: function () { return (cards.value?.selectAll()); },
             },
@@ -231,7 +196,7 @@ export function useSpaceNavigation(props: SpaceNavigationProps, toggleDetails?: 
                 preventDefault: false,
 
                 when: function () {
-                    return !props.isTrash && clipboard.canCopy && !document
+                    return !props.isTrash && cards.value?.hasSelection === true && !document
                         .getSelection()
                         ?.toString() && canUseGridShortcuts();
                 },

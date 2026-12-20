@@ -1,13 +1,22 @@
-import { usePage } from "@inertiajs/vue3";
 import { computed, toValue } from "vue";
 import type { MaybeRefOrGetter } from "vue";
 import type { UploadConfig } from "@/types/upload";
 
-export function useUploadConstraints(allowedExtensions?: MaybeRefOrGetter<readonly string[]>) {
-    const page = usePage<{ config: { upload: UploadConfig } }>();
+export const supportedFileFormats = {
+    image: ["jpg", "jpeg", "png", "webp", "avif", "gif"],
+    video: ["mp4", "mov"],
+    audio: ["mp3", "wav", "ogg"],
+    documents: ["pdf"],
+};
 
+const config: UploadConfig = {
+    extensions: Object.values(supportedFileFormats).flat(),
+    maxSize: 512 * 1024 * 1024,
+    maxFiles: 1000,
+};
+
+export function useUploadConstraints(allowedExtensions?: MaybeRefOrGetter<readonly string[]>) {
     return computed(function () {
-        const config = page.props.config.upload;
         const allowed = toValue(allowedExtensions) ?? [];
         const extensions = config.extensions.filter(function (extension) {
             return !allowed.length || allowed.includes(extension);

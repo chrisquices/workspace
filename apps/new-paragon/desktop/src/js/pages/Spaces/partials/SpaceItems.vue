@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { reactive } from "vue";
-import type { ParagonClipboard } from "@/lib/paragon";
+import type { SpaceActions } from "@/lib/file-actions";
 import { useSpaceItems } from "@/pages/Spaces/space-grid";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import ItemsTable from "@/pages/Spaces/partials/ItemsTable.vue";
 import type { LocalPreferences } from "@/types/local-preferences";
-import type { SpaceItem, SpaceItemEvents } from "@/types/space";
+import type { SpaceItem } from "../space-browser";
+import type { SpaceItemEvents } from "../space-grid";
 
 const props = defineProps<{
     mode: LocalPreferences["space.view-mode"]
     items: SpaceItem[]
     size: number
-    clipboard: ParagonClipboard | null
+    clipboard: SpaceActions | null
     isTrash: boolean
     hoveredFolderUid?: string
     moveFolderUid?: string

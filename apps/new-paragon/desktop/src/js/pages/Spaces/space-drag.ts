@@ -1,52 +1,36 @@
-import { computed, reactive, watch, type UnwrapRef } from "vue";
-import { router } from "@inertiajs/vue3";
-import { toastFirstValidationError } from "@/lib/inertia-helper";
-import { useDroppable } from "@/lib/droppable/vue";
-import { toast } from "@/components/primitives/toast";
-import { move } from "@/actions/App/Http/Controllers/FileController";
-import { useFolderHover, type useSpaceNavigation } from "@/pages/Spaces/space-navigation";
-import type { SpaceMovePayload, SpaceNavigationProps } from "@/types/space";
+import { computed, reactive, useTemplateRef, watch, type UnwrapRef } from "vue";
+import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
+import { files, type SpaceActions } from "@/lib/file-actions";
+import type { Page } from "@/components/blocks/page";
+import { useFolderHover, type useSpaceNavigation } from "./space-navigation";
+import type { SpaceItem, useSpaceBrowser } from "./space-browser";
 
-export function useSpaceDrag(props: SpaceNavigationProps, space: UnwrapRef<ReturnType<typeof useSpaceNavigation>>) {
+type SpaceMovePayload = {
+    items: SpaceItem[]
+    uids: string[]
+    sourceTarget: string
+};
+
+export function useSpaceDrag(browser: ReturnType<typeof useSpaceBrowser>, actions: SpaceActions, space: UnwrapRef<ReturnType<typeof useSpaceNavigation>>) {
+    const page = useTemplateRef<InstanceType<typeof Page>>("page");
     const content = computed<HTMLElement | undefined>(() => space.pageSectionContent?.$el);
-    let processing = false;
 
     function destinationFor(payload: SpaceMovePayload, row: HTMLElement) {
-        let target: string | undefined;
+        const target = row.dataset.slot === "scroll-area-viewport"
+            ? browser.selectedFolder?.uid
+            : row.dataset.spaceCollection ?? row.dataset.treeId ?? row.dataset.spaceFolder;
 
-        if (row.dataset.spaceCollection) {
-            target = `co-${row.dataset.spaceCollection}`;
-        } else if (row.dataset.slot === "scroll-area-viewport") {
-            target = props.selectedFolder?.uid;
-        } else {
-            target = row.dataset.treeId ?? row.dataset.spaceFolder;
-        }
+        if (!target || target === payload.sourceTarget || !actions.canMoveItems(payload.uids, target)) return;
 
-        if (processing || !target || target === payload.sourceTarget) {
-            return;
-        }
-
-        const destination = space.navigation.destinations.get(target);
-
-        if (!destination) return;
-
-        let ancestor = destination.folderUid;
-
-        while (ancestor !== null) {
-            if (payload.uids.includes(ancestor)) return;
-
-            ancestor = space.navigation.destinations.get(ancestor)?.parentUid ?? null;
-        }
-
-        return destination;
+        return target;
     }
 
     const { state, engine } = useDroppable<SpaceMovePayload, HTMLElement>({
-        element: function () { return (content.value?.closest<HTMLElement>("[data-slot=page]")); },
+        element: function () { return (page.value?.$el as HTMLElement | undefined); },
 
         config: {
             getPayload(event) {
-                if (processing || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
+                if (actions.processing || !event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) {
                     return null;
                 }
 
@@ -61,7 +45,7 @@ export function useSpaceDrag(props: SpaceNavigationProps, space: UnwrapRef<Retur
                 return {
                     items: items,
                     uids: items.map(function (item) { return (item.uid); }),
-                    sourceTarget: props.isTrash ? "" : props.selectedFolder?.uid ?? `co-${items[0].collectionUid}`,
+                    sourceTarget: browser.location,
                 };
             },
 
@@ -80,27 +64,10 @@ export function useSpaceDrag(props: SpaceNavigationProps, space: UnwrapRef<Retur
 
                     if (!destination) return;
 
-                    processing = true;
-
-                    router.patch(move.url(), {
-                        uids: payload.uids,
-                        sourceSpaceUid: props.selectedSpace.uid,
-                        destinationSpaceUid: props.selectedSpace.uid,
-                        destinationCollectionUid: destination.collectionUid,
-                        destinationFolderUid: destination.folderUid,
-                    }, {
-                        only: ["items", "selectedSpace", "selectedCollection"],
-                        invalidateCacheTags: ["space"],
-                        showProgress: false,
-                        preserveScroll: true,
-                        preserveState: true,
-                        onError: toastFirstValidationError,
-
-                        onFinish: function () { processing = false; },
-                    });
+                    void actions.moveItems(payload.uids, destination);
                 },
 
-                onError: function (error) { return toast.error(error.message); },
+                onError: function (error) { files.error = error.message; },
             },
         },
     });
@@ -123,13 +90,13 @@ export function useSpaceDrag(props: SpaceNavigationProps, space: UnwrapRef<Retur
     const sidebarRow = computed(() => row.value?.closest("[data-space-folder-tree]") ? row.value : null);
     const folderUid = computed(() => row.value?.dataset.spaceFolder);
 
-    useFolderHover(function () { return (folderUid.value); }, space.navigation.openLocation);
+    useFolderHover(function () { return (folderUid.value); }, browser.browse);
 
     // Once hover opens a folder, its empty space is also a drop target.
     watch(
         function () {
             const payload = state.value?.payload;
-            const uid = props.selectedFolder?.uid;
+            const uid = browser.selectedFolder?.uid;
 
             return payload && uid && uid !== payload.sourceTarget ? uid : null;
         },

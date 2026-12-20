@@ -1,5 +1,6 @@
-import { provide, type InjectionKey } from "vue";
-import type { SpaceItem, SpaceNavigationProps } from "@/types/space";
+import { provide, watch, type InjectionKey } from "vue";
+import type { SpaceItem, useSpaceBrowser } from "./space-browser";
+import { files } from "@/lib/file-actions";
 
 export const rememberDeleteFocusKey: InjectionKey<(
     items: SpaceItem[],
@@ -9,7 +10,7 @@ export const rememberDeleteFocusKey: InjectionKey<(
 ) => void> = Symbol("rememberDeleteFocus");
 
 // The item view can unmount before the dialog closes when its last item is deleted.
-export function useDeleteFocus(props: Pick<SpaceNavigationProps, "items">) {
+export function useDeleteFocus(props: { items: SpaceItem[] }, browser: ReturnType<typeof useSpaceBrowser>) {
     let restore: (() => boolean) | undefined;
 
     provide(
@@ -17,10 +18,10 @@ export function useDeleteFocus(props: Pick<SpaceNavigationProps, "items">) {
         function (items, uids, origin, focus) {
             const order = items.map(function (item) { return (item.uid); });
             const targets = new Set(uids);
-            const location = window.location.href;
+            const location = browser.location;
 
             restore = function () {
-                if (location !== window.location.href) {
+                if (location !== browser.location) {
                     return false;
                 }
 
@@ -41,11 +42,14 @@ export function useDeleteFocus(props: Pick<SpaceNavigationProps, "items">) {
         },
     );
 
-    return function restoreDeleteFocus(event: Event): void {
-        const pending = restore;
-
-        restore = undefined;
-
-        if (pending?.()) event.preventDefault();
-    };
+    watch(
+        () => files.trash.length > 0 || browser.loading,
+        function (busy) {
+            if (busy || !restore) return;
+            const pending = restore;
+            restore = undefined;
+            pending();
+        },
+        { flush: "post" },
+    );
 }

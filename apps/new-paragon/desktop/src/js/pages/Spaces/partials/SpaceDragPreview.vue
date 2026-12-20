@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { CardFan } from "@/components/blocks/card-fan";
+import CardFan from "workspace-packages/ui/blocks/card-fan/CardFan.vue";
 import { Dropzone } from "@/components/primitives/dropzone";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
-import { FilePreview } from "@/components/blocks/file";
+import FilePreview from "@/components/file/FilePreview.vue";
 import type { useSpaceDrag } from "@/pages/Spaces/space-drag";
 
 const props = defineProps<{

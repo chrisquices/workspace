@@ -2,14 +2,16 @@
 import { computed, ref, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { files, useSpaceActions } from "@/lib/file-actions";
+import { FolderInput } from "@lucide/vue";
+import { Dropzone } from "@/components/primitives/dropzone";
 import { mediaIcons } from "@/lib/media";
 import { ContextMenu, ContextMenuTrigger } from "@/components/primitives/context-menu";
-import { Grid, GridItem, GridItemContent, GridItemLabel } from "@/components/primitives/grid";
+import { Grid, GridItem, GridItemContent, GridItemLabel, GridItemOverlay } from "@/components/primitives/grid";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, tableSizes } from "@/components/primitives/table";
 import type { SpaceItem } from "../space-browser";
 import SpaceItemContextMenuContent from "./SpaceItemContextMenuContent.vue";
 
-const props = defineProps<{ items: SpaceItem[]; mode: "grid" | "table"; size: number }>();
+const props = defineProps<{ items: SpaceItem[]; mode: "grid" | "table"; size: number; moveFolderUid?: string; hoveredFolderUid?: string }>();
 const emit = defineEmits<{ browse: [uid: string] }>();
 // region --- Table layout
 const rowSizes = Object.keys(tableSizes) as (keyof typeof tableSizes)[];
@@ -57,18 +59,43 @@ useEventListener(window, "keydown", event => {
     }
 });
 // endregion
+
+// region --- Drag selection and folder targets
+function itemAttrs(item: SpaceItem) {
+    return {
+        "data-item-uid": item.uid,
+        "data-space-folder": item.type === "folder" ? item.uid : undefined,
+    };
+}
+
+defineExpose({
+    dragItems(target: Element): SpaceItem[] {
+        const uid = target.closest<HTMLElement>("[data-item-uid]")?.dataset.itemUid;
+        const item = props.items.find(candidate => candidate.uid === uid);
+        if (!item) return [];
+        if (!selected.value.has(item.uid) || selected.value.size < 2) return [item];
+
+        return [item, ...props.items.filter(candidate => candidate.uid !== item.uid && selected.value.has(candidate.uid))];
+    },
+});
+// endregion
 </script>
 
 <template>
     <Grid v-if="mode === 'grid'" class="px-4 pb-4" :item-size="`${size}rem`">
         <ContextMenu v-for="item in items" :key="item.uid">
             <ContextMenuTrigger as-child @contextmenu.stop>
-                <GridItem class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring"
+                <GridItem v-bind="itemAttrs(item)" class="relative select-none bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring"
                     :title="item.name" :interactive="true" :selected="selected.has(item.uid)"
                     @click="select($event, item)">
                     <GridItemContent class="flex items-center justify-center">
                         <component :is="mediaIcons[item.type]" class="size-8 text-foreground-muted" aria-hidden="true" />
                     </GridItemContent>
+                    <!-- Folder drop targets -->
+                    <GridItemOverlay v-if="item.type === 'folder'" class="contents pointer-events-none">
+                        <Dropzone type="fullscreen" class="pointer-events-none" :visible="item.uid === props.hoveredFolderUid" />
+                        <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="item.uid === props.moveFolderUid" />
+                    </GridItemOverlay>
                     <GridItemLabel variant="below" class="flex px-0.5" :name="item.name" />
                 </GridItem>
             </ContextMenuTrigger>
@@ -82,8 +109,11 @@ useEventListener(window, "keydown", event => {
         <TableBody>
             <ContextMenu v-for="item in items" :key="item.uid">
                 <ContextMenuTrigger as-child @contextmenu.stop>
-                    <TableRow :data-state="selected.has(item.uid) ? 'selected' : undefined" @click="select($event, item)">
+                    <TableRow v-bind="itemAttrs(item)" class="relative select-none" :data-state="selected.has(item.uid) ? 'selected' : undefined" @click="select($event, item)">
                         <TableCell :size="rowSize">
+                            <Dropzone v-if="item.type === 'folder'" type="fullscreen" class="pointer-events-none"
+                                :icon="null" :label="item.uid === props.moveFolderUid ? 'Move here' : 'Drop files here'"
+                                :visible="item.uid === props.moveFolderUid || item.uid === props.hoveredFolderUid" />
                             <button type="button" class="flex items-center gap-2" :aria-pressed="selected.has(item.uid)">
                                 <component :is="mediaIcons[item.type]" aria-hidden="true" />{{ item.name }}
                             </button>

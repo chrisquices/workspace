@@ -16,6 +16,9 @@
             "workspace-packages/ui/utils": [
                 "../../../shared/packages/js/ui/src/utils.ts"
             ],
+            "workspace-packages/ui/blocks/*": [
+                "../../../shared/packages/js/ui/src/blocks/*"
+            ],
             "workspace-packages/ui/*": [
                 "../../../shared/packages/js/ui/src/primitives/*/index.ts"
             ],
@@ -38,6 +41,7 @@
             "@/*": [
                 "./src/js/*"
             ],
+            "#ui-engines/*": ["../../../shared/packages/js/ui-engines/*"],
             "workspace-packages/ui-engines/*": [
                 "../../../shared/packages/js/ui-engines/*"
             ]

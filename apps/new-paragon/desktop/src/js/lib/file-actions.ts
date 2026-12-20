@@ -95,9 +95,9 @@ async function perform(commands: FolderCommand[]): Promise<boolean> {
 function spaceActions(space: string, location: () => string) {
     const absolute = (uid: string) => uid ? space + "/" + uid : space;
 
-    function restriction(uid: string, move: boolean) {
+    function restriction(uid: string, move: boolean, sources = files.clipboard) {
         const destination = absolute(uid);
-        for (const source of files.clipboard) {
+        for (const source of sources) {
             if (destination === source || destination.startsWith(source + "/")) {
                 return "Choose a destination outside the copied folder.";
             }
@@ -117,6 +117,15 @@ function spaceActions(space: string, location: () => string) {
         get canMoveHere() { return !!files.clipboard.length && !files.processing && !restriction(location(), true); },
         canPasteInto(uid: string): boolean {
             return !!files.clipboard.length && !files.processing && !restriction(uid, false);
+        },
+        canMoveItems(uids: string[], destination: string): boolean {
+            return !files.processing && !!uids.length && !restriction(destination, true, uids.map(absolute));
+        },
+        async moveItems(uids: string[], destination: string) {
+            if (!actions.canMoveItems(uids, destination)) return;
+            await perform(uids.map(uid => ({
+                action: "move", path: parts(absolute(uid)), destination: parts(absolute(destination)),
+            })));
         },
         create(uid = location()) { files.create(absolute(uid)); },
         rename(uid: string) { files.rename(absolute(uid)); },

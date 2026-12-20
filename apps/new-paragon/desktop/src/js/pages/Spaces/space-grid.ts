@@ -1,13 +1,42 @@
-import { router } from "@inertiajs/vue3";
-import { useTimeoutFn } from "@vueuse/core";
-import { show as spaceShow } from "@/routes/spaces";
 import { computed, inject, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type EmitFn, type VNode } from "vue";
-import { useSelection } from "@/lib/selection/vue";
-import type { SelectionRect } from "@/lib/selection";
-import { useVirtualizer } from "@/lib/virtualize/vue";
-import { toast } from "@/components/primitives/toast";
+import { useSelection } from "workspace-packages/ui-engines/selection/vue";
+import type { SelectionRect } from "workspace-packages/ui-engines/selection";
+import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
+import { files } from "@/lib/file-actions";
 import { rememberDeleteFocusKey } from "@/pages/Spaces/space-selection";
-import type { SpaceItemEvents, SpaceGridSection, SpaceItem, SpaceItemsViewProps, SpaceNavigationProps, SpaceSelectionSummary } from "@/types/space";
+import type { VirtualizerEngine, VirtualizerState } from "workspace-packages/ui-engines/virtualize";
+import type { SpaceItem } from "./space-browser";
+import type { LocalPreferences } from "@/types/local-preferences";
+
+export type SpaceItemEvents = {
+    "sort": [column: "name" | "type" | "size" | "createdAt"]
+    "open": [item: SpaceItem]
+    "rename": [item: SpaceItem]
+    "delete-file": [file: Pick<SpaceItem, "uid" | "name">]
+    "delete-files": [files: { uids: string[] }]
+};
+
+export type SpaceSelectionSummary = {
+    count: number
+    files: number
+    folders: number
+    bytes: number
+};
+
+export type SpaceGridSection = {
+    items: readonly SpaceItem[]
+    element: HTMLElement | null
+    state: VirtualizerState<SpaceItem> | null
+    engine: VirtualizerEngine<SpaceItem> | null
+};
+
+export type SpaceItemsView = ReturnType<typeof useSpaceItems>;
+
+export type SpaceItemsViewProps = {
+    items: SpaceItem[]
+    isTrash: boolean
+    mode: LocalPreferences["space.view-mode"]
+};
 
 export function tryFocus(element: HTMLElement | null | undefined): boolean {
     if (!element) return false;
@@ -71,7 +100,7 @@ function getGridArrowTarget(
     };
 }
 
-function useGridSections(props: Pick<SpaceNavigationProps, "items">) {
+function useGridSections(props: Pick<SpaceItemsViewProps, "items">) {
     const groupedItems = computed(() => {
         const folders: SpaceItem[] = [];
         const files: SpaceItem[] = [];
@@ -110,7 +139,7 @@ function useGridSections(props: Pick<SpaceNavigationProps, "items">) {
                         scrollElement: element.value?.closest<HTMLElement>("[data-slot=scroll-area-viewport]") ?? undefined,
                     },
                     events: {
-                        onError: function (error) { toast.error(error.message); },
+                        onError: function (error) { files.error = error.message; },
                     },
                 }));
             },
@@ -151,20 +180,6 @@ export function useSpaceItems(
     };
 
     const sections = computed<SpaceGridSection[]>(() => props.mode === "grid" ? visibleSections.value : [tableSection]);
-
-    const prefetch = useTimeoutFn(
-        function (uid: string) {
-            router.prefetch(spaceShow.url(`fo-${uid}`, {
-                mergeQuery: {},
-            }), {}, {
-                cacheTags: ["space"],
-            });
-        },
-        75,
-        {
-            immediate: false,
-        },
-    );
 
     const layout = computed(() => {
         const items: SpaceItem[] = [];
@@ -524,14 +539,6 @@ export function useSpaceItems(
                 'data-space-folder': folder ? item.uid : undefined,
                 'data-item-index': index,
                 'tabindex': item.uid === tabUid.value ? 0 : -1,
-
-                'onPointerenter'(event: PointerEvent) {
-                    if (folder && !event.buttons && event.pointerType !== "touch") {
-                        prefetch.start(item.uid);
-                    }
-                },
-
-                'onPointerleave': prefetch.stop,
 
                 'onVnodeMounted'(node: VNode) { navigation.focusOnMount(item.uid, node.el); },
             };

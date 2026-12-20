@@ -21,8 +21,10 @@ export default defineConfig({
         dedupe: ["vue", "reka-ui", "@vueuse/core", "@lucide/vue", "clsx", "class-variance-authority", "tailwind-merge"],
         alias: {
             "workspace-packages/ui/utils": workspace("ui/src/utils.ts"),
+            "workspace-packages/ui/blocks": workspace("ui/src/blocks"),
             "workspace-packages/ui": primitives,
             "workspace-packages/ui-engines": workspace("ui-engines"),
+            "#ui-engines": workspace("ui-engines"),
             "#ui/components": primitives,
             "@/components/primitives": primitives,
             "@/components/blocks": components,

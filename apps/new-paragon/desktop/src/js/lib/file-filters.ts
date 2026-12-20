@@ -6,6 +6,8 @@ const sortLabels = {
     name: "Name",
     type: "Type",
     extension: "Extension",
+    size: "Size",
+    createdAt: "Created",
 };
 
 const sortOptions = Object
