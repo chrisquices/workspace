@@ -1,0 +1,830 @@
+$id: urn:cli-sneakpeek:contract       # The permanent name of SneakPeek's own option contract.
+title: SneakPeek                      # Display name for people reading the contract.
+description: Create one local preview from one file, offline.  # Short summary for help text. The offline requirement appears under runtime.
+
+type: object                          # After parsing, the flags form one object, such as {help: true}.
+oneOf:                                # Exactly one command form below must match.
+  - $ref: '#/$defs/help'              # $ref means reuse a rule. #/$defs/help means this file → $defs → help.
+  - $ref: '#/$defs/describe'          # Match --describe, which requests the contract as JSON.
+  - $ref: '#/$defs/staticImage'       # Use --type "static" with an image. staticImage is an internal name.
+  - $ref: '#/$defs/staticVideo'       # Use --type "static" with a video and --frame-timestamp.
+  - $ref: '#/$defs/staticDocument'    # Use --type "static" with a document and --page-number.
+  - $ref: '#/$defs/animatedVideo'     # Match an animated preview made from video clips.
+  - $ref: '#/$defs/animatedDocument'  # Match an animated preview made from document pages.
+  - $ref: '#/$defs/contactSheet'      # Use --type "contact-sheet". Follow this reference to see the grid rules.
+  - $ref: '#/$defs/spriteSheet'       # Match thumbnails for a video player and their timing index.
+  - $ref: '#/$defs/waveformImage'     # Match a waveform drawn as a WebP image.
+  - $ref: '#/$defs/waveformData'      # Match the same waveform as a list of numbers in JSON.
+  - $ref: '#/$defs/sample'            # Match an MP3 excerpt from an audio file.
+  - $ref: '#/$defs/artwork'           # Match a request for cover art embedded in audio.
+
+examples:                             # One example of parsed flags. The linter checks it. It sets no defaults.
+  - type: contact-sheet               # The dash starts a list item. Here the value of --type is contact-sheet.
+    input: clip.mov                   # --input "clip.mov" selects the source video.
+    output: previews/grid.webp        # The path includes a name. The .webp suffix lets you omit --format.
+    overwrite-output: false           # --overwrite-output false protects an existing grid.webp.
+    tile-width: 240                   # Each cell is 240 pixels wide.
+    tile-height: 135                  # Each cell is 135 pixels tall.
+    fit: contain                      # Keep the whole frame visible without stretching it.
+    quality: 75                       # The example requests quality 75. The limit is defined under quality.
+    tile-columns: 10                  # Place 10 frames side by side in each row.
+    tile-rows: 12                     # 12 rows × 10 columns gives room for 120 distinct frames.
+    include-timestamps: true          # Show frame times. To hide them, supply false explicitly.
+
+$defs:                                # A collection of named rules. Other parts use $ref to point here.
+  preview:                            # Shared preview flags. The help command does not use this group.
+    type: object                      # Check the same object of flags. There is no --preview flag.
+    required: [type, input, output, overwrite-output]  # All four are mandatory. Format is optional with a recognized suffix.
+    properties:                       # Lists the rules for each flag. Being listed here alone makes no flag mandatory.
+      type: { $ref: '#/$defs/previewType' }  # Here type names the --type flag. Look up previewType for its choices.
+      input:                          # Start the rules for --input.
+        $ref: '#/$defs/filePath'      # Use the filePath rule to check the spelling of the source path.
+        description: One readable local file. Its contents determine the media family.  # Help text. A separate file inspection supplies the actual file type.
+      output:                         # Start the rules for --output.
+        $ref: '#/$defs/filePath'      # Apply the same path checks to the destination.
+        description: Destination path including its filename.  # Help text reminding you to include the filename.
+      format:                         # Start the rules for --format, which chooses the output encoding.
+        $ref: '#/$defs/outputFormat'  # Use the outputFormat list below. The chosen preview narrows the choices further.
+        description: Output encoding. Omit only when the filename specifies it.  # Help text explaining when you may leave out --format.
+      overwrite-output:               # Start the rules for --overwrite-output.
+        type: boolean                 # Use true or false. Yes, no, 1 and 0 fail.
+        description: Permission to replace existing output files.  # Help text explaining what permission true would grant.
+
+  previewType:                        # Name of the shared list of values for --type.
+    type: string                      # The user supplies text here, for example static.
+    enum: [static, animated, contact-sheet, sprite-sheet, waveform, sample, artwork]  # enum lists every allowed value. Pick one of these seven.
+    description: Select exactly one preview operation.  # Text shown to someone choosing a preview type.
+
+  outputFormat:                       # Name of the shared list of values for --format.
+    type: string                      # The format name is text.
+    enum: [webp, json, mp3]           # The three possible formats. Each command can restrict them further.
+
+  help:                               # The rule that #/$defs/help points to above.
+    type: object                      # A help request becomes {help: true}.
+    required: [help]                  # Only --help is required here. --type is optional.
+    properties:                       # Declare the two keys a help request may contain.
+      help: { const: true, description: Show all options or the options for one preview type. }  # const fixes the value. Typing --help supplies true automatically.
+      type: { $ref: '#/$defs/previewType' }  # Optionally filter help by one of the seven preview types.
+    additionalProperties: false       # Reject extra flags. A help request cannot include --input.
+    x-cli:                            # Extra details for the CLI checker.
+      action: help                    # Identify the request as help. There is no --action flag.
+      examples:  # The first asks for all help. The second asks only about sprite sheets.
+        - |-
+          sneakpeek \
+            --help
+        - |-
+          sneakpeek \
+            --help \
+            --type "sprite-sheet"
+
+  describe:                           # The rule for --describe, which requests the full contract in JSON.
+    type: object                      # The parsed command is an object, just like a help request.
+    required: [describe]              # This form requires --describe.
+    properties:                       # List the keys allowed when requesting the contract.
+      describe: { const: true, description: Export the machine-readable contract. }  # Typing --describe gives the single key describe the value true.
+    additionalProperties: false       # No other flag may accompany --describe.
+    x-cli:                            # CLI-specific information for the describe command.
+      action: describe                # Identify this as a request to print the contract.
+      examples:  # A complete command that the checker validates.
+        - |-
+          sneakpeek \
+            --describe
+
+  staticImage:                            # The name the top-level list uses for a thumbnail made from an image.
+    title: Still image                    # Human-readable label for this command form.
+    type: object                          # Check this command as one set of named flags.
+    $ref: '#/$defs/static'                # Reuse the static rules for common flags, WebP output and sizing.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: image                   # The detected source must be an image. There is no --input-kind flag.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # A 480 px width is sufficient with contain. Quotes keep the input filename together.
+          sneakpeek \
+            --type "static" \
+            --input "Family photo.jpg" \
+            --output "previews/photo.webp" \
+            --overwrite-output false \
+            --width 480 \
+            --fit "contain" \
+            --quality 80
+
+  staticVideo:                            # Rules for taking one frame from a video.
+    title: Video frame                    # Short label for this form of --type "static".
+    $ref: '#/$defs/static'                # Reuse the static rules for common flags, WebP output and sizing.
+    type: object                          # Check this command as one set of named flags.
+    required: [frame-timestamp]           # A video still needs --frame-timestamp in addition to the shared flags.
+    properties:                           # Add the flag that specifies which frame to use.
+      frame-timestamp:                    # Begin the rules for --frame-timestamp.
+        $ref: '#/$defs/time'              # Use the time definition, which accepts zero and positive seconds.
+        description: Time of the displayed video frame in seconds.  # Help text for selecting a frame by time.
+        x-cli: { probe: { field: duration, operator: lt } }  # lt means less than. A 10-second video has no frame at second 10.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: video                   # The file inspection step must report video.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # Get the frame at 12.5 seconds. The explicit format agrees with the filename.
+          sneakpeek \
+            --type "static" \
+            --input "clip.mov" \
+            --output "previews/frame.webp" \
+            --format "webp" \
+            --overwrite-output false \
+            --width 640 \
+            --height 360 \
+            --fit "cover" \
+            --quality 80 \
+            --frame-timestamp 12.5
+
+  staticDocument:                         # Rules for making a still from a document.
+    title: Document page                  # Label for the printable page option.
+    $ref: '#/$defs/static'                # Reuse the static rules for common flags, WebP output and sizing.
+    type: object                          # Check this command as one set of named flags.
+    required: [page-number]               # The command must identify a printable page.
+    properties:                           # Declare the extra option used for documents.
+      page-number: { $ref: '#/$defs/pageNumber' }  # --page-number uses the shared page rule. Page numbering starts at 1.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: document                # The file inspection step must report a document.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # Render page 2 of the Word document at a maximum height of 720 px.
+          sneakpeek \
+            --type "static" \
+            --input "proposal.docx" \
+            --output "previews/page.webp" \
+            --overwrite-output false \
+            --height 720 \
+            --fit "contain" \
+            --quality 82 \
+            --page-number 2
+
+  animatedVideo:                          # Rules for making an animation from a video.
+    title: Video highlights               # Short name for this video preview.
+    type: object                          # Check this command as one set of named flags.
+    allOf:                                # allOf means every rule in this list applies to the same command.
+      - $ref: '#/$defs/animation'         # Reuse the shared animated WebP rules, including size, fit and quality.
+      - $ref: '#/$defs/window'            # The window rule requires a start time earlier than the end time.
+      - $ref: '#/$defs/cuts'              # Require both the number of excerpts and the length of each excerpt.
+    required: [frames-per-second]         # Video animation also needs a playback rate.
+    properties:                           # Start the extra video-specific flag rules.
+      frames-per-second:                  # Define --frames-per-second, often called FPS.
+        type: integer                     # Enter a whole number. Fractional rates like 23.976 fail here.
+        minimum: 1                        # The slowest allowed playback rate is 1 frame per second.
+        maximum: 60                       # The fastest is 60. All whole numbers in between are allowed.
+        description: Playback frames per second.  # This label describes what the number controls.
+        x-cli: { unit: frames-per-second }  # Names the measurement unit. Pass 12 on the command line, without fps.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: video                   # The file inspection step must report video.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # Four 1.5-second excerpts make six seconds of silent animation at 12 fps.
+          sneakpeek \
+            --type "animated" \
+            --input "clip.mov" \
+            --output "previews/highlights.webp" \
+            --overwrite-output false \
+            --width 480 \
+            --height 270 \
+            --fit "cover" \
+            --quality 70 \
+            --start-time 0 \
+            --end-time 120 \
+            --cut-count 4 \
+            --cut-duration 1.5 \
+            --frames-per-second 12
+
+  animatedDocument:                       # Rules for animating consecutive printable pages.
+    title: Document flipbook              # Short name for this document preview.
+    type: object                          # Check this command as one set of named flags.
+    $ref: '#/$defs/animation'             # Reuse the shared animated WebP rules, including size, fit and quality.
+    required: [page-number, page-count, page-duration]  # Choose the first page, number of pages and time per page.
+    properties:                           # Define those three options here.
+      page-number: { $ref: '#/$defs/pageNumber' }  # The starting page must exist in the document.
+      page-count:                         # Begin the rule for how many pages to show.
+        $ref: '#/$defs/count'             # A count must be a whole number of at least 1.
+        description: Number of consecutive printable pages.  # Help text explaining that pages are taken in order.
+      page-duration:                      # Begin the rule for how long each page stays visible.
+        $ref: '#/$defs/timedDuration'     # The shared timedDuration rule allows durations of at least 0.001 seconds.
+        description: Seconds to display each page.  # Duration applies to each page individually.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: document                # The file inspection step must report a document.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # Start on page 1 and show up to six pages for 1.5 seconds each.
+          sneakpeek \
+            --type "animated" \
+            --input "slides.pptx" \
+            --output "previews/slides.webp" \
+            --overwrite-output false \
+            --width 640 \
+            --height 360 \
+            --fit "pad" \
+            --quality 75 \
+            --page-number 1 \
+            --page-count 6 \
+            --page-duration 1.5
+
+  contactSheet:                           # The contactSheet entry from oneOf leads here. It describes one overview image.
+    title: Contact sheet                  # Label for help and review tools.
+    type: object                          # Check this command as one set of named flags.
+    allOf:                                # All three shared rules apply before the contact sheet choices below.
+      - $ref: '#/$defs/preview'           # Bring in --type, --input, --output, --overwrite-output and optional --format.
+      - $ref: '#/$defs/webp'              # Apply the WebP filename and format checks.
+      - $ref: '#/$defs/tiles'             # Require both tile dimensions, fit and quality.
+    properties:                           # Add rules specific to a contact sheet.
+      type: { const: contact-sheet }      # The user must enter --type "contact-sheet" exactly.
+      tile-columns:                       # Define --tile-columns for this operation only.
+        type: integer                     # The number of columns must be a whole number.
+        $ref: '#/$defs/count'             # The referenced count rule sets the lower limit at 1.
+        maximum: 12                       # The upper limit for contact sheets is 12 columns. A value of 13 fails here.
+        description: Number of tiles across the contact sheet.  # Columns tell you how many frames fit across one row.
+      include-timestamps:                 # Define the flag for displaying the time on each frame.
+        type: boolean                     # Choose true to show timestamps or false to hide them.
+        description: Display source timestamps on the tiles.  # These labels show when each frame occurred in the source video.
+    required: [tile-columns, include-timestamps]  # The column count and timestamp choice are mandatory in both modes.
+    oneOf:                                # Choose exactly one way to sample frames. Giving both options also fails.
+      - required: [tile-rows]             # Choice 1 uses --tile-rows to request a fixed grid.
+        properties:                       # Only this choice introduces the row-count flag.
+          tile-rows:                      # Start the rules for the requested number of rows.
+            $ref: '#/$defs/count'         # Supply a positive whole number.
+            description: Multiply by tile-columns to request evenly spaced frames.  # With 10 columns and 12 rows, the request is for up to 120 frames.
+      - required: [sampling-interval]     # Choice 2 uses --sampling-interval instead of a fixed number of rows.
+        properties:                       # Only this choice introduces the interval flag.
+          sampling-interval:              # Define the gap in time between successive frames.
+            $ref: '#/$defs/duration'      # Use a positive number of seconds. A fraction such as 2.5 is valid.
+            description: Seconds between frames. Derive the row count from the video.  # The clip length and interval determine how many rows the sheet needs.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: video                   # The file inspection step must report video.
+      examples:  # Two valid ways to use this preview type.
+        - |-  # This is the command behind the example near the top. It requests a 10 × 12 grid.
+          sneakpeek \
+            --type "contact-sheet" \
+            --input "clip.mov" \
+            --output "previews/grid.webp" \
+            --overwrite-output false \
+            --tile-width 240 \
+            --tile-height 135 \
+            --fit "contain" \
+            --quality 75 \
+            --tile-columns 10 \
+            --tile-rows 12 \
+            --include-timestamps true
+        - |-  # Take a frame every 2.5 seconds, five across, with no timestamp labels.
+          sneakpeek \
+            --type "contact-sheet" \
+            --input "clip.mov" \
+            --output "previews/timed.webp" \
+            --overwrite-output false \
+            --tile-width 240 \
+            --tile-height 135 \
+            --fit "cover" \
+            --quality 75 \
+            --tile-columns 5 \
+            --sampling-interval 2.5 \
+            --include-timestamps false
+
+  spriteSheet:                            # Rules for small preview images used when seeking through a video.
+    title: Seek thumbnails with a WebVTT index  # WebVTT is a text index linking each time range to a rectangle on a sheet.
+    type: object                          # Check this command as one set of named flags.
+    allOf:                                # The general preview, WebP and tile rules all apply.
+      - $ref: '#/$defs/preview'           # Bring in --type, --input, --output, --overwrite-output and optional --format.
+      - $ref: '#/$defs/webp'              # Apply the WebP filename and format checks.
+      - $ref: '#/$defs/tiles'             # Require both tile dimensions, fit and quality.
+    properties:                           # Add options used by sprite sheets.
+      type: { const: sprite-sheet }       # The required --type value is sprite-sheet.
+      tile-columns:                       # This version of --tile-columns has its own limit.
+        type: integer                     # Only a whole number of columns is allowed.
+        $ref: '#/$defs/count'             # The shared count definition supplies the lower limit of 1.
+        maximum: 20                       # Up to 20 columns are allowed here. The contact sheet limit of 12 has no effect.
+        description: Number of tiles across each sprite sheet.  # Every sheet in a set uses this column setting.
+      tile-rows:                          # Define --tile-rows for a sprite sheet.
+        $ref: '#/$defs/count'             # At least one row is required.
+        description: Maximum rows per sheet. Continue on the next sheet when full.  # This limits each sheet. More frames can go on a second sheet.
+      sampling-interval:                  # Define how often to capture a thumbnail.
+        $ref: '#/$defs/timedDuration'     # Timing must be at least one millisecond, entered in seconds.
+        description: Seconds between seek thumbnails across the whole video.  # The interval applies across the full video.
+    required: [tile-columns, tile-rows, sampling-interval]  # Sprite sheets require all three settings together.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: video                   # The file inspection step must report video.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # A 16 × 5 sheet can hold 80 thumbnails. This example takes one each second.
+          sneakpeek \
+            --type "sprite-sheet" \
+            --input "clip.mov" \
+            --output "previews/sprites.webp" \
+            --overwrite-output false \
+            --tile-width 160 \
+            --tile-height 90 \
+            --fit "cover" \
+            --quality 70 \
+            --tile-columns 16 \
+            --tile-rows 5 \
+            --sampling-interval 1
+
+  waveformImage:                          # The picture version of --type "waveform".
+    title: Waveform image                 # Display name for the WebP waveform.
+    type: object                          # Check this command as one set of named flags.
+    allOf:                                # Both the audio range and the WebP output rules must pass.
+      - $ref: '#/$defs/waveform'          # Bring in the shared waveform flags and audio time range.
+      - $ref: '#/$defs/webp'              # Apply the WebP filename and format checks.
+    required: [width, height, quality, waveform-color, background-color]  # An image requires a size, a WebP quality value and both colors.
+    properties:                           # Describe the flags used to draw the image.
+      width: { $ref: '#/$defs/pixels', description: Canvas width in pixels. }  # Image width is a pixel count. It also determines how many time slices to draw.
+      height: { $ref: '#/$defs/pixels', description: Canvas height in pixels. }  # Image height is a pixel count.
+      quality: { $ref: '#/$defs/quality' }  # Use the same quality limits as other WebP outputs.
+      waveform-color: { $ref: '#/$defs/color', description: Waveform stroke color. }  # Set the color of the audio trace using a hexadecimal value.
+      background-color: { $ref: '#/$defs/color', description: Waveform canvas color. }  # Set the color behind the trace separately.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: audio                   # The file inspection step must report audio.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # Draw 30 seconds of audio as a 960 × 160 image. Quote colors so the shell keeps the #.
+          sneakpeek \
+            --type "waveform" \
+            --input "track.flac" \
+            --output "previews/waveform.webp" \
+            --overwrite-output false \
+            --start-time 0 \
+            --end-time 30 \
+            --width 960 \
+            --height 160 \
+            --quality 85 \
+            --waveform-color "#99CCFF" \
+            --background-color "#181818"
+
+  waveformData:                           # The numbers version of --type "waveform".
+    title: Waveform amplitude data        # Label for the waveform data file.
+    type: object                          # Check this command as one set of named flags.
+    allOf:                                # Both the waveform rules and the JSON file rules must pass.
+      - $ref: '#/$defs/waveform'          # Bring in the shared waveform flags and audio time range.
+      - $ref: '#/$defs/json'              # The output must resolve to JSON.
+    required: [waveform-points]           # You must say how many pairs of numbers to produce.
+    properties:                           # Declare the data-specific flag.
+      waveform-points:                    # --waveform-points controls how finely the selected time is divided.
+        $ref: '#/$defs/count'             # A positive whole number of points is required.
+        description: Number of equal time buckets, each containing a minimum and maximum amplitude.  # Each point holds the lowest and highest amplitude in its time slice.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: audio                   # The file inspection step must report audio.
+      file-schema: '#/$defs/peaks'        # The contents of the saved file must follow the peaks definition.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # Divide 30 seconds into 512 intervals and write one pair per interval.
+          sneakpeek \
+            --type "waveform" \
+            --input "track.flac" \
+            --output "previews/peaks.json" \
+            --overwrite-output false \
+            --start-time 0 \
+            --end-time 30 \
+            --waveform-points 512
+
+  sample:                                 # Rules for a short audio preview.
+    title: MP3 audio sample               # Display name for MP3 output.
+    type: object                          # Check this command as one set of named flags.
+    allOf:                                # Every audio sample uses all three rules below.
+      - $ref: '#/$defs/preview'           # Bring in --type, --input, --output, --overwrite-output and optional --format.
+      - $ref: '#/$defs/mp3'               # The destination must resolve to MP3.
+      - $ref: '#/$defs/window'            # The window rule requires a start time earlier than the end time.
+    oneOf:                                # Exactly one of the two audio editing modes may match.
+      - title: Continuous excerpt         # Choice 1 keeps the selected time range together.
+        description: Encode the full selected range in one pass.  # Help text describing a continuous excerpt.
+        properties:                       # This choice excludes the two cut options.
+          cut-count: false                # Here false means this flag is forbidden. Supplying --cut-count false would also fail.
+          cut-duration: false             # --cut-duration must also be absent in continuous mode.
+      - $ref: '#/$defs/cuts'              # Choice 2 requires both cut options. This is how a sample can skip around.
+    properties:                           # Add the options common to both sample modes.
+      type: { const: sample }             # The --type value must be sample.
+      bitrate:                            # Define the target audio bitrate.
+        type: integer                     # Enter a whole number.
+        enum: [8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 192, 224, 256, 320]  # Only the listed bitrates are accepted. For example, 96 works and 97 fails.
+        description: Constant MP3 bitrate in kilobits per second.  # Higher bitrates use more data per second.
+        x-cli: { unit: kilobits-per-second }  # The number is in kilobits per second. Enter 96 without a suffix.
+    required: [bitrate]                   # Both continuous and distributed samples need --bitrate.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: audio                   # The file inspection step must report audio.
+      examples:  # Two valid ways to use this preview type.
+        - |-  # A continuous six-second excerpt from the start of the track.
+          sneakpeek \
+            --type "sample" \
+            --input "track.flac" \
+            --output "previews/intro.mp3" \
+            --overwrite-output false \
+            --start-time 0 \
+            --end-time 6 \
+            --bitrate 96
+        - |-  # Three 3-second cuts starting at 0, 30 and 60 seconds give a nine-second preview.
+          sneakpeek \
+            --type "sample" \
+            --input "track.flac" \
+            --output "previews/highlights.mp3" \
+            --overwrite-output false \
+            --start-time 0 \
+            --end-time 90 \
+            --bitrate 96 \
+            --cut-count 3 \
+            --cut-duration 3
+
+  artwork:                                # Rules for extracting embedded cover art.
+    title: Embedded cover artwork         # Human-readable name for the artwork command.
+    type: object                          # Check this command as one set of named flags.
+    allOf:                                # Combine the general options, WebP encoding and visual sizing.
+      - $ref: '#/$defs/preview'           # Bring in --type, --input, --output, --overwrite-output and optional --format.
+      - $ref: '#/$defs/webp'              # Apply the WebP filename and format checks.
+      - $ref: '#/$defs/visual'            # Apply the width, height, fit and quality rules.
+    properties:                           # Set the operation name for this command.
+      type: { const: artwork }            # Use --type "artwork" to request the embedded cover.
+    unevaluatedProperties: false          # Reject extra flags after counting those allowed by all the rules used here.
+    x-cli:                                # CLI-specific details for this command form.
+      action: run                         # Identify a request to make a preview. Checking the command does not run it.
+      input-kind: audio                   # The file inspection step must report audio.
+      examples:  # A full command the checker expects to match this rule.
+        - |-  # Request a cover that fits in 512 × 512 pixels. Missing artwork is handled below.
+          sneakpeek \
+            --type "artwork" \
+            --input "track.m4a" \
+            --output "previews/cover.webp" \
+            --overwrite-output false \
+            --width 512 \
+            --height 512 \
+            --fit "contain" \
+            --quality 80
+
+  static:                                 # Shared rules for all three kinds of still preview.
+    type: object                          # Apply these rules to the same object of options.
+    allOf:                                # The next three definitions all apply to every still preview.
+      - $ref: '#/$defs/preview'           # Bring in --type, --input, --output, --overwrite-output and optional --format.
+      - $ref: '#/$defs/webp'              # Apply the WebP filename and format checks.
+      - $ref: '#/$defs/visual'            # Apply the width, height, fit and quality rules.
+    properties:                           # Add the rule identifying the requested operation.
+      type: { const: static }             # All three sources use the same spelling, --type "static".
+
+  animation:                              # Shared rules for video animations and document flipbooks.
+    type: object                          # Check all the flags together.
+    allOf:                                # Apply all three definitions to both kinds of animation.
+      - $ref: '#/$defs/preview'           # Bring in --type, --input, --output, --overwrite-output and optional --format.
+      - $ref: '#/$defs/webp'              # Apply the WebP filename and format checks.
+      - $ref: '#/$defs/visual'            # Apply the width, height, fit and quality rules.
+    properties:                           # Add the shared operation name.
+      type: { const: animated }           # Both animation commands use --type "animated".
+    description: Silent looping WebP.     # A human-readable summary of the output.
+
+  visual:                                 # Reusable rules for image size, fit and quality.
+    type: object                          # These checks concern several flags on the same command.
+    allOf:                                # The command must pass the general rules and the size condition below.
+      - required: [fit, quality]          # Both --fit and --quality must be supplied.
+        properties:                       # Declare the flags that set the appearance of a preview.
+          width: { $ref: '#/$defs/pixels', description: Target width in pixels. }  # --width uses the shared pixel limits.
+          height: { $ref: '#/$defs/pixels', description: Target height in pixels. }  # --height uses the same limits independently.
+          fit: { $ref: '#/$defs/fit' }    # --fit must use one of the four names in the fit definition.
+          quality: { $ref: '#/$defs/quality' }  # --quality uses the shared WebP quality range.
+      - if:                               # Start a condition. Which dimensions you need depends on --fit.
+          properties:                     # Look at the value of one of the supplied flags.
+            fit: { const: contain }       # Check whether the user chose --fit "contain".
+        then:                             # Apply these dimension rules when the answer is yes.
+          anyOf:                          # anyOf means at least one choice must match. Both can match too.
+            - required: [width]           # A width on its own meets the minimum requirement for contain.
+            - required: [height]          # A height on its own works too. Width and height together are also valid.
+        else:                             # Apply this rule for cover, fill or pad.
+          required: [width, height]       # Those modes require both --width and --height.
+    description: Target bounds, fit and quality.  # Short label for the entire group of visual options.
+
+  tiles:                                  # Shared settings for cells in a contact sheet or sprite sheet.
+    type: object                          # The options belong to one command.
+    required: [tile-width, tile-height, fit, quality]  # Specify both tile dimensions, a fit mode and a quality value.
+    properties:                           # Define the four options used by both kinds of sheet.
+      tile-width: { $ref: '#/$defs/pixels', description: Width of each tile in pixels. }  # Width in pixels of one cell, before combining columns.
+      tile-height: { $ref: '#/$defs/pixels', description: Height of each tile in pixels. }  # Height in pixels of one cell, before combining rows.
+      fit: { $ref: '#/$defs/fit' }        # Use the shared choice of how to fit the frame inside its cell.
+      quality: { $ref: '#/$defs/quality' }  # One quality setting applies to the encoded sheet.
+    description: Fixed-size sheet cells.  # The cells on a sheet all have the requested size.
+
+  fit:                                    # This definition controls what you can pass to --fit.
+    type: string                          # Use a word for the fit mode.
+    enum: [contain, cover, fill, pad]     # The four allowed values. Their effects are listed under runtime and raster.
+    description: Placement of the source within the requested bounds.  # Help text for how a picture is placed inside its bounds.
+
+  pixels:                                 # Shared limits for the dimensions of WebP images and tiles.
+    type: integer                         # Pixel dimensions must be whole numbers.
+    minimum: 1                            # One pixel is allowed. Zero is too small.
+    maximum: 16383                        # The maximum is 16,383 pixels on either axis.
+    description: Pixels per axis, bounded by the WebP encoder.  # Explains the reason for this limit.
+    x-cli: { unit: pixels }               # The checker records the unit. Write 320 on the command line, without px.
+
+  quality:                                # One shared definition for WebP encoding quality.
+    type: integer                         # Quality is a whole number.
+    minimum: 1                            # The lowest allowed value is 1.
+    maximum: 100                          # The highest allowed value is 100.
+    description: WebP encoding quality. Higher values retain more detail.  # Help text for the effect of the quality setting.
+
+  count:                                  # Reusable rule for counts of rows, pages, excerpts and other items.
+    type: integer                         # A count has to be a whole number.
+    minimum: 1                            # Counts begin at 1. The calling rule may add its own maximum.
+
+  color:                                  # Shared rule for the waveform and background colors.
+    type: string                          # Supply a color as text.
+    pattern: '^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$'  # The pattern requires # and six hexadecimal digits, with two optional digits for opacity.
+    description: 'Quoted hexadecimal #RRGGBB or #RRGGBBAA, with alpha last.'  # R, G and B are red, green and blue. The last pair, AA, is opacity.
+
+  pageNumber:                             # Shared page selection rule for still and animated documents.
+    $ref: '#/$defs/count'                 # Pages start at 1 because this reuses the count rule.
+    description: First printable page to render.  # For an animation this is the starting page.
+    x-cli: { probe: { field: pages, operator: lte } }  # lte means at most. Page 6 is valid in a six-page document. Page 7 fails.
+
+  time:                                   # Rule for a position along a timeline.
+    type: number                          # Whole seconds and fractions of a second are both allowed.
+    minimum: 0                            # Zero is allowed because it means the beginning.
+    description: Seconds from the beginning.  # Help text identifying what the time is measured from.
+    x-cli: { unit: seconds }              # All positions using this definition are in seconds.
+
+  duration:                               # Rule for a length of time that must be positive.
+    type: number                          # A duration can include a fraction of a second.
+    exclusiveMinimum: 0                   # exclusiveMinimum excludes the boundary. Zero fails, but 0.5 passes.
+    description: Duration in seconds.     # Human-readable label for a length of time.
+    x-cli: { unit: seconds }              # A value of 2.5 means two and a half seconds.
+
+  timedDuration:                          # Timing rule for WebP pages and WebVTT thumbnail intervals.
+    type: number                          # Fractional seconds are accepted.
+    minimum: 0.001                        # The shortest accepted value is 0.001 seconds, or one millisecond.
+    description: Timing in seconds for WebP or WebVTT.  # Explains which outputs use this finer timing rule.
+    x-cli: { unit: seconds }              # Use seconds even though the lower limit is one millisecond.
+
+  window:                                 # The part of the audio or video selected for processing.
+    type: object                          # Check the two time flags together.
+    required: [start-time, end-time]      # Both endpoints are mandatory.
+    properties:                           # Define the endpoints separately first.
+      start-time:                         # Begin the --start-time rules.
+        $ref: '#/$defs/time'              # The start may be zero or any later time.
+        description: Inclusive start in seconds.  # Content at exactly the starting instant is included.
+        x-cli: { probe: { field: duration, operator: lt } }  # lt means strictly earlier. A 30-second track cannot start at second 30.
+      end-time:                           # Begin the --end-time rules.
+        $ref: '#/$defs/duration'          # The end is a positive time measured from the beginning of the source.
+        description: Exclusive end in seconds.  # An end of 6 stops just before second 6. It does not add six seconds to the start.
+        x-cli: { probe: { field: duration, operator: clip } }  # clip shortens an overlong request to the real duration when the file length is known.
+    x-cli:                                # The CLI checker also compares the two supplied values.
+      less-than: [start-time, end-time]   # --start-time must be smaller than --end-time. Both 5 to 5 and 9 to 5 fail.
+
+  cuts:                                   # Shared rules for distributed video and audio excerpts.
+    title: Distributed excerpts           # Short name for an output assembled from several parts of the source.
+    type: object                          # Check the pair of cut options on one command.
+    required: [cut-count, cut-duration]   # When this rule is used, both flags are required.
+    properties:                           # Provide the individual rule for each cut flag.
+      cut-count:                          # Begin the --cut-count rules.
+        $ref: '#/$defs/count'             # Request one or more whole excerpts.
+        description: Number of evenly distributed excerpts in the selected time range.  # The count describes how many pieces to use.
+      cut-duration:                       # Begin the --cut-duration rules.
+        $ref: '#/$defs/duration'          # Each excerpt must have a positive duration.
+        description: Length in seconds of each excerpt.  # The requested duration applies to each piece separately.
+
+  waveform:                               # Shared rules for waveform images and waveform data.
+    type: object                          # Both outputs use one set of named options.
+    allOf:                                # Both shared rules below apply.
+      - $ref: '#/$defs/preview'           # Bring in --type, --input, --output, --overwrite-output and optional --format.
+      - $ref: '#/$defs/window'            # The window rule requires a start time earlier than the end time.
+    properties:                           # Give both waveform outputs the same --type name.
+      type: { const: waveform }           # Use --type "waveform" for both. The output format selects the version.
+    description: Minimum and maximum amplitudes for equal time intervals.  # Each time interval is described by its lowest and highest amplitude.
+
+  filePath:                               # Shared rule for the text of a local file path.
+    type: string                          # A path is text.
+    minLength: 1                          # An empty path is invalid.
+    pattern: '^(?![a-zA-Z][a-zA-Z0-9+.-]*://)(?!-$)(?:[^/\u0000]*/)*(?!\.{1,2}$)[^/\u0000]+$'  # Rejects URLs, a lone dash, NUL, a trailing slash and a final . or .. component. It cannot check disk access.
+
+  explicitFormat:                         # The alternative used when the output filename has no extension.
+    type: object                          # Check the filename and its format together.
+    required: [format]                    # Without a suffix, the user has to supply --format.
+    properties:                           # Declare the two fields involved in this decision.
+      format: { $ref: '#/$defs/outputFormat' }  # The explicit value must be a recognized output format.
+      output: { type: string, pattern: '(^|/)[^/.]+$' }  # Only the final filename must be dot-free. Directories may contain dots.
+    description: Explicit format for an extensionless output.  # An output like "previews/cover" needs an explicit format.
+
+  webp:                                   # Output rules for every kind of WebP preview.
+    type: object                          # Check the output path and the optional format flag together.
+    properties:                           # Restrict the general --format option for these operations.
+      format: { const: webp, x-cli: { derive: true } }  # An explicit value must be webp. derive supplies webp after a matching filename selects this rule.
+    anyOf:                                # The destination must satisfy at least one path rule below.
+      - properties:                       # First possibility checks the filename itself.
+          output: { type: string, pattern: '[^/]\.[wW][eE][bB][pP]$' }  # The name must end in .webp, in any letter case, with a character before the dot.
+      - $ref: '#/$defs/explicitFormat'    # Second possibility allows no extension when --format "webp" is provided.
+
+  mp3:                                    # Output rules for an MP3 audio sample.
+    type: object                          # Check the output path and the optional format flag together.
+    properties:                           # Narrow the known output formats down to MP3.
+      format: { const: mp3, x-cli: { derive: true } }  # An explicit value must be mp3. A matching filename lets the checker infer it.
+    anyOf:                                # Allow either of the following filename forms.
+      - properties:                       # First possibility checks the end of the filename.
+          output: { type: string, pattern: '[^/]\.[mM][pP]3$' }  # Accept a name ending in .mp3 or its case variants.
+      - $ref: '#/$defs/explicitFormat'    # A filename without a dot also works with --format "mp3".
+
+  json:                                   # Output rules for JSON waveform data.
+    type: object                          # Check the output path and the optional format flag together.
+    properties:                           # Limit the format to JSON for this version of waveform.
+      format: { const: json, x-cli: { derive: true } }  # An explicit value must be json. A matching filename lets the checker infer it.
+    anyOf:                                # At least one filename rule must pass.
+      - properties:                       # First possibility checks the final suffix.
+          output: { type: string, pattern: '[^/]\.[jJ][sS][oO][nN]$' }  # Accept .json in any letter case.
+      - $ref: '#/$defs/explicitFormat'    # An extensionless file requires --format "json".
+
+  result:                                 # Rules for the message SneakPeek should print after it creates a preview.
+    title: Successful preview on stdout   # stdout is the normal output channel that another program can read.
+    type: object                          # The message is one JSON object with named fields.
+    required: [type, input, format, outputs]  # Every success message must include all four fields.
+    additionalProperties: false           # Extra fields fail validation.
+    properties:                           # Define what each part of the message may contain.
+      type: { $ref: '#/$defs/previewType' }  # Report the selected preview type, using the same list as --type.
+      input: { $ref: '#/$defs/filePath' }  # Report the path of the original file.
+      format: { $ref: '#/$defs/outputFormat' }  # Report the resolved encoding even when --format was omitted.
+      outputs:                            # Begin the list of paths created by this command.
+        type: array                       # An array is an ordered list. Sprite previews can produce several files.
+        minItems: 1                       # A success message needs at least one output path. Missing artwork has separate handling.
+        uniqueItems: true                 # Do not list the same path twice.
+        items: { $ref: '#/$defs/filePath' }  # Check each item using the shared filePath rule.
+    examples:                             # Here is a valid result. These are sample values, not files created now.
+      - type: sprite-sheet                # The example describes a sprite-sheet request.
+        input: clip.mov                   # Its input was clip.mov.
+        format: webp                      # The image sheets use WebP.
+        outputs: [previews/sprites.001.webp, previews/sprites.002.webp, previews/sprites.vtt]  # The ordered list includes two numbered sheets followed by one timing index.
+
+  peaks:                                  # Rules for the contents of the saved waveform JSON file.
+    title: Waveform JSON file             # Human-readable title for this saved data.
+    type: object                          # The file contains one JSON object.
+    required: [duration, points, peaks]   # It must tell you the duration, how many points there are, and their values.
+    additionalProperties: false           # Only those three fields are accepted.
+    properties:                           # Declare the fields inside the file.
+      duration: { $ref: '#/$defs/duration', description: Actual analyzed duration in seconds. }  # The actual analyzed time span, in positive seconds.
+      points: { $ref: '#/$defs/count', description: Number of amplitude pairs. }  # The number of minimum/maximum pairs in the file.
+      peaks:                              # Begin the rules for the amplitude values themselves.
+        type: array                       # Store the pairs in an ordered list.
+        minItems: 1                       # Include at least one pair.
+        items:                            # Describe each individual pair.
+          type: array                     # Each pair is itself a small list.
+          minItems: 2                     # At least two numbers must be present.
+          maxItems: 2                     # At most two are allowed, so the pair has exactly two numbers.
+          items: { type: number, minimum: -1, maximum: 1 }  # Both amplitudes must lie between -1 and 1, including the endpoints.
+          x-cli: { order: ascending }     # The lower value comes first. Equal values are fine, as in [0, 0].
+    description: Time-ordered amplitude pairs.  # The pairs follow the timeline from beginning to end.
+    x-cli:                                # The shared checker adds a comparison between these two fields.
+      length-equals: [peaks, points]      # If points is 3, peaks must contain exactly three pairs.
+    examples:                             # Example contents of a waveform JSON file.
+      - duration: 1.5                     # The selected part of the audio lasts 1.5 seconds.
+        points: 3                         # The example splits that time into three half-second intervals.
+        peaks: [[-0.12, 0.18], [-0.5, 0.42], [0, 0]]  # Each pair gives the low and high for one interval. The last interval is silent.
+
+  source:                                 # Facts a file reader supplies independently of the user's flags.
+    title: Input facts                    # Title for the data returned by inspecting the source.
+    type: object                          # Pass those facts together as named values.
+    required: [kind]                      # Always identify the kind. A command may also need the duration or page count.
+    additionalProperties: false           # Reject unrecognized pieces of input information.
+    properties:                           # List the facts the checker knows how to use.
+      kind: { type: string, enum: [image, video, audio, document] }  # The recognized families are image, video, audio and document.
+      duration: { $ref: '#/$defs/duration' }  # Duration lets the checker compare a requested time with the real length.
+      pages: { $ref: '#/$defs/count' }    # The page count lets it check whether a requested page exists.
+    examples:                             # The linter uses these sample facts without opening your files.
+      - { kind: image }                   # A still image needs only its kind in this example.
+      - { kind: document, pages: 6 }      # Use a pretend six-page document when checking the sample commands.
+      - { kind: video, duration: 120 }    # Use a pretend two-minute video.
+      - { kind: audio, duration: 90 }     # Use a pretend 90-second audio track.
+
+  runtime:                                # Settings the future program is expected to honor. The checker can compare data here, not observe the program running.
+    title: Execution requirements         # Display name for the execution requirements.
+    type: object                          # Collect all the expected settings in one object.
+    additionalProperties: false           # Reject unlisted groups of settings.
+    required: [network, interactive, packaging, helpers, input, documents, output, raster, animation, cuts, sheets, waveform, artwork, discovery, streams]  # A complete set of settings must include all the named groups.
+    properties:                           # Each rule below fixes the expected value of a group.
+      network: { type: boolean, const: false }  # The program must work offline. Validating this value alone cannot block network traffic.
+      interactive: { type: boolean, const: false }  # The program must run without waiting for the user to answer questions.
+      packaging: { const: standalone }    # The deliverable is a self-contained executable.
+      helpers: { const: private-temporary }  # Any extracted helper tools belong in private temporary storage.
+      input:                              # Rules for deciding what the input actually contains.
+        const:                            # const fixes the entire indented group, including every value below it.
+          identify-by: content            # Identify the source from its contents, even if the filename is misleading.
+          attached-picture: artwork       # Treat an image attached to a song as cover art.
+          video-with-audio: video         # A movie with a soundtrack still counts as video.
+          image-frame: first              # Use the first frame when a source image has multiple frames.
+          unreadable: unreadable-input    # Use this error identifier when the file cannot be read.
+          unknown: unsupported-input      # Use this one when the input type cannot be recognized.
+      documents:                          # Rules for turning different kinds of documents into pages.
+        const:                            # This exact set of document settings is required.
+          families: [pdf, word, excel, powerpoint, opendocument, html, markdown, text]  # The planned document families include office files, PDF and text formats.
+          pagination: print               # Use printable pages. One spreadsheet tab can span several pages.
+          page-index: 1                   # The first page is page 1.
+          page-overflow: truncate         # Stop at the last page if the requested count runs past it.
+          macros: false                   # Do not run embedded document macros.
+          scripts: false                  # Do not execute scripts in a document.
+          remote-resources: false         # Do not download resources referenced by the document.
+      output:                             # Rules for safely writing the requested files.
+        const:                            # These file-handling choices apply as one group.
+          paths: relative-or-absolute     # Accept both previews/a.webp and an absolute path such as /tmp/a.webp.
+          create-parents: true            # Create any missing parent directories for the chosen filename.
+          overwrite: overwrite-output     # The --overwrite-output flag controls whether existing destinations may be replaced.
+          forbid: [source, hardlink-to-source, directory, symlink, duplicate-target]  # Protect the input, its hard links, folders and symlinks. Prevent two outputs sharing a path.
+          publication: [preflight, stage, verify, recheck, publish]  # Check all destinations, prepare temporary results, verify, recheck, then publish.
+          rollback: [failure, cancellation]  # Undo partial publication on failure or cancellation.
+          cleanup: [success, failure, cancellation]  # Clean up temporary files in all three outcomes.
+      raster:                             # Rules for fitting and drawing images.
+        const:                            # Every setting in this image group is fixed.
+          upscale: false                  # Never enlarge the source pixels beyond the original size.
+          orientation: source             # Respect the source's stored orientation.
+          vector-size: requested          # Draw scalable material such as a vector page at the requested dimensions.
+          alpha: preserve                 # Preserve transparency in the original image.
+          canvas-color: '#181818'         # Use dark charcoal for uncovered areas. The quoted # is part of the color.
+          alignment: center               # Center a smaller picture in the space available.
+          fit: {contain: proportional, cover: crop, fill: independent-axes, pad: proportional-on-canvas}  # Contain keeps proportions. Cover crops. Fill stretches the axes separately. Pad adds a canvas.
+      animation:                          # Rules for animated WebP previews.
+        const:                            # The following settings apply together.
+          audio: false                    # The animation has no sound.
+          loop: infinite                  # Repeat playback indefinitely.
+          canvas: largest-fitted-frame    # Choose a common canvas large enough for every fitted frame.
+          rounding: cumulative-milliseconds  # Round the running timeline to milliseconds to avoid accumulating frame-by-frame error.
+      cuts:                               # Rules for distributing excerpts over an audio or video range.
+        const:                            # All excerpts follow the same timing and joining rules.
+          duration-overflow: truncate     # Shorten an excerpt if the available window is shorter than requested.
+          count-overflow: reduce          # Use fewer excerpts if there is too little material for the requested count.
+          spacing: uniform                # Space the excerpt starts evenly across the selected range.
+          anchor: partition-start         # Start each excerpt at the beginning of its part. Three cuts over 90 seconds start at 0, 30 and 60.
+          join: concatenate               # Play the excerpts back to back in time order.
+          overlap: false                  # Adjacent excerpts must not reuse overlapping parts of the source.
+          padding: false                  # Do not add filler to reach a target duration.
+      sheets:                             # Settings shared by contact sheets and sprite sheets.
+        const:                            # The general sheet settings and both specific groups below are fixed.
+          order: row-major                # Fill each row from left to right before beginning the next.
+          timeline: full                  # Sample across the entire video.
+          interval-origin: 0              # The first interval begins at zero seconds.
+          interval-end: exclusive         # Stop before the exact end. No extra sample is taken at the duration itself.
+          interval-frame: displayed       # Select the frame visible at each sample time.
+          duplicate-frame: keep-first     # If several times point to the same source frame, keep its first occurrence.
+          trim: [empty-trailing-rows, empty-trailing-columns]  # Remove completely unused rows and columns at the edges.
+          cell: fixed                     # Every tile occupies an equal-sized rectangle.
+          axis-limit: '#/$defs/pixels'    # Use the shared pixels limit for the full width and height of a sheet.
+          contact-sheet:                  # Extra rules for a contact sheet intended for direct viewing.
+            capacity: { product: [tile-rows, tile-columns] }  # For a fixed grid multiply rows by columns. Ten across by twelve down gives 120 slots.
+            distribution: uniform         # Distribute the chosen times evenly for a fixed grid.
+            endpoints: inclusive          # Include both ends of the video when selecting at least two frames.
+            frame: nearest-distinct       # Pick the nearest distinct frame for each requested time.
+            single-frame: first           # When only one frame is requested, take the first.
+            timestamp-format: 'HH:MM:SS.mmm'  # Timestamp text shows hours, minutes, seconds and milliseconds.
+            overflow: reject              # Reject a contact sheet that cannot fit within the size limit.
+          sprite-sheet:                   # Extra rules for thumbnails used by a video player's seek bar.
+            overflow: split-before-row    # Start a fresh sheet before adding a row that would exceed the limit.
+            annotations: false            # Keep timestamp text and other labels off sprite tiles.
+            gap: 0                        # Put neighboring tiles directly against each other.
+            single: requested-path        # When a single sheet suffices, keep the exact filename requested.
+            multiple: '{stem}.{number}{extension}'  # For several sheets, insert the number before the extension, as in sprites.001.webp.
+            index: '{stem}.vtt'           # Name the companion timing file after the base name, as in sprites.vtt.
+            first-number: 1               # The first sheet is number 1.
+            number-width: 3               # Use at least three digits. The first number appears as 001.
+            cue: '{url-encoded-name}#xywh={x},{y},{width},{height}'  # A cue identifies the sheet and the tile's x position, y position, width and height.
+            cue-origin: top-left          # Measure those coordinates in pixels from the upper-left corner of the sheet.
+            cue-end: next-sample          # One thumbnail remains active until the next sample starts.
+            final-cue-end: source-end     # The last thumbnail remains active to the end of the video.
+            cue-time: milliseconds        # Record cue boundaries with millisecond precision.
+            zero-duration: merge          # Merge a cue with a neighbor if rounding would make it zero seconds long.
+            order: sheets-then-index      # Report image sheets first and the timing file last.
+      waveform:                           # How the audio signal becomes a waveform.
+        const:                            # The settings below apply to both waveform formats.
+          buckets: equal-duration         # Divide the selected audio into intervals of equal duration.
+          channels: all                   # Include samples from every audio channel.
+          amplitude: full-scale           # Measure amplitudes against the full signal range, so quiet passages stay quiet.
+          pair: [minimum, maximum]        # Store the lowest value first and the highest second.
+          empty-bucket: midpoint-sample   # For an interval with no sample, use the sample at its midpoint.
+          points: {webp: width, json: waveform-points}  # WebP uses one interval per pixel column. JSON uses --waveform-points.
+      artwork:                            # How to choose and handle artwork embedded in an audio file.
+        const:                            # The selection order and both possible missing or broken cover outcomes are fixed.
+          priority: [front-cover, first-image]  # Prefer an image marked as the front cover, then fall back to the first embedded image.
+          absent: no-artwork              # No cover is a successful empty result. The streams group defines what that means.
+          corrupt: preview-failed         # A cover that exists but cannot be decoded is a real failure.
+      discovery:                          # Commands that describe SneakPeek itself.
+        const:                            # These commands each have their own expected output.
+          help: {sections: [usage, options, examples], filter: type}  # --help includes usage, options and examples. --type can narrow the list.
+          describe: {encoding: json, scope: entire-contract}  # --describe is meant to print the full contract as JSON.
+      streams:                            # Where results and errors go, plus the status numbers returned to the caller.
+        const:                            # The following output and status conventions are fixed together.
+          success: {stdout: json-line, schema: '#/$defs/result', outputs: published-only}  # Print one line of JSON on standard output with only the paths actually written.
+          no-artwork: {stdout: empty, writes: false}  # No artwork means no standard output and no files written.
+          failure: {stdout: empty, stderr: id-and-message}  # Leave standard output empty and send the error ID and message to standard error.
+          diagnostic-stream: stderr       # Warnings and progress belong on the separate standard error channel.
+          unknown-option: "Error: Unknown option '{option}'. Run --help for usage.\n"  # The unknown flag replaces {option}. The final backslash and n represent a newline.
+          exit:                           # Exit codes let another program check the outcome without reading a sentence.
+            success: 0                    # Zero means a preview was created successfully.
+            no-artwork: 0                 # A missing cover is also a successful outcome.
+            unknown-option: 2             # Code 2 can mean the user typed a flag that does not exist.
+            invalid-options: 2            # Code 2 also covers an invalid value or combination of options.
+            unreadable-input: 3           # Code 3 covers a source that cannot be read.
+            unsupported-input: 3          # Code 3 also covers an unsupported input type.
+            invalid-range: 3              # Code 3 also covers a requested position or range outside the source.
+            output-conflict: 4            # Code 4 signals a collision at an output path.
+            output-failed: 4              # Code 4 also covers a failure to write a result.
+            helper-unavailable: 5         # Code 5 can indicate an unavailable bundled helper.
+            preview-failed: 5             # Code 5 also covers failure while creating the preview.
+            cancelled: 130                # Code 130 signals cancellation, such as pressing Control-C.

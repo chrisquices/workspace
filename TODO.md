@@ -59,3 +59,7 @@
 - After finishing all ESLint rules, remove `quality:custom:fix` from `apps/paragon/package.json`.
 - After finishing all ESLint rules, remove every mention of `trash` and all temporary implementations, exclusions, bypasses, and workarounds for it throughout the ESLint tooling. Remove this TODO entry as part of that cleanup.
 - 7. @stylistic/curly-newline
+
+## SneakPeek
+
+- [ ] Check direct SneakPeek commands in the interactive zsh editor before Enter runs them. Use the shared CLI standard to validate the original typed or pasted text, including quotes, indentation and line continuations. Keep invalid commands editable and show the offending line. Leave other commands alone.
