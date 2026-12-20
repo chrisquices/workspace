@@ -37,7 +37,8 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWi
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         let preview = PreviewWindow(browser: web, index: index)
-        web.configuration.userContentController.add(preview, name: "showPreview")
+        config.userContentController.add(preview, name: "showPreview")
+        config.userContentController.add(preview, name: "seekPreview")
         self.preview = preview
         let window = Self.makeWindow(web: web, title: "Paragon", size: NSSize(width: 1024, height: 700),
                                      dragLeading: 264, dragTrailing: 64)

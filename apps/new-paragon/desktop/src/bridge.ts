@@ -39,9 +39,11 @@ declare global {
 
     interface Window {
         showPreview?: (state: PreviewState | null) => Promise<void>;
+        seekPreview?: (key: "ArrowLeft" | "ArrowRight") => void;
         webkit: {
             messageHandlers: {
                 showPreview: { postMessage(state: PreviewMessage): void };
+                seekPreview: { postMessage(request: { session: number; uid: string; key: "ArrowLeft" | "ArrowRight" }): void };
                 previewAction?: { postMessage(action: PreviewAction): void };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };

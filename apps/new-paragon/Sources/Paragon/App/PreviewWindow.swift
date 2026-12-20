@@ -23,6 +23,16 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
               let sender = message.webView, let body = message.body as? [String: Any],
               let session = body["session"] as? Int else { return }
 
+        if sender === browser, message.name == "seekPreview" {
+            guard loaded, session == state?["session"] as? Int,
+                  let file = state?["file"] as? [String: Any],
+                  let uid = body["uid"] as? String, uid == file["uid"] as? String,
+                  let key = body["key"] as? String, key == "ArrowLeft" || key == "ArrowRight" else { return }
+            web?.callAsyncJavaScript("window.seekPreview(key)", arguments: ["key": key],
+                                     in: nil, in: .page, completionHandler: nil)
+            return
+        }
+
         if sender === browser, message.name == "showPreview" {
             let opening = body["open"] as? Bool == true
             guard opening || session == state?["session"] as? Int else { return }
@@ -39,8 +49,8 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
             state = body
             window?.title = name
             if opening {
-                window?.makeKeyAndOrderFront(nil)
-                window?.makeFirstResponder(web)
+                // Keep keyboard focus in the file browser until the user clicks the preview.
+                window?.orderFront(nil)
             }
             if loaded { sendState() }
         } else if sender === web, message.name == "previewAction",
@@ -79,11 +89,12 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
         window.setFrameAutosaveName("ParagonPreview")
         self.window = window
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak window] event in
-            guard let self, let window, window.isKeyWindow else { return event }
+            guard let self, let window, self.state != nil,
+                  window.isKeyWindow || self.browser?.window?.isKeyWindow == true else { return event }
             let modifiers = event.modifierFlags.intersection([.control, .command, .option, .shift])
             let closeShortcut = (modifiers == .control || modifiers == .command)
                 && event.charactersIgnoringModifiers?.lowercased() == "w"
-            let earlySpace = modifiers.isEmpty && window.alphaValue == 0 && event.characters == " "
+            let earlySpace = window.isKeyWindow && modifiers.isEmpty && window.alphaValue == 0 && event.characters == " "
             guard closeShortcut || earlySpace else { return event }
             if !event.isARepeat { self.requestClose() }
             return nil

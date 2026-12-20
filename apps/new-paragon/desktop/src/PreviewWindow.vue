@@ -23,6 +23,12 @@ window.showPreview = async state => {
     }
 };
 
+// Route the key to the existing player so it owns the seek interval and feedback.
+window.seekPreview = key => {
+    const media = document.querySelector("[data-preview-keyboard] :is(video, audio)");
+    media?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+};
+
 function send(action: PreviewAction["action"]) {
     const state = current.value;
     if (!state) return;

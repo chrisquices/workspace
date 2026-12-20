@@ -1,6 +1,7 @@
 import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { tryFocus } from "./space-grid";
+import { usePreview } from "@/components/blocks/preview/utils";
 import { files, type SpaceActions } from "@/lib/file-actions";
 import type { useSpaceBrowser } from "./space-browser";
 import type { PageSectionContent } from "@/components/blocks/page";
@@ -10,7 +11,7 @@ import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 const itemActions = "select-all-items copy-items delete-items paste-items move-items-here clear-item-selection";
 
 export const blockedHotkeys = {
-    overlay: `toggle-details open-parent-folder open-selected-item navigate-grid ${itemActions} focus-item-search`,
+    overlay: `toggle-details open-parent-folder open-selected-item navigate-grid seek-preview close-preview ${itemActions} focus-item-search`,
     search: itemActions,
 };
 
@@ -33,6 +34,14 @@ export function useSpaceNavigation(browser: ReturnType<typeof useSpaceBrowser>, 
     const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");
 
     const cards = computed(() => spaceItems.value?.cards);
+    const preview = usePreview();
+
+    watch(() => cards.value?.currentItem, item => {
+        if (!preview.isOpen || !item) return;
+        if (item.type === "folder") preview.close();
+        else preview.currentUid = item.uid;
+    });
+
     let pendingVisit: { uid: string, focus: () => void } | undefined;
 
     watch(
@@ -123,6 +132,35 @@ export function useSpaceNavigation(browser: ReturnType<typeof useSpaceBrowser>, 
                 when: function () { return (!!cards.value?.orderedItems.length && canUseGridShortcuts()); },
 
                 handler: function ({ event }) { cards.value?.navigate(event); },
+            },
+            {
+                id: "seek-preview",
+                keys: ["alt+arrowleft", "alt+arrowright"],
+                allowInControls: true,
+                stopPropagation: true,
+                repeat: true,
+                when() {
+                    if (!preview.isOpen || !canUseGridShortcuts()) return false;
+                    const file = preview.files[preview.index];
+                    return file?.type === "video" || file?.type === "audio";
+                },
+                handler({ event }) {
+                    if (!preview.currentUid) return;
+                    window.webkit.messageHandlers.seekPreview.postMessage({
+                        session: preview.session,
+                        uid: preview.currentUid,
+                        key: event.key === "ArrowLeft" ? "ArrowLeft" : "ArrowRight",
+                    });
+                },
+            },
+            {
+                id: "close-preview",
+                keys: ["space", "escape"],
+                allowInControls: true,
+                stopPropagation: true,
+                when: () => preview.isOpen && canUseGridShortcuts()
+                    && !document.activeElement?.closest("button, a[href], [role=button]"),
+                handler() { preview.close(); },
             },
             {
                 id: "open-parent-folder",

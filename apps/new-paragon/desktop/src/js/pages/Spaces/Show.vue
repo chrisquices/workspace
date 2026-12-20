@@ -123,6 +123,7 @@ const view = reactive({
             return;
         }
 
+        space.navigation.focusCard(item.uid);
         view.preview.open(
             () => space.cards?.orderedItems ?? [],
             item.uid,
