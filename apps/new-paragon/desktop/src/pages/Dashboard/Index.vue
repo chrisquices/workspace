@@ -1,13 +1,5 @@
-<script setup lang="ts">
-import { Head } from "@inertiajs/vue3";
-</script>
-
 <template>
-    <Head title="Dashboard" />
-
-    <div>
-        <h1>Dashboard</h1>
-    </div>
+    <section class="flex-1 p-8">
+        <h1 class="text-2xl font-semibold">Dashboard</h1>
+    </section>
 </template>
-
-<style></style>

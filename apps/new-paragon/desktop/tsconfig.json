@@ -1,8 +1,30 @@
 {
     "extends": "../../../shared/tsconfig.base.json",
     "compilerOptions": {
-        "lib": ["ESNext", "DOM", "DOM.Iterable"],
-        "types": ["vite/client"]
+        "lib": [
+            "ESNext",
+            "DOM",
+            "DOM.Iterable"
+        ],
+        "types": [
+            "vite/client"
+        ],
+        "paths": {
+            "#ui/components/*": [
+                "./primitives/*"
+            ],
+            "workspace-packages/ui/utils": [
+                "../../../shared/packages/js/ui/src/utils.ts"
+            ],
+            "workspace-packages/ui/*": [
+                "./primitives/*/index.ts"
+            ],
+            "*": [
+                "./node_modules/*"
+            ]
+        }
     },
-    "files": ["src/main.ts"]
+    "files": [
+        "src/main.ts"
+    ]
 }

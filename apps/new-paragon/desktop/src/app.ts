@@ -1,6 +1,5 @@
 import { createInertiaApp } from "@inertiajs/vue3";
 import AppLayout from "@/layouts/AppLayout.vue";
-import AuthLayout from "@/layouts/AuthLayout.vue";
 import GuestLayout from "@/layouts/GuestLayout.vue";
 import { createSpaceLiveUpdates } from "@/lib/space-live-updates";
 
@@ -15,8 +14,6 @@ void createInertiaApp({
 
     layout: function (name) {
         switch (true) {
-            case name.startsWith("Auth/"):
-                return AuthLayout;
             case name.startsWith("Errors/"):
                 return GuestLayout;
             default:
