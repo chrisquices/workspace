@@ -139,9 +139,7 @@ Read and follow: ../../AGENTS.md
 Read and follow: README.md
 ```
 
-For other selected agents, reference the same workspace root instructions from their application-local instruction files, adjusting relative paths as needed. The root instructions load the shared [Laravel Boost guidelines](laravel-boost-guidelines.md); read and apply them during setup as well.
-
-The shared Laravel Boost guidelines are permanently frozen. Never modify, regenerate, or replace them, or merge generated Boost guidelines into them. Always use the shared guidelines instead of generated application guidelines.
+For other selected agents, reference the same workspace root instructions from their application-local instruction files, adjusting relative paths as needed.
 
 ## Final Quality Fix
 
