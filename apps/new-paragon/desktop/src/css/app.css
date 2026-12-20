@@ -525,6 +525,11 @@
     border: 0.1875rem solid transparent;
     background-clip: padding-box;
   }
+
+  /* Reka's inline scrollbar rules are blocked by the desktop content security policy. */
+  [data-reka-scroll-area-viewport] {
+    @apply scrollbar-none;
+  }
 }
 
 @utility scrollbar-none {

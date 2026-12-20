@@ -1,6 +1,12 @@
 import AppKit
 import WebKit
 
+private final class WindowDragArea: NSView {
+    override func mouseDown(with event: NSEvent) {
+        window?.performDrag(with: event)
+    }
+}
+
 @main
 @MainActor
 final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate {
@@ -30,11 +36,28 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate {
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1024, height: 700),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.title = "Paragon"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
+        window.toolbarStyle = .unified
+        window.toolbar = NSToolbar(identifier: "Paragon")
+        window.showsToolbarButton = false
         window.isReleasedWhenClosed = false
         window.contentView = web
+
+        // Keep the traffic lights and Vue navigation buttons clickable.
+        let dragArea = WindowDragArea()
+        dragArea.translatesAutoresizingMaskIntoConstraints = false
+        web.addSubview(dragArea)
+        NSLayoutConstraint.activate([
+            dragArea.topAnchor.constraint(equalTo: web.topAnchor),
+            dragArea.heightAnchor.constraint(equalToConstant: 48),
+            dragArea.leadingAnchor.constraint(equalTo: web.leadingAnchor, constant: 264),
+            dragArea.trailingAnchor.constraint(equalTo: web.trailingAnchor, constant: -64),
+        ])
         window.center()
         self.window = window
         web.loadFileURL(index, allowingReadAccessTo: index.deletingLastPathComponent())
