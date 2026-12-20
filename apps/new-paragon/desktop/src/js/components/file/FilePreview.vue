@@ -114,6 +114,7 @@ watch(
 
 <template>
     <div
+        data-slot="file-preview"
         class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted"
         :aria-busy="!thumbnail.settled"
         @pointerenter="animation.hovered = $event.pointerType !== 'touch'"

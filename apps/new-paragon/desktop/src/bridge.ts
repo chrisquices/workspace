@@ -8,6 +8,10 @@ export interface PreviewState {
     isTrash: boolean;
 }
 
+type PreviewMessage = ((PreviewState & { open: boolean }) | { session: number; file: null }) & {
+    anchor: Pick<DOMRect, "x" | "y" | "width" | "height"> | null;
+};
+
 export interface PreviewAction {
     session: number;
     uid?: string;
@@ -30,14 +34,14 @@ export type FolderCommand =
 
 declare global {
     interface WindowEventMap {
-        "paragon-preview": CustomEvent<PreviewState>;
         "paragon-preview-action": CustomEvent<PreviewAction>;
     }
 
     interface Window {
+        showPreview?: (state: PreviewState | null) => Promise<void>;
         webkit: {
             messageHandlers: {
-                showPreview: { postMessage(state: (PreviewState & { open: boolean }) | { session: number; file: null }): void };
+                showPreview: { postMessage(state: PreviewMessage): void };
                 previewAction?: { postMessage(action: PreviewAction): void };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };

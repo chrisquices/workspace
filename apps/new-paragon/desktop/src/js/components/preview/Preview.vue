@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, useId, useTemplateRef, watch } from "vue";
+import { computed, reactive, useId, useTemplateRef } from "vue";
 import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
 import ActionToggleDetails from "@/components/blocks/actions/ActionToggleDetails.vue";
@@ -76,37 +76,6 @@ const previewDialog = computed(function () {
     return element instanceof HTMLElement ? element.closest<HTMLElement>("[data-slot=\"dialog-content\"]") : null;
 });
 const open = defineModel<boolean>("open", { required: true });
-const previewLoad = reactive({
-    mediaReady: false,
-});
-
-watch(
-    [open, previewDialog],
-    async function ([isOpen, dialog], _previous, onCleanup) {
-        previewLoad.mediaReady = false;
-        if (!isOpen || !dialog) return;
-
-        let cancelled = false;
-
-        onCleanup(function () {
-            cancelled = true;
-        });
-        await nextTick();
-
-        if (cancelled) return;
-
-        const animations = dialog.getAnimations();
-
-        await Promise.allSettled(animations.map(function (animation) {
-            return animation.finished;
-        }));
-
-        if (!cancelled) previewLoad.mediaReady = true;
-    },
-    {
-        flush: "sync",
-    },
-);
 
 useHotkeys({
     config: function () {
@@ -172,8 +141,8 @@ const previewActions = reactive({
     <Dialog
         v-model:open="open">
         <DialogContent
-            class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden bg-background rounded-none border-0 p-0 focus:outline-none sm:max-w-none motion-reduce:animate-none"
-            overlay-class="motion-reduce:animate-none"
+            class="flex h-dvh max-h-none w-full max-w-none flex-col gap-0 overflow-hidden bg-background rounded-none border-0 p-0 focus:outline-none sm:max-w-none animate-none!"
+            overlay-class="animate-none!"
             :show-close-button="false"
             @open-auto-focus="previewActions.focusPreview"
             @close-auto-focus="emit('closeAutoFocus', $event)"
@@ -208,7 +177,7 @@ const previewActions = reactive({
                     </PreviewHeader>
 
                     <PreviewContent v-if="file">
-                        <slot v-if="previewLoad.mediaReady" :index="index" :file="file">
+                        <slot :index="index" :file="file">
                             <PreviewRenderer
                                 :source="source"
                                 :player-id="`preview-${source || file.uid}`"

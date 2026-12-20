@@ -1,14 +1,27 @@
 <script setup lang="ts">
-import { shallowRef } from "vue";
-import { useEventListener } from "@vueuse/core";
+import { nextTick, shallowRef } from "vue";
 import Preview from "@/components/blocks/preview/Preview.vue";
 import type { PreviewActions } from "@/components/blocks/preview/types";
 import type { PreviewAction, PreviewState } from "./bridge";
 
-const current = shallowRef<PreviewState>();
-useEventListener(window, "paragon-preview", ({ detail }) => {
-    current.value = detail;
-});
+const current = shallowRef<PreviewState | null>(null);
+
+window.showPreview = async state => {
+    const opening = state && state.session !== current.value?.session;
+    current.value = state;
+    await nextTick();
+
+    // Give a local image a chance to appear in the opening frame. Large files
+    // continue loading in the live preview without blocking the transition.
+    if (!opening || state.file.type !== "image") return;
+    const image = document.querySelector<HTMLImageElement>('[data-slot="preview-renderer-image"] [tabindex] img:last-of-type');
+    if (image?.src && !document.hidden) {
+        await Promise.race([
+            image.decode().catch(() => undefined),
+            new Promise(resolve => setTimeout(resolve, 40)),
+        ]);
+    }
+};
 
 function send(action: PreviewAction["action"]) {
     const state = current.value;

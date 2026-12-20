@@ -25,6 +25,15 @@ watch(
 // endregion
 
 // region --- Native preview window
+function fileAnchor(uid: string) {
+    const tile = document.querySelector(`[data-item-uid="${CSS.escape(uid)}"] [data-slot="file-preview"]`);
+    if (!tile) return null;
+
+    const { x, y, width, height } = tile.getBoundingClientRect();
+    if (width <= 0 || height <= 0 || x + width <= 0 || y + height <= 0 || x >= innerWidth || y >= innerHeight) return null;
+    return { x, y, width, height };
+}
+
 watch(
     () => {
         if (!state.isOpen || !state.actions) return null;
@@ -38,9 +47,11 @@ watch(
     (current, previous) => {
         const windowBridge = window.webkit.messageHandlers.showPreview;
         if (current) {
-            windowBridge.postMessage({ ...current, open: current.session !== previous?.session });
+            const open = current.session !== previous?.session;
+            windowBridge.postMessage({ ...current, open, anchor: open ? fileAnchor(current.file.uid) : null });
         } else if (previous) {
-            windowBridge.postMessage({ session: previous.session, file: null });
+            // Re-measure after focus has scrolled the current file into view.
+            windowBridge.postMessage({ session: previous.session, file: null, anchor: fileAnchor(previous.file.uid) });
         }
     },
     { flush: "post" },
@@ -51,6 +62,7 @@ useEventListener(window, "paragon-preview-action", ({ detail }) => {
 
     if (detail.action === "next" || detail.action === "previous") {
         state.index += detail.action === "next" ? 1 : -1;
+        if (state.currentUid) state.onCloseFocus?.(state.currentUid);
         return;
     }
 
