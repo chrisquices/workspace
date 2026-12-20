@@ -6,6 +6,34 @@ import UniformTypeIdentifiers
 actor FileIndex {
     private(set) var queue: DatabaseQueue?
 
+    // Send only the current space's collections and folders. Counts include direct files too.
+    func folderTree(spaceUID: String) throws -> [[String: String]] {
+        guard let queue else { return [] }
+        return try queue.read { db in
+            let rows = try Row.fetchAll(db, sql: """
+                WITH roots AS (
+                    SELECT uid, name FROM collections WHERE space_uid = ? AND missing_since IS NULL
+                )
+                SELECT r.uid, r.name, NULL AS parent,
+                    (SELECT COUNT(*) FROM files WHERE collection_uid = r.uid AND parent_uid IS NULL
+                        AND missing_since IS NULL) AS item_count
+                FROM roots r
+                UNION ALL
+                SELECT f.uid, f.name, COALESCE(f.parent_uid, f.collection_uid),
+                    (SELECT COUNT(*) FROM files WHERE collection_uid = f.collection_uid AND parent_uid = f.uid
+                        AND missing_since IS NULL)
+                FROM roots r JOIN files f ON f.collection_uid = r.uid
+                WHERE f.kind = 'folder' AND f.missing_since IS NULL
+                """, arguments: [spaceUID])
+            return rows.map { row in
+                var node: [String: String] = ["uid": row["uid"], "name": row["name"],
+                                              "itemCount": String(row["item_count"] as Int)]
+                node["parent"] = row["parent"]
+                return node
+            }
+        }
+    }
+
     func synchronize(changed: Set<String>) throws {
         let database = try queue ?? LibraryDatabase.open()
         queue = database

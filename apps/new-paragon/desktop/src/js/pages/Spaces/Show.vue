@@ -162,8 +162,7 @@ const view = reactive({
                 :selected-space="browser.selectedSpace"
                 :selected-collection="browser.selectedCollection"
                 :selected-folder="browser.selectedFolder"
-                :folders="browser.folders"
-                :item-count="browser.items.length"
+                :hovered-folder-uid="drag.sidebarRow?.dataset.treeId"
                 @settings="emit('settings', props.space)"
                 @browse="browser.browse" />
         </PageAside>

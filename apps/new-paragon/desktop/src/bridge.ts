@@ -24,6 +24,13 @@ export type LibraryEdit =
     | { space: { uid: string; originalName: string; name: string; description: string; type: string; allowedExtensions: string[];
         profileImage: string | null; bannerImage: string | null } };
 
+export interface FolderTreeEntry {
+    uid: string;
+    name: string;
+    parent?: string;
+    itemCount: string;
+}
+
 export interface FolderEntry {
     name: string;
     recordId?: string;
@@ -63,6 +70,7 @@ declare global {
                 editLibrary: { postMessage(edit: LibraryEdit): Promise<boolean> };
                 openTrash: { postMessage(message: null): Promise<boolean> };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
+                folderTree: { postMessage(spaceUid: string): Promise<FolderTreeEntry[]> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };
             };
         };
@@ -71,6 +79,10 @@ declare global {
 
 export async function editLibrary(edit: LibraryEdit) {
     await window.webkit.messageHandlers.editLibrary.postMessage(edit);
+}
+
+export function folderTree(spaceUid: string) {
+    return window.webkit.messageHandlers.folderTree.postMessage(spaceUid);
 }
 
 export function listFolder(path: string[]) {

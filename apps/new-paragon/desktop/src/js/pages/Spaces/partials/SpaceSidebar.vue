@@ -4,11 +4,12 @@ import { editLibrary, type FolderEntry } from "../../../../bridge";
 import { collectionIcon, spaceIcon } from "../space-settings";
 import DialogEditCollectionIcon from "./DialogEditCollectionIcon.vue";
 import { files, useSpaceActions } from "@/lib/file-actions";
-import { Folder, FolderOpen, MoreHorizontal, Trash2 } from "@lucide/vue";
+import { Folder, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { Button } from "@/components/primitives/button";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/primitives/sidebar";
+import ParagonSidebarTree from "@/components/paragon-sidebar/ParagonSidebarTree.vue";
+import { useSpaceFolderTree } from "../space-folder-tree";
 import ParagonSidebar from "@/components/paragon-sidebar/ParagonSidebar.vue";
 import ParagonSidebarContent from "@/components/paragon-sidebar/ParagonSidebarContent.vue";
 import ParagonSidebarFooter from "@/components/paragon-sidebar/ParagonSidebarFooter.vue";
@@ -33,13 +34,13 @@ const props = defineProps<{
     selectedSpace: FolderEntry & { uid: string; collections: SpaceCollection[] }
     selectedCollection: SpaceCollection | null
     selectedFolder: { uid: string; name: string } | null
-    folders: { uid: string; name: string }[]
-    itemCount: number
+    hoveredFolderUid?: string
 }>();
 
 const emit = defineEmits<{ browse: [uid: string]; settings: [] }>();
 
 const actions = useSpaceActions();
+const { roots, expandedPaths } = useSpaceFolderTree(props);
 const dialogEditCollectionIcon = useTemplateRef<InstanceType<typeof DialogEditCollectionIcon>>("dialogEditCollectionIcon");
 
 // region --- Collection order
@@ -148,7 +149,7 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                             <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
                                             <span class="sr-only" aria-hidden="true">Collection</span>
                                             <span class="truncate">{{ entry.name }}</span>
-                                            <span v-if="entry.uid === props.selectedCollection?.uid && !props.selectedFolder" class="shrink-0 text-xs text-foreground-subtle">({{ itemCount }})</span>
+                                            <span v-if="entry.recordId && roots.has(entry.recordId)" class="shrink-0 text-xs text-foreground-subtle">({{ roots.get(entry.recordId)?.itemCount }})</span>
                                         </Button>
 
                                         <template #action>
@@ -216,23 +217,20 @@ async function moveCollection(index: number, direction: "up" | "down") {
                             </ContextMenu>
 
                             <!-- Folder navigation -->
-                            <SidebarMenu v-if="entry.uid === props.selectedCollection?.uid">
-                                <SidebarMenuItem v-for="node in folders" :key="node.uid">
-                                    <ContextMenu>
-                                        <ContextMenuTrigger as-child @contextmenu.stop>
-                                            <SidebarMenuButton type="button" class="relative" :data-tree-id="node.uid" :is-active="node.uid === selectedFolder?.uid"
-                                                :style="{ paddingLeft: node.uid.split('/').length + 'rem' }"
-                                                @click="emit('browse', node.uid)">
-                                                <FolderOpen v-if="node.uid === selectedFolder?.uid" aria-hidden="true" />
-                                                <Folder v-else aria-hidden="true" />
-                                                <span class="truncate">{{ node.name }}</span>
-                                            </SidebarMenuButton>
-                                        </ContextMenuTrigger>
+                            <ParagonSidebarTree
+                                ref="paragonSidebarTree"
+                                :key="`paragon-sidebar-tree-${entry.uid}`"
+                                v-model:expanded-ids="expandedPaths"
+                                :nodes="entry.recordId ? roots.get(entry.recordId)?.folders : []"
+                                :selected-node-id="props.selectedFolder?.uid"
+                                @contextmenu.stop
+                                @activate="emit('browse', $event.id)">
+                                <template #contextMenu="{ node }">
                                     <ContextMenuContent @close-auto-focus.prevent>
                                         <ContextMenuLabelContainer>
                                             <ContextMenuLabel>
                                                 <Folder />
-                                                <span>{{ node.name }}</span>
+                                                <span>{{ node.label }}</span>
                                             </ContextMenuLabel>
                                         </ContextMenuLabelContainer>
 
@@ -241,18 +239,18 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                         <!-- Copy -->
                                         <ActionCopy
                                             ref="actionCopy"
-                                            :key="`action-copy-${node.uid}`"
+                                            :key="`action-copy-${node.id}`"
                                             type="contextMenuItem"
                                             title="Copy"
                                             aria-label="Copy"
                                             :tooltip="false"
                                             :disabled="actions.processing"
-                                            @trigger="actions.copy([node.uid])" />
+                                            @trigger="actions.copy([node.id])" />
 
                                         <!-- Download -->
                                         <ActionDownload
                                             ref="actionDownload"
-                                            :key="`action-download-${node.uid}`"
+                                            :key="`action-download-${node.id}`"
                                             type="contextMenuItem"
                                             title="Download"
                                             aria-label="Download"
@@ -262,28 +260,27 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                         <!-- Rename -->
                                         <ActionRename
                                             ref="actionRename"
-                                            :key="`action-rename-${node.uid}`"
+                                            :key="`action-rename-${node.id}`"
                                             type="contextMenuItem"
                                             title="Rename"
                                             aria-label="Rename"
                                             :tooltip="false"
                                             :disabled="actions.processing"
-                                            @trigger="actions.rename(node.uid)" />
+                                            @trigger="actions.rename(node.id)" />
 
                                         <!-- Delete -->
                                         <ActionDelete
                                             ref="actionDelete"
-                                            :key="`action-delete-${node.uid}`"
+                                            :key="`action-delete-${node.id}`"
                                             type="contextMenuItem"
                                             title="Delete"
                                             aria-label="Delete"
                                             :tooltip="false"
                                             :disabled="actions.processing"
-                                            @trigger="actions.remove([node.uid])" />
+                                            @trigger="actions.remove([node.id])" />
                                     </ContextMenuContent>
-                                    </ContextMenu>
-                                </SidebarMenuItem>
-                            </SidebarMenu>
+                                </template>
+                            </ParagonSidebarTree>
                         </ParagonSidebarSection>
                     </template>
                 </ParagonSidebarContent>

@@ -26,6 +26,8 @@ export default defineConfig({
             "workspace-packages/ui-engines/shared/vendor/signalsmith-stretch/signalsmith-stretch": fileURLToPath(new URL("./third-party/signalsmith-stretch/signalsmith-stretch.ts", import.meta.url)),
             "workspace-packages/ui-engines": workspace("ui-engines"),
             "#ui-engines": workspace("ui-engines"),
+            // The desktop tree navigates through Swift without Inertia links.
+            "#ui/components/tree/TreeNode.vue": components + "/paragon-sidebar/TreeNode.vue",
             "#ui/components": primitives,
             "@/components/primitives": primitives,
             "@/components/blocks": components,

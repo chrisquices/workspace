@@ -27,6 +27,8 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
                 do {
                     try await fileIndex.synchronize(changed: batch)
                     try await refreshMetadata(web)
+                    // Deep changes can leave the space and collection metadata unchanged.
+                    _ = try? await web?.evaluateJavaScript("window.dispatchEvent(new Event('paragon-index-change'));void 0")
                     if retryDelay > 1 {
                         _ = try? await web?.evaluateJavaScript("window.dispatchEvent(new Event('paragon-index-status'));void 0")
                         retryDelay = 1
@@ -88,6 +90,20 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
         }
         guard monitor != nil else {
             replyHandler(nil, "Could not start live folder monitoring.")
+            return
+        }
+        if message.name == "folderTree" {
+            guard let uid = message.body as? String, UUID(uuidString: uid) != nil else {
+                replyHandler(nil, "Invalid space.")
+                return
+            }
+            Task {
+                do {
+                    replyHandler(try await fileIndex.folderTree(spaceUID: uid), nil)
+                } catch {
+                    replyHandler(nil, error.localizedDescription)
+                }
+            }
             return
         }
         if message.name == "editLibrary" {

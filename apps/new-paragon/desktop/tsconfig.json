@@ -10,6 +10,7 @@
             "vite/client"
         ],
         "paths": {
+            "#ui/components/tree/TreeNode.vue": ["./src/js/components/paragon-sidebar/TreeNode.vue"],
             "#ui/components/*": [
                 "../../../shared/packages/js/ui/src/primitives/*"
             ],

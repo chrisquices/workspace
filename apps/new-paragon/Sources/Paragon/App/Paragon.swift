@@ -34,6 +34,7 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         let config = Self.webConfiguration(artwork: folders.fileIndex)
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editLibrary")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "listFolder")
+        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "folderTree")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "openTrash")
         let web = WKWebView(frame: .zero, configuration: config)

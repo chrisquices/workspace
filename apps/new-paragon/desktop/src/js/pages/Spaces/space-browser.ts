@@ -54,11 +54,8 @@ export function useSpaceBrowser(space: () => FolderEntry) {
     const path = computed(() => location.value ? location.value.split("/") : []);
     const selectedCollection = computed(() => collections.value.find(entry => entry.uid === path.value[0]) ?? null);
     const items = shallowRef<SpaceItem[]>([]);
-    const ancestors = computed(() => path.value.slice(1).map((name, index) => ({
-        name, uid: path.value.slice(0, index + 2).join("/"),
-    })));
-    const selectedFolder = computed(() => ancestors.value.at(-1) ?? null);
-    const folders = computed(() => [...ancestors.value, ...items.value.filter(item => item.type === "folder")]);
+    const selectedFolder = computed(() => path.value.length > 1
+        ? { name: path.value.at(-1)!, uid: location.value } : null);
 
     function browse(uid: string) {
         location.value = uid;
@@ -107,5 +104,5 @@ export function useSpaceBrowser(space: () => FolderEntry) {
     }, { immediate: true });
     // endregion
 
-    return reactive({ selectedSpace, selectedCollection, selectedFolder, folders, items, location, browse, loading, error });
+    return reactive({ selectedSpace, selectedCollection, selectedFolder, items, location, browse, loading, error });
 }
