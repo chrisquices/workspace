@@ -4,5 +4,12 @@ import PackageDescription
 let package = Package(
     name: "Paragon",
     platforms: [.macOS(.v14)],
-    targets: [.executableTarget(name: "Paragon")]
+    dependencies: [
+        .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0")
+    ],
+    targets: [
+        .executableTarget(name: "Paragon", dependencies: [
+            .product(name: "GRDB", package: "GRDB.swift")
+        ])
+    ]
 )

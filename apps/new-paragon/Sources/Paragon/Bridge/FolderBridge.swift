@@ -5,8 +5,42 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
     private let index: URL
     private var monitor: FolderMonitor?
     private let editor = FolderEditor()
+    private let fileIndex = FileIndex()
+    private var pendingChanges = Set<String>()
+    private var indexing = false
 
     init(index: URL) { self.index = index }
+
+    // Coalesce changes arriving during a scan. Browsing never waits for the database.
+    private func synchronize(_ paths: Set<String>, web: WKWebView?) {
+        pendingChanges.formUnion(paths)
+        guard !indexing else { return }
+        indexing = true
+        Task { [weak web] in
+            defer { indexing = false }
+            var retryDelay = 1
+            while !pendingChanges.isEmpty {
+                let batch = pendingChanges
+                pendingChanges.removeAll()
+                do {
+                    try await fileIndex.synchronize(changed: batch)
+                    if retryDelay > 1 {
+                        _ = try? await web?.evaluateJavaScript("window.dispatchEvent(new Event('paragon-index-status'));void 0")
+                        retryDelay = 1
+                    }
+                } catch {
+                    let reason = error.localizedDescription
+                    NSLog("Paragon file index: %@", reason)
+                    web?.callAsyncJavaScript(
+                        "window.dispatchEvent(new CustomEvent('paragon-index-status', {detail: reason}))",
+                        arguments: ["reason": reason], in: nil, in: .page, completionHandler: nil)
+                    pendingChanges.insert(Folder.spaces.path)
+                    try? await Task.sleep(for: .seconds(retryDelay))
+                    retryDelay = min(60, retryDelay * 2)
+                }
+            }
+        }
+    }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
@@ -15,9 +49,18 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             return
         }
         if monitor == nil {
-            monitor = FolderMonitor(root: Folder.root) { [weak web = message.webView] in
+            do {
+                try Folder.prepareSpaces()
+            } catch {
+                replyHandler(nil, error.localizedDescription)
+                return
+            }
+            monitor = FolderMonitor(root: Folder.spaces) { [weak self, weak web = message.webView] paths in
+                self?.synchronize(paths, web: web)
                 web?.evaluateJavaScript("window.dispatchEvent(new Event('paragon-folder-change'));void 0")
             }
+            // Watch first, so changes during the startup scan are queued for the next pass.
+            synchronize([Folder.spaces.path], web: message.webView)
         }
         guard monitor != nil else {
             replyHandler(nil, "Could not start live folder monitoring.")

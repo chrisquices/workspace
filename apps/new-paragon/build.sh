@@ -8,6 +8,7 @@ contents=build/Paragon.app/Contents
 mkdir -p "$contents/MacOS" "$contents/Resources/desktop"
 cp "$bin/Paragon" "$contents/MacOS/Paragon"
 cp Resources/Info.plist "$contents/"
+cp -Rf "$bin/GRDB_GRDB.bundle" "$contents/Resources/"
 cp Resources/Paragon.icns "$contents/Resources/"
 cp desktop/index.html desktop/dist/app.{js,css} "$contents/Resources/desktop/"
 codesign --force --sign - build/Paragon.app

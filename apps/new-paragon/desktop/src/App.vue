@@ -22,6 +22,12 @@ function openSpaces(path: string[]) {
 const spaces = ref<FolderEntry[]>([]);
 const busy = ref(false);
 const loadError = ref("");
+const indexError = ref("");
+
+function indexStatus(event: Event) {
+    indexError.value = event instanceof CustomEvent ? event.detail : "";
+}
+
 let pending = false;
 
 async function syncSpaces() {
@@ -50,11 +56,15 @@ async function syncSpaces() {
 }
 
 onMounted(() => {
+    window.addEventListener("paragon-index-status", indexStatus);
     window.addEventListener("paragon-folder-change", syncSpaces);
     void syncSpaces();
 });
 
-onUnmounted(() => window.removeEventListener("paragon-folder-change", syncSpaces));
+onUnmounted(() => {
+    window.removeEventListener("paragon-index-status", indexStatus);
+    window.removeEventListener("paragon-folder-change", syncSpaces);
+});
 // endregion
 </script>
 
@@ -63,6 +73,9 @@ onUnmounted(() => window.removeEventListener("paragon-folder-change", syncSpaces
         <SpacesShow v-if="!home && activeSpace" :key="activeSpace" :space="activeSpace" />
         <SpacesIndex v-else-if="!home" :spaces="spaces" :busy="busy" :error="loadError" @select="openSpaces([$event])" />
     </AppLayout>
+    <div v-if="indexError" role="status" class="fixed inset-x-4 bottom-16 z-50 mx-auto w-fit max-w-full rounded-lg border border-border bg-surface p-4 text-sm shadow-lg">
+        File indexing paused. Retrying automatically. {{ indexError }}
+    </div>
     <DialogNewFolder />
     <AlertDialogDeleteFile />
     <div v-if="!files.prompt && (files.error || files.processing)" class="fixed inset-x-4 bottom-4 z-50 mx-auto flex w-fit max-w-full items-center gap-4 rounded-lg border border-border bg-surface p-4 text-sm shadow-lg">

@@ -3,6 +3,8 @@ import Foundation
 enum Folder {
     static let root = URL.downloadsDirectory.appending(path: "ParagonData", directoryHint: .isDirectory)
 
+    static let spaces = root.appending(path: "Spaces", directoryHint: .isDirectory)
+
     private static let keys: Set<URLResourceKey> = [
         .isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .isPackageKey, .isHiddenKey
     ]
@@ -17,17 +19,45 @@ enum Folder {
         }
     }
 
-    static func directory(at path: [String]) throws -> URL {
-        var directory = root
-        guard isFolder(try directory.resourceValues(forKeys: keys)) else {
+    private static func requireFolder(_ url: URL) throws {
+        guard isFolder(try url.resourceValues(forKeys: keys)) else {
             throw CocoaError(.fileReadNoPermission)
         }
+    }
+
+    static func prepareSpaces() throws {
+        let manager = FileManager.default
+        try manager.createDirectory(at: root, withIntermediateDirectories: true)
+        try requireFolder(root)
+        try manager.createDirectory(at: spaces, withIntermediateDirectories: true)
+        try requireFolder(spaces)
+    }
+
+    static func databaseURL() throws -> URL {
+        try requireFolder(root)
+        let folder = root.appending(path: "Database", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try requireFolder(folder)
+        let url = folder.appending(path: "database.sqlite", directoryHint: .notDirectory)
+        do {
+            let info = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+            guard info.isRegularFile == true, info.isSymbolicLink != true else {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            // GRDB creates the database on the first launch.
+        }
+        return url
+    }
+
+    static func directory(at path: [String]) throws -> URL {
+        try requireFolder(root)
+        var directory = spaces
+        try requireFolder(directory)
         for name in path {
             try validate(name)
             directory.appendPathComponent(name, isDirectory: true)
-            guard isFolder(try directory.resourceValues(forKeys: keys)) else {
-                throw CocoaError(.fileReadNoPermission)
-            }
+            try requireFolder(directory)
         }
 
         return directory
@@ -46,20 +76,40 @@ enum Folder {
         return url
     }
 
+    struct Entry {
+        let url: URL
+        let kind: String
+        let info: URLResourceValues
+        var name: String { url.lastPathComponent }
+    }
+
+    // Browsing and indexing must agree on which entries belong to the library.
+    static func entries(in directory: URL, depth: Int, extraKeys: Set<URLResourceKey> = []) throws -> [Entry] {
+        try requireFolder(directory)
+        var listingKeys = keys.union(extraKeys)
+        if depth >= 2 { listingKeys.formUnion([.fileSizeKey, .creationDateKey]) }
+        let urls = try FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: Array(listingKeys), options: [.skipsHiddenFiles]
+        )
+        let kind = depth == 0 ? "space" : depth == 1 ? "collection" : "folder"
+        return try urls.compactMap { url in
+            let info = try url.resourceValues(forKeys: listingKeys)
+            guard info.isSymbolicLink != true, info.isHidden != true else { return nil }
+            let folder = isFolder(info)
+            guard folder || (depth >= 2 && (info.isRegularFile == true || info.isPackage == true)) else { return nil }
+            return Entry(url: url, kind: folder ? kind : "file", info: info)
+        }
+    }
+
     static func contents(at path: [String]) throws -> [[String: String]] {
         let directory = try directory(at: path)
-        let entries = try FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]
-        )
-        let kind = path.isEmpty ? "space" : path.count == 1 ? "collection" : "folder"
-        return entries.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-            .compactMap { entry in
-                guard let info = try? entry.resourceValues(forKeys: keys), info.isSymbolicLink != true else { return nil }
-                if isFolder(info) {
-                    return ["name": entry.lastPathComponent, "kind": kind]
-                }
-                guard path.count >= 2, info.isRegularFile == true || info.isPackage == true else { return nil }
-                return ["name": entry.lastPathComponent, "kind": "file"]
+        return try entries(in: directory, depth: path.count)
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .map { entry in
+                var row = ["name": entry.name, "kind": entry.kind]
+                if entry.kind == "file", let size = entry.info.fileSize { row["size"] = String(size) }
+                if let date = entry.info.creationDate { row["createdAt"] = String(date.timeIntervalSince1970) }
+                return row
             }
     }
 }
