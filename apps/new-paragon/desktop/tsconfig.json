@@ -42,6 +42,7 @@
                 "./src/js/*"
             ],
             "#ui-engines/*": ["../../../shared/packages/js/ui-engines/*"],
+            "workspace-packages/ui-engines/shared/vendor/signalsmith-stretch/signalsmith-stretch": ["./third-party/signalsmith-stretch/signalsmith-stretch.ts"],
             "workspace-packages/ui-engines/*": [
                 "../../../shared/packages/js/ui-engines/*"
             ]

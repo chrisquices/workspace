@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { ChevronDown } from "@lucide/vue";
-import { computed, reactive } from "vue";
-import { Badge } from "@/components/primitives/badge";
+import { reactive } from "vue";
+// import { Badge } from "@/components/primitives/badge";
 import { Caption } from "@/components/primitives/caption";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
-import { Spinner } from "@/components/primitives/spinner";
+// import { Spinner } from "@/components/primitives/spinner";
 import FileActions from "@/components/blocks/file/FileActions.vue";
 import FileProperties from "@/components/blocks/file/FileProperties.vue";
 import FileSelectionSummary from "@/components/blocks/file/FileSelectionSummary.vue";
-import FileTags from "@/components/blocks/file/FileTags.vue";
+// import FileTags from "@/components/blocks/file/FileTags.vue";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
-import type { SpaceItem, SpaceSelectionSummary } from "@/types/space";
+import type { SpaceItem } from "@/pages/Spaces/space-browser";
+import type { SpaceSelectionSummary } from "@/pages/Spaces/space-grid";
 
 const props = defineProps<{
     selectedFile?: SpaceItem
@@ -28,7 +29,7 @@ const emit = defineEmits<{
     delete: []
 }>();
 
-const generatingTags = computed(() => props.selectedFile?.tagStatus === "queued" || props.selectedFile?.tagStatus === "generating");
+// const generatingTags = computed(() => props.selectedFile?.tagStatus === "queued" || props.selectedFile?.tagStatus === "generating");
 const sections = reactive({
     collapsed: useLocalPreference(props.preview ? "preview.sidebar-details.collapsed-sections" : "spaces.sidebar-details.collapsed-sections"),
 
@@ -46,7 +47,7 @@ const sections = reactive({
     <div class="flex flex-col gap-4">
 
         <!-- Details section -->
-        <Collapsible v-for="(label, section) in props.selectedFile ? { actions: 'Actions', properties: 'Properties', tags: `Tags (${props.selectedFile.tags.length})` } : { selectionSummary: 'Summary' }" :key="section" :open="!sections.collapsed.includes(section)" @update:open="sections.setOpen(section, $event)">
+        <Collapsible v-for="(label, section) in props.selectedFile ? { actions: 'Actions', properties: 'Properties' } : { selectionSummary: 'Summary' }" :key="section" :open="!sections.collapsed.includes(section)" @update:open="sections.setOpen(section, $event)">
             <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
 
                 <!-- Details section -->
@@ -91,9 +92,9 @@ const sections = reactive({
                     :selected-file="props.selectedFile" />
 
                 <!-- Generating Tags -->
+                <!-- Generating tags -->
+                <!--
                 <Badge v-if="section === 'tags' && generatingTags" as="span" variant="outline" role="status">
-
-                    <!-- Generating tags -->
                     <Spinner aria-hidden="true" />
                     <span>Generating Tags</span>
                 </Badge>
@@ -103,6 +104,7 @@ const sections = reactive({
                     ref="fileTags"
                     :key="`file-tags-${props.selectedFile.uid}`"
                     :selected-file="props.selectedFile" />
+                -->
             </CollapsibleContent>
         </Collapsible>
     </div>

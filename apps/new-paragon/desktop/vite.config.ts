@@ -23,6 +23,7 @@ export default defineConfig({
             "workspace-packages/ui/utils": workspace("ui/src/utils.ts"),
             "workspace-packages/ui/blocks": workspace("ui/src/blocks"),
             "workspace-packages/ui": primitives,
+            "workspace-packages/ui-engines/shared/vendor/signalsmith-stretch/signalsmith-stretch": fileURLToPath(new URL("./third-party/signalsmith-stretch/signalsmith-stretch.ts", import.meta.url)),
             "workspace-packages/ui-engines": workspace("ui-engines"),
             "#ui-engines": workspace("ui-engines"),
             "#ui/components": primitives,

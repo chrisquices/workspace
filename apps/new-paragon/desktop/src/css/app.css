@@ -4,6 +4,7 @@
 @source "../../";
 @source "../../../../../shared/packages/js/ui/src/primitives";
 @source "../../../../../shared/packages/js/ui/src/blocks/card-fan";
+@source "../../../../../shared/packages/js/ui/src/blocks/video-player";
 
 @layer base {
   *,

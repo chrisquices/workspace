@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/primitives/card";
-import { FileDetails } from "@/components/blocks/file";
+import FileDetails from "@/components/blocks/file/FileDetails.vue";
 import type { PreviewActions, PreviewItem } from "@/components/blocks/preview/types";
 
 const props = defineProps<{
@@ -26,7 +26,7 @@ const props = defineProps<{
                 :selected-file="props.selectedFile"
                 :is-trash="props.actions.isTrash"
                 @rename="props.actions.rename(props.selectedFile)"
-                @download="props.actions.download(props.selectedFile)"
+                @download="props.actions.download?.(props.selectedFile)"
                 @delete="props.actions.deleteFile(props.selectedFile)" />
         </CardContent>
     </Card>

@@ -5,7 +5,7 @@ import { computed, reactive, shallowRef, useId, useTemplateRef, watch } from "vu
 import { Button } from "@/components/primitives/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/primitives/popover";
 import { Slider } from "@/components/primitives/slider";
-import { AUDIO_WAVEFORM_SIZE, createAudio, type AudioEngine, type AudioState } from "@/lib/audio";
+import { AUDIO_WAVEFORM_SIZE, createAudio, type AudioEngine, type AudioState } from "workspace-packages/ui-engines/audio";
 import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
 

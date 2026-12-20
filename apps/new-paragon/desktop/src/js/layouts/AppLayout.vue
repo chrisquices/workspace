@@ -9,21 +9,21 @@ import type { FolderEntry } from "../../bridge";
 // import { icons, Lens, Plus } from "@lucide/vue";
 // import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 // import { Toast } from "workspace-packages/ui/toast";
-// import { PreviewProvider, providePreview } from "../components/blocks/preview";
+import { PreviewProvider, providePreview } from "@/components/blocks/preview";
 // import DialogNewSpace from "../pages/Spaces/partials/DialogNewSpace.vue";
 
 defineProps<{ home: boolean; spaces: FolderEntry[]; activeSpace?: string; busy: boolean }>();
 const emit = defineEmits<{ home: []; browse: [path: string[]] }>();
 
 // const dialogNewSpace = useTemplateRef<InstanceType<typeof DialogNewSpace>>("dialogNewSpace");
-// providePreview();
+providePreview();
 </script>
 
 <template>
     <!--
     <Toast position="top-center" />
-    <PreviewProvider />
     -->
+    <PreviewProvider />
     <SidebarProvider class="relative isolate flex h-dvh flex-col overflow-hidden bg-navigation solid-surface noise-texture">
         <Sidebar size="icon" class="h-topbar-height flex pl-20 pr-4 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">
             <SidebarContent class="justify-center">

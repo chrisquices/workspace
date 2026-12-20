@@ -5,7 +5,7 @@ import { Button } from "@/components/primitives/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/primitives/tooltip";
 import { ButtonGroup, ButtonGroupText } from "@/components/primitives/button-group";
 import { Spinner } from "@/components/primitives/spinner";
-import { createImage, type ImageEngine, type ImageState, type ImageFitMode } from "@/lib/image";
+import { createImage, type ImageEngine, type ImageState, type ImageFitMode } from "workspace-packages/ui-engines/image";
 
 const props = defineProps<{
     name: string

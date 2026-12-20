@@ -30,6 +30,9 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             return
         }
         let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(PreviewHandler(), forURLScheme: "paragon-media")
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.preferences.isElementFullscreenEnabled = true
         let folders = FolderBridge(index: index)
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "listFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editFolder")

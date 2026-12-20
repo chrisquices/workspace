@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { VideoPlayer } from "@/components/blocks/video-player";
-import type { VideoConfig } from "@/lib/video";
+import VideoPlayer from "workspace-packages/ui/blocks/video-player/VideoPlayer.vue";
+import type { VideoConfig } from "workspace-packages/ui-engines/video";
 
 const props = defineProps<{
     source: string

@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, useId, useTemplateRef, watch } from "vue";
-import { useHotkeys } from "@/lib/hotkeys/vue";
+import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
-import { show } from "@/actions/App/Http/Controllers/FileController";
 import ActionToggleDetails from "@/components/blocks/actions/ActionToggleDetails.vue";
 import type { PreviewActions, PreviewItem, PreviewItemSlot } from "@/components/blocks/preview/types";
 import PreviewCloseButton from "@/components/blocks/preview/PreviewCloseButton.vue";
@@ -34,7 +33,7 @@ const file = computed(function () {
     return props.files[index.value] ?? null;
 });
 const source = computed(function () {
-    return file.value ? show.url(file.value.uid) : "";
+    return file.value?.source ?? "";
 });
 const currentFile = reactive({
     navigate(direction: -1 | 1): void {
@@ -210,7 +209,7 @@ const previewActions = reactive({
                         <slot v-if="previewLoad.mediaReady" :index="index" :file="file">
                             <PreviewRenderer
                                 :source="source"
-                                :player-id="`preview-${file.uid}`"
+                                :player-id="`preview-${source || file.uid}`"
                                 autoplay
                                 :file="file"
                                 :before-controls-target="beforeControlsTarget"

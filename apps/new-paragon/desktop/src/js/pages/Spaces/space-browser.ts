@@ -9,6 +9,8 @@ export type SpaceItem = {
     name: string;
     type: "folder" | "file" | "image" | "video" | "audio";
     extension: string;
+    source: string;
+    artist?: string | null;
     size: number;
     sizeFormatted?: string;
     createdAt?: number;
@@ -25,7 +27,7 @@ export type FileTypeGroup = { type: string; label: string; formats: { key: strin
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-function itemFor(entry: FolderEntry, parent: string): SpaceItem {
+function itemFor(entry: FolderEntry, parent: string, space: string): SpaceItem {
     const name = entry.name;
     const extension = entry.kind === "file" && name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
     const type = entry.kind === "folder" ? "folder"
@@ -36,6 +38,8 @@ function itemFor(entry: FolderEntry, parent: string): SpaceItem {
     const createdAt = entry.createdAt ? Number(entry.createdAt) * 1000 : undefined;
     return {
         uid: parent + "/" + name, name, type, extension, size, createdAt,
+        source: type === "folder" || type === "file" ? "" :
+            "paragon-media://library/" + [space, ...parent.split("/"), name].map(encodeURIComponent).join("/"),
         sizeFormatted: entry.size === undefined ? undefined : formatFileSize(size),
         createdAtFormatted: createdAt === undefined ? undefined : dateFormat.format(createdAt),
     };
@@ -88,7 +92,7 @@ export function useSpaceBrowser(name: string) {
                 browse(actual);
                 return;
             }
-            items.value = folder.entries.map(entry => itemFor(entry, uid));
+            items.value = folder.entries.map(entry => itemFor(entry, uid, name));
         } catch (cause) {
             if (stale) return;
             items.value = [];

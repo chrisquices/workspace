@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
-import { useSpaceBrowser, type FileTypeGroup } from "./space-browser";
+import { usePreview } from "@/components/blocks/preview";
+import { useSpaceBrowser, type SpaceItem, type FileTypeGroup } from "./space-browser";
 import SpaceItems from "./partials/SpaceItems.vue";
 import SpaceSelectionBar from "./partials/SpaceSelectionBar.vue";
 import { useDeleteFocus } from "./space-selection";
@@ -106,13 +107,32 @@ function clearSearch() {
 }
 // endregion
 
-// region --- Display preferences
+// region --- Item presentation and opening
 const view = reactive({
+    preview: usePreview(),
     mobile: useMediaQuery("(width < 48rem), (any-pointer: coarse)"),
     mode: useLocalPreference("space.view-mode"),
     sizes: {
         grid: useLocalPreference("space.grid-size"),
         table: useLocalPreference("space.table-size"),
+    },
+
+    open(item: SpaceItem): void {
+        if (item.type === "folder") {
+            space.navigation.openFolder(item.uid);
+            return;
+        }
+
+        view.preview.open(
+            () => space.cards?.orderedItems ?? [],
+            item.uid,
+            {
+                get isTrash() { return !!props.isTrash; },
+                rename(file) { actions.rename(file.uid); },
+                deleteFile(file) { actions.remove([file.uid]); },
+            },
+            space.navigation.focusCard,
+        );
     },
 });
 // endregion
@@ -391,7 +411,7 @@ const view = reactive({
                                     :sort-by="fileFilters.sortBy"
                                     :sort-direction="fileFilters.sortDirection"
                                     @sort="fileFilters.sortByColumn"
-                                    @open="$event.type === 'folder' && space.navigation.openFolder($event.uid)"
+                                    @open="view.open"
                                     @delete-file="actions.remove([$event.uid])"
                                     @delete-files="actions.remove($event.uids)" />
                             </PageSectionContent>

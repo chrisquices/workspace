@@ -6,7 +6,7 @@ import ActionRename from "@/components/blocks/actions/ActionRename.vue";
 import ActionDownload from "@/components/blocks/actions/ActionDownload.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/blocks/actions/ActionDeletePermanently.vue";
-import type { SpaceItem } from "@/types/space";
+import type { SpaceItem } from "@/pages/Spaces/space-browser";
 
 const props = defineProps<{
     selectedFile: SpaceItem
@@ -75,6 +75,7 @@ const emit = defineEmits<{
             class="w-full"
             title="Open in Paragon Agent"
             :tooltip="true"
+            disabled
             @trigger="emit('openInParagonAgent', props.selectedFile)" />
 
         <!-- Download -->
@@ -87,7 +88,7 @@ const emit = defineEmits<{
             class="w-full"
             title="Download"
             :tooltip="true"
-            :disabled="props.isTrash"
+            disabled
             @trigger="emit('download', props.selectedFile)" />
 
         <!-- Delete -->

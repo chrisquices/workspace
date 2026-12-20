@@ -77,7 +77,7 @@ const actions = useSpaceActions();
                 type="contextMenuItem"
                 title="Open Preview"
                 :tooltip="true"
-                disabled />
+                @trigger="emit('open')" />
 
             <!-- Rename -->
             <ActionRename
