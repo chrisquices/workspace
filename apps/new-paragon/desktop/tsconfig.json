@@ -11,16 +11,32 @@
         ],
         "paths": {
             "#ui/components/*": [
-                "./primitives/*"
+                "../../../shared/packages/js/ui/src/primitives/*"
             ],
             "workspace-packages/ui/utils": [
                 "../../../shared/packages/js/ui/src/utils.ts"
             ],
             "workspace-packages/ui/*": [
-                "./primitives/*/index.ts"
+                "../../../shared/packages/js/ui/src/primitives/*/index.ts"
             ],
             "*": [
                 "./node_modules/*"
+            ],
+            "@/components/primitives/*": [
+                "../../../shared/packages/js/ui/src/primitives/*/index.ts"
+            ],
+            "@/components/blocks/*": [
+                "./src/js/components/*",
+                "../../../shared/packages/js/ui/src/blocks/*"
+            ],
+            "@/lib/ui": [
+                "../../../shared/packages/js/ui/src/utils.ts"
+            ],
+            "@/lib/sort": [
+                "../../../shared/packages/js/utilities/src/sort.ts"
+            ],
+            "@/*": [
+                "./src/js/*"
             ]
         }
     },

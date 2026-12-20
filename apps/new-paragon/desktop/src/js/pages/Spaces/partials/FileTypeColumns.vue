@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Check, FileText, Film, Images, Minus, Music } from "@lucide/vue";
-import { usePage } from "@inertiajs/vue3";
 import { computed, reactive, useId } from "vue";
 import { Checkbox } from "@/components/primitives/checkbox";
 import { Label } from "@/components/primitives/label";
-import type { SpaceFilterPage } from "@/types/space";
+import type { FileTypeGroup } from "../space-browser";
 
 const props = defineProps<{
+    fileTypeGroups: FileTypeGroup[]
     selected: ReadonlySet<string>
     singleFamily?: boolean
 }>();
@@ -14,7 +14,6 @@ const props = defineProps<{
 const emit = defineEmits<{ change: [selected: Set<string>] }>();
 
 const selection = reactive({
-    page: usePage<SpaceFilterPage>(),
     id: useId(),
 
     toggle(keys: string[], family: string[], checked: boolean | "indeterminate"): void {
@@ -40,7 +39,7 @@ const selection = reactive({
     },
 });
 
-const groups = computed(() => selection.page.props.config.fileTypeGroups
+const groups = computed(() => props.fileTypeGroups
     .filter(function (group) { return (group.formats.length); })
     .map(function (group) {
         const keys = group.formats.map(function (format) { return (format.key); });

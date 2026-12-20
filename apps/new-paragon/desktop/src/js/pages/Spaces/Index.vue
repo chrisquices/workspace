@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { Lens } from "@lucide/vue";
+import type { FolderEntry } from "../../../bridge";
+import { Grid, GridItem, GridItemContent } from "@/components/primitives/grid";
+import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/blocks/page";
+import { SpaceCard } from "@/components/blocks/space-card";
+
+defineProps<{ spaces: FolderEntry[]; busy: boolean; error: string }>();
+const emit = defineEmits<{ select: [name: string] }>();
+</script>
+
+<template>
+    <Page key="page">
+        <PageMain>
+            <PageSection>
+                <PageSectionHeading class="border-b border-border">
+                    <PageSectionHeadingTitle class="me-auto">
+                        <Lens class="size-4" aria-hidden="true" />
+                        <span>Spaces</span>
+                    </PageSectionHeadingTitle>
+                </PageSectionHeading>
+
+                <PageSectionContent content-class="p-4">
+
+                    <!-- Spaces -->
+                    <p v-if="error" role="alert" class="m-auto text-sm">{{ error }}</p>
+                    <p v-else-if="!busy && !spaces.length" class="m-auto text-sm text-foreground-muted">No spaces yet</p>
+                    <Grid v-else :aria-busy="busy" item-size="19rem" gap="lg">
+                        <GridItem v-for="space in spaces" :key="space.name" class="overflow-visible">
+
+                            <!-- Space card -->
+                            <GridItemContent class="h-full aspect-auto overflow-visible">
+                                <SpaceCard
+                                    ref="spaceCard"
+                                    type="Space"
+                                    :name="space.name"
+                                    color="blue"
+                                    :icon="Lens"
+                                    @select="emit('select', space.name)" />
+                            </GridItemContent>
+                        </GridItem>
+                    </Grid>
+                </PageSectionContent>
+            </PageSection>
+        </PageMain>
+    </Page>
+
+    <!-- <DialogSpaceSettings ref="dialogSpaceSettings" key="dialog-space-settings" /> -->
+</template>
+
+<style></style>

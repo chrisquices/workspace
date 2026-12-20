@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { blockedHotkeys, useFolderHover } from "@/pages/Spaces/space-navigation";
-import { Link } from "@inertiajs/vue3";
-import { computed, reactive } from "vue";
-import { show as spaceShow, trash as spaceTrash } from "@/routes/spaces";
-import { reorder } from "@/actions/App/Http/Controllers/CollectionController";
-import { Folder, FolderOpen, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
+import { Folder, FolderOpen, Layers, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { Button } from "@/components/primitives/button";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/primitives/sidebar";
-import { ParagonSidebar, ParagonSidebarContent, ParagonSidebarFooter, ParagonSidebarHeader, ParagonSidebarHeaderAction, ParagonSidebarHeaderTitle, ParagonSidebarSection, ParagonSidebarSectionAction, ParagonSidebarSectionHeading, ParagonSidebarSeparator, ParagonSidebarTree } from "@/components/blocks/paragon-sidebar";
-import { toastFirstValidationError, useInertiaHelperForm } from "@/lib/inertia-helper";
-import { collectionIcon, download, getFolderPath, useSpaceFolderTree, type ParagonClipboard } from "@/lib/paragon";
+import ParagonSidebar from "@/components/paragon-sidebar/ParagonSidebar.vue";
+import ParagonSidebarContent from "@/components/paragon-sidebar/ParagonSidebarContent.vue";
+import ParagonSidebarFooter from "@/components/paragon-sidebar/ParagonSidebarFooter.vue";
+import ParagonSidebarHeader from "@/components/paragon-sidebar/ParagonSidebarHeader.vue";
+import ParagonSidebarHeaderAction from "@/components/paragon-sidebar/ParagonSidebarHeaderAction.vue";
+import ParagonSidebarHeaderTitle from "@/components/paragon-sidebar/ParagonSidebarHeaderTitle.vue";
+import ParagonSidebarSection from "@/components/paragon-sidebar/ParagonSidebarSection.vue";
+import ParagonSidebarSectionAction from "@/components/paragon-sidebar/ParagonSidebarSectionAction.vue";
+import ParagonSidebarSectionHeading from "@/components/paragon-sidebar/ParagonSidebarSectionHeading.vue";
+import ParagonSidebarSeparator from "@/components/paragon-sidebar/ParagonSidebarSeparator.vue";
 import ActionCopy from "@/components/blocks/actions/ActionCopy.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDownload from "@/components/blocks/actions/ActionDownload.vue";
@@ -20,102 +22,17 @@ import ActionNewCollection from "@/components/blocks/actions/ActionNewCollection
 import ActionRename from "@/components/blocks/actions/ActionRename.vue";
 import ActionSpaceSettings from "@/components/blocks/actions/ActionSpaceSettings.vue";
 import SpaceCollectionActions from "@/pages/Spaces/partials/SpaceCollectionActions.vue";
-import type { Space, SpaceCollection, SpaceFolder, SpaceItem } from "@/types/space";
+import type { SpaceCollection } from "../space-browser";
 
 const props = defineProps<{
-    clipboard: ParagonClipboard
-    hoveredFolderUid?: string
-    selectedSpace: Space
+    selectedSpace: { uid: string; name: string; collections: SpaceCollection[] }
     selectedCollection: SpaceCollection | null
-    selectedFolder: SpaceItem | null
-    isTrash: boolean
+    selectedFolder: { uid: string; name: string } | null
+    folders: { uid: string; name: string }[]
+    itemCount: number
 }>();
 
-const emit = defineEmits<{
-    "open-file-picker": []
-    "open-folder": [uid: string]
-    "new-collection": []
-    "space-settings": []
-    "rename-collection": [collection: SpaceCollection]
-    "edit-collection-icon": [collection: SpaceCollection]
-    "delete-collection": [collection: SpaceCollection]
-    "new-folder": [collection: SpaceCollection]
-    "rename-folder": [folder: Pick<SpaceFolder, "uid" | "name"> & { type: "folder" }]
-    "delete-folder": [folder: Pick<SpaceFolder, "uid" | "name"> & { returnToCollection: boolean }]
-    "empty-trash": []
-}>();
-
-const moveCollection = useInertiaHelperForm({
-    config: {
-        openable: false,
-        minimumLoading: false,
-    },
-    form: {
-        uids: [] as string[],
-
-        handleSubmit(uid: string, direction: "up" | "down"): void {
-            if (this.processing) return;
-
-            const uids = props.selectedSpace.collections.map(function (collection) {
-                return collection.uid;
-            });
-            const index = uids.indexOf(uid);
-            const destination = index + (direction === "up" ? -1 : 1);
-
-            if (index < 0 || destination < 0 || destination >= uids.length) {
-                return;
-            }
-
-            uids.splice(index, 1);
-            uids.splice(destination, 0, uid);
-
-            this.uids = uids;
-
-            this.submit();
-        },
-
-        submit(): void {
-            this.patch(reorder.url(props.selectedSpace.uid), {
-                only: ["selectedSpace"],
-                invalidateCacheTags: ["space"],
-                preserveState: true,
-                preserveScroll: true,
-
-                onError: function (errors) {
-                    toastFirstValidationError(errors);
-                },
-            });
-        },
-    },
-});
-const folderTree = reactive(useSpaceFolderTree(
-    props,
-    function (folder) {
-        return (({
-            href: spaceShow.url(`fo-${folder.uid}`, {
-                mergeQuery: props.selectedCollection?.uid === folder.collectionUid && !props.isTrash
-                    ? {}
-                    : {
-                            search: null,
-                        },
-            }),
-            preserveState: true,
-            cacheTags: "space",
-            onError: toastFirstValidationError,
-        }));
-    },
-));
-
-const selectedFolderPath = computed(() => folderTree.selectedFolderPath);
-
-useFolderHover(
-    function () {
-        const uid = props.hoveredFolderUid;
-
-        return uid && !folderTree.expandedNodeUids.includes(uid) && getFolderPath(folderTree.rootFolders, uid).at(-1)?.children.length ? uid : null;
-    },
-    function (uid) { return (folderTree.expandedNodeUids.push(uid)); },
-);
+const emit = defineEmits<{ browse: [uid: string] }>();
 </script>
 
 <template>
@@ -131,7 +48,7 @@ useFolderHover(
                         ref="paragonSidebarHeaderTitle"
                         key="paragon-sidebar-header-title"
                         :icon="Lens">
-                        <Link :href="spaceShow.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" :on-error="toastFirstValidationError" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</Link>
+                        <button type="button" class="block max-w-full truncate" @click="emit('browse', '')" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</button>
                     </ParagonSidebarHeaderTitle>
 
                     <!-- Space Actions -->
@@ -148,7 +65,7 @@ useFolderHover(
                                 </Button>
                             </DropdownMenuTrigger>
 
-                            <DropdownMenuContent align="end" :data-block-hotkeys="blockedHotkeys.overlay">
+                            <DropdownMenuContent align="end">
 
                                 <!-- New Collection -->
                                 <ActionNewCollection
@@ -158,7 +75,7 @@ useFolderHover(
                                     title="New Collection"
                                     aria-label="New Collection"
                                     :tooltip="false"
-                                    @trigger="emit('new-collection')" />
+                                    disabled />
 
                                 <!-- Space Settings -->
                                 <ActionSpaceSettings
@@ -168,7 +85,7 @@ useFolderHover(
                                     title="Space Settings"
                                     aria-label="Space Settings"
                                     :tooltip="false"
-                                    @trigger="emit('space-settings')" />
+                                    disabled />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </ParagonSidebarHeaderAction>
@@ -194,17 +111,17 @@ useFolderHover(
                                         :data-space-collection="entry.uid">
 
                                         <!-- Collection -->
-                                        <Button :as="Link" type="button" :href="spaceShow.url(`co-${entry.uid}`)" preserve-state view-transition prefetch cache-tags="space" variant="ghost" variant-on-hover="ghost" size="sm" :on-error="toastFirstValidationError" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
-                                            <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
+                                        <Button type="button" @click="emit('browse', entry.uid)" variant="ghost" variant-on-hover="ghost" size="sm" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
+                                            <Layers class="size-4" aria-hidden="true" />
                                             <span class="sr-only" aria-hidden="true">Collection</span>
                                             <span class="truncate">{{ entry.name }}</span>
-                                            <span class="shrink-0 text-xs text-foreground-subtle">({{ entry.itemCount }})</span>
+                                            <span v-if="entry.uid === props.selectedCollection?.uid && !props.selectedFolder" class="shrink-0 text-xs text-foreground-subtle">({{ itemCount }})</span>
                                         </Button>
 
                                         <template #action>
 
                                             <!-- Edit Icon -->
-                                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="absolute left-4 size-4" title="Edit Icon" :aria-label="`Edit icon for ${entry.name}`" @click.exact="emit('edit-collection-icon', entry)">
+                                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="absolute left-4 size-4" title="Edit Icon" :aria-label="`Edit icon for ${entry.name}`" disabled>
                                                 <span class="sr-only">Edit Icon</span>
                                             </Button>
 
@@ -228,12 +145,7 @@ useFolderHover(
                                                             type="dropdownMenuItem"
                                                             :count="props.selectedSpace.collections.length"
                                                             :index="index"
-                                                            :collection="entry"
-                                                            :moving="moveCollection.processing"
-                                                            @new-folder="emit('new-folder', entry)"
-                                                            @move="moveCollection.handleSubmit(entry.uid, $event)"
-                                                            @rename="emit('rename-collection', entry)"
-                                                            @delete="emit('delete-collection', entry)" />
+                                                            :collection="entry" />
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </ParagonSidebarSectionAction>
@@ -241,14 +153,14 @@ useFolderHover(
                                     </ParagonSidebarSectionHeading>
                                 </ContextMenuTrigger>
 
-                                <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+                                <ContextMenuContent @close-auto-focus.prevent>
 
                                     <!-- Labels -->
                                     <ContextMenuLabelContainer>
 
                                         <!-- Label -->
                                         <ContextMenuLabel>
-                                            <component :is="collectionIcon(entry.icon)" aria-hidden="true" />
+                                            <Layers aria-hidden="true" />
                                             <span>{{ entry.name }}</span>
                                         </ContextMenuLabel>
                                     </ContextMenuLabelContainer>
@@ -262,31 +174,28 @@ useFolderHover(
                                         type="contextMenuItem"
                                         :count="props.selectedSpace.collections.length"
                                         :index="index"
-                                        :collection="entry"
-                                        :moving="moveCollection.processing"
-                                        @new-folder="emit('new-folder', entry)"
-                                        @move="moveCollection.handleSubmit(entry.uid, $event)"
-                                        @rename="emit('rename-collection', entry)"
-                                        @delete="emit('delete-collection', entry)" />
+                                        :collection="entry" />
                                 </ContextMenuContent>
                             </ContextMenu>
 
                             <!-- Folder navigation -->
-                            <ParagonSidebarTree
-                                ref="paragonSidebarTree"
-                                :key="`paragon-sidebar-tree-${entry.uid}`"
-                                :prefetch="true"
-                                v-model:expanded-ids="folderTree.expandedNodeUids"
-                                :nodes="folderTree.nodes(entry.folders)"
-                                :selected-node-id="props.selectedFolder?.uid"
-                                @contextmenu.stop
-                                @activate="emit('open-folder', $event.id)">
-                                <template #contextMenu="{ node }">
-                                    <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+                            <SidebarMenu v-if="entry.uid === props.selectedCollection?.uid">
+                                <SidebarMenuItem v-for="node in folders" :key="node.uid">
+                                    <ContextMenu>
+                                        <ContextMenuTrigger as-child @contextmenu.stop>
+                                            <SidebarMenuButton type="button" :is-active="node.uid === selectedFolder?.uid"
+                                                :style="{ paddingLeft: node.uid.split('/').length + 'rem' }"
+                                                @click="emit('browse', node.uid)">
+                                                <FolderOpen v-if="node.uid === selectedFolder?.uid" aria-hidden="true" />
+                                                <Folder v-else aria-hidden="true" />
+                                                <span class="truncate">{{ node.name }}</span>
+                                            </SidebarMenuButton>
+                                        </ContextMenuTrigger>
+                                    <ContextMenuContent @close-auto-focus.prevent>
                                         <ContextMenuLabelContainer>
                                             <ContextMenuLabel>
                                                 <Folder />
-                                                <span>{{ node.label }}</span>
+                                                <span>{{ node.name }}</span>
                                             </ContextMenuLabel>
                                         </ContextMenuLabelContainer>
 
@@ -295,46 +204,46 @@ useFolderHover(
                                         <!-- Copy -->
                                         <ActionCopy
                                             ref="actionCopy"
-                                            :key="`action-copy-${node.id}`"
+                                            :key="`action-copy-${node.uid}`"
                                             type="contextMenuItem"
                                             title="Copy"
                                             aria-label="Copy"
                                             :tooltip="false"
-                                            :disabled="!props.clipboard.canCopy"
-                                            @trigger="props.clipboard.copy([node.id], getFolderPath(entry.folders, node.id).at(-2)?.uid ?? `co-${entry.uid}`)" />
+                                            disabled />
 
                                         <!-- Download -->
                                         <ActionDownload
                                             ref="actionDownload"
-                                            :key="`action-download-${node.id}`"
+                                            :key="`action-download-${node.uid}`"
                                             type="contextMenuItem"
                                             title="Download"
                                             aria-label="Download"
                                             :tooltip="false"
-                                            @trigger="download([node.id])" />
+                                            disabled />
 
                                         <!-- Rename -->
                                         <ActionRename
                                             ref="actionRename"
-                                            :key="`action-rename-${node.id}`"
+                                            :key="`action-rename-${node.uid}`"
                                             type="contextMenuItem"
                                             title="Rename"
                                             aria-label="Rename"
                                             :tooltip="false"
-                                            @trigger="emit('rename-folder', { uid: node.id, name: node.label, type: 'folder' })" />
+                                            disabled />
 
                                         <!-- Delete -->
                                         <ActionDelete
                                             ref="actionDelete"
-                                            :key="`action-delete-${node.id}`"
+                                            :key="`action-delete-${node.uid}`"
                                             type="contextMenuItem"
                                             title="Delete"
                                             aria-label="Delete"
                                             :tooltip="false"
-                                            @trigger="emit('delete-folder', { uid: node.id, name: node.label, returnToCollection: selectedFolderPath.some(folder => folder.uid === node.id) })" />
+                                            disabled />
                                     </ContextMenuContent>
-                                </template>
-                            </ParagonSidebarTree>
+                                    </ContextMenu>
+                                </SidebarMenuItem>
+                            </SidebarMenu>
                         </ParagonSidebarSection>
                     </template>
                 </ParagonSidebarContent>
@@ -342,7 +251,7 @@ useFolderHover(
                 <ParagonSidebarFooter ref="paragonSidebarFooter" key="paragon-sidebar-footer">
                     <SidebarMenu>
                         <SidebarMenuItem>
-                            <SidebarMenuButton type="button" size="icon" tooltip="Open FilePicker" aria-label="Open FilePicker" @click.stop="emit('open-file-picker')">
+                            <SidebarMenuButton type="button" size="icon" disabled tooltip="Open FilePicker" aria-label="Open FilePicker">
                                 <FolderOpen aria-hidden="true" />
                             </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -351,7 +260,7 @@ useFolderHover(
                     <div class="flex h-header-height items-center justify-between">
                         <div class="flex items-center gap-2">
                             <Trash2 class="text-foreground-muted" aria-hidden="true" />
-                            <Link :href="spaceTrash.url(`sp-${props.selectedSpace.uid}`)" preserve-state view-transition prefetch cache-tags="space" class="text-sm" :on-error="toastFirstValidationError" :aria-current="props.isTrash ? 'page' : undefined">Trash</Link>
+                            <button type="button" disabled class="text-sm">Trash</button>
                         </div>
 
                         <!-- Trash Actions -->
@@ -375,7 +284,7 @@ useFolderHover(
                                     title="Empty Trash"
                                     aria-label="Empty Trash"
                                     :tooltip="false"
-                                    @trigger="emit('empty-trash')" />
+                                    disabled />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -383,7 +292,7 @@ useFolderHover(
             </ParagonSidebar>
         </ContextMenuTrigger>
 
-        <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+        <ContextMenuContent @close-auto-focus.prevent>
 
             <!-- Labels -->
             <ContextMenuLabelContainer>
@@ -406,7 +315,7 @@ useFolderHover(
                 title="New Collection"
                 aria-label="New Collection"
                 :tooltip="false"
-                @trigger="emit('new-collection')" />
+                disabled />
 
             <!-- Space Settings -->
             <ActionSpaceSettings
@@ -416,8 +325,7 @@ useFolderHover(
                 title="Space Settings"
                 aria-label="Space Settings"
                 :tooltip="false"
-                :disabled="true"
-                @trigger="emit('space-settings')" />
+                disabled />
         </ContextMenuContent>
     </ContextMenu>
 </template>

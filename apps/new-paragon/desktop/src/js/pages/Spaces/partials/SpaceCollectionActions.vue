@@ -5,14 +5,13 @@ import ActionMoveCollectionDown from "@/components/blocks/actions/ActionMoveColl
 import ActionMoveCollectionUp from "@/components/blocks/actions/ActionMoveCollectionUp.vue";
 import ActionNewFolder from "@/components/blocks/actions/ActionNewFolder.vue";
 import ActionRenameCollection from "@/components/blocks/actions/ActionRenameCollection.vue";
-import type { SpaceCollection } from "@/types/space";
+import type { SpaceCollection } from "../space-browser";
 
 const props = defineProps<{
     type: "dropdownMenuItem" | "contextMenuItem"
     collection: SpaceCollection
     index: number
     count: number
-    moving: boolean
 }>();
 
 const emit = defineEmits<{
@@ -36,7 +35,7 @@ const emit = defineEmits<{
             title="Move Up"
             aria-label="Move Up"
             :tooltip="false"
-            :disabled="props.index === 0 || props.moving"
+            disabled
             @trigger="emit('move', 'up')" />
 
         <!-- Separator -->
@@ -50,7 +49,7 @@ const emit = defineEmits<{
             title="Move Down"
             aria-label="Move Down"
             :tooltip="false"
-            :disabled="props.index === props.count - 1 || props.moving"
+            disabled
             @trigger="emit('move', 'down')" />
     </div>
 
@@ -62,6 +61,7 @@ const emit = defineEmits<{
         title="New Folder"
         aria-label="New Folder"
         :tooltip="false"
+        disabled
         @trigger="emit('new-folder')" />
 
     <!-- Rename Collection -->
@@ -72,6 +72,7 @@ const emit = defineEmits<{
         title="Rename Collection"
         aria-label="Rename Collection"
         :tooltip="false"
+        disabled
         @trigger="emit('rename')" />
 
     <!-- Delete Collection -->
@@ -82,6 +83,7 @@ const emit = defineEmits<{
         title="Delete Collection"
         aria-label="Delete Collection"
         :tooltip="false"
+        disabled
         @trigger="emit('delete')" />
 </template>
 

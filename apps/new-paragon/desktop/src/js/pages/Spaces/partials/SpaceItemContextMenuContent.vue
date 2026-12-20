@@ -1,14 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { Files } from "@lucide/vue";
-import { router } from "@inertiajs/vue3";
-import { toastFirstValidationError } from "@/lib/inertia-helper";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
-import { generateTags, saveHash } from "@/actions/App/Http/Controllers/FileController";
 import { mediaIcons } from "@/lib/media";
-import { download, type ParagonClipboard } from "@/lib/paragon";
-import { blockedHotkeys } from "@/pages/Spaces/space-navigation";
-import type { SpaceItem } from "@/types/space";
+import type { SpaceItem } from "../space-browser";
 import { ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator } from "@/components/primitives/context-menu";
 import ActionOpenFolder from "@/components/blocks/actions/ActionOpenFolder.vue";
 import ActionOpenPreview from "@/components/blocks/actions/ActionOpenPreview.vue";
@@ -24,7 +19,6 @@ import ActionDeletePermanently from "@/components/blocks/actions/ActionDeletePer
 const props = defineProps<{
     item: SpaceItem
     targets: string[]
-    clipboard: ParagonClipboard
     isTrash: boolean
 }>();
 
@@ -38,7 +32,7 @@ const multiple = computed(() => props.targets.length > 1);
 </script>
 
 <template>
-    <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay" @close-auto-focus.prevent>
+    <ContextMenuContent @close-auto-focus.prevent>
 
         <!-- Labels -->
         <ContextMenuLabelContainer>
@@ -82,7 +76,7 @@ const multiple = computed(() => props.targets.length > 1);
                 type="contextMenuItem"
                 title="Open Preview"
                 :tooltip="true"
-                @trigger="emit('open')" />
+                disabled />
 
             <!-- Rename -->
             <ActionRename
@@ -93,7 +87,7 @@ const multiple = computed(() => props.targets.length > 1);
                 title="Rename"
                 aria-label="Rename"
                 :tooltip="true"
-                @trigger="emit('rename')" />
+                disabled />
 
             <!-- Copy -->
             <ActionCopy
@@ -104,8 +98,7 @@ const multiple = computed(() => props.targets.length > 1);
                 title="Copy"
                 aria-label="Copy"
                 :tooltip="true"
-                :disabled="!props.clipboard.canCopy"
-                @trigger="props.clipboard.copy(props.targets)" />
+                disabled />
 
             <!-- Paste Here -->
             <ActionPasteHere
@@ -115,8 +108,7 @@ const multiple = computed(() => props.targets.length > 1);
                 :title="props.item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                 :aria-label="props.item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                 :tooltip="true"
-                :disabled="props.item.type === 'folder' ? !props.clipboard.canPasteInto(props.item.uid) : !props.clipboard.canPasteHere"
-                @trigger="props.item.type === 'folder' ? props.clipboard.pasteInto(props.item.uid) : props.clipboard.pasteHere()" />
+                disabled />
 
             <!-- Download -->
             <ActionDownload
@@ -127,7 +119,7 @@ const multiple = computed(() => props.targets.length > 1);
                 title="Download"
                 aria-label="Download"
                 :tooltip="true"
-                @trigger="download(multiple ? props.targets : props.item)" />
+                disabled />
         </ContextMenuIconRow>
 
         <!-- Separator -->
@@ -142,7 +134,7 @@ const multiple = computed(() => props.targets.length > 1);
             title="Generate Tags"
             aria-label="Generate Tags"
             :tooltip="false"
-            @trigger="router.visit(generateTags(props.item.uid), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
+            disabled />
 
         <!-- Save Hash -->
         <ActionSaveHash
@@ -153,7 +145,7 @@ const multiple = computed(() => props.targets.length > 1);
             title="Save Hash"
             aria-label="Save Hash"
             :tooltip="false"
-            @trigger="router.visit(saveHash(props.item.uid), { preserveScroll: true, preserveState: true, onError: toastFirstValidationError })" />
+            disabled />
 
         <!-- Delete -->
         <ActionDelete
@@ -164,7 +156,7 @@ const multiple = computed(() => props.targets.length > 1);
             title="Delete"
             aria-label="Delete"
             :tooltip="false"
-            @trigger="emit('delete')" />
+            disabled />
 
         <!-- Delete Permanently -->
         <ActionDeletePermanently
@@ -175,7 +167,7 @@ const multiple = computed(() => props.targets.length > 1);
             title="Delete Permanently"
             aria-label="Delete Permanently"
             :tooltip="false"
-            @trigger="emit('delete')" />
+            disabled />
     </ContextMenuContent>
 </template>
 

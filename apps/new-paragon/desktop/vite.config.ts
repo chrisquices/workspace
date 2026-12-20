@@ -4,16 +4,30 @@ import vue from "@vitejs/plugin-vue";
 import ts from "typescript";
 import { defineConfig } from "vite-plus";
 
+const workspace = (path: string) => fileURLToPath(new URL(`../../../shared/packages/js/${path}`, import.meta.url));
+const primitives = workspace("ui/src/primitives");
+const components = fileURLToPath(new URL("./src/js/components", import.meta.url));
+
 export default defineConfig({
-    // Keep type resolution inside the desktop project when loading linked primitives.
-    plugins: [vue({ script: { fs: { fileExists: ts.sys.fileExists, readFile: ts.sys.readFile } } }), tailwindcss()],
+    // Vue reads the nearest tsconfig for imported prop types. Use the desktop
+    // dependency paths for shared sources without modifying the shared package.
+    plugins: [vue({ script: { fs: {
+        fileExists: ts.sys.fileExists,
+        readFile: file => file === workspace("ui/tsconfig.json")
+            ? JSON.stringify({ extends: fileURLToPath(new URL("./tsconfig.json", import.meta.url)) })
+            : ts.sys.readFile(file),
+    } } }), tailwindcss()],
     resolve: {
-        preserveSymlinks: true,
-        dedupe: ["vue", "reka-ui", "@vueuse/core", "clsx", "class-variance-authority", "tailwind-merge"],
+        dedupe: ["vue", "reka-ui", "@vueuse/core", "@lucide/vue", "clsx", "class-variance-authority", "tailwind-merge"],
         alias: {
-            "workspace-packages/ui/utils": fileURLToPath(new URL("../../../shared/packages/js/ui/src/utils.ts", import.meta.url)),
-            "workspace-packages/ui": fileURLToPath(new URL("./primitives", import.meta.url)),
-            "#ui/components": fileURLToPath(new URL("./primitives", import.meta.url)),
+            "workspace-packages/ui/utils": workspace("ui/src/utils.ts"),
+            "workspace-packages/ui": primitives,
+            "#ui/components": primitives,
+            "@/components/primitives": primitives,
+            "@/components/blocks": components,
+            "@/lib/ui": workspace("ui/src/utils.ts"),
+            "@/lib/sort": workspace("utilities/src/sort.ts"),
+            "@": fileURLToPath(new URL("./src/js", import.meta.url)),
         },
     },
     define: { "process.env.NODE_ENV": JSON.stringify("production") },

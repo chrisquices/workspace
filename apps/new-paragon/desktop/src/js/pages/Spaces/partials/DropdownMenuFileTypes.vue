@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { Check, Files, FileType, Folder, Minus } from "@lucide/vue";
 import { computed, reactive, useId } from "vue";
-import { usePage } from "@inertiajs/vue3";
 import { Button } from "@/components/primitives/button";
 import { Checkbox } from "@/components/primitives/checkbox";
 import { Label } from "@/components/primitives/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/primitives/popover";
 import FileTypeColumns from "@/pages/Spaces/partials/FileTypeColumns.vue";
-import type { SpaceFilterPage } from "@/types/space";
+import type { FileTypeGroup } from "../space-browser";
 
 const props = defineProps<{
+    fileTypeGroups: FileTypeGroup[]
     types: string[] | null
 }>();
 
@@ -18,7 +18,6 @@ const emit = defineEmits<{
 }>();
 
 const selection = reactive({
-    page: usePage<SpaceFilterPage>(),
     id: useId(),
 
     update(next: Set<string>): void {
@@ -38,7 +37,7 @@ const selection = reactive({
     },
 });
 
-const groups = computed(() => selection.page.props.config.fileTypeGroups.filter(function (group) { return (group.formats.length); }));
+const groups = computed(() => props.fileTypeGroups.filter(function (group) { return (group.formats.length); }));
 const allTypes = computed(() => ["folder", ...groups.value.flatMap(function (group) { return (group.formats.map(function (format) { return (format.key); })); })]);
 const selected = computed(() => new Set(props.types ?? allTypes.value));
 const checked = computed(() => {
@@ -128,6 +127,7 @@ const label = computed(() => {
             <FileTypeColumns
                 ref="fileTypeColumns"
                 key="file-type-columns"
+                :file-type-groups="groups"
                 :selected="selected"
                 @change="selection.update" />
         </PopoverContent>

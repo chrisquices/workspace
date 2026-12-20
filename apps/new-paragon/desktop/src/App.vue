@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
 import { listFolder, type FolderEntry } from "./bridge";
-import AppLayout from "./layouts/AppLayout.vue";
+import AppLayout from "./js/layouts/AppLayout.vue";
+import SpacesShow from "./js/pages/Spaces/Show.vue";
+import SpacesIndex from "./js/pages/Spaces/Index.vue";
 
 // region --- Navigation
 const home = ref(false);
@@ -16,6 +18,7 @@ function openSpaces(path: string[]) {
 // region --- Sidebar spaces
 const spaces = ref<FolderEntry[]>([]);
 const busy = ref(false);
+const loadError = ref("");
 let pending = false;
 
 async function syncSpaces() {
@@ -26,13 +29,14 @@ async function syncSpaces() {
     busy.value = true;
     try {
         spaces.value = (await listFolder([])).entries;
+        loadError.value = "";
         if (!spaces.value.some(space => space.name === activeSpace.value)) {
             activeSpace.value = undefined;
         }
     } catch (error) {
         spaces.value = [];
         activeSpace.value = undefined;
-        console.error("Could not load sidebar spaces", error);
+        loadError.value = error instanceof Error ? error.message : String(error);
     } finally {
         busy.value = false;
         if (pending) {
@@ -52,5 +56,8 @@ onUnmounted(() => window.removeEventListener("paragon-folder-change", syncSpaces
 </script>
 
 <template>
-    <AppLayout :home="home" :spaces="spaces" :active-space="activeSpace" :busy="busy" @home="home = true" @browse="openSpaces" />
+    <AppLayout :home="home" :spaces="spaces" :active-space="activeSpace" :busy="busy" @home="home = true" @browse="openSpaces">
+        <SpacesShow v-if="!home && activeSpace" :key="activeSpace" :space="activeSpace" />
+        <SpacesIndex v-else-if="!home" :spaces="spaces" :busy="busy" :error="loadError" @select="openSpaces([$event])" />
+    </AppLayout>
 </template>

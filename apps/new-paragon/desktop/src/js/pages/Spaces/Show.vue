@@ -1,16 +1,9 @@
 <script setup lang="ts">
-import { blockedHotkeys, useSpaceNavigation } from "@/pages/Spaces/space-navigation";
-import { useDeleteFocus } from "@/pages/Spaces/space-selection";
-import { computed, reactive, useTemplateRef } from "vue";
+import { computed, reactive, ref, useTemplateRef, watch } from "vue";
+import { useSpaceBrowser, type FileTypeGroup } from "./space-browser";
+import FolderItems from "./partials/FolderItems.vue";
 import { useMediaQuery } from "@vueuse/core";
-import { Head, usePage } from "@inertiajs/vue3";
-import { useSpaceDrag } from "@/pages/Spaces/space-drag";
-import SpaceDragPreview from "@/pages/Spaces/partials/SpaceDragPreview.vue";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { collectionIcon, download, pendingDownloads } from "@/lib/paragon";
-import { FloatingActionBarStack } from "@/components/blocks/floating-action-bar";
-import { FilePicker } from "@/components/blocks/file-picker";
-import { usePreview } from "@/components/blocks/preview";
 import { ChevronDown, Trash2, Info, LayoutGrid, Table2, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert";
 import BadgeFileCount from "@/pages/Spaces/partials/BadgeFileCount.vue";
@@ -18,38 +11,21 @@ import { Slider } from "@/components/primitives/slider";
 import { Toggle } from "@/components/primitives/toggle";
 import { BottomBar, BottomBarSideLeft, BottomBarSideRight } from "@/components/blocks/bottom-bar";
 import { Button } from "@/components/primitives/button";
-import { Dropzone } from "@/components/primitives/dropzone";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
-import type { Space, SpaceCollection, SpaceItem } from "@/types/space";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/blocks/page";
 import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
-import SpaceSidebarDetails from "@/pages/Spaces/partials/SpaceSidebarDetails.vue";
 import EmptyNotSupported from "@/pages/Spaces/partials/EmptyNotSupported.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
 import EmptyCollection from "@/pages/Spaces/partials/EmptyCollection.vue";
 import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
-import SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
 import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/blocks/actions/ActionToggleSortDirection.vue";
 import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
 import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
-import FloatingActionBarClipboard from "@/pages/Spaces/partials/SpaceClipboardBar.vue";
-import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
-import DialogNewCollection from "@/pages/Spaces/partials/DialogNewCollection.vue";
-import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
-import DialogRenameCollection from "@/pages/Spaces/partials/DialogRenameCollection.vue";
-import DialogEditCollectionIcon from "@/pages/Spaces/partials/DialogEditCollectionIcon.vue";
-import DialogRenameFile from "@/pages/Spaces/partials/DialogRenameFile.vue";
-import DialogSpaceSettings from "@/pages/Spaces/partials/DialogSpaceSettings.vue";
-import AlertDialogDeleteCollection from "@/pages/Spaces/partials/AlertDialogDeleteCollection.vue";
-import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
-import AlertDialogDeleteFiles from "@/pages/Spaces/partials/AlertDialogDeleteFiles.vue";
-import AlertDialogDeleteFilePermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilePermanently.vue";
-import AlertDialogDeleteFilesPermanently from "@/pages/Spaces/partials/AlertDialogDeleteFilesPermanently.vue";
 import ActionUploadFiles from "@/components/blocks/actions/ActionUploadFiles.vue";
 import ActionUploadFolder from "@/components/blocks/actions/ActionUploadFolder.vue";
 import ActionNewFolder from "@/components/blocks/actions/ActionNewFolder.vue";
@@ -59,123 +35,62 @@ import ActionMoveHere from "@/components/blocks/actions/ActionMoveHere.vue";
 import ActionClearClipboard from "@/components/blocks/actions/ActionClearClipboard.vue";
 import ActionEmptyTrash from "@/components/blocks/actions/ActionEmptyTrash.vue";
 import ActionToggleDetails from "@/components/blocks/actions/ActionToggleDetails.vue";
-import AlertDialogEmptyTrash from "@/pages/Spaces/partials/AlertDialogEmptyTrash.vue";
-import DownloadProgressBar from "@/pages/Spaces/partials/DownloadProgressBar.vue";
-import SpaceUploads from "@/pages/Spaces/partials/SpaceUploads.vue";
-import { Folder, FolderInput } from "@lucide/vue";
+import { Folder, Layers } from "@lucide/vue";
 
-const props = defineProps<{
-    spaces: Space[]
-    selectedSpace: Space
-    selectedCollection: SpaceCollection | null
-    selectedFolder: SpaceItem | null
-    items: SpaceItem[]
-    filters: {
-        search: string
+const props = defineProps<{ space: string; isTrash?: boolean }>();
+const browser = useSpaceBrowser(props.space);
+
+// region --- Directory search and filters
+const query = ref("");
+const content = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
+const fileFilters = useFileFilters(() => {
+    const term = query.value.trim().toLocaleLowerCase();
+    return term ? browser.items.filter(item => item.name.toLocaleLowerCase().includes(term)) : browser.items;
+});
+
+watch(() => browser.location, () => {
+    query.value = "";
+    fileFilters.types = null;
+});
+
+const fileTypeGroups = computed(() => {
+    const groups = new Map<string, FileTypeGroup>();
+    const seen = new Set<string>();
+    const labels = { image: "Images", audio: "Audio", video: "Videos", file: "Files" };
+    for (const { type, extension } of browser.items) {
+        if (type === "folder" || seen.has(extension)) continue;
+        seen.add(extension);
+        if (!groups.has(type)) groups.set(type, { type, label: labels[type], formats: [] });
+        groups.get(type)!.formats.push({ key: "extension:" + extension, label: extension.toUpperCase() || "No extension" });
     }
-    isTrash: boolean
-}>();
-
-const picker = reactive({
-    open: false,
-});
-
-const details = reactive({
-    open: useLocalPreference("spaces.sidebar-details.is-open"),
-
-    toggle(): void {
-        details.open = !details.open;
-    },
-});
-
-const dialogNewCollection = useTemplateRef<InstanceType<typeof DialogNewCollection>>("dialogNewCollection");
-const dialogNewFolder = useTemplateRef<InstanceType<typeof DialogNewFolder>>("dialogNewFolder");
-const dialogRenameCollection = useTemplateRef<InstanceType<typeof DialogRenameCollection>>("dialogRenameCollection");
-const dialogEditCollectionIcon = useTemplateRef<InstanceType<typeof DialogEditCollectionIcon>>("dialogEditCollectionIcon");
-const dialogRenameFile = useTemplateRef<InstanceType<typeof DialogRenameFile>>("dialogRenameFile");
-const dialogSpaceSettings = useTemplateRef<InstanceType<typeof DialogSpaceSettings>>("dialogSpaceSettings");
-const alertDialogDeleteCollection = useTemplateRef<InstanceType<typeof AlertDialogDeleteCollection>>("alertDialogDeleteCollection");
-const alertDialogDeleteFile = useTemplateRef<InstanceType<typeof AlertDialogDeleteFile>>("alertDialogDeleteFile");
-const alertDialogDeleteFiles = useTemplateRef<InstanceType<typeof AlertDialogDeleteFiles>>("alertDialogDeleteFiles");
-const alertDialogDeleteFilePermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilePermanently>>("alertDialogDeleteFilePermanently");
-const alertDialogDeleteFilesPermanently = useTemplateRef<InstanceType<typeof AlertDialogDeleteFilesPermanently>>("alertDialogDeleteFilesPermanently");
-const alertDialogEmptyTrash = useTemplateRef<InstanceType<typeof AlertDialogEmptyTrash>>("alertDialogEmptyTrash");
-const spaceUploads = useTemplateRef<InstanceType<typeof SpaceUploads>>("spaceUploads");
-const fileFilters = reactive(useFileFilters(function () { return (props.items); }));
-
-const space = reactive(useSpaceNavigation(props, details.toggle));
-
-const drag = reactive(useSpaceDrag(props, space));
-
-const view = reactive({
-    preview: usePreview(),
-    mobile: useMediaQuery("(width < 48rem), (any-pointer: coarse)"),
-    mode: useLocalPreference("space.view-mode"),
-
-    sizes: {
-        grid: useLocalPreference("space.grid-size"),
-        table: useLocalPreference("space.table-size"),
-    },
-
-    restoreDeleteFocus: useDeleteFocus(fileFilters),
-
-    open(item: SpaceItem): void {
-        if (item.type === "folder") {
-            space.navigation.openFolder(item.uid);
-
-            return;
-        }
-
-        view.preview.open(
-            function () { return space.cards?.orderedItems ?? []; },
-            item.uid,
-            {
-                get isTrash() { return props.isTrash; },
-
-                rename(file) { dialogRenameFile.value?.show(file); },
-
-                download: download,
-                deleteFile: view.deleteFile,
-            },
-            space.navigation.focusCard,
-        );
-    },
-
-    deleteFile({ uid, name }: Pick<SpaceItem, "uid" | "name">): void {
-        const dialog = props.isTrash ? alertDialogDeleteFilePermanently : alertDialogDeleteFile;
-
-        dialog.value?.show({
-            uid: uid,
-            name: name,
-        });
-    },
-});
-
-const uploads = reactive({
-    page: usePage(),
+    return [...groups.values()];
 });
 
 const emptyState = computed(() => {
     if (fileFilters.items.length) return null;
-    if (props.items.length) return "filters";
-
-    return props.filters.search ? "search" : "location";
+    if (fileFilters.isFiltered) return "filters";
+    return query.value.trim() ? "search" : "location";
 });
-const search = reactive({
-    clear(): void {
-        if (emptyState.value === "filters") {
-            fileFilters.types = null;
-            return;
-        }
 
-        space.spaceSearch?.clear();
+function clearSearch() {
+    if (fileFilters.isFiltered) fileFilters.types = null;
+    else query.value = "";
+}
+// endregion
+
+// region --- Display preferences
+const view = reactive({
+    mobile: useMediaQuery("(width < 48rem), (any-pointer: coarse)"),
+    mode: useLocalPreference("space.view-mode"),
+    sizes: {
+        grid: useLocalPreference("space.grid-size"),
+        table: useLocalPreference("space.table-size"),
     },
 });
+// endregion
 </script>
 
 <template>
-    <Head :title="props.isTrash ? 'Trash' : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name" />
-
     <EmptyNotSupported
         v-if="view.mobile"
         ref="emptyNotSupported"
@@ -190,24 +105,13 @@ const search = reactive({
         <PageAside>
             <SpaceSidebar
                 ref="spaceSidebar"
-                :key="`space-sidebar-${props.selectedSpace.uid}`"
-                :selected-space="props.selectedSpace"
-                :selected-collection="props.selectedCollection"
-                :selected-folder="props.selectedFolder"
-                :hovered-folder-uid="drag.sidebarRow?.dataset.treeId"
-                :clipboard="space.clipboard"
-                @open-file-picker="picker.open = true"
-                @open-folder="space.navigation.openLocation"
-                @space-settings="dialogSpaceSettings?.show(props.selectedSpace)"
-                @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: $event.uid, folderUid: null })"
-                @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })"
-                :is-trash="props.isTrash"
-                @rename-collection="dialogRenameCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name })"
-                @edit-collection-icon="dialogEditCollectionIcon?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, icon: $event.icon })"
-                @rename-folder="dialogRenameFile?.show($event)"
-                @delete-collection="alertDialogDeleteCollection?.show({ spaceUid: props.selectedSpace.uid, uid: $event.uid, name: $event.name, returnToSpace: props.selectedCollection?.uid === $event.uid })"
-                @delete-folder="alertDialogDeleteFile?.show($event)"
-                @empty-trash="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
+                :key="`space-sidebar-${browser.selectedSpace.uid}`"
+                :selected-space="browser.selectedSpace"
+                :selected-collection="browser.selectedCollection"
+                :selected-folder="browser.selectedFolder"
+                :folders="browser.folders"
+                :item-count="browser.items.length"
+                @browse="browser.browse" />
         </PageAside>
 
         <PageMain>
@@ -223,14 +127,14 @@ const search = reactive({
                         <DropdownMenu v-else>
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space Actions" aria-label="Space Actions">
-                                    <component :is="collectionIcon(props.selectedCollection?.icon)" class="size-4 text-foreground-muted" aria-hidden="true" />
+                                    <Layers class="size-4 text-foreground-muted" aria-hidden="true" />
                                     <span class="sr-only">Space Actions</span>
-                                    <span v-if="!props.selectedCollection && !props.selectedFolder">No Collection Selected</span>
-                                    <span v-if="props.selectedCollection && props.selectedFolder" class="truncate text-foreground-muted">{{ props.selectedCollection.name }}</span>
-                                    <span v-else-if="props.selectedCollection" class="truncate text-foreground">{{ props.selectedCollection.name }}</span>
-                                    <span v-if="props.selectedCollection && props.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
-                                    <Folder v-if="props.selectedFolder" class="size-4 text-foreground" />
-                                    <span v-if="props.selectedFolder" class="truncate text-foreground">{{ props.selectedFolder.name }}</span>
+                                    <span v-if="!browser.selectedCollection && !browser.selectedFolder">No Collection Selected</span>
+                                    <span v-if="browser.selectedCollection && browser.selectedFolder" class="truncate text-foreground-muted">{{ browser.selectedCollection.name }}</span>
+                                    <span v-else-if="browser.selectedCollection" class="truncate text-foreground">{{ browser.selectedCollection.name }}</span>
+                                    <span v-if="browser.selectedCollection && browser.selectedFolder" class="shrink-0 px-2 font-bold text-foreground-muted" aria-hidden="true">·</span>
+                                    <Folder v-if="browser.selectedFolder" class="size-4 text-foreground" />
+                                    <span v-if="browser.selectedFolder" class="truncate text-foreground">{{ browser.selectedFolder.name }}</span>
                                     <ChevronDown class="text-foreground-muted" />
                                 </Button>
                             </DropdownMenuTrigger>
@@ -239,92 +143,87 @@ const search = reactive({
 
                                 <!-- New Collection -->
                                 <ActionNewCollection
-                                    v-if="!props.selectedCollection && !props.selectedFolder"
+                                    v-if="!browser.selectedCollection && !browser.selectedFolder"
                                     ref="actionNewCollection"
                                     key="action-new-collection"
                                     type="dropdownMenuItem"
                                     title="New Collection"
                                     aria-label="New Collection"
                                     :tooltip="false"
-                                    @trigger="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
+                                    disabled />
 
                                 <!-- Upload Files -->
                                 <ActionUploadFiles
-                                    v-if="props.selectedCollection"
+                                    v-if="browser.selectedCollection"
                                     ref="actionUploadFiles"
                                     key="action-upload-files"
                                     type="dropdownMenuItem"
                                     title="Upload Files"
                                     aria-label="Upload Files"
                                     :tooltip="false"
-                                    :disabled="!spaceUploads?.canPick"
-                                    @trigger="spaceUploads?.openFilePicker()" />
+                                    disabled />
 
                                 <!-- Upload Folder -->
                                 <ActionUploadFolder
-                                    v-if="props.selectedCollection"
+                                    v-if="browser.selectedCollection"
                                     ref="actionUploadFolder"
                                     key="action-upload-folder"
                                     type="dropdownMenuItem"
                                     title="Upload Folder"
                                     aria-label="Upload Folder"
                                     :tooltip="false"
-                                    :disabled="!spaceUploads?.canPick"
-                                    @trigger="spaceUploads?.openFolderPicker()" />
+                                    disabled />
 
                                 <!-- New Folder -->
                                 <ActionNewFolder
-                                    v-if="props.selectedCollection"
+                                    v-if="browser.selectedCollection"
                                     ref="actionNewFolder"
                                     key="action-new-folder"
                                     type="dropdownMenuItem"
                                     title="New Folder"
                                     aria-label="New Folder"
                                     :tooltip="false"
-                                    @trigger="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder?.uid ?? null })" />
+                                    disabled />
 
                                 <!-- Paste -->
                                 <ActionPasteHere
-                                    v-if="space.clipboard.showPasteActions"
+                                    v-if="browser.selectedCollection"
                                     ref="actionPasteHere"
                                     key="action-paste-here"
                                     type="dropdownMenuItem"
                                     title="Paste"
                                     aria-label="Paste"
                                     :tooltip="false"
-                                    :disabled="!space.clipboard.canPasteHere"
-                                    @trigger="space.clipboard.pasteHere" />
+                                    disabled />
 
                                 <!-- Move Here -->
                                 <ActionMoveHere
-                                    v-if="space.clipboard.showPasteActions"
+                                    v-if="browser.selectedCollection"
                                     ref="actionMoveHere"
                                     key="action-move-here"
                                     type="dropdownMenuItem"
                                     title="Move Here"
                                     aria-label="Move Here"
                                     :tooltip="false"
-                                    :disabled="!space.clipboard.canMoveHere"
-                                    @trigger="space.clipboard.moveHere" />
+                                    disabled />
 
                                 <!-- Clear Clipboard -->
                                 <ActionClearClipboard
-                                    v-if="space.clipboard.count"
+                                    v-if="browser.selectedCollection"
                                     ref="actionClearClipboard"
                                     key="action-clear-clipboard"
                                     type="dropdownMenuItem"
                                     title="Clear Clipboard"
                                     aria-label="Clear Clipboard"
                                     :tooltip="false"
-                                    :disabled="space.clipboard.processing"
-                                    @trigger="space.clipboard.clear()" />
+                                    disabled />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
 
                     <!-- Empty Trash -->
                     <ActionEmptyTrash
-                        v-if="props.isTrash && props.items.length"
+                        v-if="props.isTrash && browser.items.length"
                         ref="actionEmptyTrash"
                         key="action-empty-trash"
                         type="button"
@@ -333,20 +232,20 @@ const search = reactive({
                         title="Empty Trash"
                         aria-label="Empty Trash"
                         :tooltip="false"
-                        @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
+                        disabled />
 
                     <SpaceSearch
                         ref="spaceSearch"
-                        :key="`space-search-${props.selectedFolder?.uid ?? props.selectedCollection?.uid ?? `trash-${props.selectedSpace.uid}`}`"
-                        :search="props.filters.search"
-                        @exit="space.navigation.focusGrid" />
+                        :key="`space-search-${browser.selectedFolder?.uid ?? browser.selectedCollection?.uid ?? `trash-${browser.selectedSpace.uid}`}`"
+                        v-model:search="query"
+                        @exit="content?.$el.focus()" />
 
                     <Transition
                         enter-active-class="transition-[width,margin,opacity] duration-200 ease-out motion-reduce:transition-none"
                         enter-from-class="w-0! -ms-2 opacity-0"
                         leave-active-class="pointer-events-none transition-[width,margin,opacity] duration-250 ease-in motion-reduce:transition-none"
                         leave-to-class="w-0! -ms-2 opacity-0">
-                        <div v-if="!details.open" class="flex w-control-height shrink-0 justify-end">
+                        <div class="flex w-control-height shrink-0 justify-end">
 
                             <!-- Details -->
                             <ActionToggleDetails
@@ -358,8 +257,8 @@ const search = reactive({
                                 title="Details"
                                 :tooltip="false"
                                 aria-controls="space-details-sidebar"
-                                :aria-expanded="details.open"
-                                @trigger="details.toggle" />
+                                :aria-expanded="false"
+                                disabled />
                         </div>
                     </Transition>
                 </PageSectionHeading>
@@ -380,7 +279,7 @@ const search = reactive({
                     enter-from-class="grid-rows-[0fr]! opacity-0"
                     leave-active-class="transition-[grid-template-rows,opacity] duration-150 ease-in motion-reduce:transition-none"
                     leave-to-class="grid-rows-[0fr]! opacity-0">
-                    <div v-if="props.filters.search || fileFilters.isFiltered" class="mx-4 grid shrink-0 grid-rows-[1fr]">
+                    <div v-if="query || fileFilters.isFiltered" class="mx-4 grid shrink-0 grid-rows-[1fr]">
                         <div class="min-h-0 overflow-hidden">
 
                             <!-- Empty Trash includes hidden items -->
@@ -399,68 +298,52 @@ const search = reactive({
                 <ContextMenu>
                     <ContextMenuTrigger as-child>
                         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-                            <PageSectionContent ref="pageSectionContent" :key="`page-section-content-${props.selectedSpace.uid}`" class="pt-4" tabindex="-1">
+                            <PageSectionContent ref="pageSectionContent" :key="browser.location" class="pt-4" tabindex="-1">
+                                <p v-if="browser.error" role="alert" class="m-auto text-sm">{{ browser.error }}</p>
+                                <p v-else-if="browser.loading && !browser.items.length" role="status" class="m-auto text-sm text-foreground-muted">Loading…</p>
                                 <EmptySpace
-                                    v-if="!props.isTrash && !props.selectedCollection"
+                                    v-else-if="!props.isTrash && !browser.selectedCollection"
                                     ref="emptySpace"
                                     key="empty-space"
-                                    :show-actions="true"
-                                    :has-collections="props.selectedSpace.collections.length > 0"
-                                    @new-collection="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
+                                    :show-actions="false"
+                                    :has-collections="browser.selectedSpace.collections.length > 0" />
 
                                 <EmptyCollection
-                                    v-if="props.selectedCollection !== null && !props.selectedFolder && !props.isTrash && emptyState === 'location'"
+                                    v-else-if="browser.selectedCollection !== null && !browser.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyCollection"
                                     key="empty-collection"
-                                    :icon="props.selectedCollection.icon"
-                                    :show-actions="true"
-                                    :can-upload="spaceUploads?.canPick ?? false"
-                                    @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: null })"
-                                    @upload-files="spaceUploads?.openFilePicker()"
-                                    @upload-folder="spaceUploads?.openFolderPicker()" />
+                                    :icon="null"
+                                    :show-actions="false"
+                                    :can-upload="false" />
 
                                 <EmptyFolder
-                                    v-if="props.selectedCollection !== null && props.selectedFolder && !props.isTrash && emptyState === 'location'"
+                                    v-else-if="browser.selectedCollection !== null && browser.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyFolder"
                                     key="empty-folder"
-                                    :show-actions="true"
-                                    :can-upload="spaceUploads?.canPick ?? false"
-                                    @new-folder="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder.uid })"
-                                    @upload-files="spaceUploads?.openFilePicker()"
-                                    @upload-folder="spaceUploads?.openFolderPicker()" />
+                                    :show-actions="false"
+                                    :can-upload="false" />
 
                                 <EmptyTrash
-                                    v-if="props.isTrash && emptyState === 'location'"
+                                    v-else-if="props.isTrash && emptyState === 'location'"
                                     ref="emptyTrash"
                                     key="empty-trash" />
 
                                 <EmptySearch
-                                    v-if="(props.selectedCollection || props.isTrash) && (emptyState === 'search' || emptyState === 'filters')"
+                                    v-else-if="(browser.selectedCollection || props.isTrash) && (emptyState === 'search' || emptyState === 'filters')"
                                     ref="emptySearch"
                                     key="empty-search"
                                     :is-filtered="emptyState === 'filters'"
-                                    @clear="search.clear" />
+                                    @clear="clearSearch" />
 
-                                <SpaceItems
-                                    v-if="(props.selectedCollection || props.isTrash) && fileFilters.items.length"
-                                    ref="spaceItems"
-                                    key="space-items"
+                                <FolderItems
+                                    v-else-if="fileFilters.items.length"
                                     :size="view.sizes[view.mode][0]"
                                     :mode="view.mode"
                                     :items="fileFilters.items"
-                                    :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
-                                    :move-folder-uid="drag.folderUid"
-                                    :clipboard="space.clipboard"
-                                    :sort-by="fileFilters.sortBy"
-                                    :sort-direction="fileFilters.sortDirection"
-                                    @open="view.open"
-                                    @sort="fileFilters.sortByColumn"
-                                    :is-trash="props.isTrash"
-                                    @rename="dialogRenameFile?.show($event)"
-                                    @delete-file="view.deleteFile"
-                                    @delete-files="(props.isTrash ? alertDialogDeleteFilesPermanently : alertDialogDeleteFiles)?.show($event)" />
+                                    @browse="browser.browse" />
                             </PageSectionContent>
 
+                            <!--
                             <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
                                 <DownloadProgressBar
                                     v-if="pendingDownloads"
@@ -497,6 +380,7 @@ const search = reactive({
                                     @download="space.cards && download(space.cards.selectedUids)"
                                     @delete="space.cards?.requestDelete()" />
                             </FloatingActionBarStack>
+                            -->
 
                             <BottomBar ref="bottomBar" key="bottom-bar">
                                 <BottomBarSideLeft
@@ -529,6 +413,7 @@ const search = reactive({
                                     <DropdownMenuFileTypes
                                         ref="dropdownMenuFileTypes"
                                         key="dropdown-menu-file-types"
+                                        :file-type-groups="fileTypeGroups"
                                         v-model:types="fileFilters.types" />
                                 </BottomBarSideLeft>
 
@@ -565,6 +450,7 @@ const search = reactive({
                                 </BottomBarSideRight>
                             </BottomBar>
 
+                            <!--
                             <SpaceDragPreview
                                 ref="spaceDragPreview"
                                 key="space-drag-preview"
@@ -572,10 +458,11 @@ const search = reactive({
 
                             <Dropzone type="fullscreen" class="pointer-events-none" :visible="spaceUploads?.showAreaDropzone ?? false" />
                             <Dropzone type="fullscreen" class="pointer-events-none" :icon="FolderInput" label="Move here" :visible="drag.movingToBackground" />
+                            -->
                         </div>
                     </ContextMenuTrigger>
 
-                    <ContextMenuContent :data-block-hotkeys="blockedHotkeys.overlay">
+                    <ContextMenuContent>
 
                         <!-- Labels -->
                         <ContextMenuLabelContainer>
@@ -583,9 +470,9 @@ const search = reactive({
                             <!-- Label -->
                             <ContextMenuLabel>
                                 <Trash2 v-if="props.isTrash" />
-                                <Folder v-else-if="props.selectedFolder" />
-                                <component v-else :is="collectionIcon(props.selectedCollection?.icon)" aria-hidden="true" />
-                                <span>{{ props.isTrash ? "Trash" : props.selectedFolder?.name ?? props.selectedCollection?.name ?? props.selectedSpace.name }}</span>
+                                <Folder v-else-if="browser.selectedFolder" />
+                                <Layers v-else aria-hidden="true" />
+                                <span>{{ props.isTrash ? "Trash" : browser.selectedFolder?.name ?? browser.selectedCollection?.name ?? browser.selectedSpace.name }}</span>
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>
 
@@ -598,38 +485,36 @@ const search = reactive({
 
                             <!-- Upload Files -->
                             <ActionUploadFiles
-                                v-if="props.selectedCollection && !props.isTrash"
+                                v-if="browser.selectedCollection && !props.isTrash"
                                 ref="actionUploadFilesBackground"
                                 key="action-upload-files-background"
                                 type="contextMenuItem"
                                 title="Upload Files"
                                 aria-label="Upload Files"
                                 :tooltip="true"
-                                :disabled="!spaceUploads?.canPick"
-                                @trigger="spaceUploads?.openFilePicker()" />
+                                disabled />
 
                             <!-- Upload Folder -->
                             <ActionUploadFolder
-                                v-if="props.selectedCollection && !props.isTrash"
+                                v-if="browser.selectedCollection && !props.isTrash"
                                 ref="actionUploadFolderBackground"
                                 key="action-upload-folder-background"
                                 type="contextMenuItem"
                                 title="Upload Folder"
                                 aria-label="Upload Folder"
                                 :tooltip="true"
-                                :disabled="!spaceUploads?.canPick"
-                                @trigger="spaceUploads?.openFolderPicker()" />
+                                disabled />
 
                             <!-- New Folder -->
                             <ActionNewFolder
-                                v-if="props.selectedCollection && !props.isTrash"
+                                v-if="browser.selectedCollection && !props.isTrash"
                                 ref="actionNewFolderBackground"
                                 key="action-new-folder-background"
                                 type="contextMenuItem"
                                 title="New Folder"
                                 aria-label="New Folder"
                                 :tooltip="true"
-                                @trigger="dialogNewFolder?.show({ spaceUid: props.selectedSpace.uid, collectionUid: props.selectedCollection.uid, folderUid: props.selectedFolder?.uid ?? null })" />
+                                disabled />
 
                             <!-- Paste Here -->
                             <ActionPasteHere
@@ -639,8 +524,7 @@ const search = reactive({
                                 title="Paste Here"
                                 aria-label="Paste Here"
                                 :tooltip="true"
-                                :disabled="!space.clipboard.canPasteHere"
-                                @trigger="space.clipboard.pasteHere" />
+                                disabled />
                         </ContextMenuIconRow>
 
                         <!-- Separator -->
@@ -648,54 +532,53 @@ const search = reactive({
 
                         <!-- New Collection -->
                         <ActionNewCollection
-                            v-if="!props.selectedCollection && !props.selectedFolder && !props.isTrash"
+                            v-if="!browser.selectedCollection && !browser.selectedFolder && !props.isTrash"
                             ref="actionNewCollectionBackground"
                             key="action-new-collection-background"
                             type="contextMenuItem"
                             title="New Collection"
                             aria-label="New Collection"
                             :tooltip="false"
-                            @trigger="dialogNewCollection?.show({ spaceUid: props.selectedSpace.uid })" />
+                            disabled />
 
                         <!-- Move Here -->
                         <ActionMoveHere
-                            v-if="space.clipboard.showPasteActions"
+                            v-if="browser.selectedCollection"
                             ref="actionMoveHereBackground"
                             key="action-move-here-background"
                             type="contextMenuItem"
                             title="Move Here"
                             aria-label="Move Here"
                             :tooltip="false"
-                            :disabled="!space.clipboard.canMoveHere"
-                            @trigger="space.clipboard.moveHere" />
+                            disabled />
 
                         <!-- Clear Clipboard -->
                         <ActionClearClipboard
-                            v-if="space.clipboard.count"
+                            v-if="browser.selectedCollection"
                             ref="actionClearClipboardBackground"
                             key="action-clear-clipboard-background"
                             type="contextMenuItem"
                             title="Clear Clipboard"
                             aria-label="Clear Clipboard"
                             :tooltip="false"
-                            :disabled="space.clipboard.processing"
-                            @trigger="space.clipboard.clear()" />
+                            disabled />
 
                         <!-- Empty Trash -->
                         <ActionEmptyTrash
-                            v-if="props.isTrash && props.items.length"
+                            v-if="props.isTrash && browser.items.length"
                             ref="actionEmptyTrashBackground"
                             key="action-empty-trash-background"
                             type="contextMenuItem"
                             title="Empty Trash"
                             aria-label="Empty Trash"
                             :tooltip="false"
-                            @trigger="alertDialogEmptyTrash?.show({ spaceUid: props.selectedSpace.uid })" />
+                            disabled />
                     </ContextMenuContent>
                 </ContextMenu>
             </PageSection>
         </PageMain>
 
+        <!--
         <Transition
             enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
             enter-from-class="w-0! opacity-0"
@@ -715,8 +598,10 @@ const search = reactive({
                     @delete="space.cards?.requestDelete()" />
             </PageAside>
         </Transition>
+        -->
     </Page>
 
+    <!--
     <FilePicker
         v-if="picker.open"
         ref="filePicker"
@@ -731,12 +616,12 @@ const search = reactive({
     <DialogNewCollection
         ref="dialogNewCollection"
         key="dialog-new-collection"
-        :data-block-hotkeys="blockedHotkeys.overlay" />
+        />
 
     <DialogNewFolder
         ref="dialogNewFolder"
         key="dialog-new-folder"
-        :data-block-hotkeys="blockedHotkeys.overlay" />
+        />
 
     <DialogRenameCollection
         ref="dialogRenameCollection"
@@ -749,12 +634,12 @@ const search = reactive({
     <DialogRenameFile
         ref="dialogRenameFile"
         :key="`dialog-rename-file-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay" />
+        />
 
     <DialogSpaceSettings
         ref="dialogSpaceSettings"
         :key="`dialog-space-settings-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay" />
+        />
 
     <AlertDialogDeleteCollection
         ref="alertDialogDeleteCollection"
@@ -763,29 +648,30 @@ const search = reactive({
     <AlertDialogDeleteFile
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
+       
         @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
+       
         @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
+       
         @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-        :data-block-hotkeys="blockedHotkeys.overlay"
+       
         @close-auto-focus="view.restoreDeleteFocus" />
+    -->
 </template>
 
 <style scoped>

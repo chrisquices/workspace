@@ -1,0 +1,83 @@
+import { computed, reactive, ref, shallowRef, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { listFolder, type FolderEntry } from "../../../bridge";
+
+export type SpaceCollection = { uid: string; name: string };
+export type SpaceItem = {
+    uid: string;
+    name: string;
+    type: "folder" | "file" | "image" | "video" | "audio";
+    extension: string;
+};
+export type FileTypeGroup = { type: string; label: string; formats: { key: string; label: string }[] };
+
+function itemFor(entry: FolderEntry, parent: string): SpaceItem {
+    const name = entry.name;
+    const extension = entry.kind === "file" && name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
+    const type = entry.kind === "folder" ? "folder"
+        : /^(png|jpe?g|gif|webp|avif|heic|tiff?|bmp|svg)$/.test(extension) ? "image"
+        : /^(mov|mp4|m4v|webm|mkv|avi)$/.test(extension) ? "video"
+        : /^(mp3|wav|aac|m4a|flac|ogg|aiff)$/.test(extension) ? "audio" : "file";
+    return { uid: parent + "/" + name, name, type, extension };
+}
+
+export function useSpaceBrowser(name: string) {
+    // region --- Collection navigation
+    const collections = shallowRef<SpaceCollection[]>([]);
+    const selectedSpace = computed(() => ({ name, uid: name, collections: collections.value }));
+    const location = ref("");
+    const path = computed(() => location.value ? location.value.split("/") : []);
+    const selectedCollection = computed(() => collections.value.find(entry => entry.uid === path.value[0]) ?? null);
+    const items = shallowRef<SpaceItem[]>([]);
+    const ancestors = computed(() => path.value.slice(1).map((name, index) => ({
+        name, uid: path.value.slice(0, index + 2).join("/"),
+    })));
+    const selectedFolder = computed(() => ancestors.value.at(-1) ?? null);
+    const folders = computed(() => [...ancestors.value, ...items.value.filter(item => item.type === "folder")]);
+
+    function browse(uid: string) {
+        location.value = uid;
+    }
+    // endregion
+
+    // region --- Live directory listings
+    const revision = ref(0);
+    const loading = ref(true);
+    const error = ref("");
+    useEventListener(window, "paragon-folder-change", () => revision.value++);
+
+    watch([location, revision], async ([uid], [previous], onCleanup) => {
+        let stale = false;
+        onCleanup(() => { stale = true; });
+        loading.value = true;
+        error.value = "";
+        if (uid !== previous) items.value = [];
+
+        try {
+            const [space, folder] = await Promise.all([
+                listFolder([name]),
+                uid ? listFolder([name, ...path.value]) : undefined,
+            ]);
+            if (stale) return;
+            collections.value = space.path.length ? space.entries.map(({ name }) => ({ name, uid: name })) : [];
+            if (!folder) return;
+
+            // Swift returns the closest surviving parent when a directory disappears.
+            const actual = folder.path.slice(1).join("/");
+            if (uid !== actual) {
+                browse(actual);
+                return;
+            }
+            items.value = folder.entries.map(entry => itemFor(entry, uid));
+        } catch (cause) {
+            if (stale) return;
+            items.value = [];
+            error.value = cause instanceof Error ? cause.message : String(cause);
+        } finally {
+            if (!stale) loading.value = false;
+        }
+    }, { immediate: true });
+    // endregion
+
+    return reactive({ selectedSpace, selectedCollection, selectedFolder, folders, items, location, browse, loading, error });
+}

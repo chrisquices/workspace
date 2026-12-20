@@ -1,17 +1,11 @@
 import { computed, reactive, ref } from "vue";
-import { sort, type SortDirection } from "#js/lib/sort.ts";
-import type { SpaceItem } from "@/types/space";
+import { sort, type SortDirection } from "@/lib/sort";
+import type { SpaceItem } from "@/pages/Spaces/space-browser";
 
 const sortLabels = {
     name: "Name",
     type: "Type",
     extension: "Extension",
-    size: "Size",
-    width: "Width",
-    height: "Height",
-    duration: "Duration",
-    artist: "Artist",
-    createdAt: "Created",
 };
 
 const sortOptions = Object
@@ -27,8 +21,8 @@ export function useFileFilters(source: () => readonly SpaceItem[]) {
     // null includes all types. An empty selection matches nothing.
     const types = ref<string[] | null>(null);
     const isFiltered = computed(() => types.value !== null);
-    const sortDirection = ref<SortDirection>("desc");
-    const sortBy = ref<keyof typeof sortLabels>("createdAt");
+    const sortDirection = ref<SortDirection>("asc");
+    const sortBy = ref<keyof typeof sortLabels>("name");
 
     const items = computed(() => {
         const selected = types.value === null ? null : new Set(types.value);
@@ -57,7 +51,7 @@ export function useFileFilters(source: () => readonly SpaceItem[]) {
             }
         }
 
-        const folderField = field === "name" || field === "createdAt" || field === "size" ? field : "name";
+        const folderField = "name";
         const sortedFolders = sort(folders, {
             direction: folderField === field ? sortDirection.value : "asc",
 

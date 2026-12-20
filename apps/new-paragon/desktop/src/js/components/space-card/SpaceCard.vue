@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Link, type InertiaLinkProps } from "@inertiajs/vue3";
 import { Settings, type LucideIcon } from "@lucide/vue";
 import { computed } from "vue";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/primitives/avatar";
@@ -15,18 +14,17 @@ const props = defineProps<{
     profileImageUrl?: string | null
     bannerImageUrl?: string | null
     color: string
-    href: NonNullable<InertiaLinkProps["href"]>
 }>();
 
-const emit = defineEmits<{ settings: [] }>();
+const emit = defineEmits<{ select: []; settings: [] }>();
 const tone = computed(() => `var(--${props.color}, ${props.color})`);
 </script>
 
 <template>
     <Card class="h-full overflow-hidden pt-0">
-        <Link :href="props.href" class="absolute inset-0 focus-visible:ring-2 focus-visible:ring-inset">
+        <button type="button" @click="emit('select')" class="absolute inset-0 focus-visible:ring-2 focus-visible:ring-inset">
             <span class="sr-only">Open {{ props.name }}</span>
-        </Link>
+        </button>
 
         <CardHeader class="etched-surface pointer-events-none h-36 content-start bg-current/20" :style="{ color: tone }">
             <img v-if="props.bannerImageUrl" :src="props.bannerImageUrl" alt="" class="absolute inset-0 size-full object-cover">
@@ -38,6 +36,7 @@ const tone = computed(() => `var(--${props.color}, ${props.color})`);
                     variant="ghost"
                     size="icon-sm"
                     :aria-label="`Settings for ${props.name}`"
+                    disabled
                     @click="emit('settings')">
                     <Settings aria-hidden="true" />
                 </Button>

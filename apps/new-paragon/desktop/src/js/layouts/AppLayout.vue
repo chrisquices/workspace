@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Button } from "workspace-packages/ui/button";
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
-import type { FolderEntry } from "../bridge";
+import type { FolderEntry } from "../../bridge";
 
 // import { useTemplateRef } from "vue";
 // import { icons, Lens, Plus } from "@lucide/vue";
