@@ -4,39 +4,173 @@ metadata:
   description: Create one local preview from one file, offline.
 
 options:
-  type:
-    description: Select the kind of preview to generate.
-    value-type: string
-    required: true
-    allowed-values:
-      - static
-      - animated
-      - contact-sheet
-      - sprite-sheet
-      - waveform
-      - sample
-      - artwork
+  - name: "input"
+    description: "Path to the source file."
+    type: "file-path"
 
-  input:
-    description: Path to the source file. Its contents determine the media type.
-    value-type: file-path
-    required: true
-    must-exist: true
+  - name: "output"
+    description: "Destination path including the filename."
+    type: "file-path"
 
-  output:
-    description: Destination path including the filename.
-    value-type: file-path
-    required: true
-    must-exist: false
+  - name: "overwrite-output"
+    description: "Allow replacing an existing output file."
+    type: "boolean"
 
-  format:
-    description: Output encoding. Required if the output filename has no extension.
-    value-type: string
-    required: false
-    allowed-values:
-      - webp
-      - json
-      - mp3
+  - name: "type"
+    description: "Select the preview operation."
+    type: "string"
+
+  - when-type: "static-image"
+    input-media-type: "image"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "width"
+        description: "Target width in pixels."
+        type: "integer"
+        required: false
+        minimum: 1
+        maximum: 16383
+
+      - name: "height"
+        description: "Target height in pixels."
+        type: "integer"
+        required: false
+        minimum: 1
+        maximum: 16383
+
+      - name: "fit"
+        description: "How to fit the image within the requested dimensions."
+        type: "string"
+        allowed-values: ["contain", "cover", "fill", "pad"]
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
+
+  - when-type: "static-video"
+    input-media-type: "video"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "width"
+        description: "Target width in pixels."
+        type: "integer"
+        required: false
+        minimum: 1
+        maximum: 16383
+
+      - name: "height"
+        description: "Target height in pixels."
+        type: "integer"
+        required: false
+        minimum: 1
+        maximum: 16383
+
+      - name: "fit"
+        description: "How to fit the video frame within the requested dimensions."
+        type: "string"
+        allowed-values: ["contain", "cover", "fill", "pad"]
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
+
+      - name: "timestamp"
+        description: "Time of the frame to capture in seconds from the start of the video."
+        type: "number"
+        minimum: 0
+
+  - when-type: "static-document"
+    input-media-type: "document"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "width"
+        description: "Target width in pixels."
+        type: "integer"
+        required: false
+        minimum: 1
+        maximum: 16383
+
+      - name: "height"
+        description: "Target height in pixels."
+        type: "integer"
+        required: false
+        minimum: 1
+        maximum: 16383
+
+      - name: "fit"
+        description: "How to fit the document page within the requested dimensions."
+        type: "string"
+        allowed-values: ["contain", "cover", "fill", "pad"]
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
+
+      - name: "page-number"
+        description: "Printable page to render, starting at page 1."
+        type: "integer"
+        minimum: 1
+
+  - when-type: "animated-video"
+    input-media-type: "video"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "width"
+        description: "Target width in pixels."
+        type: "integer"
+        required: false
+        minimum: 1
+        maximum: 16383
+
+      - name: "height"
+        description: "Target height in pixels."
+        type: "integer"
+        required: false
+        minimum: 1
+        maximum: 16383
+
+      - name: "fit"
+        description: "How to fit each video frame within the requested dimensions."
+        type: "string"
+        allowed-values: ["contain", "cover", "fill", "pad"]
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
+
+      - name: "start-time"
+        description: "Start time in seconds. Frames before this point are skipped."
+        type: "number"
+        minimum: 0
+
+      - name: "end-time"
+        description: "End time in seconds. Frames at or after this point are skipped."
+        type: "number"
+        minimum: 1
+
+      - name: "cut-count"
+        description: "Number of excerpts to distribute evenly across the selected range."
+        type: "integer"
+        minimum: 1
+
+      - name: "cut-duration"
+        description: "Duration of each excerpt in seconds."
+        type: "number"
+        minimum: 1
+
+      - name: "frames-per-second"
+        description: "Playback frame rate of the animated preview."
+        type: "integer"
+        minimum: 1
+        maximum: 60
 
 definitions:
   preview:
@@ -49,10 +183,7 @@ definitions:
         description: One readable local file. Its contents determine the media family.
       output:
         $ref: '#/$defs/file-path'
-        description: Destination path including its filename.
-      format:
-        $ref: '#/$defs/output-format'
-        description: Output encoding. Omit only when the filename specifies it.
+        description: Destination path including the filename. The extension selects the output format.
       overwrite-output:
         type: boolean
         description: Permission to replace existing output files.
@@ -99,9 +230,9 @@ definitions:
     title: Video frame
     $ref: '#/$defs/static'
     type: object
-    required: [frame-timestamp]
+    required: [timestamp]
     properties:
-      frame-timestamp:
+      timestamp:
         $ref: '#/$defs/time'
         description: Time of the displayed video frame in seconds.
         x-cli: { probe: { field: duration, operator: lt } }
@@ -115,13 +246,12 @@ definitions:
             --type "static" \
             --input "clip.mov" \
             --output "previews/frame.webp" \
-            --format "webp" \
             --overwrite-output false \
             --width 640 \
             --height 360 \
             --fit "cover" \
             --quality 80 \
-            --frame-timestamp 12.5
+            --timestamp 12.5
 
   static-document:
     title: Document page
@@ -587,40 +717,20 @@ definitions:
     minLength: 1
     pattern: '^(?![a-zA-Z][a-zA-Z0-9+.-]*://)(?!-$)(?:[^/\u0000]*/)*(?!\.{1,2}$)[^/\u0000]+$'
 
-  explicit-format:
-    type: object
-    required: [format]
-    properties:
-      format: { $ref: '#/$defs/output-format' }
-      output: { type: string, pattern: '(^|/)[^/.]+$' }
-    description: Explicit format for an extensionless output.
-
   webp:
     type: object
     properties:
-      format: { const: webp, x-cli: { derive: true } }
-    anyOf:
-      - properties:
-          output: { type: string, pattern: '[^/]\.[wW][eE][bB][pP]$' }
-      - $ref: '#/$defs/explicit-format'
+      output: { type: string, pattern: '[^/]\.[wW][eE][bB][pP]$' }
 
   mp3:
     type: object
     properties:
-      format: { const: mp3, x-cli: { derive: true } }
-    anyOf:
-      - properties:
-          output: { type: string, pattern: '[^/]\.[mM][pP]3$' }
-      - $ref: '#/$defs/explicit-format'
+      output: { type: string, pattern: '[^/]\.[mM][pP]3$' }
 
   json:
     type: object
     properties:
-      format: { const: json, x-cli: { derive: true } }
-    anyOf:
-      - properties:
-          output: { type: string, pattern: '[^/]\.[jJ][sS][oO][nN]$' }
-      - $ref: '#/$defs/explicit-format'
+      output: { type: string, pattern: '[^/]\.[jJ][sS][oO][nN]$' }
 
   result:
     title: Successful preview on stdout
