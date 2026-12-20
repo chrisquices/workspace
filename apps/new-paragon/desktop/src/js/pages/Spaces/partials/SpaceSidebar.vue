@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { computed, ref, useTemplateRef } from "vue";
+import { editLibrary, type FolderEntry } from "../../../../bridge";
+import { collectionIcon, spaceIcon } from "../space-settings";
+import DialogEditCollectionIcon from "./DialogEditCollectionIcon.vue";
 import { files, useSpaceActions } from "@/lib/file-actions";
-import { Folder, FolderOpen, Layers, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
+import { Folder, FolderOpen, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { Button } from "@/components/primitives/button";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
@@ -26,16 +30,41 @@ import SpaceCollectionActions from "@/pages/Spaces/partials/SpaceCollectionActio
 import type { SpaceCollection } from "../space-browser";
 
 const props = defineProps<{
-    selectedSpace: { uid: string; name: string; collections: SpaceCollection[] }
+    selectedSpace: FolderEntry & { uid: string; collections: SpaceCollection[] }
     selectedCollection: SpaceCollection | null
     selectedFolder: { uid: string; name: string } | null
     folders: { uid: string; name: string }[]
     itemCount: number
 }>();
 
-const emit = defineEmits<{ browse: [uid: string] }>();
+const emit = defineEmits<{ browse: [uid: string]; settings: [] }>();
 
 const actions = useSpaceActions();
+const dialogEditCollectionIcon = useTemplateRef<InstanceType<typeof DialogEditCollectionIcon>>("dialogEditCollectionIcon");
+
+// region --- Collection order
+const moving = ref(false);
+const orderDisabled = computed(() => moving.value || !props.selectedSpace.recordId
+    || props.selectedSpace.collections.some(item => !item.recordId));
+
+async function moveCollection(index: number, direction: "up" | "down") {
+    const spaceUid = props.selectedSpace.recordId;
+    const uids = props.selectedSpace.collections.map(entry => entry.recordId).filter((uid): uid is string => !!uid);
+    const destination = index + (direction === "up" ? -1 : 1);
+    if (moving.value || !spaceUid || uids.length !== props.selectedSpace.collections.length || !uids[destination]) return;
+
+    const [uid] = uids.splice(index, 1);
+    uids.splice(destination, 0, uid);
+    moving.value = true;
+    try {
+        await editLibrary({ order: { spaceUid, uids } });
+    } catch (error) {
+        files.error = error instanceof Error ? error.message : String(error);
+    } finally {
+        moving.value = false;
+    }
+}
+// endregion
 </script>
 
 <template>
@@ -50,7 +79,7 @@ const actions = useSpaceActions();
                     <ParagonSidebarHeaderTitle
                         ref="paragonSidebarHeaderTitle"
                         key="paragon-sidebar-header-title"
-                        :icon="Lens">
+                        :icon="spaceIcon(props.selectedSpace.icon)">
                         <button type="button" class="block max-w-full truncate" @click="emit('browse', '')" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</button>
                     </ParagonSidebarHeaderTitle>
 
@@ -89,7 +118,7 @@ const actions = useSpaceActions();
                                     title="Space Settings"
                                     aria-label="Space Settings"
                                     :tooltip="false"
-                                    disabled />
+                                    :disabled="actions.processing || !props.selectedSpace.recordId" @trigger="emit('settings')" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </ParagonSidebarHeaderAction>
@@ -116,7 +145,7 @@ const actions = useSpaceActions();
 
                                         <!-- Collection -->
                                         <Button type="button" @click="emit('browse', entry.uid)" variant="ghost" variant-on-hover="ghost" size="sm" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
-                                            <Layers class="size-4" aria-hidden="true" />
+                                            <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
                                             <span class="sr-only" aria-hidden="true">Collection</span>
                                             <span class="truncate">{{ entry.name }}</span>
                                             <span v-if="entry.uid === props.selectedCollection?.uid && !props.selectedFolder" class="shrink-0 text-xs text-foreground-subtle">({{ itemCount }})</span>
@@ -125,7 +154,7 @@ const actions = useSpaceActions();
                                         <template #action>
 
                                             <!-- Edit Icon -->
-                                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="absolute left-4 size-4" title="Edit Icon" :aria-label="`Edit icon for ${entry.name}`" disabled>
+                                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="absolute left-4 size-4" title="Edit Icon" :aria-label="`Edit icon for ${entry.name}`" :disabled="!entry.recordId" @click.exact="entry.recordId && dialogEditCollectionIcon?.show(entry.recordId, entry.icon)">
                                                 <span class="sr-only">Edit Icon</span>
                                             </Button>
 
@@ -149,7 +178,9 @@ const actions = useSpaceActions();
                                                             type="dropdownMenuItem"
                                                             :count="props.selectedSpace.collections.length"
                                                             :index="index"
-                                                            :collection="entry" />
+                                                            :collection="entry"
+                                                            :moving="orderDisabled"
+                                                            @move="moveCollection(index, $event)" />
                                                     </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </ParagonSidebarSectionAction>
@@ -164,7 +195,7 @@ const actions = useSpaceActions();
 
                                         <!-- Label -->
                                         <ContextMenuLabel>
-                                            <Layers aria-hidden="true" />
+                                            <component :is="collectionIcon(entry.icon)" aria-hidden="true" />
                                             <span>{{ entry.name }}</span>
                                         </ContextMenuLabel>
                                     </ContextMenuLabelContainer>
@@ -178,7 +209,9 @@ const actions = useSpaceActions();
                                         type="contextMenuItem"
                                         :count="props.selectedSpace.collections.length"
                                         :index="index"
-                                        :collection="entry" />
+                                        :collection="entry"
+                                        :moving="orderDisabled"
+                                        @move="moveCollection(index, $event)" />
                                 </ContextMenuContent>
                             </ContextMenu>
 
@@ -298,7 +331,7 @@ const actions = useSpaceActions();
 
                 <!-- Label -->
                 <ContextMenuLabel>
-                    <Lens />
+                    <component :is="spaceIcon(props.selectedSpace.icon)" />
                     <span>{{ props.selectedSpace.name }}</span>
                 </ContextMenuLabel>
             </ContextMenuLabelContainer>
@@ -325,9 +358,10 @@ const actions = useSpaceActions();
                 title="Space Settings"
                 aria-label="Space Settings"
                 :tooltip="false"
-                disabled />
+                :disabled="actions.processing || !props.selectedSpace.recordId" @trigger="emit('settings')" />
         </ContextMenuContent>
     </ContextMenu>
+    <DialogEditCollectionIcon ref="dialogEditCollectionIcon" />
 </template>
 
 <style></style>

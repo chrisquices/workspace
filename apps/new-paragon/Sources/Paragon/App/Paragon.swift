@@ -9,7 +9,7 @@ private final class WindowDragArea: NSView {
 
 @main
 @MainActor
-final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWindowDelegate {
+final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
     private var window: NSWindow?
     private var preview: PreviewWindow?
     private let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "desktop")
@@ -30,13 +30,15 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWi
             NSApp.terminate(nil)
             return
         }
-        let config = Self.webConfiguration()
         let folders = FolderBridge(index: index)
+        let config = Self.webConfiguration(artwork: folders.fileIndex)
+        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editLibrary")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "listFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "openTrash")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
+        web.uiDelegate = self
         let preview = PreviewWindow(browser: web, index: index)
         config.userContentController.add(preview, name: "showPreview")
         config.userContentController.add(preview, name: "seekPreview")
@@ -50,9 +52,9 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWi
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    static func webConfiguration() -> WKWebViewConfiguration {
+    static func webConfiguration(artwork: FileIndex? = nil) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(PreviewHandler(), forURLScheme: "paragon-media")
+        config.setURLSchemeHandler(PreviewHandler(artwork: artwork), forURLScheme: "paragon-media")
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         return config
@@ -85,6 +87,21 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, NSWi
         ])
         window.center()
         return window
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        guard frame.isMainFrame, frame.request.url == index, let window, webView.window === window else {
+            completionHandler(nil)
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.canChooseDirectories = parameters.allowsDirectories
+        panel.canChooseFiles = !parameters.allowsDirectories
+        panel.beginSheetModal(for: window) { response in
+            completionHandler(response == .OK ? panel.urls : nil)
+        }
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

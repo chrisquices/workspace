@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { usePage } from "@inertiajs/vue3";
+import { editLibrary, type FolderEntry } from "../../../../bridge";
 import { Camera, Trash2 } from "@lucide/vue";
 import { useFileDialog, useObjectUrl } from "@vueuse/core";
-import { computed, reactive, shallowRef, useTemplateRef } from "vue";
-import { toastFirstValidationError, useInertiaHelperForm } from "@/lib/inertia-helper";
+import { computed, reactive, shallowRef } from "vue";
+import { files } from "@/lib/file-actions";
+import { spaceTypes as types } from "../space-settings";
+import { supportedFileFormats } from "@/lib/upload-constraints";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/primitives/avatar";
 import { Button } from "@/components/primitives/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
@@ -12,24 +14,24 @@ import { Form } from "@/components/primitives/form";
 import { Input } from "@/components/primitives/input";
 import { RadioGroup, RadioGroupItem } from "@/components/primitives/radio-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/primitives/tooltip";
-import { update } from "@/actions/App/Http/Controllers/SpaceController";
-import AlertDialogDeleteSpace from "@/pages/Spaces/partials/AlertDialogDeleteSpace.vue";
 import FileTypeColumns from "@/pages/Spaces/partials/FileTypeColumns.vue";
-import type { Space, SpaceImageField } from "@/types/space";
+type SpaceImageField = "profileImage" | "bannerImage";
 
 defineOptions({
     inheritAttrs: false,
 });
 
 defineExpose({
-    show(space: Space): void {
+    show(space: FolderEntry): void {
         settings.current = space;
 
-        editSpaceDialog.show({
+        Object.assign(editSpaceDialog, {
+            isOpen: true,
+            errors: {},
             name: space.name,
             description: space.description ?? "",
-            type: space.type,
-            allowedExtensions: [...space.allowedExtensions],
+            type: space.spaceType ?? "multimedia",
+            allowedExtensions: space.allowedExtensions?.split(",").filter(Boolean) ?? [],
             profileImage: null,
             bannerImage: null,
             removeProfileImage: false,
@@ -40,61 +42,75 @@ defineExpose({
 
 // region --- Space settings -------------------------------------------------------------------------------------------
 const settings = reactive({
-    page: usePage(),
-    current: shallowRef<Space>(),
+    current: shallowRef<FolderEntry>(),
 
     confirmDelete(): void {
         if (!settings.current) return;
-
-        const { uid, name } = settings.current;
-
-        alertDialogDeleteSpace.value?.show({
-            uid: uid,
-            name: name,
-        });
+        editSpaceDialog.setOpen(false);
+        files.confirmTrash([settings.current.name]);
     },
 });
 
-const alertDialogDeleteSpace = useTemplateRef<InstanceType<typeof AlertDialogDeleteSpace>>("alertDialogDeleteSpace");
-const editSpaceDialog = useInertiaHelperForm({
-    config: {
-        openable: true,
-        minimumLoading: false,
+const editSpaceDialog = reactive({
+    isOpen: false,
+    processing: false,
+    errors: {} as Record<string, string>,
+    name: "",
+    description: "",
+    type: "multimedia",
+    allowedExtensions: [] as string[],
+    profileImage: null as File | null,
+    bannerImage: null as File | null,
+    removeProfileImage: false,
+    removeBannerImage: false,
+
+    setOpen(open: boolean) {
+        if (editSpaceDialog.processing) return;
+        editSpaceDialog.isOpen = open;
+        if (!open) {
+            editSpaceDialog.profileImage = null;
+            editSpaceDialog.bannerImage = null;
+        }
     },
-    form: {
-        _method: "patch",
-        name: "",
-        description: "",
-        type: "",
-        allowedExtensions: [] as string[],
-        profileImage: null as File | null,
-        bannerImage: null as File | null,
-        removeProfileImage: false,
-        removeBannerImage: false,
 
-        handleSubmit(): void {
-            if (this.processing || !settings.current) {
-                return;
-            }
-
-            this.name = this.name.trim();
-            this.description = this.description.trim();
-
-            this.post(update.url(settings.current.uid), {
-                invalidateCacheTags: ["space"],
-                preserveScroll: true,
-                preserveState: true,
-
-                onSuccess: function () { editSpaceDialog.hide(); },
-
-                onError: function (errors) { toastFirstValidationError(errors); },
-            });
-        },
+    async handleSubmit() {
+        if (this.processing || !settings.current) return;
+        const uid = settings.current.recordId;
+        if (!uid) {
+            this.errors.name = "Indexing this space. Reopen settings when indexing finishes.";
+            return;
+        }
+        this.processing = true;
+        this.errors = {};
+        try {
+            await editLibrary({ space: {
+                uid, originalName: settings.current.name, name: this.name.trim(), description: this.description.trim(), type: this.type,
+                allowedExtensions: singleFamily.value ? [...this.allowedExtensions] : [],
+                profileImage: await imageData(this.profileImage, this.removeProfileImage),
+                bannerImage: await imageData(this.bannerImage, this.removeBannerImage),
+            } });
+        } catch (error) {
+            this.errors.save = error instanceof Error ? error.message : String(error);
+        } finally {
+            this.processing = false;
+        }
+        if (!this.errors.save) this.setOpen(false);
     },
 });
 // endregion
 
 // region --- Profile and banner images --------------------------------------------------------------------------------
+async function imageData(file: File | null, remove: boolean) {
+    if (!file) return remove ? "" : null;
+    if (!file.size) throw new Error("Choose an image that is not empty.");
+    return new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+}
+
 const imagePicker = reactive({
     dialog: useFileDialog({
         multiple: false,
@@ -108,7 +124,7 @@ const imagePicker = reactive({
         if (editSpaceDialog.processing) return;
 
         imagePicker.field = field;
-        const accept = settings.page.props.config.supportedFileFormats.image
+        const accept = supportedFileFormats.image
             .map(function (extension) { return (`.${extension}`); })
             .join(",");
 
@@ -126,7 +142,7 @@ const imagePicker = reactive({
             editSpaceDialog.removeBannerImage = !file && !!settings.current?.bannerImageUrl;
         }
 
-        editSpaceDialog.clearErrors(field);
+        delete editSpaceDialog.errors[field];
     },
 });
 
@@ -153,14 +169,18 @@ imagePicker.dialog.onChange(function (files) {
 // endregion
 
 // region --- Space types and formats ----------------------------------------------------------------------------------
-const types = computed(() => settings.page.props.config.spaceTypes);
-const singleFamily = computed(() => types.value[editSpaceDialog.type]?.singleFamily);
+const fileTypeGroups = Object.entries(supportedFileFormats).map(([type, extensions]) => ({
+    type,
+    label: ({ image: "Images", audio: "Audio", video: "Videos", documents: "Documents" } as Record<string, string>)[type],
+    formats: extensions.map(extension => ({ key: "extension:" + extension, label: extension.toUpperCase() })),
+}));
+const singleFamily = computed(() => types[editSpaceDialog.type]?.singleFamily);
 const formats = computed(() => new Set(editSpaceDialog.allowedExtensions.map(function (extension) { return (`extension:${extension}`); })));
 const fileTypes = reactive({
     select(keys: Set<string>): void {
         editSpaceDialog.allowedExtensions = Array.from(keys, function (key) { return (key.replace(/^extension:/u, "")); });
 
-        editSpaceDialog.clearErrors("allowedExtensions");
+        delete editSpaceDialog.errors.allowedExtensions;
     },
 });
 // endregion
@@ -168,7 +188,7 @@ const fileTypes = reactive({
 </script>
 
 <template>
-    <AlertDialogDeleteSpace ref="alertDialogDeleteSpace" key="alert-dialog-delete-space" />
+
 
     <!-- Edit Space Dialog -->
     <Dialog
@@ -294,6 +314,7 @@ const fileTypes = reactive({
                                         <FileTypeColumns
                                             ref="fileTypeColumns"
                                             key="file-type-columns"
+                                            :file-type-groups="fileTypeGroups"
                                             single-family
                                             :selected="formats"
                                             @change="fileTypes.select" />
@@ -305,6 +326,7 @@ const fileTypes = reactive({
                         </FieldGroup>
                     </FieldSet>
                 </FieldGroup>
+                <FieldError v-if="editSpaceDialog.errors.save" :errors="[editSpaceDialog.errors.save]" />
             </Form>
 
             <DialogFooter class="flex-row">

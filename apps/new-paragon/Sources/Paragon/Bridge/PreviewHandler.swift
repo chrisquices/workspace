@@ -5,6 +5,10 @@ import WebKit
 /// Serve local previews to the bundled web view without granting it access to the library.
 @MainActor
 final class PreviewHandler: NSObject, WKURLSchemeHandler {
+    private let artwork: FileIndex?
+
+    init(artwork: FileIndex?) { self.artwork = artwork }
+
     private var requests: [ObjectIdentifier: Task<Void, Never>] = [:]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -12,6 +16,14 @@ final class PreviewHandler: NSObject, WKURLSchemeHandler {
         requests[id] = Task {
             defer { requests[id] = nil }
             do {
+                if let url = task.request.url, url.host == "artwork", let artwork, task.request.httpMethod == "GET" {
+                    let (mime, bytes) = try await artwork.artwork(url.lastPathComponent)
+                    guard !Task.isCancelled else { return }
+                    task.didReceive(URLResponse(url: url, mimeType: mime, expectedContentLength: bytes.count, textEncodingName: nil))
+                    task.didReceive(bytes)
+                    task.didFinish()
+                    return
+                }
                 let stream = try await PreviewStream.open(task.request)
                 guard !Task.isCancelled else { return }
                 task.didReceive(stream.response)

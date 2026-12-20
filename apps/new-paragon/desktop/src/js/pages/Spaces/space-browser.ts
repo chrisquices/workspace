@@ -3,7 +3,7 @@ import { useEventListener } from "@vueuse/core";
 import { formatFileSize } from "@/lib/file-size";
 import { listFolder, type FolderEntry } from "../../../bridge";
 
-export type SpaceCollection = { uid: string; name: string };
+export type SpaceCollection = { uid: string; name: string; recordId?: string; icon: string | null; position: number };
 export type SpaceItem = {
     uid: string;
     name: string;
@@ -45,10 +45,11 @@ function itemFor(entry: FolderEntry, parent: string, space: string): SpaceItem {
     };
 }
 
-export function useSpaceBrowser(name: string) {
+export function useSpaceBrowser(space: () => FolderEntry) {
+    const name = space().name;
     // region --- Collection navigation
     const collections = shallowRef<SpaceCollection[]>([]);
-    const selectedSpace = computed(() => ({ name, uid: name, collections: collections.value }));
+    const selectedSpace = computed(() => ({ ...space(), uid: name, collections: collections.value }));
     const location = ref("");
     const path = computed(() => location.value ? location.value.split("/") : []);
     const selectedCollection = computed(() => collections.value.find(entry => entry.uid === path.value[0]) ?? null);
@@ -83,7 +84,10 @@ export function useSpaceBrowser(name: string) {
                 uid ? listFolder([name, ...path.value]) : undefined,
             ]);
             if (stale) return;
-            collections.value = space.path.length ? space.entries.map(({ name }) => ({ name, uid: name })) : [];
+            collections.value = space.path.length ? space.entries.map(entry => ({
+                uid: entry.name, name: entry.name, recordId: entry.recordId, icon: entry.icon ?? null,
+                position: Number(entry.position ?? Number.MAX_SAFE_INTEGER),
+            })).sort((a, b) => a.position - b.position) : [];
             if (!folder) return;
 
             // Swift returns the closest surviving parent when a directory disappears.

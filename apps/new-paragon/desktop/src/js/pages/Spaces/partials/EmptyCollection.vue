@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Layers } from "@lucide/vue";
+import { collectionIcon } from "../space-settings";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/primitives/empty";
 import ActionNewFolder from "@/components/blocks/actions/ActionNewFolder.vue";
 import ActionUploadFiles from "@/components/blocks/actions/ActionUploadFiles.vue";
@@ -20,7 +20,7 @@ const emit = defineEmits<{ uploadFiles: [], uploadFolder: [], newFolder: [] }>()
     <Empty>
         <EmptyHeader>
             <EmptyMedia variant="icon">
-                <Layers aria-hidden="true" />
+                <component :is="collectionIcon(props.icon)" aria-hidden="true" />
             </EmptyMedia>
 
             <EmptyTitle>This Collection is Empty</EmptyTitle>

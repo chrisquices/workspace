@@ -41,16 +41,19 @@ import ActionMoveHere from "@/components/blocks/actions/ActionMoveHere.vue";
 import ActionClearClipboard from "@/components/blocks/actions/ActionClearClipboard.vue";
 import ActionEmptyTrash from "@/components/blocks/actions/ActionEmptyTrash.vue";
 import ActionToggleDetails from "@/components/blocks/actions/ActionToggleDetails.vue";
-import { Folder, FolderInput, Layers } from "@lucide/vue";
+import type { FolderEntry } from "../../../bridge";
+import { collectionIcon, spaceTypes } from "./space-settings";
+import { Folder, FolderInput } from "@lucide/vue";
 import { useSpaceDrag } from "./space-drag";
 import { FloatingActionBarStack } from "@/components/blocks/floating-action-bar";
 import SpaceUploads from "./partials/SpaceUploads.vue";
 import SpaceDragPreview from "./partials/SpaceDragPreview.vue";
 import { Dropzone } from "@/components/primitives/dropzone";
 
-const props = defineProps<{ space: string; isTrash?: boolean }>();
-const browser = useSpaceBrowser(props.space);
-const actions = provideSpaceActions(props.space, () => browser.location);
+const props = defineProps<{ space: FolderEntry; isTrash?: boolean }>();
+const emit = defineEmits<{ settings: [space: FolderEntry] }>();
+const browser = useSpaceBrowser(() => props.space);
+const actions = provideSpaceActions(props.space.name, () => browser.location);
 const space = reactive(useSpaceNavigation(browser, actions, props));
 const drag = useSpaceDrag(browser, actions, space);
 const spaceUploads = useTemplateRef<InstanceType<typeof SpaceUploads>>("spaceUploads");
@@ -161,6 +164,7 @@ const view = reactive({
                 :selected-folder="browser.selectedFolder"
                 :folders="browser.folders"
                 :item-count="browser.items.length"
+                @settings="emit('settings', props.space)"
                 @browse="browser.browse" />
         </PageAside>
 
@@ -177,7 +181,7 @@ const view = reactive({
                         <DropdownMenu v-else>
                             <DropdownMenuTrigger as-child>
                                 <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="min-w-0 max-w-full p-0! text-sm" title="Space Actions" aria-label="Space Actions">
-                                    <Layers class="size-4 text-foreground-muted" aria-hidden="true" />
+                                    <component :is="collectionIcon(browser.selectedCollection?.icon)" class="size-4 text-foreground-muted" aria-hidden="true" />
                                     <span class="sr-only">Space Actions</span>
                                     <span v-if="!browser.selectedCollection && !browser.selectedFolder">No Collection Selected</span>
                                     <span v-if="browser.selectedCollection && browser.selectedFolder" class="truncate text-foreground-muted">{{ browser.selectedCollection.name }}</span>
@@ -370,7 +374,7 @@ const view = reactive({
                                     v-else-if="browser.selectedCollection !== null && !browser.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyCollection"
                                     key="empty-collection"
-                                    :icon="null"
+                                    :icon="browser.selectedCollection.icon"
                                     :show-actions="true"
                                     :can-upload="spaceUploads?.canPick ?? false"
                                     @upload-files="spaceUploads?.openFilePicker()"
@@ -433,7 +437,7 @@ const view = reactive({
                                     :selected-folder="browser.selectedFolder"
                                     :items="browser.items"
                                     :drop-target="space.pageSectionContent?.$el ?? null"
-                                    :can-upload="!view.mobile && !props.isTrash && browser.selectedCollection !== null" />
+                                    :can-upload="!view.mobile && !props.isTrash && browser.selectedCollection !== null && spaceTypes[props.space.spaceType ?? 'multimedia'].allowsUploads" />
                                 <!--
 
                                 <FloatingActionBarClipboard
@@ -546,7 +550,7 @@ const view = reactive({
                             <ContextMenuLabel>
                                 <Trash2 v-if="props.isTrash" />
                                 <Folder v-else-if="browser.selectedFolder" />
-                                <Layers v-else aria-hidden="true" />
+                                <component v-else :is="collectionIcon(browser.selectedCollection?.icon)" aria-hidden="true" />
                                 <span>{{ props.isTrash ? "Trash" : browser.selectedFolder?.name ?? browser.selectedCollection?.name ?? browser.selectedSpace.name }}</span>
                             </ContextMenuLabel>
                         </ContextMenuLabelContainer>

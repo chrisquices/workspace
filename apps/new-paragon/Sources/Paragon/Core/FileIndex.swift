@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// A scan is a single transaction. Failed listings must never look like empty directories.
 actor FileIndex {
-    private var queue: DatabaseQueue?
+    private(set) var queue: DatabaseQueue?
 
     func synchronize(changed: Set<String>) throws {
         let database = try queue ?? LibraryDatabase.open()
@@ -68,9 +68,10 @@ private struct Scan {
         let names = columns.joined(separator: ", ")
         let placeholders = columns.map { _ in "?" }.joined(separator: ", ")
         let assignments = columns.dropFirst().map { "\($0) = excluded.\($0)" }.joined(separator: ", ")
+        let resetPosition = depth == 1 ? ", position = CASE WHEN space_uid = excluded.space_uid THEN position END" : ""
         let save = try db.cachedStatement(sql: """
             INSERT INTO \(table) (\(names)) VALUES (\(placeholders))
-            ON CONFLICT(uid) DO UPDATE SET \(assignments)
+            ON CONFLICT(uid) DO UPDATE SET \(assignments)\(resetPosition)
             """)
         for entry in entries {
             guard let volume = entry.info.volumeUUIDString, let identifier = entry.info.fileIdentifier else {

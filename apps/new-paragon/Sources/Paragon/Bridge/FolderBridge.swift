@@ -6,7 +6,8 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
     private let index: URL
     private var monitor: FolderMonitor?
     private let editor = FolderEditor()
-    private let fileIndex = FileIndex()
+    let fileIndex = FileIndex()
+    private var metadata = LibraryMetadata()
     private var pendingChanges = Set<String>()
     private var indexing = false
 
@@ -25,6 +26,7 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
                 pendingChanges.removeAll()
                 do {
                     try await fileIndex.synchronize(changed: batch)
+                    try await refreshMetadata(web)
                     if retryDelay > 1 {
                         _ = try? await web?.evaluateJavaScript("window.dispatchEvent(new Event('paragon-index-status'));void 0")
                         retryDelay = 1
@@ -41,6 +43,13 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
                 }
             }
         }
+    }
+
+    private func refreshMetadata(_ web: WKWebView?) async throws {
+        let current = try await fileIndex.metadata()
+        guard current != metadata else { return }
+        metadata = current
+        _ = try? await web?.evaluateJavaScript("window.dispatchEvent(new Event('paragon-folder-change'));void 0")
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
@@ -81,6 +90,26 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(nil, "Could not start live folder monitoring.")
             return
         }
+        if message.name == "editLibrary" {
+            guard let body = message.body as? [String: Any],
+                  let data = try? JSONSerialization.data(withJSONObject: body),
+                  let edit = try? JSONDecoder().decode(LibraryEdit.self, from: data) else {
+                replyHandler(nil, "Invalid space or collection settings.")
+                return
+            }
+            Task {
+                do {
+                    try await fileIndex.apply(edit)
+                    try await refreshMetadata(message.webView)
+                    replyHandler(true, nil)
+                } catch let error as CocoaError where error.code == .fileWriteFileExists {
+                    replyHandler(nil, "An item with that name already exists.")
+                } catch {
+                    replyHandler(nil, error.localizedDescription)
+                }
+            }
+            return
+        }
         if message.name == "editFolder" {
             guard let body = message.body as? [String: Any],
                   let data = try? JSONSerialization.data(withJSONObject: body),
@@ -90,7 +119,7 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             }
             Task {
                 do {
-                    try await editor.perform(command)
+                    try await editor.perform(command, metadata: metadata)
                     replyHandler(true, nil)
                 } catch let error as CocoaError where error.code == .fileWriteFileExists {
                     replyHandler(nil, "An item with that name already exists.")
@@ -106,11 +135,11 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
         }
         Task {
             do {
-                let listing = try await Task.detached {
+                let listing = try await Task.detached { [metadata] in
                     var location = path
                     while true {
                         do {
-                            return (location, try Folder.contents(at: location))
+                            return (location, try Folder.contents(at: location, metadata: metadata))
                         } catch let error as CocoaError where !location.isEmpty &&
                             (error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile) {
                             // A parent may have been renamed or removed in Finder.

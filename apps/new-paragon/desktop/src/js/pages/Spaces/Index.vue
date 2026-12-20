@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { files } from "@/lib/file-actions";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/primitives/context-menu";
+import { spaceIcon, spaceTypes } from "./space-settings";
 import { Lens } from "@lucide/vue";
 import type { FolderEntry } from "../../../bridge";
 import { Grid, GridItem, GridItemContent } from "@/components/primitives/grid";
@@ -8,7 +9,7 @@ import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, Pa
 import { SpaceCard } from "@/components/blocks/space-card";
 
 defineProps<{ spaces: FolderEntry[]; busy: boolean; error: string }>();
-const emit = defineEmits<{ select: [name: string] }>();
+const emit = defineEmits<{ select: [name: string]; settings: [space: FolderEntry] }>();
 </script>
 
 <template>
@@ -36,10 +37,14 @@ const emit = defineEmits<{ select: [name: string] }>();
                                     <ContextMenuTrigger as-child>
                                         <SpaceCard
                                             ref="spaceCard"
-                                            type="Space"
+                                            :type="spaceTypes[space.spaceType ?? 'multimedia'].label"
                                             :name="space.name"
-                                            color="blue"
-                                            :icon="Lens"
+                                            :color="space.color ?? 'blue'"
+                                            :icon="spaceIcon(space.icon)"
+                                            :profile-image-url="space.profileImageUrl"
+                                            :banner-image-url="space.bannerImageUrl"
+                                            :description="space.description"
+                                            @settings="emit('settings', space)"
                                             @select="emit('select', space.name)" />
                                     </ContextMenuTrigger>
                                     <ContextMenuContent>

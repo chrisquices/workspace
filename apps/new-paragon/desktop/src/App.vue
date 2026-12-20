@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from "vue";
 import { listFolder, type FolderEntry } from "./bridge";
+import DialogSpaceSettings from "./js/pages/Spaces/partials/DialogSpaceSettings.vue";
 import DialogNewFolder from "./js/pages/Spaces/partials/DialogNewFolder.vue";
 import AlertDialogDeleteFile from "./js/pages/Spaces/partials/AlertDialogDeleteFile.vue";
 import { files } from "./js/lib/file-actions";
@@ -20,6 +21,8 @@ function openSpaces(path: string[]) {
 
 // region --- Sidebar spaces
 const spaces = ref<FolderEntry[]>([]);
+const selectedSpace = computed(() => spaces.value.find(space => space.name === activeSpace.value));
+const dialogSpaceSettings = useTemplateRef<InstanceType<typeof DialogSpaceSettings>>("dialogSpaceSettings");
 const busy = ref(false);
 const loadError = ref("");
 const indexError = ref("");
@@ -37,9 +40,13 @@ async function syncSpaces() {
     }
     busy.value = true;
     try {
-        spaces.value = (await listFolder([])).entries;
+        const listing = await listFolder([]);
+        const previous = selectedSpace.value;
+        spaces.value = listing.entries;
         loadError.value = "";
-        if (!spaces.value.some(space => space.name === activeSpace.value)) {
+        if (previous?.recordId) {
+            activeSpace.value = spaces.value.find(space => space.recordId === previous.recordId)?.name;
+        } else if (!selectedSpace.value) {
             activeSpace.value = undefined;
         }
     } catch (error) {
@@ -70,8 +77,11 @@ onUnmounted(() => {
 
 <template>
     <AppLayout :home="home" :spaces="spaces" :active-space="activeSpace" :busy="busy" @home="home = true" @browse="openSpaces">
-        <SpacesShow v-if="!home && activeSpace" :key="activeSpace" :space="activeSpace" />
-        <SpacesIndex v-else-if="!home" :spaces="spaces" :busy="busy" :error="loadError" @select="openSpaces([$event])" />
+        <SpacesShow v-if="!home && selectedSpace" :key="selectedSpace.name" :space="selectedSpace"
+            @settings="dialogSpaceSettings?.show($event)" />
+        <SpacesIndex v-else-if="!home" :spaces="spaces" :busy="busy" :error="loadError" @select="openSpaces([$event])"
+            @settings="dialogSpaceSettings?.show($event)" />
+        <DialogSpaceSettings ref="dialogSpaceSettings" key="dialog-space-settings" />
     </AppLayout>
     <div v-if="indexError" role="status" class="fixed inset-x-4 bottom-16 z-50 mx-auto w-fit max-w-full rounded-lg border border-border bg-surface p-4 text-sm shadow-lg">
         File indexing paused. Retrying automatically. {{ indexError }}

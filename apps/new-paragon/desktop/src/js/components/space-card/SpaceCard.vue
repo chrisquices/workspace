@@ -36,8 +36,7 @@ const tone = computed(() => `var(--${props.color}, ${props.color})`);
                     variant="ghost"
                     size="icon-sm"
                     :aria-label="`Settings for ${props.name}`"
-                    disabled
-                    @click="emit('settings')">
+                    @click.stop="emit('settings')">
                     <Settings aria-hidden="true" />
                 </Button>
             </CardAction>

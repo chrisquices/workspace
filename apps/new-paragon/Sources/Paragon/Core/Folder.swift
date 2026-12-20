@@ -101,12 +101,17 @@ enum Folder {
         }
     }
 
-    static func contents(at path: [String]) throws -> [[String: String]] {
+    static func contents(at path: [String], metadata: LibraryMetadata) throws -> [[String: String]] {
         let directory = try directory(at: path)
-        return try entries(in: directory, depth: path.count)
+        let keys: Set<URLResourceKey> = path.count < 2 ? [.volumeUUIDStringKey, .fileIdentifierKey] : []
+        return try entries(in: directory, depth: path.count, extraKeys: keys)
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             .map { entry in
                 var row = ["name": entry.name, "kind": entry.kind]
+                if path.count < 2, let volume = entry.info.volumeUUIDString, let id = entry.info.fileIdentifier,
+                   let settings = metadata["\(entry.kind):\(volume):\(id)"] {
+                    row.merge(settings) { original, _ in original }
+                }
                 if entry.kind == "file", let size = entry.info.fileSize { row["size"] = String(size) }
                 if let date = entry.info.creationDate { row["createdAt"] = String(date.timeIntervalSince1970) }
                 return row

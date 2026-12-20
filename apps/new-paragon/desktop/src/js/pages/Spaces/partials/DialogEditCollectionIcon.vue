@@ -1,54 +1,41 @@
 <script setup lang="ts">
 import { RotateCcw } from "@lucide/vue";
-import { toastFirstValidationError, useInertiaHelperForm } from "@/lib/inertia-helper";
+import { reactive } from "vue";
+import { editLibrary } from "../../../../bridge";
 import { Button } from "@/components/primitives/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
-import { IconPicker } from "@/components/blocks/icon-picker";
-import { update } from "@/actions/App/Http/Controllers/CollectionController";
+import IconPicker from "workspace-packages/ui/blocks/icon-picker/IconPicker.vue";
 
-const editCollectionIconDialog = useInertiaHelperForm({
-    config: {
-        openable: true,
-        minimumLoading: false,
+const editCollectionIconDialog = reactive({
+    uid: "",
+    icon: null as string | null,
+    isOpen: false,
+    processing: false,
+    error: "",
+
+    setOpen(open: boolean) {
+        if (!editCollectionIconDialog.processing) editCollectionIconDialog.isOpen = open;
     },
-    form: {
-        spaceUid: "",
-        uid: "",
-        icon: null as string | null,
 
-        submit(icon: string | null = null): void {
-            if (this.processing) return;
-
-            this.transform(function () {
-                return (({
-                    icon: icon,
-                }));
-            });
-
-            this.patch(update.url({
-                spaceUid: this.spaceUid,
-                collectionUid: this.uid,
-            }), {
-                only: ["spaces", "selectedSpace", "selectedCollection"],
-                invalidateCacheTags: ["space"],
-                preserveState: true,
-                preserveScroll: true,
-
-                onSuccess: function () {
-                    editCollectionIconDialog.hide();
-                },
-
-                onError: function (errors) {
-                    toastFirstValidationError(errors);
-                },
-            });
-        },
+    async submit(icon: string | null = null) {
+        const dialog = editCollectionIconDialog;
+        if (dialog.processing) return;
+        dialog.processing = true;
+        dialog.error = "";
+        try {
+            await editLibrary({ icon: { uid: dialog.uid, icon } });
+            dialog.isOpen = false;
+        } catch (error) {
+            dialog.error = error instanceof Error ? error.message : String(error);
+        } finally {
+            dialog.processing = false;
+        }
     },
 });
 
 defineExpose({
-    show(data: Pick<typeof editCollectionIconDialog, "spaceUid" | "uid" | "icon">): void {
-        editCollectionIconDialog.show(data);
+    show(uid: string, icon: string | null): void {
+        Object.assign(editCollectionIconDialog, { uid, icon, isOpen: true, error: "" });
     },
 });
 </script>
@@ -70,6 +57,8 @@ defineExpose({
                 :model-value="editCollectionIconDialog.icon"
                 :inert="editCollectionIconDialog.processing"
                 @update:model-value="editCollectionIconDialog.submit" />
+
+            <p v-if="editCollectionIconDialog.error" role="alert">{{ editCollectionIconDialog.error }}</p>
 
             <DialogFooter>
 

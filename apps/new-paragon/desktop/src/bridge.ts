@@ -18,8 +18,23 @@ export interface PreviewAction {
     action: "previous" | "next" | "rename" | "deleteFile" | "close";
 }
 
+export type LibraryEdit =
+    | { icon: { uid: string; icon: string | null } }
+    | { order: { spaceUid: string; uids: string[] } }
+    | { space: { uid: string; originalName: string; name: string; description: string; type: string; allowedExtensions: string[];
+        profileImage: string | null; bannerImage: string | null } };
+
 export interface FolderEntry {
     name: string;
+    recordId?: string;
+    icon?: string;
+    color?: string;
+    position?: string;
+    description?: string;
+    spaceType?: string;
+    allowedExtensions?: string;
+    profileImageUrl?: string;
+    bannerImageUrl?: string;
     size?: string;
     createdAt?: string;
     kind: "space" | "collection" | "folder" | "file";
@@ -45,12 +60,17 @@ declare global {
                 showPreview: { postMessage(state: PreviewMessage): void };
                 seekPreview: { postMessage(request: { session: number; uid: string; key: "ArrowLeft" | "ArrowRight" }): void };
                 previewAction?: { postMessage(action: PreviewAction): void };
+                editLibrary: { postMessage(edit: LibraryEdit): Promise<boolean> };
                 openTrash: { postMessage(message: null): Promise<boolean> };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };
             };
         };
     }
+}
+
+export async function editLibrary(edit: LibraryEdit) {
+    await window.webkit.messageHandlers.editLibrary.postMessage(edit);
 }
 
 export function listFolder(path: string[]) {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Button } from "workspace-packages/ui/button";
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
+import { spaceIcon } from "@/pages/Spaces/space-settings";
+import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 import { Plus } from "@lucide/vue";
 import { files } from "@/lib/file-actions";
 import type { FolderEntry } from "../../bridge";
@@ -68,7 +70,12 @@ providePreview();
                             <SidebarMenuButton type="button" size="icon" :tooltip="space.name" :aria-label="space.name"
                                 :is-active="!home && activeSpace === space.name" :aria-current="!home && activeSpace === space.name ? 'location' : undefined"
                                 :disabled="busy" @click="emit('browse', [space.name])">
-                                <span class="text-center uppercase">{{ Array.from(space.name).slice(0, 2).join('') }}</span>
+                                <Avatar :key="space.profileImageUrl ?? 'icon'" class="size-full rounded-md">
+                                    <AvatarImage v-if="space.profileImageUrl" :src="space.profileImageUrl" alt="" />
+                                    <AvatarFallback class="border-0 bg-transparent text-inherit">
+                                        <component :is="spaceIcon(space.icon)" aria-hidden="true" />
+                                    </AvatarFallback>
+                                </Avatar>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                         <SidebarMenuItem>

@@ -21,7 +21,7 @@ import type { SpaceUploadIntake, SpaceUploadTarget } from "@/types/upload";
 
 const props = defineProps<{
     dropTarget: HTMLElement | null
-    selectedSpace: { uid: string }
+    selectedSpace: { uid: string; allowedExtensions?: string }
     items: SpaceItem[]
     selectedCollection: SpaceCollection | null
     selectedFolder: { uid: string } | null
@@ -38,7 +38,7 @@ const uploads = reactive({
 
     collecting: false,
     intake: null as SpaceUploadIntake | null,
-    constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? []; }),
+    constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? props.selectedSpace.allowedExtensions?.split(",").filter(Boolean) ?? []; }),
     targets: new Map<string, SpaceUploadTarget>(),
     expanded: true,
     validationErrors: [] as DropzoneError[],
@@ -160,7 +160,7 @@ const uploads = reactive({
                 spaceUid: props.selectedSpace.uid,
                 collectionUid: props.selectedCollection.uid,
                 parentUid: uploads.folderAt(state.dropTarget)?.uid ?? props.selectedFolder?.uid ?? null,
-                allowedExtensions: [],
+                allowedExtensions: props.selectedSpace.allowedExtensions?.split(",").filter(Boolean) ?? [],
             };
         }
 

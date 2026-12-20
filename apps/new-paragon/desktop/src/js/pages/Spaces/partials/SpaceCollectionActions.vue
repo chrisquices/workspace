@@ -15,6 +15,7 @@ const props = defineProps<{
     collection: SpaceCollection
     index: number
     count: number
+    moving: boolean
 }>();
 
 const emit = defineEmits<{
@@ -35,7 +36,7 @@ const emit = defineEmits<{
             title="Move Up"
             aria-label="Move Up"
             :tooltip="false"
-            disabled
+            :disabled="props.moving || props.index === 0"
             @trigger="emit('move', 'up')" />
 
         <!-- Separator -->
@@ -49,7 +50,7 @@ const emit = defineEmits<{
             title="Move Down"
             aria-label="Move Down"
             :tooltip="false"
-            disabled
+            :disabled="props.moving || props.index === props.count - 1"
             @trigger="emit('move', 'down')" />
     </div>
 

@@ -78,17 +78,21 @@ actor FolderEditor {
         try file.handle.write(contentsOf: bytes)
         if chunk.offset + bytes.count == chunk.total {
             try file.handle.close()
-            try move(file.url, to: target)
+            try Self.move(file.url, to: target)
         } else {
             pending[chunk.id] = file
         }
     }
 
 
-    func perform(_ command: FolderCommand) throws {
+    func perform(_ command: FolderCommand, metadata: LibraryMetadata) throws {
         let path = command.path
         switch command.action {
         case .upload:
+            if let space = path.first, command.upload?.offset == 0,
+               let rule = try SpaceFileRule(space, metadata: metadata) {
+                try rule.validate(name: command.requestedName())
+            }
             try write(command)
         case .cancelUpload:
             if let id = command.name { pending.removeValue(forKey: id) }
@@ -102,7 +106,7 @@ actor FolderEditor {
             let source = try Folder.source(at: path)
             let name = try command.requestedName()
             if name.utf8.elementsEqual(source.lastPathComponent.utf8) { return }
-            try move(source, to: source.deletingLastPathComponent().appendingPathComponent(name))
+            try Self.move(source, to: source.deletingLastPathComponent().appendingPathComponent(name))
         case .copy, .move:
             let source = try Folder.source(at: path)
             guard let destination = command.destination else { throw EditError.hierarchy }
@@ -117,11 +121,15 @@ actor FolderEditor {
                 try manager.getRelationship(&relationship, ofDirectoryAt: source, toItemAt: parent)
                 guard relationship == .other else { throw EditError.recursive }
             }
+            if let space = destination.first, command.action == .copy || space != path.first,
+               let rule = try SpaceFileRule(space, metadata: metadata) {
+                try rule.validate(source)
+            }
             let sameParent = Array(path.dropLast()) == destination
             let target = parent.appendingPathComponent(source.lastPathComponent)
             if command.action == .move {
                 guard !sameParent else { throw EditError.sameFolder }
-                try move(source, to: target)
+                try Self.move(source, to: target)
             } else {
                 let output = sameParent ? try duplicateURL(for: source) : target
                 try manager.copyItem(at: source, to: output)
@@ -129,7 +137,7 @@ actor FolderEditor {
         }
     }
 
-    private func move(_ source: URL, to target: URL) throws {
+    static func move(_ source: URL, to target: URL) throws {
         // Atomic on this volume. Even if Finder creates the destination after
         // validation, the kernel must never replace an existing item.
         try source.withUnsafeFileSystemRepresentation { old in

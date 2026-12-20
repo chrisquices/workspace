@@ -36,6 +36,28 @@ enum LibraryDatabase {
             }
             try db.create(index: "files_listing", on: "files", columns: ["collection_uid", "parent_uid", "missing_since"])
         }
+        migrations.registerMigration("space_settings_and_collection_order") { db in
+            try db.alter(table: "spaces") { t in
+                t.add(column: "description", .text)
+                t.add(column: "type", .text).notNull().defaults(to: "multimedia")
+                t.add(column: "allowed_extensions", .text).notNull().defaults(to: "")
+                t.add(column: "icon", .text).notNull().defaults(to: "Lens")
+                t.add(column: "color", .text).notNull().defaults(to: "blue")
+            }
+            try db.alter(table: "collections") { t in
+                t.add(column: "icon", .text)
+                t.add(column: "position", .integer)
+            }
+            // Keep artwork out of the rows read by every filesystem scan.
+            try db.create(table: "space_images") { t in
+                t.column("space_uid", .text).notNull().references("spaces", column: "uid", onDelete: .cascade)
+                t.column("kind", .text).notNull()
+                t.column("revision", .text).notNull().unique()
+                t.column("mime", .text).notNull()
+                t.column("data", .blob).notNull()
+                t.primaryKey(["space_uid", "kind"])
+            }
+        }
         try migrations.migrate(queue)
         return queue
     }
