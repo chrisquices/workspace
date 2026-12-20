@@ -10,7 +10,9 @@ from jsonschema import Draft202012Validator, SchemaError, ValidationError, valid
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from helpers.command import GRAMMAR, STANDARD, executable_name, flag_name, read_command, tokenize, written_commands
+from helpers.command import (
+    CONTINUATION, GRAMMAR, STANDARD, STYLE, executable_name, flag_name, read_command, tokenize, written_commands,
+)
 
 
 @contextmanager
@@ -23,15 +25,81 @@ def contract_errors():
         raise ValueError(f"Invalid contract: {error}") from error
 
 
-def load_yaml(path):
+def contract_path(root):
+    paths = [root / name for name in ("contract.yaml", "contract.yml")]
+    paths = [path for path in paths if path.exists() or path.is_symlink()]
+    if len(paths) != 1 or paths[0].is_symlink() or not paths[0].is_file():
+        raise ValueError("Expected a single regular contract.yaml or contract.yml file")
+    return paths[0]
+
+
+@cache
+def read_yaml(path):
     source = path.read_text(encoding="utf-8-sig")
     yaml = YAML(typ="safe", pure=True)
     try:
-        document = yaml.load(source)
+        tree = yaml.compose(source)
+        document = yaml.constructor.construct_document(tree) if tree else None
         json.dumps(document, allow_nan=False)
     except (TypeError, ValueError, YAMLError) as error:
         raise ValueError(f"{path.name}: {error}") from error
-    return document
+    return document, tree, source.splitlines()
+
+
+def load_yaml(path):
+    return read_yaml(path)[0]
+
+
+@cache
+def contract_schema():
+    return Draft202012Validator(load_yaml(STANDARD / "cli-contract.schema.yaml"))
+
+
+def record_fields(record, *, require_all):
+    fields = record["properties"]
+    required = set(record["required"])
+    unknown = required - fields.keys()
+    if unknown:
+        raise ValueError(f"Declare the required fields in properties: {', '.join(sorted(unknown))}.")
+    if require_all and required != fields.keys():
+        raise ValueError("List every setting exactly once in required.")
+    return fields
+
+
+def command_names(document):
+    commands = [name for name, node in document["definitions"].items()
+                if node.get("x-cli", {}).get("action") == "run"]
+    if not commands:
+        raise ValueError("Define at least one command with x-cli.action set to 'run'.")
+    return [*GRAMMAR["switches"], *commands]
+
+
+def compile_schema(document, executable):
+    metadata = document["metadata"]
+    names = command_names(document)
+    definitions = dict(document["definitions"])
+    for name, description in GRAMMAR["switches"].items():
+        settings = definitions.get(name, {})
+        filters = settings.get("properties", {})
+        if filters.keys() & GRAMMAR["switches"].keys():
+            raise ValueError(f"Discovery switches cannot be filters for --{name}.")
+        option = {"const": True, "description": settings.get("description", description)}
+        example = f"{executable}{CONTINUATION}\n{STYLE['indent']}{GRAMMAR['prefix']}{name}"
+        definitions[name] = {
+            "type": "object",
+            "required": [name],
+            "properties": {name: option, **filters},
+            "additionalProperties": False,
+            "x-cli": {"action": name, "examples": [example, *settings.get("examples", [])]},
+        }
+    return {
+        "$id": metadata["id"],
+        "title": metadata["title"],
+        "description": metadata["description"],
+        "type": "object",
+        "oneOf": [{"$ref": f"#/$defs/{name}"} for name in names],
+        "$defs": {**definitions, "source": document["source"], "runtime": document["runtime"]},
+    }
 
 
 def check_relations(validator, rules, value, schema):
@@ -149,19 +217,15 @@ class Contract:
     @cache
     @contract_errors()
     def from_root(cls, root):
-        paths = [root / name for name in ("contract.yaml", "contract.yml")]
-        paths = [path for path in paths if path.exists() or path.is_symlink()]
-        if len(paths) != 1 or paths[0].is_symlink() or not paths[0].is_file():
-            raise ValueError("Expected a single regular contract.yaml or contract.yml file")
-        return cls(paths[0])
+        return cls(contract_path(root))
 
     def __init__(self, path):
         self.path = path
-        doc = load_yaml(path)
-        dialect = load_yaml(STANDARD / "cli-contract.schema.yaml")
-        Draft202012Validator(dialect).validate(doc)
-        Draft202012Validator.check_schema(doc)
+        self.document = load_yaml(path)
+        contract_schema().validate(self.document)
         self.executable = executable_name(path.parent)
+        doc = compile_schema(self.document, self.executable)
+        Draft202012Validator.check_schema(doc)
         self.defs = doc["$defs"]
         self.validator = Validator(doc)
         self.grammar = GRAMMAR
@@ -169,18 +233,12 @@ class Contract:
         self.names = set()
         for name, spec in self.defs.items():
             check_links(spec, self.defs, (name,))
-        for target in ("source", "runtime"):
-            if target in self.defs and not isinstance(self.defs[target], dict):
-                raise ValueError(f"$defs.{target} must be an object schema")
-        source = self.defs.get("source", {}).get("properties", {})
-        if "runtime" in self.defs:
-            self.runtime = self.runtime_settings()
+        source = record_fields(self.defs["source"], require_all=False)
+        self.runtime = self.runtime_settings()
         for kind in ("name", "value", "integer", "number"):
             re.compile(self.grammar[kind])
         for ref in doc["oneOf"]:
             name = definition(ref["$ref"])
-            if name not in self.defs:
-                raise ValueError(f"Unknown command branch {name}")
             fields = self.branch_fields(name, source)
             self.names.update(fields)
             self.branches[name] = (fields, self.validator.evolve(schema=ref))
@@ -198,8 +256,9 @@ class Contract:
         if binding["action"] == "run":
             if switches:
                 raise ValueError(f"Unexpected discovery switch in {name}")
-            if "source" in self.defs or "input-kind" in binding:
-                if binding.get("input-kind") not in source.get("kind", {}).get("enum", []):
+            if "kind" in source or "input-kind" in binding:
+                kind = source.get("kind")
+                if not isinstance(kind, dict) or binding.get("input-kind") not in kind.get("enum", []):
                     raise ValueError(f"Unknown input kind in {name}")
         elif (switches != {binding["action"]} or not switches.issubset(node.get("required", []))
               or "input-kind" in binding):
@@ -220,11 +279,7 @@ class Contract:
         return fields
 
     def runtime_settings(self):
-        policy = self.defs["runtime"]
-        fields = policy.get("properties", {})
-        closed = policy.get("additionalProperties") is False
-        if not fields or not closed or set(policy.get("required", [])) != set(fields):
-            raise ValueError("Runtime settings must be closed and explicit")
+        fields = record_fields(self.defs["runtime"], require_all=True)
         settings = {key: deepcopy(spec["const"]) for key, spec in fields.items()}
         known = {f"#/$defs/{name}" for name in self.defs}
         for ref in local_references(settings):
@@ -275,8 +330,7 @@ class Contract:
         binding = self.defs[name]["x-cli"]
         if binding["action"] != "run":
             return name, options
-        if "source" in self.defs:
-            self.validator.evolve(schema=self.defs["source"]).validate(facts)
+        self.validator.evolve(schema=self.defs["source"]).validate(facts)
         if "input-kind" in binding and facts.get("kind") != binding["input-kind"]:
             raise ValueError("Input kind mismatch")
         for flag, field in self.branches[name][0].items():
@@ -316,13 +370,10 @@ class Contract:
 
     @contract_errors()
     def check_examples(self):
-        for example in self.validator.schema.get("examples", []):
-            self.validator.validate(example)
         for name, spec in self.defs.items():
             for example in spec.get("examples", []):
                 self.validator.evolve(schema=spec).validate(example)
-        sources = self.defs.get("source", {})
-        facts = {item["kind"]: item for item in sources.get("examples", [])}
+        facts = {item["kind"]: item for item in self.defs["source"].get("examples", []) if "kind" in item}
         count = 0
         for name in self.branches:
             binding = self.defs[name].get("x-cli", {})

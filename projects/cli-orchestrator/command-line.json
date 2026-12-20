@@ -3,7 +3,10 @@
   "executable-name": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
   "prefix": "--",
   "name": "^(?=.{2,}$)[a-z][a-z0-9]*(-[a-z0-9]+)*$",
-  "switches": ["help", "describe"],
+  "switches": {
+    "help": "Show the available options.",
+    "describe": "Export the machine-readable contract."
+  },
   "value": "^(?!-)[^\\u0000]*$",
   "max-safe-integer": 9007199254740991,
   "integer": "^(0|[1-9][0-9]*)$",

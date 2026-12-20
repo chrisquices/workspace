@@ -21,7 +21,7 @@ def check(root):
     count = contract.check_examples()
     explained = root / f"contract.explained{contract.path.suffix}"
     if explained.exists() or explained.is_symlink():
-        if explained.is_symlink() or load_yaml(explained) != contract.validator.schema:
+        if explained.is_symlink() or load_yaml(explained) != contract.document:
             raise ValueError(f"{explained.name} must match {contract.path.name}")
 
     documented = 0

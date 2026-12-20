@@ -10,46 +10,78 @@ $vocabulary:
 title: CLI contract
 type: object
 additionalProperties: false
-required: [$id, title, type, oneOf, $defs]
+required: [metadata, definitions, source, runtime]
 properties:
-  $id: { type: string, pattern: '^urn:cli-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
-  title: { type: string, minLength: 1 }
-  description: { type: string }
-  type: { const: object }
-  examples: { type: array, items: { type: object } }
-  oneOf:
-    type: array
-    minItems: 1
-    uniqueItems: true
-    items:
-      type: object
-      additionalProperties: false
-      required: [$ref]
-      properties:
-        $ref: { $ref: '#/$defs/reference' }
-  $defs:
+  metadata:
     type: object
-    propertyNames: { pattern: '^[A-Za-z][A-Za-z0-9_-]*$' }
-    additionalProperties: { $ref: '#/$defs/node' }
+    additionalProperties: false
+    required: [id, title, description]
+    properties:
+      id: { type: string, pattern: '^urn:cli-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
+      title: { $ref: '#/$defs/text' }
+      description: { $ref: '#/$defs/text' }
+  definitions:
+    type: object
+    minProperties: 1
+    propertyNames: { $ref: '#/$defs/name' }
+    properties:
+      help:
+        type: object
+        additionalProperties: false
+        required: [description, properties, examples]
+        properties:
+          description: { $ref: '#/$defs/text' }
+          properties:
+            $ref: '#/$defs/fields'
+            minProperties: 1
+          examples: { $ref: '#/$defs/command-examples' }
+      describe: false
+      source: false
+      runtime: false
+    additionalProperties:
+      $ref: '#/$defs/node'
+      type: object
+  source: { $ref: '#/$defs/record' }
+  runtime:
+    $ref: '#/$defs/record'
+    properties:
+      properties:
+        additionalProperties:
+          type: object
+          required: [const]
 $defs:
+  text: { type: string, pattern: '\S' }
   name: { type: string, pattern: '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' }
   names:
     type: array
     uniqueItems: true
     items: { $ref: '#/$defs/name' }
-  reference: { type: string, pattern: '^#/\$defs/[A-Za-z][A-Za-z0-9_-]*$' }
+  reference: { type: string, pattern: '^#/\$defs/[a-z][a-z0-9]*(-[a-z0-9]+)*$' }
+  fields:
+    type: object
+    propertyNames: { $ref: '#/$defs/name' }
+    additionalProperties: { $ref: '#/$defs/node' }
+  record:
+    $ref: '#/$defs/node'
+    type: object
+    required: [type, required, additionalProperties, properties]
+    properties:
+      type: { const: object }
+      additionalProperties: { const: false }
+      properties: { minProperties: 1 }
+  command-examples:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: { $ref: '#/$defs/text' }
   binding:
     type: object
     minProperties: 1
     additionalProperties: false
     properties:
       unit: { $ref: '#/$defs/name' }
-      examples:
-        type: array
-        minItems: 1
-        uniqueItems: true
-        items: { type: string, minLength: 1 }
-      action: { enum: [help, describe, run] }
+      examples: { $ref: '#/$defs/command-examples' }
+      action: { const: run }
       input-kind: { $ref: '#/$defs/name' }
       file-schema: { $ref: '#/$defs/reference' }
       derive: { const: true }
@@ -88,10 +120,7 @@ $defs:
       type: { enum: [string, number, integer, boolean, object, array, 'null'] }
       const: true
       enum: { type: array, minItems: 1, uniqueItems: true }
-      properties:
-        type: object
-        propertyNames: { $ref: '#/$defs/name' }
-        additionalProperties: { $ref: '#/$defs/node' }
+      properties: { $ref: '#/$defs/fields' }
       required: { $ref: '#/$defs/names' }
       additionalProperties: { type: boolean }
       unevaluatedProperties: { type: boolean }
