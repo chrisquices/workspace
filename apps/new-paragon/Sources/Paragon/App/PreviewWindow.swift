@@ -48,9 +48,12 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
             }
             state = body
             window?.title = name
-            if opening {
-                // Keep keyboard focus in the file browser until the user clicks the preview.
-                window?.orderFront(nil)
+            if opening, let window {
+                // Reorder a visible preview left behind on another Space without taking keyboard focus.
+                if window.isVisible && !window.isOnActiveSpace && !window.styleMask.contains(.fullScreen) {
+                    window.orderOut(nil)
+                }
+                window.orderFront(nil)
             }
             if loaded { sendState() }
         } else if sender === web, message.name == "previewAction",
@@ -83,6 +86,8 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
                                         dragLeading: 100, dragTrailing: 128)
         window.backgroundColor = NSColor(srgbRed: 0.07, green: 0.07, blue: 0.07, alpha: 1)
         web.underPageBackgroundColor = window.backgroundColor
+        // The preloaded window can outlive the Space where it was first displayed.
+        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         window.animationBehavior = .none
         window.contentMinSize = NSSize(width: 400, height: 300)
         window.delegate = self

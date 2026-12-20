@@ -42,7 +42,7 @@ final class PreviewTransition {
             let image = try? await web.takeSnapshot(configuration: config)
             guard let self, !Task.isCancelled else { return }
             self.snapshot = nil
-            guard let image else {
+            guard let image, window.isOnActiveSpace else {
                 completion()
                 return
             }
@@ -59,6 +59,7 @@ final class PreviewTransition {
         panel.backgroundColor = .clear
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
+        panel.collectionBehavior = window.collectionBehavior
         panel.animationBehavior = .none
         panel.isExcludedFromWindowsMenu = true
         overlay = panel
