@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 
-STANDARD = Path(__file__).resolve().parent.parent
+STANDARD = Path(__file__).resolve().parents[2]
 GRAMMAR = json.loads((STANDARD / "command-line.json").read_text(encoding="utf-8"))
 STYLE = GRAMMAR["examples"]
 QUOTE = STYLE["string-quote"]

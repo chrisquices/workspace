@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover Orchestrator rules and check one CLI project in a single pass."""
+"""Check every sibling CLI project once. Run without arguments for the full scan."""
 
 import json
 from pathlib import Path
@@ -8,25 +8,16 @@ import sys
 
 
 sys.dont_write_bytecode = True
-RULES = Path(__file__).resolve().with_name("rules")
-HELP = """Usage
-  python3 run-lint.py [options]
+LINT = Path(__file__).resolve().parent
+ROOT = LINT.parent
+RULES = LINT / "rules"
 
-Options
-  --project <path>       Root directory of the CLI to check.
-  --rule <name>          Run one CLI rule by its full dotted name.
-  --command-file <path>  Check one written command against the project contract.
-  --describe             List the discovered rules as JSON.
-  --help                 Show this help.
 
-Examples
-  python3 run-lint.py \\
-    --project "../../../cli-supermotion"
-
-  python3 run-lint.py \\
-    --project "../../../cli-sneakpeek" \\
-    --rule "cli.source.contract.require-valid-schema"
-"""
+def projects():
+    return sorted(
+        path for path in ROOT.parent.iterdir()
+        if path != ROOT and path.name.startswith("cli-") and not path.is_symlink() and path.is_dir()
+    )
 
 
 def load(path):
@@ -70,12 +61,10 @@ def lint(root, checks):
             detail = check(root)
         except (ImportError, OSError, ValueError) as error:
             failures += 1
-            print(f"ERROR  {name}\n{error}", file=sys.stderr)
+            print(f"ERROR  {root.name}  {name}\n{error}", file=sys.stderr)
         else:
-            print(f"PASS  {name}" + (f"  {detail}" if detail else ""))
-    label = "rule" if len(checks) == 1 else "rules"
-    print(f"{len(checks)} CLI {label} checked, {failures} failed.")
-    return int(bool(failures))
+            print(f"PASS  {root.name}  {name}" + (f"  {detail}" if detail else ""))
+    return failures
 
 
 def check_command(root, command_file, tokens):
@@ -91,27 +80,29 @@ def check_command(root, command_file, tokens):
 
 
 def main(args):
-    from helpers.command import tokenize
+    from helpers.command import GRAMMAR, tokenize
 
     end = args.index("--") if "--" in args else len(args)
-    options = tokenize(args[:end], {"project", "rule", "command-file", "help", "describe"})
+    switches = set(GRAMMAR["switches"])
+    names = {"rule", "command-file"} | switches
+    options = tokenize(args[:end], names)
     if options == {"help": True} and end == len(args):
-        print(HELP, end="")
+        print(__doc__)
+        print(f"Project directory: {ROOT.parent}")
+        for name in sorted(names):
+            print(f"  {GRAMMAR['prefix']}{name}" + ("" if name in switches else " <value>"))
         return 0
     checks, descriptions = discover()
     if options == {"describe": True} and end == len(args):
         print(json.dumps(descriptions, indent=2, sort_keys=True))
         return 0
-    if not options.get("project") or {"help", "describe"} & options.keys():
-        raise ValueError("Supply --project, or use --help or --describe alone.")
-    root = Path(options["project"]).resolve(strict=True)
-    if not root.is_dir():
-        raise ValueError(f"Expected a project directory: {root}")
+    if switches & options.keys():
+        raise ValueError("Use --help or --describe alone.")
     if "command-file" in options or end < len(args):
         tokens = args[end + 1:]
         if "rule" in options or (end < len(args) and ("command-file" in options or not tokens)):
             raise ValueError("Use one command file or one argument list after -- without --rule.")
-        check_command(root, options.get("command-file"), tokens)
+        check_command(Path.cwd(), options.get("command-file"), tokens)
         return 0
     if "rule" in options:
         name = options["rule"]
@@ -121,7 +112,13 @@ def main(args):
             print(f"PASS  {name}")
             return 0
         checks = {name: checks[name]}
-    return lint(root, checks)
+    targets = projects()
+    if not targets:
+        print("No CLI projects found.")
+        return 0
+    failures = sum(lint(root, checks) for root in targets)
+    print(f"Projects checked: {len(targets)}. Checks run: {len(targets) * len(checks)}. Failures: {failures}.")
+    return int(bool(failures))
 
 
 if __name__ == "__main__":
