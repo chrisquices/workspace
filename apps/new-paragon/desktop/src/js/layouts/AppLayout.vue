@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Button } from "workspace-packages/ui/button";
 import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
+import { Plus } from "@lucide/vue";
+import { files } from "@/lib/file-actions";
 import type { FolderEntry } from "../../bridge";
 
 // import { useTemplateRef } from "vue";
@@ -67,6 +69,11 @@ const emit = defineEmits<{ home: []; browse: [path: string[]] }>();
                                 :is-active="!home && activeSpace === space.name" :aria-current="!home && activeSpace === space.name ? 'location' : undefined"
                                 :disabled="busy" @click="emit('browse', [space.name])">
                                 <span class="text-center uppercase">{{ Array.from(space.name).slice(0, 2).join('') }}</span>
+                            </SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                            <SidebarMenuButton type="button" size="icon" tooltip="New Space" aria-label="New Space" :disabled="files.processing" @click="files.create('')">
+                                <Plus aria-hidden="true" />
                             </SidebarMenuButton>
                         </SidebarMenuItem>
                         <!--

@@ -1,0 +1,146 @@
+import { inject, provide, reactive, type InjectionKey } from "vue";
+import { editFolder, type FolderCommand } from "../../bridge";
+
+function parts(path: string) {
+    return path ? path.split("/") : [];
+}
+
+function reason(error: unknown) {
+    return error instanceof Error ? error.message : String(error);
+}
+
+export const files = reactive({
+    processing: false,
+    error: "",
+    clipboard: [] as string[],
+    prompt: null as null | { action: "create" | "rename"; path: string; title: string; name: string },
+    trash: [] as string[],
+
+    create(parent: string) {
+        if (files.processing) return;
+        const title = !parent ? "New Space" : parent.includes("/") ? "New Folder" : "New Collection";
+        files.error = "";
+        files.prompt = { action: "create", path: parent, title, name: "" };
+    },
+
+    rename(path: string) {
+        if (files.processing) return;
+        files.error = "";
+        files.prompt = { action: "rename", path, title: "Rename", name: parts(path).at(-1)! };
+    },
+
+    async save() {
+        if (!files.prompt || files.processing) return;
+        const { action, path, name } = files.prompt;
+        if (await perform([{ action, path: parts(path), name }])) {
+            files.prompt = null;
+        }
+    },
+
+    confirmTrash(paths: string[]) {
+        if (files.processing) return;
+        files.error = "";
+        files.trash = paths;
+    },
+
+    async sendToTrash() {
+        if (files.processing) return;
+        const targets = files.trash;
+        await perform(targets.map(path => ({ action: "trash", path: parts(path) })));
+        files.trash = [];
+    },
+
+    copy(paths: string[]) {
+        if (files.processing) return;
+        files.error = "";
+        files.clipboard = [...paths];
+    },
+
+    async transfer(destination: string, action: "copy" | "move") {
+        if (files.processing || !files.clipboard.length) return;
+        const targets = [...files.clipboard];
+        const completed = await perform(targets.map(path => ({
+            action, path: parts(path), destination: parts(destination),
+        })));
+        if (completed) files.clipboard = [];
+    },
+});
+
+async function perform(commands: FolderCommand[]): Promise<boolean> {
+    files.processing = true;
+    files.error = "";
+    let completed = 0;
+    try {
+        for (const command of commands) {
+            await editFolder(command);
+            completed++;
+            if (command.action !== "create") {
+                const source = command.path.join("/");
+                files.clipboard = files.clipboard.filter(path => path !== source && !path.startsWith(source + "/"));
+            }
+        }
+        return true;
+    } catch (error) {
+        const failed = commands[completed];
+        const item = failed.action === "create" ? failed.name : failed.path.at(-1);
+        const progress = commands.length > 1 ? completed + " of " + commands.length + " completed. " : "";
+        files.error = progress + (item ? "“" + item + "” — " : "") + reason(error);
+        return false;
+    } finally {
+        files.processing = false;
+        window.dispatchEvent(new Event("paragon-folder-change"));
+    }
+}
+
+function spaceActions(space: string, location: () => string) {
+    const absolute = (uid: string) => uid ? space + "/" + uid : space;
+
+    function restriction(uid: string, move: boolean) {
+        const destination = absolute(uid);
+        for (const source of files.clipboard) {
+            if (destination === source || destination.startsWith(source + "/")) {
+                return "Choose a destination outside the copied folder.";
+            }
+            const parent = source.slice(0, source.lastIndexOf("/"));
+            if (!parent.includes("/") && uid) return "Choose a space for this collection.";
+            if (parent.includes("/") && !uid) return "Choose a collection or folder for these items.";
+            if (move && parent === destination) return "Already in this folder.";
+        }
+        return "";
+    }
+
+    const actions = reactive({
+        get count() { return files.clipboard.length; },
+        get processing() { return files.processing; },
+        get restriction() { return restriction(location(), true); },
+        get canPasteHere() { return !!files.clipboard.length && !files.processing && !restriction(location(), false); },
+        get canMoveHere() { return !!files.clipboard.length && !files.processing && !restriction(location(), true); },
+        canPasteInto(uid: string): boolean {
+            return !!files.clipboard.length && !files.processing && !restriction(uid, false);
+        },
+        create(uid = location()) { files.create(absolute(uid)); },
+        rename(uid: string) { files.rename(absolute(uid)); },
+        remove(uids: string[]) { files.confirmTrash(uids.map(absolute)); },
+        copy(uids: string[]) { files.copy(uids.map(absolute)); },
+        clear() { files.copy([]); },
+        pasteHere() { return files.transfer(absolute(location()), "copy"); },
+        moveHere() { return files.transfer(absolute(location()), "move"); },
+        pasteInto(uid: string) { return files.transfer(absolute(uid), "copy"); },
+    });
+    return actions;
+}
+
+export type SpaceActions = ReturnType<typeof spaceActions>;
+const spaceKey: InjectionKey<SpaceActions> = Symbol("Space actions");
+
+export function provideSpaceActions(space: string, location: () => string) {
+    const actions = spaceActions(space, location);
+    provide(spaceKey, actions);
+    return actions;
+}
+
+export function useSpaceActions() {
+    const actions = inject(spaceKey);
+    if (!actions) throw new Error("Missing space actions.");
+    return actions;
+}

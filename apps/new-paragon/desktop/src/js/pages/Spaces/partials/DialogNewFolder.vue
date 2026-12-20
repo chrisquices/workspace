@@ -1,92 +1,42 @@
 <script setup lang="ts">
 import { Button } from "@/components/primitives/button";
-import { toastFirstValidationError, useInertiaHelperForm } from "@/lib/inertia-helper";
+import { files } from "@/lib/file-actions";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/primitives/field";
 import { Form } from "@/components/primitives/form";
 import { Input } from "@/components/primitives/input";
-import { store } from "@/actions/App/Http/Controllers/FileController";
-import type { NewFolderLocation } from "@/types/space";
-
-defineOptions({
-    inheritAttrs: false,
-});
-
-defineExpose({
-    show(data: NewFolderLocation): void {
-        newFolderDialog.show({
-            spaceUid: data.spaceUid,
-            collectionUid: data.collectionUid,
-            parentUid: data.folderUid,
-        });
-    },
-});
-
-const newFolderDialog = useInertiaHelperForm({
-    config: {
-        openable: true,
-        minimumLoading: true,
-    },
-    form: {
-        name: "",
-        spaceUid: "",
-        collectionUid: "",
-        parentUid: null as string | null,
-
-        handleSubmit(): void {
-            if (this.processing) return;
-
-            this.name = this.name.trim();
-
-            this.submit();
-        },
-
-        submit(): void {
-            this.post(store.url(), {
-                invalidateCacheTags: ["space"],
-
-                onSuccess: function () {
-                    newFolderDialog.hide();
-                },
-
-                onError: function (errors) {
-                    toastFirstValidationError(errors);
-                },
-            });
-        },
-    },
-});
 </script>
 
 <template>
 
     <!-- New Folder Dialog -->
     <Dialog
-        :open="newFolderDialog.isOpen"
-        :dismissible="!newFolderDialog.processing"
-        :processing="newFolderDialog.processing"
-        @update:open="newFolderDialog.setOpen">
+        v-if="files.prompt"
+        :open="true"
+        :dismissible="!files.processing"
+        :processing="files.processing"
+        @update:open="open => { if (!open && !files.processing) { files.prompt = null; files.error = ''; } }">
         <DialogContent v-bind="$attrs">
             <DialogHeader>
-                <DialogTitle>New Folder</DialogTitle>
+                <DialogTitle>{{ files.prompt.title }}</DialogTitle>
             </DialogHeader>
 
-            <Form id="new-folder-dialog-form" @submit.prevent="newFolderDialog.handleSubmit()">
+            <Form id="new-folder-dialog-form" @submit.prevent="files.save()">
                 <FieldGroup>
 
                     <!-- Folder Name -->
-                    <Field orientation="vertical" :data-invalid="Boolean(newFolderDialog.errors.name)">
-                        <FieldLabel for="new-folder-dialog-form-name">Folder Name</FieldLabel>
+                    <Field orientation="vertical" :data-invalid="Boolean(files.error)">
+                        <FieldLabel for="new-folder-dialog-form-name">Name</FieldLabel>
                         <FieldContent>
                             <Input
                                 id="new-folder-dialog-form-name"
                                 type="text"
-                                v-model="newFolderDialog.name"
+                                v-model="files.prompt.name"
                                 required
                                 maxlength="255"
-                                :disabled="newFolderDialog.processing" />
+                                :disabled="files.processing" />
 
-                            <FieldError v-if="newFolderDialog.errors.name" :errors="[newFolderDialog.errors.name]" />
+                            <FieldError v-if="files.error" :errors="[files.error]" />
                         </FieldContent>
                     </Field>
                 </FieldGroup>
@@ -96,13 +46,13 @@ const newFolderDialog = useInertiaHelperForm({
 
                 <!-- Cancel -->
                 <DialogClose as-child>
-                    <Button type="button" variant="secondary" size="default" :disabled="newFolderDialog.processing" title="Cancel" aria-label="Cancel">
+                    <Button type="button" variant="secondary" size="default" :disabled="files.processing" title="Cancel" aria-label="Cancel">
                         <span>Cancel</span>
                     </Button>
                 </DialogClose>
 
                 <!-- Save -->
-                <Button type="submit" form="new-folder-dialog-form" variant="primary" size="default" :loading="newFolderDialog.processing" :disabled="newFolderDialog.processing" title="Save" aria-label="Save">
+                <Button type="submit" form="new-folder-dialog-form" variant="primary" size="default" :loading="files.processing" :disabled="files.processing" title="Save" aria-label="Save">
                     <span>Save</span>
                 </Button>
             </DialogFooter>

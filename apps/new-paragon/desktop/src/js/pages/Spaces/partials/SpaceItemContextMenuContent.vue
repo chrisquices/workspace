@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSpaceActions } from "@/lib/file-actions";
 import { computed } from "vue";
 import { Files } from "@lucide/vue";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
@@ -24,11 +25,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     open: []
-    rename: []
-    delete: []
 }>();
 
 const multiple = computed(() => props.targets.length > 1);
+
+const actions = useSpaceActions();
 </script>
 
 <template>
@@ -87,7 +88,8 @@ const multiple = computed(() => props.targets.length > 1);
                 title="Rename"
                 aria-label="Rename"
                 :tooltip="true"
-                disabled />
+                :disabled="actions.processing"
+                @trigger="actions.rename(props.item.uid)" />
 
             <!-- Copy -->
             <ActionCopy
@@ -98,7 +100,8 @@ const multiple = computed(() => props.targets.length > 1);
                 title="Copy"
                 aria-label="Copy"
                 :tooltip="true"
-                disabled />
+                :disabled="actions.processing"
+                @trigger="actions.copy(props.targets)" />
 
             <!-- Paste Here -->
             <ActionPasteHere
@@ -108,7 +111,8 @@ const multiple = computed(() => props.targets.length > 1);
                 :title="props.item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                 :aria-label="props.item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                 :tooltip="true"
-                disabled />
+                :disabled="props.item.type === 'folder' ? !actions.canPasteInto(props.item.uid) : !actions.canPasteHere"
+                @trigger="props.item.type === 'folder' ? actions.pasteInto(props.item.uid) : actions.pasteHere()" />
 
             <!-- Download -->
             <ActionDownload
@@ -156,7 +160,8 @@ const multiple = computed(() => props.targets.length > 1);
             title="Delete"
             aria-label="Delete"
             :tooltip="false"
-            disabled />
+            :disabled="actions.processing"
+            @trigger="actions.remove(props.targets)" />
 
         <!-- Delete Permanently -->
         <ActionDeletePermanently

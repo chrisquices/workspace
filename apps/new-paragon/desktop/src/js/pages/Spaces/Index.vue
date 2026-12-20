@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { files } from "@/lib/file-actions";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { Lens } from "@lucide/vue";
 import type { FolderEntry } from "../../../bridge";
 import { Grid, GridItem, GridItemContent } from "@/components/primitives/grid";
@@ -30,13 +32,22 @@ const emit = defineEmits<{ select: [name: string] }>();
 
                             <!-- Space card -->
                             <GridItemContent class="h-full aspect-auto overflow-visible">
-                                <SpaceCard
-                                    ref="spaceCard"
-                                    type="Space"
-                                    :name="space.name"
-                                    color="blue"
-                                    :icon="Lens"
-                                    @select="emit('select', space.name)" />
+                                <ContextMenu>
+                                    <ContextMenuTrigger as-child>
+                                        <SpaceCard
+                                            ref="spaceCard"
+                                            type="Space"
+                                            :name="space.name"
+                                            color="blue"
+                                            :icon="Lens"
+                                            @select="emit('select', space.name)" />
+                                    </ContextMenuTrigger>
+                                    <ContextMenuContent>
+                                        <ContextMenuItem @select="files.create(space.name)">New Collection</ContextMenuItem>
+                                        <ContextMenuItem @select="files.rename(space.name)">Rename Space</ContextMenuItem>
+                                        <ContextMenuItem @select="files.confirmTrash([space.name])">Move Space to Trash</ContextMenuItem>
+                                    </ContextMenuContent>
+                                </ContextMenu>
                             </GridItemContent>
                         </GridItem>
                     </Grid>

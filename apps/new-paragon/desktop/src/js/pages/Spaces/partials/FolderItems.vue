@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
+import { useEventListener } from "@vueuse/core";
+import { files, useSpaceActions } from "@/lib/file-actions";
 import { mediaIcons } from "@/lib/media";
 import { ContextMenu, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { Grid, GridItem, GridItemContent, GridItemLabel } from "@/components/primitives/grid";
@@ -9,8 +11,52 @@ import SpaceItemContextMenuContent from "./SpaceItemContextMenuContent.vue";
 
 const props = defineProps<{ items: SpaceItem[]; mode: "grid" | "table"; size: number }>();
 const emit = defineEmits<{ browse: [uid: string] }>();
+// region --- Table layout
 const rowSizes = Object.keys(tableSizes) as (keyof typeof tableSizes)[];
 const rowSize = computed(() => rowSizes[props.size]);
+// endregion
+
+// region --- Selection and file actions
+const actions = useSpaceActions();
+const selected = ref(new Set<string>());
+watch(() => props.items, items => {
+    const visible = new Set(items.map(item => item.uid));
+    for (const id of selected.value) if (!visible.has(id)) selected.value.delete(id);
+});
+
+function select(event: MouseEvent, item: SpaceItem) {
+    if (event.metaKey || event.shiftKey) {
+        if (selected.value.has(item.uid)) selected.value.delete(item.uid);
+        else selected.value.add(item.uid);
+    } else if (item.type === "folder") {
+        emit("browse", item.uid);
+    } else {
+        selected.value = new Set([item.uid]);
+    }
+}
+
+function targets(uid: string) {
+    return selected.value.has(uid) ? [...selected.value] : [uid];
+}
+
+useEventListener(window, "keydown", event => {
+    if (event.repeat || files.prompt || files.trash.length || files.processing) return;
+    if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], [role=dialog], [role=menu]")) return;
+    if (event.key === "Escape") selected.value.clear();
+    if (!event.metaKey) return;
+    const key = event.key.toLowerCase();
+    if (key === "a") {
+        event.preventDefault();
+        selected.value = new Set(props.items.map(item => item.uid));
+    } else if (selected.value.size && key === "c") {
+        event.preventDefault();
+        actions.copy([...selected.value]);
+    } else if (selected.value.size && key === "backspace") {
+        event.preventDefault();
+        actions.remove([...selected.value]);
+    }
+});
+// endregion
 </script>
 
 <template>
@@ -18,15 +64,15 @@ const rowSize = computed(() => rowSizes[props.size]);
         <ContextMenu v-for="item in items" :key="item.uid">
             <ContextMenuTrigger as-child @contextmenu.stop>
                 <GridItem class="bg-surface solid-surface noise-texture px-2 pt-2 pb-0 focus-visible:outline-2 focus-visible:outline-ring"
-                    :title="item.name" :interactive="item.type === 'folder'"
-                    @click="item.type === 'folder' && emit('browse', item.uid)">
+                    :title="item.name" :interactive="true" :selected="selected.has(item.uid)"
+                    @click="select($event, item)">
                     <GridItemContent class="flex items-center justify-center">
                         <component :is="mediaIcons[item.type]" class="size-8 text-foreground-muted" aria-hidden="true" />
                     </GridItemContent>
                     <GridItemLabel variant="below" class="flex px-0.5" :name="item.name" />
                 </GridItem>
             </ContextMenuTrigger>
-            <SpaceItemContextMenuContent :item="item" :targets="[item.uid]" :is-trash="false" @open="emit('browse', item.uid)" />
+            <SpaceItemContextMenuContent :item="item" :targets="targets(item.uid)" :is-trash="false" @open="emit('browse', item.uid)" />
         </ContextMenu>
     </Grid>
     <Table v-else>
@@ -36,17 +82,16 @@ const rowSize = computed(() => rowSizes[props.size]);
         <TableBody>
             <ContextMenu v-for="item in items" :key="item.uid">
                 <ContextMenuTrigger as-child @contextmenu.stop>
-                    <TableRow>
+                    <TableRow :data-state="selected.has(item.uid) ? 'selected' : undefined" @click="select($event, item)">
                         <TableCell :size="rowSize">
-                            <button v-if="item.type === 'folder'" type="button" class="flex items-center gap-2" @click="emit('browse', item.uid)">
-                                <component :is="mediaIcons.folder" aria-hidden="true" />{{ item.name }}
+                            <button type="button" class="flex items-center gap-2" :aria-pressed="selected.has(item.uid)">
+                                <component :is="mediaIcons[item.type]" aria-hidden="true" />{{ item.name }}
                             </button>
-                            <span v-else class="flex items-center gap-2"><component :is="mediaIcons[item.type]" aria-hidden="true" />{{ item.name }}</span>
                         </TableCell>
                         <TableCell :size="rowSize" class="capitalize">{{ item.type }}</TableCell>
                     </TableRow>
                 </ContextMenuTrigger>
-                <SpaceItemContextMenuContent :item="item" :targets="[item.uid]" :is-trash="false" @open="emit('browse', item.uid)" />
+                <SpaceItemContextMenuContent :item="item" :targets="targets(item.uid)" :is-trash="false" @open="emit('browse', item.uid)" />
             </ContextMenu>
         </TableBody>
     </Table>

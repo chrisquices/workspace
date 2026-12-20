@@ -37,6 +37,9 @@
             ],
             "@/*": [
                 "./src/js/*"
+            ],
+            "workspace-packages/ui-engines/*": [
+                "../../../shared/packages/js/ui-engines/*"
             ]
         }
     },

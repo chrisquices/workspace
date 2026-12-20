@@ -11,21 +11,43 @@ enum Folder {
         info.isDirectory == true && info.isSymbolicLink != true && info.isPackage != true && info.isHidden != true
     }
 
-    static func contents(at path: [String]) throws -> [[String: String]] {
+    static func validate(_ name: String) throws {
+        guard !name.isEmpty, !name.hasPrefix("."), !name.contains("/"), !name.utf8.contains(0) else {
+            throw CocoaError(.fileReadInvalidFileName)
+        }
+    }
+
+    static func directory(at path: [String]) throws -> URL {
         var directory = root
         guard isFolder(try directory.resourceValues(forKeys: keys)) else {
             throw CocoaError(.fileReadNoPermission)
         }
         for name in path {
-            guard !name.isEmpty, !name.hasPrefix("."), !name.contains("/"), !name.utf8.contains(0) else {
-                throw CocoaError(.fileReadInvalidFileName)
-            }
+            try validate(name)
             directory.appendPathComponent(name, isDirectory: true)
             guard isFolder(try directory.resourceValues(forKeys: keys)) else {
                 throw CocoaError(.fileReadNoPermission)
             }
         }
 
+        return directory
+    }
+
+    static func source(at path: [String]) throws -> URL {
+        guard let name = path.last else { throw CocoaError(.fileWriteNoPermission) }
+        try validate(name)
+        let parent = try directory(at: Array(path.dropLast()))
+        let url = parent.appendingPathComponent(name)
+        let info = try url.resourceValues(forKeys: keys)
+        guard info.isSymbolicLink != true, info.isHidden != true,
+              isFolder(info) || (path.count >= 3 && (info.isRegularFile == true || info.isPackage == true)) else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        return url
+    }
+
+    static func contents(at path: [String]) throws -> [[String: String]] {
+        let directory = try directory(at: path)
         let entries = try FileManager.default.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]
         )

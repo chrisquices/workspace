@@ -24,7 +24,9 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate {
             return
         }
         let config = WKWebViewConfiguration()
-        config.userContentController.addScriptMessageHandler(FolderBridge(index: index), contentWorld: .page, name: "listFolder")
+        let folders = FolderBridge(index: index)
+        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "listFolder")
+        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editFolder")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1024, height: 700),

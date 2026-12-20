@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from "vue";
 import { listFolder, type FolderEntry } from "./bridge";
+import DialogNewFolder from "./js/pages/Spaces/partials/DialogNewFolder.vue";
+import AlertDialogDeleteFile from "./js/pages/Spaces/partials/AlertDialogDeleteFile.vue";
+import { files } from "./js/lib/file-actions";
 import AppLayout from "./js/layouts/AppLayout.vue";
 import SpacesShow from "./js/pages/Spaces/Show.vue";
 import SpacesIndex from "./js/pages/Spaces/Index.vue";
@@ -60,4 +63,11 @@ onUnmounted(() => window.removeEventListener("paragon-folder-change", syncSpaces
         <SpacesShow v-if="!home && activeSpace" :key="activeSpace" :space="activeSpace" />
         <SpacesIndex v-else-if="!home" :spaces="spaces" :busy="busy" :error="loadError" @select="openSpaces([$event])" />
     </AppLayout>
+    <DialogNewFolder />
+    <AlertDialogDeleteFile />
+    <div v-if="!files.prompt && (files.error || files.processing)" class="fixed inset-x-4 bottom-4 z-50 mx-auto flex w-fit max-w-full items-center gap-4 rounded-lg border border-border bg-surface p-4 text-sm shadow-lg">
+        <span v-if="files.error" role="alert">{{ files.error }}</span>
+        <span v-else role="status">Working…</span>
+        <button v-if="files.error" type="button" @click="files.error = ''">Dismiss</button>
+    </div>
 </template>

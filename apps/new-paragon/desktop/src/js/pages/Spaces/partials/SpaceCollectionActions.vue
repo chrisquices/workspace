@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useSpaceActions } from "@/lib/file-actions";
+import ActionCopy from "@/components/actions/ActionCopy.vue";
 import { Separator } from "@/components/primitives/separator";
 import ActionDeleteCollection from "@/components/blocks/actions/ActionDeleteCollection.vue";
 import ActionMoveCollectionDown from "@/components/blocks/actions/ActionMoveCollectionDown.vue";
@@ -7,6 +9,7 @@ import ActionNewFolder from "@/components/blocks/actions/ActionNewFolder.vue";
 import ActionRenameCollection from "@/components/blocks/actions/ActionRenameCollection.vue";
 import type { SpaceCollection } from "../space-browser";
 
+const actions = useSpaceActions();
 const props = defineProps<{
     type: "dropdownMenuItem" | "contextMenuItem"
     collection: SpaceCollection
@@ -15,10 +18,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    "new-folder": []
-    "rename": []
     "move": [direction: "up" | "down"]
-    "delete": []
 }>();
 </script>
 
@@ -61,8 +61,10 @@ const emit = defineEmits<{
         title="New Folder"
         aria-label="New Folder"
         :tooltip="false"
-        disabled
-        @trigger="emit('new-folder')" />
+        :disabled="actions.processing"
+        @trigger="actions.create(collection.uid)" />
+
+    <ActionCopy :type="props.type" title="Copy" :tooltip="false" :disabled="actions.processing" @trigger="actions.copy([collection.uid])" />
 
     <!-- Rename Collection -->
     <ActionRenameCollection
@@ -72,8 +74,8 @@ const emit = defineEmits<{
         title="Rename Collection"
         aria-label="Rename Collection"
         :tooltip="false"
-        disabled
-        @trigger="emit('rename')" />
+        :disabled="actions.processing"
+        @trigger="actions.rename(collection.uid)" />
 
     <!-- Delete Collection -->
     <ActionDeleteCollection
@@ -83,8 +85,8 @@ const emit = defineEmits<{
         title="Delete Collection"
         aria-label="Delete Collection"
         :tooltip="false"
-        disabled
-        @trigger="emit('delete')" />
+        :disabled="actions.processing"
+        @trigger="actions.remove([collection.uid])" />
 </template>
 
 <style></style>

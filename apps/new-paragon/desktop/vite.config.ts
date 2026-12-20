@@ -22,6 +22,7 @@ export default defineConfig({
         alias: {
             "workspace-packages/ui/utils": workspace("ui/src/utils.ts"),
             "workspace-packages/ui": primitives,
+            "workspace-packages/ui-engines": workspace("ui-engines"),
             "#ui/components": primitives,
             "@/components/primitives": primitives,
             "@/components/blocks": components,

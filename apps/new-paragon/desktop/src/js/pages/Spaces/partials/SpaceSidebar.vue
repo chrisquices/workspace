@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSpaceActions } from "@/lib/file-actions";
 import { Folder, FolderOpen, Layers, Lens, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { Button } from "@/components/primitives/button";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
@@ -33,6 +34,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{ browse: [uid: string] }>();
+
+const actions = useSpaceActions();
 </script>
 
 <template>
@@ -75,7 +78,8 @@ const emit = defineEmits<{ browse: [uid: string] }>();
                                     title="New Collection"
                                     aria-label="New Collection"
                                     :tooltip="false"
-                                    disabled />
+                                    :disabled="actions.processing"
+                                    @trigger="actions.create('')" />
 
                                 <!-- Space Settings -->
                                 <ActionSpaceSettings
@@ -209,7 +213,8 @@ const emit = defineEmits<{ browse: [uid: string] }>();
                                             title="Copy"
                                             aria-label="Copy"
                                             :tooltip="false"
-                                            disabled />
+                                            :disabled="actions.processing"
+                                            @trigger="actions.copy([node.uid])" />
 
                                         <!-- Download -->
                                         <ActionDownload
@@ -229,7 +234,8 @@ const emit = defineEmits<{ browse: [uid: string] }>();
                                             title="Rename"
                                             aria-label="Rename"
                                             :tooltip="false"
-                                            disabled />
+                                            :disabled="actions.processing"
+                                            @trigger="actions.rename(node.uid)" />
 
                                         <!-- Delete -->
                                         <ActionDelete
@@ -239,7 +245,8 @@ const emit = defineEmits<{ browse: [uid: string] }>();
                                             title="Delete"
                                             aria-label="Delete"
                                             :tooltip="false"
-                                            disabled />
+                                            :disabled="actions.processing"
+                                            @trigger="actions.remove([node.uid])" />
                                     </ContextMenuContent>
                                     </ContextMenu>
                                 </SidebarMenuItem>
@@ -315,7 +322,8 @@ const emit = defineEmits<{ browse: [uid: string] }>();
                 title="New Collection"
                 aria-label="New Collection"
                 :tooltip="false"
-                disabled />
+                :disabled="actions.processing"
+                @trigger="actions.create('')" />
 
             <!-- Space Settings -->
             <ActionSpaceSettings

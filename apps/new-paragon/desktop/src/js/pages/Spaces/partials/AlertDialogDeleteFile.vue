@@ -1,67 +1,20 @@
 <script setup lang="ts">
 import { Trash2, X } from "@lucide/vue";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
-import { toastFirstValidationError, useInertiaHelperForm } from "@/lib/inertia-helper";
+import { files } from "@/lib/file-actions";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/primitives/alert-dialog";
 import { Button } from "@/components/primitives/button";
-import FileController from "@/actions/App/Http/Controllers/FileController";
-
-defineOptions({
-    inheritAttrs: false,
-});
-
-defineExpose({
-    get show() { return deleteFileAlertDialog.show; },
-});
-
-const deleteFileAlertDialog = useInertiaHelperForm({
-    config: {
-        openable: true,
-        minimumLoading: false,
-    },
-    form: {
-        uid: "",
-        name: "",
-        returnToCollection: false,
-
-        handleSubmit(): void {
-            if (this.processing) return;
-
-            this.submit();
-        },
-
-        submit(): void {
-            this.delete(FileController.deleteMethod(this.uid).url, {
-                headers: this.returnToCollection ? { 'X-Space-Return-Collection': "1" } : {},
-                invalidateCacheTags: ["space"],
-                only: ["items", "selectedSpace", "selectedCollection", "selectedFolder", "filters"],
-                showProgress: false,
-                replace: this.returnToCollection,
-                preserveScroll: !this.returnToCollection,
-                preserveState: true,
-
-                onSuccess: function () {
-                    deleteFileAlertDialog.hide();
-                },
-
-                onError: function (errors) {
-                    toastFirstValidationError(errors);
-                },
-            });
-        },
-    },
-});
 </script>
 
 <template>
 
     <!-- This item will be deleted and sent to the Trash. -->
     <AlertDialog
-        :open="deleteFileAlertDialog.isOpen"
-        :dismissible="!deleteFileAlertDialog.processing"
-        :processing="deleteFileAlertDialog.processing"
-        @update:open="open => { if (!deleteFileAlertDialog.processing) {
-            deleteFileAlertDialog.setOpen(open);
+        :open="files.trash.length > 0"
+        :dismissible="!files.processing"
+        :processing="files.processing"
+        @update:open="open => { if (!files.processing) {
+            if (!open) files.trash = [];
         } }">
         <AlertDialogContent v-bind="$attrs">
             <AlertDialogHeader class="min-w-0">
@@ -69,23 +22,23 @@ const deleteFileAlertDialog = useInertiaHelperForm({
                     <span class="shrink-0">Delete</span>
 
                     <!-- File name -->
-                    <TruncateMiddle class="min-w-0 w-fit" optimize>"{{ deleteFileAlertDialog.name }}"?</TruncateMiddle>
+                    <TruncateMiddle class="min-w-0 w-fit" optimize>{{ files.trash.length === 1 ? files.trash[0].split('/').at(-1) : files.trash.length + ' items' }}?</TruncateMiddle>
                 </AlertDialogTitle>
 
-                <AlertDialogDescription>This item will be deleted and sent to the Trash.</AlertDialogDescription>
+                <AlertDialogDescription>Move the selection and its contents to macOS Trash?</AlertDialogDescription>
             </AlertDialogHeader>
 
             <AlertDialogFooter>
 
                 <!-- Delete -->
-                <AlertDialogAction as-child variant="destructive" @click.prevent="deleteFileAlertDialog.handleSubmit()">
-                    <Button type="button" variant="destructive" size="default" :loading="deleteFileAlertDialog.processing" title="Delete" aria-label="Delete">
+                <AlertDialogAction as-child variant="destructive" @click.prevent="files.sendToTrash()">
+                    <Button type="button" variant="destructive" size="default" :loading="files.processing" title="Delete" aria-label="Delete">
                         <Trash2 />
                         <span>Delete</span>
                     </Button>
                 </AlertDialogAction>
 
-                <AlertDialogCancel type="button" :disabled="deleteFileAlertDialog.processing">
+                <AlertDialogCancel type="button" :disabled="files.processing">
                     <X />
                     Cancel
                 </AlertDialogCancel>

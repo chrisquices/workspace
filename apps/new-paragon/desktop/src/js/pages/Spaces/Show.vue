@@ -2,7 +2,9 @@
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { useSpaceBrowser, type FileTypeGroup } from "./space-browser";
 import FolderItems from "./partials/FolderItems.vue";
-import { useMediaQuery } from "@vueuse/core";
+import { provideSpaceActions, files } from "@/lib/file-actions";
+import SpaceClipboardBar from "./partials/SpaceClipboardBar.vue";
+import { useEventListener, useMediaQuery } from "@vueuse/core";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { ChevronDown, Trash2, Info, LayoutGrid, Table2, TriangleAlert } from "@lucide/vue";
 import { Alert, AlertDescription, AlertTitle } from "@/components/primitives/alert";
@@ -39,6 +41,23 @@ import { Folder, Layers } from "@lucide/vue";
 
 const props = defineProps<{ space: string; isTrash?: boolean }>();
 const browser = useSpaceBrowser(props.space);
+const actions = provideSpaceActions(props.space, () => browser.location);
+
+// region --- Folder shortcuts
+useEventListener(window, "keydown", event => {
+    if (!event.metaKey || event.repeat || files.prompt || files.trash.length || files.processing) return;
+    if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], [role=dialog], [role=menu]")) return;
+    const key = event.key.toLowerCase();
+    if (event.shiftKey && key === "n") {
+        event.preventDefault();
+        actions.create();
+    } else if ((event.code === "KeyV" || key === "v") && actions.count) {
+        event.preventDefault();
+        if (event.altKey && actions.canMoveHere) void actions.moveHere();
+        else if (!event.altKey && actions.canPasteHere) void actions.pasteHere();
+    }
+});
+// endregion
 
 // region --- Directory search and filters
 const query = ref("");
@@ -150,7 +169,8 @@ const view = reactive({
                                     title="New Collection"
                                     aria-label="New Collection"
                                     :tooltip="false"
-                                    disabled />
+                                    :disabled="actions.processing"
+                                    @trigger="actions.create('')" />
 
                                 <!-- Upload Files -->
                                 <ActionUploadFiles
@@ -183,7 +203,8 @@ const view = reactive({
                                     title="New Folder"
                                     aria-label="New Folder"
                                     :tooltip="false"
-                                    disabled />
+                                    :disabled="actions.processing"
+                                    @trigger="actions.create()" />
 
                                 <!-- Paste -->
                                 <ActionPasteHere
@@ -194,7 +215,8 @@ const view = reactive({
                                     title="Paste"
                                     aria-label="Paste"
                                     :tooltip="false"
-                                    disabled />
+                                    :disabled="!actions.canPasteHere"
+                                    @trigger="actions.pasteHere()" />
 
                                 <!-- Move Here -->
                                 <ActionMoveHere
@@ -205,7 +227,8 @@ const view = reactive({
                                     title="Move Here"
                                     aria-label="Move Here"
                                     :tooltip="false"
-                                    disabled />
+                                    :disabled="!actions.canMoveHere"
+                                    @trigger="actions.moveHere()" />
 
                                 <!-- Clear Clipboard -->
                                 <ActionClearClipboard
@@ -216,7 +239,8 @@ const view = reactive({
                                     title="Clear Clipboard"
                                     aria-label="Clear Clipboard"
                                     :tooltip="false"
-                                    disabled />
+                                    :disabled="!actions.count || actions.processing"
+                                    @trigger="actions.clear()" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </PageSectionHeadingTitle>
@@ -305,23 +329,26 @@ const view = reactive({
                                     v-else-if="!props.isTrash && !browser.selectedCollection"
                                     ref="emptySpace"
                                     key="empty-space"
-                                    :show-actions="false"
-                                    :has-collections="browser.selectedSpace.collections.length > 0" />
+                                    :show-actions="true"
+                                    :has-collections="browser.selectedSpace.collections.length > 0"
+                                    @new-collection="actions.create('')" />
 
                                 <EmptyCollection
                                     v-else-if="browser.selectedCollection !== null && !browser.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyCollection"
                                     key="empty-collection"
                                     :icon="null"
-                                    :show-actions="false"
-                                    :can-upload="false" />
+                                    :show-actions="true"
+                                    :can-upload="false"
+                                    @new-folder="actions.create()" />
 
                                 <EmptyFolder
                                     v-else-if="browser.selectedCollection !== null && browser.selectedFolder && !props.isTrash && emptyState === 'location'"
                                     ref="emptyFolder"
                                     key="empty-folder"
-                                    :show-actions="false"
-                                    :can-upload="false" />
+                                    :show-actions="true"
+                                    :can-upload="false"
+                                    @new-folder="actions.create()" />
 
                                 <EmptyTrash
                                     v-else-if="props.isTrash && emptyState === 'location'"
@@ -381,6 +408,8 @@ const view = reactive({
                                     @delete="space.cards?.requestDelete()" />
                             </FloatingActionBarStack>
                             -->
+
+                            <SpaceClipboardBar v-if="actions.count" :clipboard="actions" :shortcuts="{ paste: '⌘V', move: '⌥⌘V' }" />
 
                             <BottomBar ref="bottomBar" key="bottom-bar">
                                 <BottomBarSideLeft
@@ -514,7 +543,8 @@ const view = reactive({
                                 title="New Folder"
                                 aria-label="New Folder"
                                 :tooltip="true"
-                                disabled />
+                                :disabled="actions.processing"
+                                @trigger="actions.create()" />
 
                             <!-- Paste Here -->
                             <ActionPasteHere
@@ -524,7 +554,8 @@ const view = reactive({
                                 title="Paste Here"
                                 aria-label="Paste Here"
                                 :tooltip="true"
-                                disabled />
+                                :disabled="!actions.canPasteHere"
+                                @trigger="actions.pasteHere()" />
                         </ContextMenuIconRow>
 
                         <!-- Separator -->
@@ -539,7 +570,8 @@ const view = reactive({
                             title="New Collection"
                             aria-label="New Collection"
                             :tooltip="false"
-                            disabled />
+                            :disabled="actions.processing"
+                            @trigger="actions.create('')" />
 
                         <!-- Move Here -->
                         <ActionMoveHere
@@ -550,7 +582,8 @@ const view = reactive({
                             title="Move Here"
                             aria-label="Move Here"
                             :tooltip="false"
-                            disabled />
+                            :disabled="!actions.canMoveHere"
+                            @trigger="actions.moveHere()" />
 
                         <!-- Clear Clipboard -->
                         <ActionClearClipboard
@@ -561,7 +594,8 @@ const view = reactive({
                             title="Clear Clipboard"
                             aria-label="Clear Clipboard"
                             :tooltip="false"
-                            disabled />
+                            :disabled="!actions.count || actions.processing"
+                            @trigger="actions.clear()" />
 
                         <!-- Empty Trash -->
                         <ActionEmptyTrash
