@@ -1,2 +1,0 @@
-Contents/Binaries/php/php filter=lfs diff=lfs merge=lfs -text
-Contents/Binaries/node/node filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,21 @@
+{
+    "name": "paragon-desktop",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vue-tsc --noEmit && vp build"
+    },
+    "dependencies": {
+        "vue": "^3.5.13"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "^4.1.11",
+        "@vitejs/plugin-vue": "^6.0.0",
+        "tailwindcss": "^4.1.11",
+        "tw-animate-css": "^1.2.5",
+        "typescript": "^5.9.3",
+        "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+        "vite-plus": "1.4.0",
+        "vue-tsc": "^3.3.14"
+    }
+}
