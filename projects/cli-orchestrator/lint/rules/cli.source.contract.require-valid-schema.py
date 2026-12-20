@@ -15,13 +15,13 @@ def documentation(root):
 
 
 def check(root):
-    from helpers.contract import Contract, load_yaml
+    from helpers.contract import Contract, read_contract
 
     contract = Contract.from_root(root)
     count = contract.check_examples()
     explained = root / f"contract.explained{contract.path.suffix}"
     if explained.exists() or explained.is_symlink():
-        if explained.is_symlink() or load_yaml(explained) != contract.document:
+        if explained.is_symlink() or read_contract(explained)[0] != contract.document:
             raise ValueError(f"{explained.name} must match {contract.path.name}")
 
     documented = 0

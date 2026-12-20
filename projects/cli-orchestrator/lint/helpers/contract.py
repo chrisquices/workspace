@@ -13,6 +13,8 @@ from ruamel.yaml.error import YAMLError
 from helpers.command import (
     CONTINUATION, GRAMMAR, STANDARD, STYLE, executable_name, flag_name, read_command, tokenize, written_commands,
 )
+from helpers.expressions import Constructor, Expression, resolve, tagged
+from helpers.options import bind_values, branches, prepare
 
 
 @contextmanager
@@ -37,22 +39,46 @@ def contract_path(root):
 def read_yaml(path):
     source = path.read_text(encoding="utf-8-sig")
     yaml = YAML(typ="safe", pure=True)
+    yaml.Constructor = Constructor
     try:
         tree = yaml.compose(source)
         document = yaml.constructor.construct_document(tree) if tree else None
         json.dumps(document, allow_nan=False)
-    except (TypeError, ValueError, YAMLError) as error:
+    except (TypeError, ValueError, YAMLError, RecursionError) as error:
         raise ValueError(f"{path.name}: {error}") from error
     return document, tree, source.splitlines()
 
 
+@cache
 def load_yaml(path):
-    return read_yaml(path)[0]
+    return resolve(read_yaml(path)[0])
+
+
+@cache
+def read_contract(path):
+    document, tree, lines = read_yaml(path)
+    try:
+        return prepare(document), tree, lines
+    except (TypeError, ValueError, RecursionError) as error:
+        raise ValueError(f"{path.name}: {error}") from error
+
+
+def defer_inputs(check):
+    def validate(validator, rule, instance, schema):
+        if not isinstance(instance, Expression):
+            yield from check(validator, rule, instance, schema)
+    return validate
+
+
+# Pending expressions acquire their types when their input values become available.
+ContractValidator = validators.extend(Draft202012Validator, {
+    key: defer_inputs(check) for key, check in Draft202012Validator.VALIDATORS.items()
+})
 
 
 @cache
 def contract_schema():
-    return Draft202012Validator(load_yaml(STANDARD / "cli-contract.schema.yaml"))
+    return ContractValidator(load_yaml(STANDARD / "cli-contract.schema.yaml"))
 
 
 def record_fields(record, *, require_all):
@@ -76,8 +102,16 @@ def command_names(document):
 
 def compile_schema(document, executable):
     metadata = document["metadata"]
-    names = command_names(document)
     definitions = dict(document["definitions"])
+    if "options" in document:
+        commands = dict(branches(document))
+        names = [*GRAMMAR["switches"], *commands]
+        definitions.update(commands)
+        definitions["help"] = {}
+        if any("when-type" in entry for entry in document["options"]):
+            definitions["help"]["properties"] = {"type": {"enum": list(commands), "type": "string"}}
+    else:
+        names = command_names(document)
     for name, description in GRAMMAR["switches"].items():
         settings = definitions.get(name, {})
         filters = settings.get("properties", {})
@@ -219,10 +253,12 @@ class Contract:
     def from_root(cls, root):
         return cls(contract_path(root))
 
-    def __init__(self, path):
+    def __init__(self, path, *, document=None):
         self.path = path
-        self.document = load_yaml(path)
+        self.document = read_contract(path)[0] if document is None else document
         contract_schema().validate(self.document)
+        self.ordered = "options" in self.document
+        self.dynamic = any(tagged(self.document))
         self.executable = executable_name(path.parent)
         doc = compile_schema(self.document, self.executable)
         Draft202012Validator.check_schema(doc)
@@ -294,8 +330,14 @@ class Contract:
     def parse(self, tokens):
         return self.parse_options(tokenize(tokens, self.names))
 
+    def for_command(self, name, options):
+        if not self.dynamic or name in self.grammar["switches"]:
+            return self
+        document = bind_values(self.document, name, options)
+        return self if document is self.document else Contract(self.path, document=document)
+
     @contract_errors()
-    def parse_options(self, raw):
+    def parse_options(self, raw, *, facts=None):
         matches = []
         failures = []
         for name, (fields, validator) in self.branches.items():
@@ -305,26 +347,38 @@ class Contract:
                 options = {key: decode(token, fields[key], self.grammar) for key, token in raw.items()}
             except (ValueError, OverflowError):
                 continue
+            command = self
+            if self.ordered and name not in self.grammar["switches"]:
+                if "const" in fields.get("type", {}) and fields["type"]["const"] != raw.get("type"):
+                    continue
+                if list(raw) != [key for key in fields if key in raw]:
+                    raise ValueError(f"Option order for {name}: " + ", ".join("--" + key for key in fields))
+                for key in self.defs[name]["required"]:
+                    if key not in raw:
+                        raise ValueError(f"Missing required option --{key}")
+                command = self.for_command(name, options)
+                validator = command.branches[name][1]
             error = next(validator.iter_errors(options), None)
             if error is None:
-                matches.append((name, options))
+                matches.append((command, name, options))
             elif not any(key in options and "const" in field and options[key] != field["const"]
                          for key, field in fields.items()):
-                failures.append(error.message)
+                failures.append(f"--{error.path[0]}  {error.message}" if error.path else error.message)
         if not matches:
             raise ValueError(failures[0] if failures else "Invalid option combination or value")
         if len(matches) != 1:
             raise ValueError("Ambiguous command")
-        name, options = matches[0]
-        self.validator.validate(options)
-        for flag, field in self.branches[name][0].items():
+        command, name, options = matches[0]
+        command.validator.validate(options)
+        for flag, field in command.branches[name][0].items():
             if field.get("derive"):
                 options[flag] = field["const"]
+        if facts is not None:
+            return command.bind_options(name, options, facts)
         return name, options
 
     def bind(self, tokens, facts):
-        name, options = self.parse(tokens)
-        return self.bind_options(name, options, facts)
+        return self.parse_options(tokenize(tokens, self.names), facts=facts)
 
     def bind_options(self, name, options, facts):
         binding = self.defs[name]["x-cli"]

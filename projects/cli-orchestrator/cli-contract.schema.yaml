@@ -20,6 +20,13 @@ properties:
       id: { type: string, pattern: '^urn:cli-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
       title: { $ref: '#/$defs/text' }
       description: { $ref: '#/$defs/text' }
+  options:
+    type: array
+    minItems: 1
+    items:
+      oneOf:
+        - $ref: '#/$defs/option'
+        - $ref: '#/$defs/option-group'
   definitions:
     type: object
     minProperties: 1
@@ -52,6 +59,29 @@ properties:
 $defs:
   text: { type: string, pattern: '\S' }
   name: { type: string, pattern: '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' }
+  option:
+    type: object
+    additionalProperties: false
+    required: [name, description, type]
+    properties:
+      name: { $ref: '#/$defs/name' }
+      description: { $ref: '#/$defs/text' }
+      type: { enum: [file-path, string, integer, number, boolean] }
+      required: { type: boolean }
+      minimum: { type: number }
+      maximum: { type: number }
+      allowed-values: { type: array, minItems: 1, uniqueItems: true }
+  option-group:
+    type: object
+    additionalProperties: false
+    required: [when-type, options]
+    properties:
+      when-type: { $ref: '#/$defs/name' }
+      input-media-type: { $ref: '#/$defs/name' }
+      allowed-output-formats: { $ref: '#/$defs/names' }
+      options:
+        type: array
+        items: { $ref: '#/$defs/option' }
   names:
     type: array
     uniqueItems: true

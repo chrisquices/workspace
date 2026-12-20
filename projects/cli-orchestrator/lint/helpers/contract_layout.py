@@ -1,6 +1,6 @@
 """Locate contract sections and check their YAML layout against the shared schema."""
 
-from helpers.contract import contract_path, contract_schema, read_yaml, record_fields
+from helpers.contract import contract_path, contract_schema, read_contract, record_fields
 
 
 INDENT = "  "
@@ -10,12 +10,17 @@ def line(node):
     return node.start_mark.line
 
 
-def error_location(node, error):
-    for part in error.path:
+def node_at(node, path):
+    for part in path:
         if node.id == "sequence":
             node = node.value[part]
         elif node.id == "mapping":
             node = next((value for key, value in node.value if key.value == part), node)
+    return node
+
+
+def error_location(node, error):
+    node = node_at(node, error.path)
     if node.id == "mapping" and error.validator == "pattern":
         for key, _ in node.value:
             if key.value == error.instance:
@@ -26,12 +31,13 @@ def error_location(node, error):
 class Section:
     def __init__(self, root, name):
         self.path = contract_path(root)
-        document, tree, self.lines = read_yaml(self.path)
+        document, tree, self.lines = read_contract(self.path)
         validator = contract_schema()
-        order = validator.schema["required"]
-        position = order.index(name)
+        required = validator.schema["required"]
         if not isinstance(document, dict):
-            self.fail(0, f"Start the contract with '{order[0]}:'.")
+            self.fail(0, f"Start the contract with '{required[0]}:'.")
+        order = [key for key in validator.schema["properties"] if key in required or key in document]
+        position = order.index(name)
         keys = [key.value for key, _ in tree.value]
         if name not in keys:
             at = line(tree.value[position][0]) if position < len(keys) else len(self.lines)

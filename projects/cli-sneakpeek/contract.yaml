@@ -154,7 +154,8 @@ options:
       - name: "end-time"
         description: "End time in seconds. Frames at or after this point are skipped."
         type: "number"
-        minimum: 1
+        minimum: !jsonata >-
+          options[`when-type`="animated-video"].options[name="start-time"].value + 1
 
       - name: "cut-count"
         description: "Number of excerpts to distribute evenly across the selected range."
