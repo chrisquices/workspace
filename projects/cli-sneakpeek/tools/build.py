@@ -51,7 +51,7 @@ def build():
         if shutil.which("brew"):
             archive = subprocess.check_output(["brew", "--prefix", "libarchive"], text=True).strip()
             headers = ["-isystem", Path(archive) / "include"]
-        archives = ("avformat", "avcodec", "swscale", "swresample", "avutil", "dav1d",
+        archives = ("avformat", "avcodec", "swscale", "swresample", "avutil", "dav1d", "mp3lame",
                     "webpmux", "webp", "sharpyuv")
         binary = stage / "sneakpeek"
         subprocess.run([
@@ -61,6 +61,7 @@ def build():
             "src/static-from-image.mm", "src/media-decoder.mm", "src/video.mm",
             "src/static-from-video.mm", "src/animated-from-video.mm",
             "src/waveform.mm", "src/waveform-image-from-audio.mm", "src/waveform-data-from-audio.mm",
+            "src/audio.mm", "src/mp3.mm", "src/sample-from-audio.mm",
             "src/contact-sheet-from-video.mm", "src/sprite-sheet-from-video.mm", "src/animated-preview.mm",
             "src/static-from-document.mm", "src/animated-from-document.mm",
             "src/document.mm", "src/document-input.mm",

@@ -1,4 +1,5 @@
 #include "animated-preview.hpp"
+#include "cuts.hpp"
 #include "video.hpp"
 
 #include <algorithm>
@@ -26,13 +27,8 @@ Response SneakPeek::run_animated_from_video(
         }
     }
 
-    // Each cut starts at the beginning of an equal part of the source range.
-    const double spacing = (end.value - start.value) / count.value;
-    if (std::fma(count.value, duration.value, start.value) >
-        std::nextafter(end.value, std::numeric_limits<double>::infinity())) {
-        return Response::failure(ErrorId::InvalidRange,
-            "--cut-count times --cut-duration must fit between --start-time and --end-time.");
-    }
+    const Cuts cuts{start.value, end.value, count.value, duration.value};
+    if (auto error = cuts.validate()) return *error;
     const double samples = std::round(duration.value * fps.value);
     if (samples * count.value > std::numeric_limits<int>::max()) {
         return Response::failure(ErrorId::InvalidRange, "The requested animation has too many WebP frames.");
@@ -40,7 +36,7 @@ Response SneakPeek::run_animated_from_video(
     const auto frames = static_cast<int>(samples);
     WebPAnimation animation(count.value * frames);
     for (Integer cut = 0; cut < count.value; ++cut) {
-        const double first = std::fma(cut, spacing, start.value);
+        const double first = cuts.at(cut);
         video.begin_cut(first, std::min(first + duration.value, end.value));
         for (int i = 0; i < frames; ++i) {
             const double seconds = first + double(i) / fps.value;

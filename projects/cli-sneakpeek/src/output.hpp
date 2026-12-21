@@ -90,23 +90,37 @@ public:
     struct Writer {
         int fd;
         std::size_t size = 0;
+        off_t position = 0;
 
-        std::optional<Response> append(const void* bytes, std::size_t count) {
+        off_t seek(off_t offset, int origin) {
+            const auto result = lseek(fd, offset, origin);
+            if (result >= 0) position = result;
+            return result;
+        }
+
+        int write_bytes(const void* bytes, std::size_t count) {
             auto* data = static_cast<const std::uint8_t*>(bytes);
             while (count && !interrupted) {
                 const auto written = write(fd, data, count);
                 if (written < 0 && errno == EINTR) continue;
-                if (written <= 0) return Response::failure(ErrorId::OutputFailed, "Cannot write the output file.");
+                if (written <= 0) return written < 0 ? errno : EIO;
                 data += written;
                 count -= written;
-                size += written;
+                position += written;
+                if (static_cast<std::size_t>(position) > size) size = position;
             }
+            return interrupted ? EINTR : 0;
+        }
+
+        std::optional<Response> append(const void* bytes, std::size_t count) {
+            const int status = write_bytes(bytes, count);
             if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
+            if (status) return Response::failure(ErrorId::OutputFailed, "Cannot write the output file.");
             return std::nullopt;
         }
 
         std::optional<Response> reset() {
-            if (size && (ftruncate(fd, 0) != 0 || lseek(fd, 0, SEEK_SET) < 0)) {
+            if (size && (ftruncate(fd, 0) != 0 || seek(0, SEEK_SET) < 0)) {
                 return Response::failure(ErrorId::OutputFailed, "Cannot restart the staged output.");
             }
             size = 0;

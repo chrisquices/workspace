@@ -54,11 +54,9 @@ struct SneakPeek final : Commands {
         arg_start_time<double>, arg_end_time<double>, arg_waveform_points<Integer>) override;
 
     Response run_sample_from_audio(
-        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,
+        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text>,
         arg_start_time<double>, arg_end_time<double>, arg_bitrate<Integer>, arg_cut_count<Integer>,
-        arg_cut_duration<double>) override {
-        return unavailable(type);
-    }
+        arg_cut_duration<double>) override;
 
     Response run_artwork_from_audio(
         arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,

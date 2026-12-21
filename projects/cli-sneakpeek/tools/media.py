@@ -13,6 +13,7 @@ from download import download
 MACOS_MIN = "26.0"
 FFMPEG = "ffmpeg-9.1"
 DAV1D = "dav1d-1.5.3"
+LAME = "lame-3.100"
 WEBP = "libwebp-1.6.0"
 ARCHIVES = {
     FFMPEG + ".tar.xz": (
@@ -21,6 +22,9 @@ ARCHIVES = {
     DAV1D + ".tar.xz": (
         "https://download.videolan.org/pub/videolan/dav1d/1.5.3/",
         "732010aa5ef461fa93355ed2c6c5fedb48ddc4b74e697eaabe8907eaeb943011"),
+    "lame_3.100.orig.tar.gz": (
+        "https://deb.debian.org/debian/pool/main/l/lame/",
+        "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"),
     WEBP + ".tar.gz": (
         "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/",
         "e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564"),
@@ -64,10 +68,20 @@ def libraries(cache):
             "--default-library=static", "--buildtype=release", "-Denable_tools=false",
             "-Denable_tests=false", "--wrap-mode=nodownload")
         run("meson", "install", "-C", "av1")
+        run("./configure", "--build=aarch64-apple-darwin", "--disable-shared", "--enable-static",
+            "--disable-frontend", "--disable-decoder", "--disable-gtktest", "--disable-dependency-tracking",
+            cwd=work / LAME)
+        run("make", "-j" + jobs, "-C", "libmp3lame", cwd=work / LAME)
+        (stage / "include/lame").mkdir()
+        shutil.copyfile(work / LAME / "include/lame.h", stage / "include/lame/lame.h")
+        shutil.copyfile(work / LAME / "libmp3lame/.libs/libmp3lame.a", stage / "lib/libmp3lame.a")
+
         run("./configure", "--prefix=/", "--disable-programs", "--disable-doc", "--disable-debug",
             "--disable-version-tracking", "--disable-shared", "--enable-static", "--disable-autodetect",
             "--disable-network", "--disable-protocols", "--disable-devices", "--disable-avdevice",
             "--disable-encoders", "--disable-muxers", "--disable-avfilter", "--disable-demuxers",
+            "--enable-libmp3lame", "--enable-encoder=libmp3lame", "--enable-muxer=mp3",
+            "--extra-cflags=-I" + str(stage / "include"), "--extra-ldflags=-L" + str(stage / "lib"),
             "--enable-demuxer=mov,matroska,avi,mpegps,mpegts,mpegvideo,asf,flv,ogg,mxf,dv,rm,gxf,"
             "nut,ivf,wtv,rawvideo,h264,hevc,vvc,av1,m4v,vc1,yuv4mpegpipe,"
             "aac,ac3,aiff,amr,ape,au,caf,dsf,dts,eac3,flac,loas,mp3,mpc,mpc8,tak,truehd,tta,w64,wav,wv",
@@ -86,7 +100,10 @@ def libraries(cache):
             + (work / FFMPEG / "LICENSE.md").read_bytes()
             + (work / FFMPEG / "COPYING.LGPLv2.1").read_bytes()
             + b"\nThis software is based in part on the work of the Independent JPEG Group.\n"
-            + (work / DAV1D / "COPYING").read_bytes())
+            + (work / DAV1D / "COPYING").read_bytes()
+            + f"\n{LAME} MP3 encoder (https://lame.sourceforge.io/)\n".encode()
+            + (work / LAME / "README").read_bytes()
+            + (work / LAME / "COPYING").read_bytes())
         try:
             stage.rename(prefix)
         except OSError:
