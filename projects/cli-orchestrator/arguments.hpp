@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <regex>
+#include <variant>
 
 namespace cli_contract::detail {
 
@@ -19,6 +20,12 @@ inline const std::string& text(const Json& value) {
 
 inline bool contains(const Json& list, const Json& value) {
     return std::find(list.begin(), list.end(), value) != list.end();
+}
+
+template<class T>
+std::variant<T, std::string_view> value_or_literal(const Json& value) {
+    if (value.is_string()) return std::string_view(text(value));
+    return value.get<T>();
 }
 
 // The shortest decimal for the parsed value must represent the original input.
@@ -70,7 +77,10 @@ class Arguments {
         return OptionError(message);
     }
 
-    Json decode(const std::string& flag, const std::string& token, const std::string& kind) const {
+    Json decode(const std::string& flag, const std::string& token, const Json& option) const {
+        const auto& kind = text(option.at("type"));
+        const auto literals = option.find("allowed-literals");
+        if (literals != option.end() && contains(*literals, token)) return token;
         const auto& patterns = rules.at("patterns");
         if (kind == "string") return token;
         if (patterns.contains(kind)) {
@@ -87,12 +97,17 @@ class Arguments {
             const auto number = parsed.get<double>();
             if (kind == "number" && std::isfinite(number) && exact_decimal(token, number)) return number;
         }
-        throw OptionError(flag + " requires a valid " + kind + " value.");
+        std::string alternatives;
+        if (literals != option.end()) {
+            alternatives = literals->size() == 1 ? " or " + literals->front().dump() : " or one of " + literals->dump();
+        }
+        throw OptionError(flag + " requires a valid " + kind + " value" + alternatives + ".");
     }
 
     void check(const Json& option) const {
         const auto& name = text(option.at("name"));
         const auto& value = values.at(name);
+        if (option.contains("allowed-literals") && contains(option.at("allowed-literals"), value)) return;
         for (const std::string key : {"minimum", "maximum"}) {
             if (!option.contains(key)) continue;
             const auto& limit = option.at(key);
@@ -154,7 +169,7 @@ public:
             if (index >= argc || !std::regex_match(argv[index], syntax)) {
                 throw OptionError("Missing separate value for " + flag + ".");
             }
-            values[name] = decode(flag, argv[index++], text(option.at("type")));
+            values[name] = decode(flag, argv[index++], option);
         };
         for (const auto& item : document.at("options")) {
             if (item.contains("name")) {

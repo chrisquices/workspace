@@ -33,6 +33,8 @@ def constraint(value, group):
 
 def option_help(option, group=None):
     kind = option["type"]
+    if "allowed-literals" in option:
+        kind += " | " + " | ".join(constraint(word, group) for word in option["allowed-literals"])
     limits = []
     for key, label in (("minimum", "min"), ("maximum", "max"), ("allowed-values", "values")):
         if key in option:
@@ -62,6 +64,8 @@ def help_text(contract):
             heading += f'    Input {entry["input-media-type"]}'
         if "allowed-output-formats" in entry:
             heading += '    Output ' + ', '.join(entry["allowed-output-formats"])
+        for key, value in entry.get("constants", {}).items():
+            heading += f"    {key.replace('-', ' ').capitalize()} {value}"
         lines.extend(["", heading])
         lines.extend(2 * indent + option_help(option, entry["when-type"]) for option in entry["options"])
     lines.extend(["", "Examples"])

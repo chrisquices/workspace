@@ -103,6 +103,10 @@ def compile_schema(document, shared_types):
 
 
 def decode(token, field, grammar):
+    if "anyOf" in field:
+        field, literals = field["anyOf"]
+        if token in literals["enum"]:
+            return token
     if token is True or field["type"] == "string":
         return token
     kind = field["type"]
@@ -195,7 +199,8 @@ class Contract:
                 matches.append((command, name, options))
             elif not any(key in options and "const" in field and options[key] != field["const"]
                          for key, field in fields.items()):
-                failures.append(f"--{error.path[0]}  {error.message}" if error.path else error.message)
+                message = error.context[0].message if error.validator == "anyOf" and error.context else error.message
+                failures.append(f"--{error.path[0]}  {message}" if error.path else message)
         if not matches:
             raise ValueError(failures[0] if failures else "Invalid option combination or value")
         if len(matches) != 1:

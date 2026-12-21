@@ -42,11 +42,19 @@ struct StaticPreview : Preview {
     arg_height<Integer> height;
     arg_fit<Text> fit;
     arg_quality<Integer> quality;
+    Integer autoLongestEdge = 0;
+    CGSize resolvedSource{};
 
     StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
                   arg_width<Integer> width, arg_height<Integer> height, arg_fit<Text> fit, arg_quality<Integer> quality)
         : Preview{input, output, overwrite, type}, width(width), height(height), fit(fit), quality(quality) {}
 
+    StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+                  arg_width<Dimension> width, arg_height<Dimension> height, arg_fit<Text> fit,
+                  arg_quality<Integer> quality, Integer autoEdge);
+
+    bool needs_size() const { return !width.value || !height.value; }
+    std::optional<Response> resolve_size(double sourceWidth, double sourceHeight);
     Layout layout(double sourceWidth, double sourceHeight, bool vector = false) const;
     void draw(CGContextRef context, CGImageRef image, const Layout& bounds, CGAffineTransform orientation) const;
     std::optional<Response> encode_bitmap(CGContextRef context, const Layout& bounds, WebPImage& result) const;
@@ -55,7 +63,7 @@ struct StaticPreview : Preview {
     std::optional<Response> encode_rgba(const std::uint8_t* pixels, const Layout& bounds,
                                         int stride, WebPImage& result) const;
     Response save_webp(const WebPImage& image) const;
-    Response save_image(CFDataRef data, ImageOrigin origin) const;
+    Response save_image(CFDataRef data, ImageOrigin origin);
 };
 
 }

@@ -36,6 +36,15 @@ CGAffineTransform orientation(const AVFrame* frame, const AVCodecParameters* par
     return CGAffineTransformMake(sign(matrix[0]), 0, 0, sign(matrix[4]), 0, 0);
 }
 
+CGSize display_size(const MediaDecoder& media, AVFrame* frame, CGAffineTransform transform) {
+    const auto ratio = av_guess_sample_aspect_ratio(media.input, media.stream, frame);
+    const auto aspect = ratio.num > 0 && ratio.den > 0 ? av_q2d(ratio) : 1.0;
+    double width = std::max(1.0, std::round(frame->width * std::min(1.0, aspect)));
+    double height = std::max(1.0, std::round(frame->height / std::max(1.0, aspect)));
+    if (transform.a == 0) std::swap(width, height);
+    return CGSizeMake(width, height);
+}
+
 double time_in_seconds(std::int64_t ticks, AVRational base) {
     return static_cast<double>(ticks) * base.num / base.den;
 }
@@ -256,6 +265,22 @@ std::optional<Integer> VideoReader::indexed_time(Integer index) const {
     return ticks;
 }
 
+std::optional<Response> VideoReader::pending_frame() {
+    if (media.frame->data[0] || decode_next() >= 0) return std::nullopt;
+    if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
+    if (media.read_failed()) return Response::failure(ErrorId::UnreadableInput, "Cannot read the video file.");
+    return Response::failure(ErrorId::PreviewFailed, "Cannot decode video frame " +
+                             std::to_string(frameIndex + 1) + ".");
+}
+
+std::optional<Response> VideoReader::prepare_tiles() {
+    if (!preview.needs_size()) return std::nullopt;
+    // Keep the first frame queued for the first tile, including its display matrix.
+    if (auto error = pending_frame()) return error;
+    const auto size = display_size(media, media.frame, orientation(media.frame, media.stream->codecpar));
+    return preview.resolve_size(size.width, size.height);
+}
+
 std::optional<Response> VideoReader::draw_frame(Integer index, CGContextRef tile, double& seconds) {
     if (auto ticks = indexed_time(index)) {
         const auto stamp = time_in_seconds(*ticks, media.stream->time_base);
@@ -270,12 +295,7 @@ std::optional<Response> VideoReader::draw_frame(Integer index, CGContextRef tile
         }
     }
     while (frameIndex < index) {
-        if (int status = decode_next(); status < 0) {
-            if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
-            if (media.read_failed()) return Response::failure(ErrorId::UnreadableInput, "Cannot read the video file.");
-            return Response::failure(ErrorId::PreviewFailed, "Cannot decode video frame " +
-                                     std::to_string(frameIndex + 1) + ".");
-        }
+        if (auto error = pending_frame()) return error;
         av_frame_unref(current);
         av_frame_move_ref(current, media.frame);
         ++frameIndex;
@@ -288,12 +308,9 @@ std::optional<Response> VideoReader::draw_frame(Integer index, CGContextRef tile
 std::optional<Response> VideoReader::render(CGContextRef tile) {
     auto* frame = current;
     const auto transform = orientation(frame, media.stream->codecpar);
-    const auto ratio = av_guess_sample_aspect_ratio(media.input, media.stream, frame);
-    const auto aspect = ratio.num > 0 && ratio.den > 0 ? av_q2d(ratio) : 1.0;
-    double width = std::max(1.0, std::round(frame->width * std::min(1.0, aspect)));
-    double height = std::max(1.0, std::round(frame->height / std::max(1.0, aspect)));
-    if (transform.a == 0) std::swap(width, height);
-    const auto bounds = preview.layout(width, height);
+    const auto display = display_size(media, frame, transform);
+    if (auto error = preview.resolve_size(display.width, display.height)) return error;
+    const auto bounds = preview.layout(display.width, display.height);
     const auto size = bounds.image.size;
     auto rgba = managed<av_frame_free>(av_frame_alloc());
     rgba->width = transform.a == 0 ? size.height : size.width;

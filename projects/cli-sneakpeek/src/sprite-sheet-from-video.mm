@@ -38,9 +38,10 @@ std::string url_name(const std::string& name) {
 
 Response SneakPeek::run_sprite_sheet_from_video(
     arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
-    arg_tile_width<Integer> width, arg_tile_height<Integer> height, arg_fit<Text> fit, arg_quality<Integer> quality,
+    arg_tile_width<Dimension> width, arg_tile_height<Dimension> height, arg_fit<Text> fit, arg_quality<Integer> quality,
     arg_tile_rows<Integer> rows, arg_tile_columns<Integer> columns, arg_sampling_interval<double> interval) {
-    StaticPreview preview{input, output, overwrite, type, {width.value}, {height.value}, fit, quality};
+    StaticPreview preview{input, output, overwrite, type, {width.value}, {height.value}, fit, quality,
+                          constants_sprite_sheet_from_video::auto_longest_edge};
     if (auto error = preview.open_input()) return *error;
     const fs::path path(output.value);
     const auto parent = path.parent_path();
@@ -60,7 +61,8 @@ Response SneakPeek::run_sprite_sheet_from_video(
     // A sub-millisecond tail can round to the same time as the end of the
     // video. Merge it before sizing the grid to avoid an empty row or sheet.
     if (samples > 1 && std::llround((samples - 1) * interval.value * 1000) >= end) --samples;
-    VideoSheet sheet{width.value, height.value, columns.value};
+    if (auto error = video.prepare_tiles()) return *error;
+    VideoSheet sheet{preview.width.value, preview.height.value, columns.value};
     const Integer capacity = std::min(rows.value, sheet.max_rows()) * columns.value;
     OutputFiles files(preview.source, overwrite.value);
     if (auto error = files.open(parent)) return *error;
@@ -80,7 +82,7 @@ Response SneakPeek::run_sprite_sheet_from_video(
         outputs.push_back((parent / name).string());
 
         const auto url = url_name(name) + "#xywh=";
-        const auto dimensions = "," + std::to_string(width.value) + "," + std::to_string(height.value) + "\n\n";
+        const auto dimensions = "," + std::to_string(sheet.width) + "," + std::to_string(sheet.height) + "\n\n";
         for (std::size_t i = 0; i < starts.size(); ++i) {
             if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
             const auto stop = i + 1 < starts.size() ? starts[i + 1] : until;

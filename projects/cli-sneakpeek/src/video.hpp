@@ -22,6 +22,7 @@ public:
     std::optional<Response> capture(double seconds);
     const WebPImage& image() const { return encoded; }
 
+    std::optional<Response> prepare_tiles();
     std::optional<Response> frame_count(Integer& count);
     std::optional<Response> draw_frame(Integer index, CGContextRef tile, double& seconds);
     std::optional<Response> track_duration(double& seconds);
@@ -44,6 +45,7 @@ private:
     bool keyframe_ahead(Integer ticks) const;
     std::optional<Integer> indexed_time(Integer index) const;
     std::optional<Response> read_at(double seconds);
+    std::optional<Response> pending_frame();
     int seek(double seconds);
     int decode_next();
     int select_frame(double seconds);

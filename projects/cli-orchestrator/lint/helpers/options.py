@@ -58,6 +58,13 @@ def field_schema(option, shared_types):
     for key in ("minimum", "maximum", "allowed-values"):
         if key in option and not isinstance(option[key], Expression):
             field["enum" if key == "allowed-values" else key] = option[key]
+    if "allowed-literals" in option:
+        literals = option["allowed-literals"]
+        if isinstance(literals, Expression) or any(isinstance(word, Expression) for word in literals):
+            raise ValueError("Allowed literals must resolve before parsing arguments.")
+        if kind == "boolean" and any(word in GRAMMAR["boolean"] for word in literals):
+            raise ValueError("A boolean literal cannot also be a boolean value.")
+        return {"anyOf": [field, {"type": "string", "enum": literals}]}
     return field
 
 
@@ -73,6 +80,12 @@ def branches(document, shared_types):
             name = entry["when-type"]
             if isinstance(name, Expression) or name in groups or name in GRAMMAR["switches"]:
                 raise ValueError(f"Invalid or duplicate when-type {name!r}.")
+            constants = entry.get("constants", {})
+            if isinstance(constants, Expression):
+                raise ValueError("Constants must resolve before parsing arguments.")
+            for key, value in constants.items():
+                if type(value) is not int or abs(value) > GRAMMAR["max-safe-integer"]:
+                    raise ValueError(f"{name}.{key} must resolve to a safe integer before parsing arguments.")
             groups[name] = entry
     if groups and not any(option["name"] == "type" and option["type"] == "string" for option in common):
         raise ValueError("Declare a string --type before using when-type.")

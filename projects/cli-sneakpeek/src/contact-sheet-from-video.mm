@@ -51,9 +51,10 @@ bool timestamp(CGContextRef context, CTFontRef font, double seconds, double widt
 
 Response SneakPeek::run_contact_sheet_from_video(
     arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
-    arg_tile_width<Integer> width, arg_tile_height<Integer> height, arg_fit<Text> fit, arg_quality<Integer> quality,
+    arg_tile_width<Dimension> width, arg_tile_height<Dimension> height, arg_fit<Text> fit, arg_quality<Integer> quality,
     arg_tile_rows<Integer> rows, arg_tile_columns<Integer> columns, arg_include_timestamps<bool> timestamps) {
-    StaticPreview preview{input, output, overwrite, type, {width.value}, {height.value}, fit, quality};
+    StaticPreview preview{input, output, overwrite, type, {width.value}, {height.value}, fit, quality,
+                          constants_contact_sheet_from_video::auto_longest_edge};
     if (auto error = preview.prepare()) return *error;
     VideoReader video(preview);
     if (auto error = video.open()) return *error;
@@ -64,10 +65,11 @@ Response SneakPeek::run_contact_sheet_from_video(
         if (auto error = video.frame_count(frames)) return *error;
     }
     const Integer count = std::min(frames, capacity);
-    VideoSheet sheet{width.value, height.value, columns.value};
+    if (auto error = video.prepare_tiles()) return *error;
+    VideoSheet sheet{preview.width.value, preview.height.value, columns.value};
     if (auto error = sheet.allocate(count)) return *error;
     auto font = owned(timestamps.value ? CTFontCreateWithName(CFSTR("Menlo-Bold"),
-        std::clamp(std::round(height.value * 0.10), 11.0, 32.0), nullptr) : nullptr);
+        std::clamp(std::round(sheet.height * 0.10), 11.0, 32.0), nullptr) : nullptr);
     if (timestamps.value && !font) return Response::failure(ErrorId::PreviewFailed, "Cannot load the timestamp font.");
 
     // Include both endpoints. av_rescale rounds each position independently
@@ -78,7 +80,7 @@ Response SneakPeek::run_contact_sheet_from_video(
             auto error = sheet.draw(i, [&](CGContextRef tile) -> std::optional<Response> {
                 double seconds;
                 if (auto failure = video.draw_frame(index, tile, seconds)) return failure;
-                if (font && !timestamp(tile, font.get(), seconds, width.value, height.value)) {
+                if (font && !timestamp(tile, font.get(), seconds, sheet.width, sheet.height)) {
                     return Response::failure(ErrorId::PreviewFailed, "Cannot draw the frame timestamp.");
                 }
                 return std::nullopt;

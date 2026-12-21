@@ -90,7 +90,20 @@ def bindings(contract, branch):
 
 
 def argument_type(key, field):
+    if "anyOf" in field:
+        native = TYPES[field["anyOf"][0]["type"]]
+        return f"arg_{identifier(key)}<std::variant<{native}, std::string_view>>"
     return f'arg_{identifier(key)}<{TYPES[field["type"]]}>'
+
+
+def argument_value(key, field):
+    value = f'args.values.at("{key}")'
+    if "anyOf" in field:
+        native = TYPES[field["anyOf"][0]["type"]]
+        return f"detail::value_or_literal<{native}>({value})"
+    if field["type"] == "string":
+        return f"{value}.get_ref<const std::string&>()"
+    return f'{value}.get<{TYPES[field["type"]]}>()'
 
 
 def dispatch(contract, commands):
@@ -106,11 +119,7 @@ def dispatch(contract, commands):
                 yield f"            detail::resolve(args.document, args.values, {plan});"
         yield "            args.validate();"
         yield f"            return run_{identifier(name)}("
-        args = []
-        for key, field in fields.items():
-            kind = field["type"]
-            getter = "get_ref<const std::string&>()" if kind == "string" else f"get<{TYPES[kind]}>()"
-            args.append(f'{argument_type(key, field)}{{args.values.at("{key}").{getter}}}')
+        args = [f"{argument_type(key, field)}{{{argument_value(key, field)}}}" for key, field in fields.items()]
         yield "                " + ",\n                ".join(args) + ");"
         yield "        }"
     if contract.groups:
@@ -134,6 +143,13 @@ def header(contract):
     # A name change must break the signature even when both values have the same scalar type.
     for flag in flags:
         yield f"template<class T> struct arg_{identifier(flag)} {{ T value; }};"
+
+    for branch, group in contract.groups.items():
+        if "constants" in group:
+            yield f"struct constants_{identifier(branch)} {{"
+            for key, value in group["constants"].items():
+                yield f"    static constexpr std::int64_t {identifier(key)} = {value};"
+            yield "};"
 
     yield "\nstruct Commands {\n    virtual ~Commands() = default;"
     for name, fields in commands.items():

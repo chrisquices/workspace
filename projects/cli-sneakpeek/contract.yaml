@@ -23,21 +23,25 @@ options:
   - when-type: "static-from-image"
     input-media-type: "image"
     allowed-output-formats: ["webp"]
+    constants:
+      auto-longest-edge: 720
     options:
       - name: "width"
-        description: "Target width in pixels."
+        description: "Width in pixels. Use \"auto\" to keep the aspect ratio without upscaling."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "height"
-        description: "Target height in pixels."
+        description: "Height in pixels or \"auto\". With both dimensions set to \"auto\", the longest edge is capped."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "fit"
-        description: "How to fit the image within the requested dimensions."
+        description: "How to fit the image when both dimensions are numeric."
         type: "string"
         allowed-values: ["contain", "cover", "fill", "pad"]
 
@@ -50,21 +54,25 @@ options:
   - when-type: "static-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
+    constants:
+      auto-longest-edge: 720
     options:
       - name: "width"
-        description: "Target width in pixels."
+        description: "Width in pixels. Use \"auto\" to keep the aspect ratio without upscaling."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "height"
-        description: "Target height in pixels."
+        description: "Height in pixels or \"auto\". With both dimensions set to \"auto\", the longest edge is capped."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "fit"
-        description: "How to fit the video frame within the requested dimensions."
+        description: "How to fit the video frame when both dimensions are numeric."
         type: "string"
         allowed-values: ["contain", "cover", "fill", "pad"]
 
@@ -114,21 +122,25 @@ options:
   - when-type: "animated-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
+    constants:
+      auto-longest-edge: 640
     options:
       - name: "width"
-        description: "Target width in pixels."
+        description: "Width in pixels. Use \"auto\" to keep the aspect ratio without upscaling."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "height"
-        description: "Target height in pixels."
+        description: "Height in pixels or \"auto\". With both dimensions set to \"auto\", the longest edge is capped."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "fit"
-        description: "How to fit each video frame within the requested dimensions."
+        description: "How to fit each video frame when both dimensions are numeric."
         type: "string"
         allowed-values: ["contain", "cover", "fill", "pad"]
 
@@ -209,21 +221,25 @@ options:
   - when-type: "contact-sheet-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
+    constants:
+      auto-longest-edge: 360
     options:
       - name: "tile-width"
-        description: "Width of each tile in pixels."
+        description: "Tile width in pixels. Use \"auto\" to keep the aspect ratio without upscaling."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "tile-height"
-        description: "Height of each tile in pixels."
+        description: "Tile height in pixels or \"auto\". With both dimensions set to \"auto\", the longest edge of each tile is capped."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "fit"
-        description: "How to fit each video frame within its tile."
+        description: "How to fit each video frame when both dimensions are numeric."
         type: "string"
         allowed-values: ["contain", "cover", "fill", "pad"]
 
@@ -251,21 +267,25 @@ options:
   - when-type: "sprite-sheet-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
+    constants:
+      auto-longest-edge: 360
     options:
       - name: "tile-width"
-        description: "Width of each tile in pixels."
+        description: "Tile width in pixels. Use \"auto\" to keep the aspect ratio without upscaling."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "tile-height"
-        description: "Height of each tile in pixels."
+        description: "Tile height in pixels or \"auto\". With both dimensions set to \"auto\", the longest edge of each tile is capped."
         type: "integer"
         minimum: 1
         maximum: 16383
+        allowed-literals: ["auto"]
 
       - name: "fit"
-        description: "How to fit each video frame within its tile."
+        description: "How to fit each video frame when both dimensions are numeric."
         type: "string"
         allowed-values: ["contain", "cover", "fill", "pad"]
 

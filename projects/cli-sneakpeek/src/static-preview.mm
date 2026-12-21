@@ -11,6 +11,42 @@
 
 namespace sneakpeek {
 
+StaticPreview::StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
+                             arg_type<Text> type, arg_width<Dimension> w, arg_height<Dimension> h,
+                             arg_fit<Text> fit, arg_quality<Integer> quality, Integer autoEdge)
+    : Preview{input, output, overwrite, type}, fit(fit), quality(quality) {
+    // Numeric dimensions are positive. Zero marks an axis awaiting source geometry.
+    width.value = std::holds_alternative<Integer>(w.value) ? std::get<Integer>(w.value) : 0;
+    height.value = std::holds_alternative<Integer>(h.value) ? std::get<Integer>(h.value) : 0;
+    if (needs_size()) autoLongestEdge = autoEdge;
+}
+
+std::optional<Response> StaticPreview::resolve_size(double sourceWidth, double sourceHeight) {
+    if (!needs_size()) return std::nullopt;
+    double sourceEdge = std::max(sourceWidth, sourceHeight);
+    Integer target = autoLongestEdge;
+    if (width.value) {
+        sourceEdge = sourceWidth;
+        target = width.value;
+    } else if (height.value) {
+        sourceEdge = sourceHeight;
+        target = height.value;
+    }
+    if (target <= 0) return Response::failure(ErrorId::InternalError, "Invalid automatic size in the preview contract.");
+    const auto pixels = [=](double n) {
+        return target >= sourceEdge ? n : std::max(1.0, std::round(n * target / sourceEdge));
+    };
+    const auto w = pixels(sourceWidth), h = pixels(sourceHeight);
+    if (w > WEBP_MAX_DIMENSION || h > WEBP_MAX_DIMENSION) {
+        return Response::failure(ErrorId::InvalidRange, "The automatic dimensions exceed WebP's " +
+                                 std::to_string(WEBP_MAX_DIMENSION) + "-pixel limit. Request a smaller size.");
+    }
+    width.value = static_cast<Integer>(w);
+    height.value = static_cast<Integer>(h);
+    resolvedSource = CGSizeMake(sourceWidth, sourceHeight);
+    return std::nullopt;
+}
+
 Bitmap make_bitmap(int width, int height) {
     auto space = owned(CGColorSpaceCreateWithName(kCGColorSpaceSRGB));
     return owned(CGBitmapContextCreate(nullptr, width, height, 8, 0, space.get(),
@@ -76,23 +112,32 @@ std::optional<Response> StaticPreview::encode_rgba(const std::uint8_t* pixels, c
 }
 
 Layout StaticPreview::layout(double sourceWidth, double sourceHeight, bool vector) const {
+    // The automatic size already preserves the displayed aspect ratio. Fitting
+    // it a second time can crop or lose a pixel after rounding.
+    if (autoLongestEdge && CGSizeEqualToSize(resolvedSource, CGSizeMake(sourceWidth, sourceHeight))) {
+        return {static_cast<int>(width.value), static_cast<int>(height.value),
+                CGRectMake(0, 0, width.value, height.value), double(std::max(width.value, height.value))};
+    }
+    // A video can change resolution midstream. Keep the first canvas and
+    // fit changed frames inside it without stretching or upscaling.
+    const auto mode = autoLongestEdge ? "pad" : fit.value;
     const auto x = width.value / sourceWidth;
     const auto y = height.value / sourceHeight;
-    const auto requested = fit.value == "cover" || fit.value == "fill" ? std::max(x, y) : std::min(x, y);
+    const auto requested = mode == "cover" || mode == "fill" ? std::max(x, y) : std::min(x, y);
     const auto scale = vector ? requested : std::min(1.0, requested);
     const auto pixels = [](double n) { return std::max(1.0, std::round(n)); };
     double drawWidth = pixels(sourceWidth * scale);
     double drawHeight = pixels(sourceHeight * scale);
-    if (fit.value == "fill") {
+    if (mode == "fill") {
         drawWidth = vector ? width.value : std::min<double>(sourceWidth, width.value);
         drawHeight = vector ? height.value : std::min<double>(sourceHeight, height.value);
     }
     double canvasWidth = drawWidth;
     double canvasHeight = drawHeight;
-    if (fit.value == "cover") {
+    if (mode == "cover") {
         canvasWidth = pixels(width.value * scale / requested);
         canvasHeight = pixels(height.value * scale / requested);
-    } else if (fit.value == "pad") {
+    } else if (mode == "pad") {
         canvasWidth = width.value;
         canvasHeight = height.value;
     }
@@ -122,7 +167,7 @@ std::optional<Response> StaticPreview::encode(CGImageRef image, const Layout& bo
     return encode_bitmap(context.get(), bounds, result);
 }
 
-Response StaticPreview::save_image(CFDataRef data, ImageOrigin origin) const {
+Response StaticPreview::save_image(CFDataRef data, ImageOrigin origin) {
     const bool artwork = origin == ImageOrigin::Artwork;
     auto images = owned(CGImageSourceCreateWithData(data, nullptr));
     const auto identifier = images ? CGImageSourceGetType(images.get()) : nullptr;
@@ -142,6 +187,7 @@ Response StaticPreview::save_image(CFDataRef data, ImageOrigin origin) const {
                                                                 : "Cannot determine the source image dimensions.");
     }
 
+    if (auto error = resolve_size(sourceWidth, sourceHeight)) return *error;
     const auto bounds = layout(sourceWidth, sourceHeight, CFEqual(identifier, CFSTR("public.svg-image")));
     NSDictionary* options = @{
         (__bridge NSString*)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
