@@ -1,29 +1,11 @@
+#include "animated-preview.hpp"
 #include "video.hpp"
-
-#include <webp/decode.h>
-#include <webp/mux.h>
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
 namespace sneakpeek {
-namespace {
-
-Response mux_error() {
-    return Response::failure(ErrorId::PreviewFailed, "Cannot encode the animated WebP preview.");
-}
-
-bool append(WebPMux* mux, const WebPImage& image, int duration) {
-    WebPMuxFrameInfo frame{};
-    frame.id = WEBP_CHUNK_ANMF;
-    frame.bitstream = image.data;
-    frame.duration = duration;
-    frame.blend_method = WEBP_MUX_NO_BLEND;
-    return WebPMuxPushFrame(mux, &frame, 1) == WEBP_MUX_OK;
-}
-
-}
 
 Response SneakPeek::run_animated_from_video(
     arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
@@ -56,49 +38,19 @@ Response SneakPeek::run_animated_from_video(
         return Response::failure(ErrorId::InvalidRange, "The requested animation has too many WebP frames.");
     }
     const auto frames = static_cast<int>(samples);
-    std::unique_ptr<WebPMux, decltype(&WebPMuxDelete)> mux(WebPMuxNew(), WebPMuxDelete);
-    const WebPMuxAnimParams loop{0, 0};
-    if (!mux || WebPMuxSetAnimationParams(mux.get(), &loop) != WEBP_MUX_OK) return mux_error();
-
-    WebPImage animation;
-    Integer elapsed = 0;
+    WebPAnimation animation(count.value * frames);
     for (Integer cut = 0; cut < count.value; ++cut) {
         const double first = std::fma(cut, spacing, start.value);
         video.begin_cut(first, std::min(first + duration.value, end.value));
         for (int i = 0; i < frames; ++i) {
             const double seconds = first + double(i) / fps.value;
             if (auto error = video.capture(seconds)) return *error;
-            const auto& image = video.image();
-            if (elapsed == 0) {
-                animation.width = image.width;
-                animation.height = image.height;
-            } else if (image.width != animation.width || image.height != animation.height) {
-                return Response::failure(ErrorId::PreviewFailed, "The video changed preview dimensions between frames.");
-            }
-
-            // Round absolute output times, not each frame delay. This keeps
-            // fractional frame periods and cut boundaries from accumulating drift.
             const double until = i + 1 == frames ? (cut + 1) * duration.value
                                                  : cut * duration.value + double(i + 1) / fps.value;
-            const Integer next = std::llround(until * 1000);
-            int delay = static_cast<int>(next - elapsed);
-            if (count.value == 1 && frames == 1) {
-                // libwebpmux strips animation timing from a lone full-canvas frame.
-                // Split its hold into two identical frames to preserve the loop.
-                if (!append(mux.get(), image, delay / 2)) return mux_error();
-                delay -= delay / 2;
-            }
-            if (!append(mux.get(), image, delay)) return mux_error();
-            elapsed = next;
+            if (auto error = animation.append(video.image(), until)) return *error;
         }
     }
-    if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
-    if (WebPMuxAssemble(mux.get(), &animation.data) != WEBP_MUX_OK) return mux_error();
-    mux.reset();
-    WebPBitstreamFeatures info{};
-    if (WebPGetFeatures(animation.data.bytes, animation.data.size, &info) != VP8_STATUS_OK ||
-        !info.has_animation || info.width != animation.width || info.height != animation.height) return mux_error();
-    return preview.save_webp(animation);
+    return animation.save(preview);
 }
 
 }

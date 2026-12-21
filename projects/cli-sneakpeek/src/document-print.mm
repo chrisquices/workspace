@@ -175,7 +175,7 @@ public:
             fcntl(local.fd, F_SETFL, O_NONBLOCK) < 0) throw failed;
     }
 
-    void print(const Workspace& work, std::string html, Integer page) {
+    void print(const Workspace& work, std::string html, Integer lastPage) {
         const auto binary = work.root / "chrome-headless-shell-mac-arm64/chrome-headless-shell";
         Child child(work, {binary.string(), "--remote-debugging-pipe", "--no-first-run", "--disable-gpu",
                            "--user-data-dir=" + (work.root / "profile").string(), "--disable-background-networking",
@@ -201,7 +201,7 @@ public:
                       {"displayHeaderFooter", false}, {"transferMode", "ReturnAsStream"}};
         // Skip later pages. Chromium clamps the end to the actual page count, so
         // PDFium can still report that count when the requested page is missing.
-        if (page < std::numeric_limits<int>::max()) settings["pageRanges"] = "1-" + std::to_string(page);
+        if (lastPage < std::numeric_limits<int>::max()) settings["pageRanges"] = "1-" + std::to_string(lastPage);
         auto pdf = call(child, "Page.printToPDF", std::move(settings));
         const auto stream = pdf.at("stream");
         const Failure failed{ErrorId::PreviewFailed, "Cannot save the printable Chromium document."};
@@ -229,9 +229,9 @@ public:
 
 }
 
-void print_html(const Workspace& work, std::string html, Integer page) {
+void print_html(const Workspace& work, std::string html, Integer lastPage) {
     work.unpack("__chromium");
-    Browser{}.print(work, std::move(html), page);
+    Browser{}.print(work, std::move(html), lastPage);
 }
 
 void print_office(const Workspace& work, Text bytes, Text extension) {

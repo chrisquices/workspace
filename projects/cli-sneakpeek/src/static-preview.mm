@@ -55,12 +55,14 @@ auto rasterize(CGImageRef image, const Layout& bounds, bool pad, CGAffineTransfo
     return context;
 }
 
-std::optional<Response> encode_rgba(const std::uint8_t* pixels, const Layout& bounds, int stride,
-                                    int quality, WebPImage& result) {
+}
+
+std::optional<Response> StaticPreview::encode_rgba(const std::uint8_t* pixels, const Layout& bounds,
+                                                   int stride, WebPImage& result) const {
     if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
     std::uint8_t* encoded = nullptr;
     WebPDataClear(&result.data);
-    const auto size = WebPEncodeRGBA(pixels, bounds.width, bounds.height, stride, quality, &encoded);
+    const auto size = WebPEncodeRGBA(pixels, bounds.width, bounds.height, stride, quality.value, &encoded);
     result.data = {encoded, size};
     if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
     if (!size || !WebPGetInfo(encoded, size, &result.width, &result.height) ||
@@ -68,8 +70,6 @@ std::optional<Response> encode_rgba(const std::uint8_t* pixels, const Layout& bo
         return Response::failure(ErrorId::PreviewFailed, "Cannot encode a valid WebP preview.");
     }
     return std::nullopt;
-}
-
 }
 
 std::optional<Response> StaticPreview::prepare() {
@@ -120,18 +120,12 @@ std::optional<Response> StaticPreview::encode(CGImageRef image, const Layout& bo
     if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
     if (!context) return Response::failure(ErrorId::PreviewFailed, "Cannot draw the decoded image.");
     return encode_rgba(static_cast<const std::uint8_t*>(CGBitmapContextGetData(context.get())),
-                       bounds, CGBitmapContextGetBytesPerRow(context.get()), quality.value, result);
+                       bounds, CGBitmapContextGetBytesPerRow(context.get()), result);
 }
 
 Response StaticPreview::save(CGImageRef image, const Layout& bounds, CGAffineTransform orientation) const {
     WebPImage result;
     if (auto error = encode(image, bounds, orientation, result)) return *error;
-    return save_webp(result);
-}
-
-Response StaticPreview::save_rgba(const std::uint8_t* pixels, const Layout& bounds, int stride) const {
-    WebPImage result;
-    if (auto error = encode_rgba(pixels, bounds, stride, quality.value, result)) return *error;
     return save_webp(result);
 }
 

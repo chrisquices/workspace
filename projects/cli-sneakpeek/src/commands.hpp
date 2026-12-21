@@ -30,11 +30,9 @@ struct SneakPeek final : Commands {
         arg_frames_per_second<Integer>) override;
 
     Response run_animated_from_document(
-        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,
+        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text>,
         arg_width<Integer>, arg_height<Integer>, arg_fit<Text>, arg_quality<Integer>,
-        arg_page_number<Integer>, arg_page_count<Integer>, arg_page_duration<double>) override {
-        return unavailable(type);
-    }
+        arg_page_number<Integer>, arg_page_count<Integer>, arg_page_duration<double>) override;
 
     Response run_contact_sheet_from_video(
         arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,

@@ -49,8 +49,9 @@ struct StaticPreview {
     Layout layout(double sourceWidth, double sourceHeight, bool vector = false) const;
     std::optional<Response> encode(CGImageRef image, const Layout& bounds,
                                    CGAffineTransform orientation, WebPImage& result) const;
+    std::optional<Response> encode_rgba(const std::uint8_t* pixels, const Layout& bounds,
+                                        int stride, WebPImage& result) const;
     Response save_webp(const WebPImage& image) const;
-    Response save_rgba(const std::uint8_t* pixels, const Layout& bounds, int stride) const;
     Response save(CGImageRef image, const Layout& bounds,
                   CGAffineTransform orientation = CGAffineTransformIdentity) const;
 };

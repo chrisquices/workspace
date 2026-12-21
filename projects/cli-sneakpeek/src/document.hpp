@@ -30,7 +30,16 @@ struct Input {
     std::string html() const;
 };
 
+struct Pages {
+    Integer first;
+    Integer count;
+    std::optional<double> duration;
+
+    Integer last() const { return first + count - 1; }
+};
+
+Response render(StaticPreview& preview, const Pages& pages);
 void print_office(const Workspace& work, Text bytes, Text extension);
-void print_html(const Workspace& work, std::string html, Integer page);
+void print_html(const Workspace& work, std::string html, Integer lastPage);
 
 }
