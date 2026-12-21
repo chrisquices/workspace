@@ -79,7 +79,12 @@ def check_command(root, command_file, tokens):
         branch, values = contract.check_command(text)
     else:
         branch, values = contract.parse(tokens)
-    print(json.dumps({"branch": branch, "options": values}, allow_nan=False))
+    if command_file is None and branch in contract.grammar["switches"]:
+        from helpers.discovery import discovery
+
+        sys.stdout.write(discovery(contract, branch))
+    else:
+        print(json.dumps({"branch": branch, "options": values}, allow_nan=False))
 
 
 def main(args):

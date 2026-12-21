@@ -5,6 +5,7 @@ import re
 
 STANDARD = Path(__file__).resolve().parents[2]
 GRAMMAR = json.loads((STANDARD / "command-line.json").read_text(encoding="utf-8"))
+EXIT_CODES = GRAMMAR["exit-codes"]
 STYLE = GRAMMAR["examples"]
 QUOTE = STYLE["string-quote"]
 CONTINUATION = " " + STYLE["continuation"]

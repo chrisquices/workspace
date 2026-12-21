@@ -1,16 +1,8 @@
-"""Require the options exposed by --help to match the contract."""
+"""Require --help to show the current contract's options, constraints and descriptions."""
 
-from helpers.run import executable, help_entries, load_contract, option_flags
+from helpers.run import check_discovery, executable, load_contract
 
 
 def check(root):
     binary = executable(root)
-    contract = load_contract(binary)
-    expected = {contract.grammar["prefix"] + name for name in contract.names}
-    declared = set(option_flags(help_entries(binary, "Options")))
-    if declared != expected:
-        raise ValueError(
-            f"Missing flags: {sorted(expected - declared)}\n"
-            f"Unsupported flags: {sorted(declared - expected)}"
-        )
-    return "Help and contract flags match"
+    check_discovery(binary, load_contract(binary), "help")

@@ -1,4 +1,4 @@
-"""Validate the CLI contract, its examples and all documented commands."""
+"""Validate the CLI contract and all documented commands."""
 
 import os
 from pathlib import Path
@@ -18,7 +18,7 @@ def check(root):
     from helpers.contract import Contract, read_contract
 
     contract = Contract.from_root(root)
-    count = contract.check_examples()
+    count = len(contract.branches) - len(contract.grammar["switches"])
     explained = root / f"contract.explained{contract.path.suffix}"
     if explained.exists() or explained.is_symlink():
         if explained.is_symlink() or read_contract(explained)[0] != contract.document:
@@ -30,4 +30,4 @@ def check(root):
             documented += contract.check_text(path.read_text(encoding="utf-8-sig"))
         except ValueError as error:
             raise ValueError(f"{path.relative_to(root)}: {error}") from error
-    return f"{contract.path.name}, {count} command examples, {documented} in Markdown"
+    return f"{contract.path.name}, {count} commands, {documented} examples in Markdown"

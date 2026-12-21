@@ -36,7 +36,8 @@ def bind_values(document, branch, values):
 
     inputs = [((*path, "value"), values[item["name"]]) for path, item in declared_options(document)
               if active(path) and item["name"] in values]
-    return resolve(document, inputs=inputs, active=active)
+    pending = [(*path, "value") for path, _ in declared_options(document) if not active(path)]
+    return resolve(document, pending=pending, inputs=inputs, active=active)
 
 
 def field_schema(option, shared_types):
@@ -63,8 +64,8 @@ def branches(document, shared_types):
             if isinstance(name, Expression) or name in groups or name in GRAMMAR["switches"]:
                 raise ValueError(f"Invalid or duplicate when-type {name!r}.")
             groups[name] = entry
-    if groups and not any(option["name"] == "type" for option in common):
-        raise ValueError("Declare --type before using when-type.")
+    if groups and not any(option["name"] == "type" and option["type"] == "string" for option in common):
+        raise ValueError("Declare a string --type before using when-type.")
     for name, group in (groups or {"run": {}}).items():
         fields = {}
         for option in [*common, *group.get("options", [])]:
@@ -76,13 +77,9 @@ def branches(document, shared_types):
             fields["type"]["const"] = name
         formats = group.get("allowed-output-formats")
         if formats and not isinstance(formats, Expression):
-            if "output" not in fields:
-                raise ValueError("allowed-output-formats needs an output option.")
+            if fields.get("output", {}).get("type") != "string":
+                raise ValueError("allowed-output-formats needs an output path.")
             suffixes = "|".join(re.escape(extension) for extension in formats)
-            fields["output"]["pattern"] = rf"(?i)[^/]\.(?:{suffixes})\Z"
-        binding = {"action": "run", "examples": []}
-        media = group.get("input-media-type")
-        if media and not isinstance(media, Expression):
-            binding["input-kind"] = media
+            fields["output"]["allOf"] = [{"pattern": rf"(?i)[^/]\.(?:{suffixes})\Z"}]
         yield name, {"type": "object", "properties": fields, "required": list(fields),
-                     "additionalProperties": False, "x-cli": binding}
+                     "additionalProperties": False}

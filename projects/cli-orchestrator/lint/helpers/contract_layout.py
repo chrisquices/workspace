@@ -1,6 +1,6 @@
 """Locate contract sections and check their YAML layout against the shared schema."""
 
-from helpers.contract import contract_path, contract_schema, read_contract, record_fields
+from helpers.contract import contract_path, contract_schema, read_contract
 
 
 INDENT = "  "
@@ -75,13 +75,6 @@ class Section:
 
     def fail(self, index, message):
         raise ValueError(f"{self.path.name}:{index + 1}  {message}")
-
-    def check_record(self, *, require_all):
-        try:
-            record_fields(self.value, require_all=require_all)
-        except ValueError as error:
-            key = next(key for key, _ in self.node.value if key.value == "required")
-            self.fail(line(key), str(error))
 
     def check_indent(self, node, indent):
         if node.id == "scalar" or node.flow_style:

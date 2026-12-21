@@ -1,16 +1,9 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 $id: urn:cli-standard:contract
-$vocabulary:
-  https://json-schema.org/draft/2020-12/vocab/core: true
-  https://json-schema.org/draft/2020-12/vocab/applicator: true
-  https://json-schema.org/draft/2020-12/vocab/validation: true
-  https://json-schema.org/draft/2020-12/vocab/unevaluated: true
-  https://json-schema.org/draft/2020-12/vocab/meta-data: true
-  urn:cli-standard:vocab:cli: true
 title: CLI contract
 type: object
 additionalProperties: false
-required: [metadata, options, definitions, source, runtime]
+required: [metadata, options]
 properties:
   metadata:
     type: object
@@ -27,39 +20,12 @@ properties:
       oneOf:
         - $ref: '#/$defs/option'
         - $ref: '#/$defs/option-group'
-  definitions:
-    type: object
-    minProperties: 1
-    propertyNames: { $ref: '#/$defs/name' }
-    properties:
-      help:
-        type: object
-        additionalProperties: false
-        required: [description, properties, examples]
-        properties:
-          description: { $ref: '#/$defs/text' }
-          properties:
-            $ref: '#/$defs/fields'
-            minProperties: 1
-          examples: { $ref: '#/$defs/command-examples' }
-      describe: false
-      source: false
-      runtime: false
-    additionalProperties:
-      $ref: '#/$defs/node'
-      type: object
-  source: { $ref: '#/$defs/record' }
-  runtime:
-    $ref: '#/$defs/record'
-    properties:
-      properties:
-        additionalProperties:
-          type: object
-          required: [const]
 $defs:
   text: { type: string, pattern: '\S' }
   name: { type: string, pattern: '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' }
-  file-path: { type: string, minLength: 1 }
+  file-path:
+    type: string
+    pattern: '^(?![a-zA-Z][a-zA-Z0-9+.-]*://)(?!-$)(?:[^/\u0000]*/)*(?!\.{1,2}$)[^/\u0000]+$'
   hex-color:
     type: string
     pattern: "^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$(?!\\n)"
@@ -87,90 +53,6 @@ $defs:
         items: { $ref: '#/$defs/option' }
   names:
     type: array
+    minItems: 1
     uniqueItems: true
     items: { $ref: '#/$defs/name' }
-  reference: { type: string, pattern: '^#/\$defs/[a-z][a-z0-9]*(-[a-z0-9]+)*$' }
-  fields:
-    type: object
-    propertyNames: { $ref: '#/$defs/name' }
-    additionalProperties: { $ref: '#/$defs/node' }
-  record:
-    $ref: '#/$defs/node'
-    type: object
-    required: [type, required, additionalProperties, properties]
-    properties:
-      type: { const: object }
-      additionalProperties: { const: false }
-      properties: { minProperties: 1 }
-  command-examples:
-    type: array
-    minItems: 1
-    uniqueItems: true
-    items: { $ref: '#/$defs/text' }
-  binding:
-    type: object
-    minProperties: 1
-    additionalProperties: false
-    properties:
-      unit: { $ref: '#/$defs/name' }
-      examples: { $ref: '#/$defs/command-examples' }
-      action: { const: run }
-      input-kind: { $ref: '#/$defs/name' }
-      file-schema: { $ref: '#/$defs/reference' }
-      order: { const: ascending }
-      length-equals: { $ref: '#/$defs/pair' }
-      less-than: { $ref: '#/$defs/pair' }
-      probe:
-        type: object
-        additionalProperties: false
-        required: [field, operator]
-        properties:
-          field: { $ref: '#/$defs/name' }
-          operator: { enum: [lt, lte, clip] }
-    dependentRequired:
-      action: [examples]
-      examples: [action]
-      input-kind: [action]
-      file-schema: [action]
-  pair:
-    $ref: '#/$defs/names'
-    type: array
-    minItems: 2
-    maxItems: 2
-  nodes:
-    type: array
-    minItems: 1
-    items: { $ref: '#/$defs/node' }
-  node:
-    type: [object, boolean]
-    additionalProperties: false
-    properties:
-      $ref: { $ref: '#/$defs/reference' }
-      title: { type: string }
-      description: { type: string }
-      examples: { type: array }
-      type: { enum: [string, number, integer, boolean, object, array, 'null'] }
-      const: true
-      enum: { type: array, minItems: 1, uniqueItems: true }
-      properties: { $ref: '#/$defs/fields' }
-      required: { $ref: '#/$defs/names' }
-      additionalProperties: { type: boolean }
-      unevaluatedProperties: { type: boolean }
-      items: { $ref: '#/$defs/node' }
-      uniqueItems: { type: boolean }
-      minItems: { type: integer, minimum: 0 }
-      maxItems: { type: integer, minimum: 0 }
-      minLength: { type: integer, minimum: 0 }
-      maxLength: { type: integer, minimum: 0 }
-      minimum: { type: number }
-      maximum: { type: number }
-      exclusiveMinimum: { type: number }
-      exclusiveMaximum: { type: number }
-      pattern: { type: string }
-      oneOf: { $ref: '#/$defs/nodes' }
-      anyOf: { $ref: '#/$defs/nodes' }
-      allOf: { $ref: '#/$defs/nodes' }
-      if: { $ref: '#/$defs/node' }
-      then: { $ref: '#/$defs/node' }
-      else: { $ref: '#/$defs/node' }
-      x-cli: { $ref: '#/$defs/binding' }

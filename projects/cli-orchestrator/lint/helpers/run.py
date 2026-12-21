@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 
-from helpers.command import executable_name
+from helpers.command import EXIT_CODES, GRAMMAR, executable_name
 
 
 # Any rule may trigger the first launch of a multi-gigabyte executable.
@@ -49,8 +49,9 @@ def require_help(root, option):
 
 
 def check_help(option, result):
-    if result.returncode:
-        raise ValueError(f"{option} exited with {result.returncode}. Expected exit code 0.")
+    expected = EXIT_CODES["success"]
+    if result.returncode != expected:
+        raise ValueError(f"{option} exited with {result.returncode}. Expected exit code {expected}.")
     if not result.stdout.strip() and not result.stderr.strip():
         raise ValueError(f"{option} produced no usage information.")
     return f"{option} produced output and exited successfully"
@@ -63,6 +64,17 @@ def load_contract(binary):
     if binary.name != contract.executable:
         raise ValueError(f"Expected dist/{contract.executable}, got {binary.name}.")
     return contract
+
+
+def check_discovery(binary, contract, switch, *, cwd=None):
+    from helpers.discovery import discovery
+
+    flag = GRAMMAR["prefix"] + switch
+    result = invoke(binary, flag, cwd=cwd)
+    if result.returncode != EXIT_CODES["success"] or result.stderr:
+        raise ValueError(f"{flag} must succeed with empty stderr.")
+    if result.stdout != discovery(contract, switch).encode():
+        raise ValueError(f"{flag} differs from {contract.path.name}. Rebuild the executable.")
 
 
 def help_entries(binary, heading):
