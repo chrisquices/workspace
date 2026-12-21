@@ -37,7 +37,13 @@ jobs:
             -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$repo")
           case "$status" in
             200) ;;
-            404) gh repo create "$repo" --private ;;
+            404)
+              if [[ "$(gh api user --jq .login)" != "$GITHUB_REPOSITORY_OWNER" ]]; then
+                echo "::error::The sync token must belong to $GITHUB_REPOSITORY_OWNER."
+                exit 1
+              fi
+              gh api --silent --method POST user/repos -f name="${repo##*/}" -F private=true
+              ;;
             *) echo "::error::Cannot look up $repo (HTTP $status)"; exit 1 ;;
           esac
 
