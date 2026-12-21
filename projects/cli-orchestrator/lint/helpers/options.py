@@ -39,18 +39,18 @@ def bind_values(document, branch, values):
     return resolve(document, inputs=inputs, active=active)
 
 
-def field_schema(option):
+def field_schema(option, shared_types):
     kind = option["type"]
     if isinstance(kind, Expression) or isinstance(option["name"], Expression):
         raise ValueError("Option names and types must resolve before parsing arguments.")
-    field = {"type": "string", "minLength": 1} if kind == "file-path" else {"type": kind}
+    field = dict(shared_types.get(kind, {"type": kind}))
     for key in ("minimum", "maximum", "allowed-values"):
         if key in option and not isinstance(option[key], Expression):
             field["enum" if key == "allowed-values" else key] = option[key]
     return field
 
 
-def branches(document):
+def branches(document, shared_types):
     common = []
     groups = {}
     for entry in document["options"]:
@@ -67,14 +67,11 @@ def branches(document):
         raise ValueError("Declare --type before using when-type.")
     for name, group in (groups or {"run": {}}).items():
         fields = {}
-        required = []
         for option in [*common, *group.get("options", [])]:
             key = flag_name(GRAMMAR["prefix"] + option["name"])
             if key in fields or key in GRAMMAR["switches"]:
                 raise ValueError(f"Duplicate or reserved option --{key} in {name}.")
-            fields[key] = field_schema(option)
-            if option.get("required", True) is True:
-                required.append(key)
+            fields[key] = field_schema(option, shared_types)
         if groups:
             fields["type"]["const"] = name
         formats = group.get("allowed-output-formats")
@@ -87,5 +84,5 @@ def branches(document):
         media = group.get("input-media-type")
         if media and not isinstance(media, Expression):
             binding["input-kind"] = media
-        yield name, {"type": "object", "properties": fields, "required": required,
+        yield name, {"type": "object", "properties": fields, "required": list(fields),
                      "additionalProperties": False, "x-cli": binding}

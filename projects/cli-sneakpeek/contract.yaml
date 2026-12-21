@@ -27,14 +27,12 @@ options:
       - name: "width"
         description: "Target width in pixels."
         type: "integer"
-        required: false
         minimum: 1
         maximum: 16383
 
       - name: "height"
         description: "Target height in pixels."
         type: "integer"
-        required: false
         minimum: 1
         maximum: 16383
 
@@ -56,14 +54,12 @@ options:
       - name: "width"
         description: "Target width in pixels."
         type: "integer"
-        required: false
         minimum: 1
         maximum: 16383
 
       - name: "height"
         description: "Target height in pixels."
         type: "integer"
-        required: false
         minimum: 1
         maximum: 16383
 
@@ -90,14 +86,12 @@ options:
       - name: "width"
         description: "Target width in pixels."
         type: "integer"
-        required: false
         minimum: 1
         maximum: 16383
 
       - name: "height"
         description: "Target height in pixels."
         type: "integer"
-        required: false
         minimum: 1
         maximum: 16383
 
@@ -124,14 +118,12 @@ options:
       - name: "width"
         description: "Target width in pixels."
         type: "integer"
-        required: false
         minimum: 1
         maximum: 16383
 
       - name: "height"
         description: "Target height in pixels."
         type: "integer"
-        required: false
         minimum: 1
         maximum: 16383
 
@@ -154,8 +146,7 @@ options:
       - name: "end-time"
         description: "End time in seconds. Frames at or after this point are skipped."
         type: "number"
-        minimum: !jsonata >-
-          options[`when-type`="animated-video"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-type`="animated-video"].options[name="start-time"].value + 1
 
       - name: "cut-count"
         description: "Number of excerpts to distribute evenly across the selected range."
@@ -172,6 +163,248 @@ options:
         type: "integer"
         minimum: 1
         maximum: 60
+
+  - when-type: "animated-document"
+    input-media-type: "document"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "width"
+        description: "Target width in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "height"
+        description: "Target height in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "fit"
+        description: "How to fit each document page within the requested dimensions."
+        type: "string"
+        allowed-values: ["contain", "cover", "fill", "pad"]
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
+
+      - name: "page-number"
+        description: "First printable page to include. Page numbers start at 1."
+        type: "integer"
+        minimum: 1
+
+      - name: "page-count"
+        description: "Number of consecutive printable pages to include."
+        type: "integer"
+        minimum: 1
+
+      - name: "page-duration"
+        description: "How long to display each page in seconds."
+        type: "number"
+        minimum: 1
+
+  - when-type: "contact-sheet"
+    input-media-type: "video"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "tile-width"
+        description: "Width of each tile in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "tile-height"
+        description: "Height of each tile in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "fit"
+        description: "How to fit each video frame within its tile."
+        type: "string"
+        allowed-values: ["contain", "cover", "fill", "pad"]
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
+
+      - name: "tile-rows"
+        description: "Number of rows. Rows times columns sets the maximum number of frames sampled evenly across the full video."
+        type: "integer"
+        minimum: 1
+
+      - name: "tile-columns"
+        description: "Number of tiles in each row."
+        type: "integer"
+        minimum: 1
+        maximum: 12
+
+      - name: "include-timestamps"
+        description: "Show the time of each frame on its tile."
+        type: "boolean"
+
+  - when-type: "sprite-sheet"
+    input-media-type: "video"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "tile-width"
+        description: "Width of each tile in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "tile-height"
+        description: "Height of each tile in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "fit"
+        description: "How to fit each video frame within its tile."
+        type: "string"
+        allowed-values: ["contain", "cover", "fill", "pad"]
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
+
+      - name: "tile-rows"
+        description: "Maximum number of rows per sheet. When a sheet fills up, the next thumbnail starts a new sheet."
+        type: "integer"
+        minimum: 1
+
+      - name: "tile-columns"
+        description: "Number of tiles in each row."
+        type: "integer"
+        minimum: 1
+        maximum: 20
+
+      - name: "sampling-interval"
+        description: "Time in seconds between thumbnails, starting at the beginning of the video."
+        type: "number"
+        minimum: 1
+
+  - when-type: "waveform-image"
+    input-media-type: "audio"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "width"
+        description: "Width of the waveform image in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "height"
+        description: "Height of the waveform image in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
+
+      - name: "start-time"
+        description: "Start time in seconds. Audio before this point is skipped."
+        type: "number"
+        minimum: 0
+
+      - name: "end-time"
+        description: "End time in seconds. Audio at or after this point is skipped."
+        type: "number"
+        minimum: !jsonata options[`when-type`="waveform-image"].options[name="start-time"].value + 1
+
+      - name: "waveform-color"
+        description: "Waveform color in #RRGGBB or #RRGGBBAA format."
+        type: "hex-color"
+
+      - name: "background-color"
+        description: "Background color in #RRGGBB or #RRGGBBAA format."
+        type: "hex-color"
+
+  - when-type: "waveform-data"
+    input-media-type: "audio"
+    allowed-output-formats: ["json"]
+    options:
+      - name: "start-time"
+        description: "Start time in seconds. Audio before this point is skipped."
+        type: "number"
+        minimum: 0
+
+      - name: "end-time"
+        description: "End time in seconds. Audio at or after this point is skipped."
+        type: "number"
+        minimum: !jsonata options[`when-type`="waveform-data"].options[name="start-time"].value + 1
+
+      - name: "waveform-points"
+        description: "Number of equal time intervals. Each point records the minimum and maximum amplitude in one interval."
+        type: "integer"
+        minimum: 1
+
+  - when-type: "sample"
+    input-media-type: "audio"
+    allowed-output-formats: ["mp3"]
+    options:
+      - name: "start-time"
+        description: "Start time in seconds. Audio before this point is skipped."
+        type: "number"
+        minimum: 0
+
+      - name: "end-time"
+        description: "End time in seconds. Audio at or after this point is skipped."
+        type: "number"
+        minimum: !jsonata options[`when-type`="sample"].options[name="start-time"].value + 1
+
+      - name: "bitrate"
+        description: "Constant MP3 bitrate in kilobits per second."
+        type: "integer"
+        allowed-values: [8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 192, 224, 256, 320]
+
+      - name: "cut-count"
+        description: "Number of evenly spaced audio excerpts to join. Use 1 for a continuous clip."
+        type: "integer"
+        minimum: 1
+
+      - name: "cut-duration"
+        description: "Duration of each audio excerpt in seconds."
+        type: "number"
+        minimum: 1
+
+  - when-type: "artwork"
+    input-media-type: "audio"
+    allowed-output-formats: ["webp"]
+    options:
+      - name: "width"
+        description: "Target width in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "height"
+        description: "Target height in pixels."
+        type: "integer"
+        minimum: 1
+        maximum: 16383
+
+      - name: "fit"
+        description: "How to fit the embedded artwork within the requested dimensions."
+        type: "string"
+        allowed-values: ["contain", "cover", "fill", "pad"]
+
+      - name: "quality"
+        description: "WebP encoding quality."
+        type: "integer"
+        minimum: 1
+        maximum: 100
 
 definitions:
   preview:

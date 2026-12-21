@@ -92,39 +92,19 @@ def record_fields(record, *, require_all):
     return fields
 
 
-def command_names(document):
-    commands = [name for name, node in document["definitions"].items()
-                if node.get("x-cli", {}).get("action") == "run"]
-    if not commands:
-        raise ValueError("Define at least one command with x-cli.action set to 'run'.")
-    return [*GRAMMAR["switches"], *commands]
-
-
 def compile_schema(document, executable):
     metadata = document["metadata"]
-    definitions = dict(document["definitions"])
-    if "options" in document:
-        commands = dict(branches(document))
-        names = [*GRAMMAR["switches"], *commands]
-        definitions.update(commands)
-        definitions["help"] = {}
-        if any("when-type" in entry for entry in document["options"]):
-            definitions["help"]["properties"] = {"type": {"enum": list(commands), "type": "string"}}
-    else:
-        names = command_names(document)
+    commands = dict(branches(document, contract_schema().schema["$defs"]))
+    names = [*GRAMMAR["switches"], *commands]
+    definitions = {**document["definitions"], **commands}
     for name, description in GRAMMAR["switches"].items():
-        settings = definitions.get(name, {})
-        filters = settings.get("properties", {})
-        if filters.keys() & GRAMMAR["switches"].keys():
-            raise ValueError(f"Discovery switches cannot be filters for --{name}.")
-        option = {"const": True, "description": settings.get("description", description)}
         example = f"{executable}{CONTINUATION}\n{STYLE['indent']}{GRAMMAR['prefix']}{name}"
         definitions[name] = {
             "type": "object",
             "required": [name],
-            "properties": {name: option, **filters},
+            "properties": {name: {"const": True, "description": description}},
             "additionalProperties": False,
-            "x-cli": {"action": name, "examples": [example, *settings.get("examples", [])]},
+            "x-cli": {"action": name, "examples": [example]},
         }
     return {
         "$id": metadata["id"],
@@ -187,8 +167,6 @@ def check_links(node, definitions, ancestry=()):
                 raise ValueError(f"{op} must reference required fields")
     if "order" in rules and node.get("type") != "array":
         raise ValueError("order requires an array")
-    if "derive" in rules and "const" not in node:
-        raise ValueError("derive requires a constant")
     for child in node.get("properties", {}).values():
         check_links(child, definitions, ancestry)
     for keyword in ("allOf", "anyOf", "oneOf"):
@@ -257,7 +235,6 @@ class Contract:
         self.path = path
         self.document = read_contract(path)[0] if document is None else document
         contract_schema().validate(self.document)
-        self.ordered = "options" in self.document
         self.dynamic = any(tagged(self.document))
         self.executable = executable_name(path.parent)
         doc = compile_schema(self.document, self.executable)
@@ -348,14 +325,14 @@ class Contract:
             except (ValueError, OverflowError):
                 continue
             command = self
-            if self.ordered and name not in self.grammar["switches"]:
-                if "const" in fields.get("type", {}) and fields["type"]["const"] != raw.get("type"):
+            if name not in self.grammar["switches"]:
+                if "type" in raw and "const" in fields.get("type", {}) and fields["type"]["const"] != raw["type"]:
                     continue
-                if list(raw) != [key for key in fields if key in raw]:
-                    raise ValueError(f"Option order for {name}: " + ", ".join("--" + key for key in fields))
-                for key in self.defs[name]["required"]:
+                for key in fields:
                     if key not in raw:
                         raise ValueError(f"Missing required option --{key}")
+                if list(raw) != list(fields):
+                    raise ValueError(f"Option order for {name}: " + ", ".join("--" + key for key in fields))
                 command = self.for_command(name, options)
                 validator = command.branches[name][1]
             error = next(validator.iter_errors(options), None)
@@ -370,9 +347,6 @@ class Contract:
             raise ValueError("Ambiguous command")
         command, name, options = matches[0]
         command.validator.validate(options)
-        for flag, field in command.branches[name][0].items():
-            if field.get("derive"):
-                options[flag] = field["const"]
         if facts is not None:
             return command.bind_options(name, options, facts)
         return name, options

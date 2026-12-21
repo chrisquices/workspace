@@ -1,4 +1,4 @@
-"""Require options by default. Only optional flags may declare required: false."""
+"""All declared CLI options require explicit values. Ban optionality and defaults."""
 
 
 def check(root):
@@ -8,20 +8,17 @@ def check(root):
 
     path = contract_path(root)
     document, tree, _ = read_contract(path)
-    if not isinstance(document, dict) or "options" not in document:
-        return
-    if not isinstance(document["options"], list):
-        raise ValueError(f"{path.name}: options must be an ordered list.")
+    if not isinstance(document, dict) or not isinstance(document.get("options"), list):
+        raise ValueError(f"{path.name}: declare all options in an ordered options list.")
+
     errors = []
     for location, option in declared_options(document):
-        if "required" not in option or option["required"] is False:
-            continue
-        field = node_at(tree, (*location, "required"))
-        if field.tag == "!jsonata":
-            continue
-        errors.append(
-            f"{path.name}:{field.start_mark.line + 1}  {option.get('name', 'Option')} is required by default. "
-            "Omit required or use required: false for an optional flag."
-        )
+        for key in ("required", "optional", "default", "default-value"):
+            if key in option:
+                field = node_at(tree, (*location, key))
+                errors.append(
+                    f"{path.name}:{field.start_mark.line + 1}  Remove '{key}' from {option.get('name', 'option')}. "
+                    "Every option requires an explicit value."
+                )
     if errors:
         raise ValueError("\n".join(errors))
