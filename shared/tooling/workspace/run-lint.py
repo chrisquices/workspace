@@ -10,7 +10,6 @@ import sys
 TOOL = Path(__file__).resolve().parent
 ROOT = TOOL.parents[2]
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(TOOL / "vendor"))
 
 from helpers.metadata import metadata_file, read_metadata
 from helpers.projects import get_projects

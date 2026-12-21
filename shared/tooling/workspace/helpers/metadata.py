@@ -1,4 +1,6 @@
-"""Read one project metadata file using safe YAML with unique keys."""
+"""Read flat project metadata with one double-quoted value per line."""
+
+import json
 
 
 def metadata_file(project):
@@ -7,19 +9,20 @@ def metadata_file(project):
 
 
 def read_metadata(path):
-    try:
-        from ruamel.yaml import YAML, YAMLError
-    except ImportError as error:
-        raise ImportError(
-            "Install the Workspace YAML parser with python3 -m pip install "
-            "--target shared/tooling/workspace/vendor -r shared/tooling/workspace/requirements.txt"
-        ) from error
-    try:
-        data = YAML(typ="safe", pure=True).load(path.read_text(encoding="utf-8"))
-    except (YAMLError, RecursionError) as error:
-        raise ValueError(f"Invalid YAML: {error}") from error
-    if not isinstance(data, dict) or not all(isinstance(key, str) for key in data):
-        raise ValueError("Expected a YAML mapping with text keys.")
+    data = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        key, separator, value = line.partition(":")
+        value = value.strip()
+        if not separator or not key.isidentifier() or not value.startswith('"'):
+            raise ValueError(f'Line {number}: expected key: "value".')
+        if key in data:
+            raise ValueError(f"Line {number}: duplicate field {key}.")
+        try:
+            data[key] = json.loads(value)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"Line {number}: invalid quoted string for {key}.") from error
     return data
 
 
