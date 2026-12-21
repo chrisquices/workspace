@@ -69,7 +69,8 @@ def libraries(cache):
             "--disable-network", "--disable-protocols", "--disable-devices", "--disable-avdevice",
             "--disable-encoders", "--disable-muxers", "--disable-avfilter", "--disable-demuxers",
             "--enable-demuxer=mov,matroska,avi,mpegps,mpegts,mpegvideo,asf,flv,ogg,mxf,dv,rm,gxf,"
-            "nut,ivf,wtv,rawvideo,h264,hevc,vvc,av1,m4v,vc1,yuv4mpegpipe",
+            "nut,ivf,wtv,rawvideo,h264,hevc,vvc,av1,m4v,vc1,yuv4mpegpipe,"
+            "aac,ac3,aiff,amr,ape,au,caf,dsf,dts,eac3,flac,loas,mp3,mpc,mpc8,tak,truehd,tta,w64,wav,wv",
             "--enable-libdav1d", "--enable-zlib", "--enable-bzlib", cwd=work / FFMPEG)
         run("make", "-j" + jobs, "DESTDIR=" + str(stage), "install-libs", "install-headers",
             cwd=work / FFMPEG)

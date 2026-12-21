@@ -45,11 +45,9 @@ struct SneakPeek final : Commands {
         arg_tile_rows<Integer>, arg_tile_columns<Integer>, arg_sampling_interval<double>) override;
 
     Response run_waveform_image_from_audio(
-        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,
+        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text>,
         arg_width<Integer>, arg_height<Integer>, arg_quality<Integer>, arg_start_time<double>,
-        arg_end_time<double>, arg_waveform_color<Text>, arg_background_color<Text>) override {
-        return unavailable(type);
-    }
+        arg_end_time<double>, arg_waveform_color<Text>, arg_background_color<Text>) override;
 
     Response run_waveform_data_from_audio(
         arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,

@@ -1,13 +1,7 @@
 #pragma once
 
-#include "static-preview.hpp"
+#include "media-decoder.hpp"
 
-struct AVCodecContext;
-struct AVFormatContext;
-struct AVFrame;
-struct AVIOContext;
-struct AVPacket;
-struct AVStream;
 struct SwsContext;
 
 namespace sneakpeek {
@@ -35,13 +29,8 @@ public:
 
 private:
     StaticPreview& preview;
-    AVIOContext* io = nullptr;
-    AVFormatContext* input = nullptr;
-    AVStream* stream = nullptr;
-    AVCodecContext* decoder = nullptr;
-    AVPacket* packet = nullptr;
+    MediaDecoder media;
     AVFrame* current = nullptr;
-    AVFrame* next = nullptr;
     SwsContext* scaler = nullptr;
     WebPImage encoded;
     std::int64_t origin = 0;
@@ -50,8 +39,6 @@ private:
     double cutStart = 0, cutEnd = 0;
     bool jump = true, sought = false, linear = false, changed = false;
 
-    void close();
-    std::optional<Response> rewind();
     std::optional<Response> scan(Integer& frames, double& seconds);
     bool keyframe_ahead(Integer ticks) const;
     std::optional<Integer> indexed_time(Integer index) const;
