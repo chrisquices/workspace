@@ -24,12 +24,10 @@ struct SneakPeek final : Commands {
         arg_page_number<Integer>) override;
 
     Response run_animated_from_video(
-        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,
+        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text>,
         arg_width<Integer>, arg_height<Integer>, arg_fit<Text>, arg_quality<Integer>,
         arg_start_time<double>, arg_end_time<double>, arg_cut_count<Integer>, arg_cut_duration<double>,
-        arg_frames_per_second<Integer>) override {
-        return unavailable(type);
-    }
+        arg_frames_per_second<Integer>) override;
 
     Response run_animated_from_document(
         arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,

@@ -76,8 +76,8 @@ def libraries(cache):
 
         run("cmake", "-S", WEBP, "-B", "webp", "-DCMAKE_BUILD_TYPE=Release",
             "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_OSX_DEPLOYMENT_TARGET=" + MACOS_MIN)
-        run("cmake", "--build", "webp", "--parallel", jobs, "--target", "webp", "sharpyuv")
-        for lib in ("libwebp.a", "libsharpyuv.a"):
+        run("cmake", "--build", "webp", "--parallel", jobs, "--target", "libwebpmux", "webp", "sharpyuv")
+        for lib in ("libwebpmux.a", "libwebp.a", "libsharpyuv.a"):
             (work / "webp" / lib).replace(stage / "lib" / lib)
         (work / WEBP / "src/webp").replace(stage / "include/webp")
         (stage / "notices").write_bytes(
