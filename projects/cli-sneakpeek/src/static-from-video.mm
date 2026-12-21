@@ -1,0 +1,17 @@
+#include "video.hpp"
+
+namespace sneakpeek {
+
+Response SneakPeek::run_static_from_video(
+    arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    arg_width<Integer> width, arg_height<Integer> height, arg_fit<Text> fit, arg_quality<Integer> quality,
+    arg_timestamp<double> timestamp) {
+    StaticPreview preview{input, output, overwrite, type, width, height, fit, quality};
+    if (auto error = preview.prepare()) return *error;
+    VideoReader video(preview);
+    if (auto error = video.open()) return *error;
+    if (auto error = video.capture(timestamp.value)) return *error;
+    return preview.save_webp(video.image());
+}
+
+}

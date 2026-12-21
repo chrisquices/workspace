@@ -51,7 +51,7 @@ def build():
             "clang++", "-std=c++17", "-O2", "-arch", "arm64", "-mmacosx-version-min=" + MACOS_MIN,
             "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-fobjc-arc", "-I", stage,
             "-isystem", prefix / "include", "src/main.mm", "src/static-preview.mm",
-            "src/static-from-image.mm",
+            "src/static-from-image.mm", "src/video.mm", "src/static-from-video.mm",
             *(prefix / "lib" / f"lib{name}.a" for name in archives),
             "-lm", "-lz", "-lbz2",
             "-framework", "Foundation", "-framework", "CoreGraphics", "-framework", "ImageIO",

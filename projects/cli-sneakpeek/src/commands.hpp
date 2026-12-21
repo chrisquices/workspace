@@ -14,11 +14,9 @@ struct SneakPeek final : Commands {
         arg_width<Integer>, arg_height<Integer>, arg_fit<Text>, arg_quality<Integer>) override;
 
     Response run_static_from_video(
-        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,
+        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text>,
         arg_width<Integer>, arg_height<Integer>, arg_fit<Text>, arg_quality<Integer>,
-        arg_timestamp<double>) override {
-        return unavailable(type);
-    }
+        arg_timestamp<double>) override;
 
     Response run_static_from_document(
         arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,
