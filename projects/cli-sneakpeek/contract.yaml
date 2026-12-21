@@ -20,7 +20,7 @@ options:
     description: "Select the preview operation."
     type: "string"
 
-  - when-type: "static-image"
+  - when-type: "static-from-image"
     input-media-type: "image"
     allowed-output-formats: ["webp"]
     options:
@@ -47,7 +47,7 @@ options:
         minimum: 1
         maximum: 100
 
-  - when-type: "static-video"
+  - when-type: "static-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
     options:
@@ -79,7 +79,7 @@ options:
         type: "number"
         minimum: 0
 
-  - when-type: "static-document"
+  - when-type: "static-from-document"
     input-media-type: "document"
     allowed-output-formats: ["webp"]
     options:
@@ -111,7 +111,7 @@ options:
         type: "integer"
         minimum: 1
 
-  - when-type: "animated-video"
+  - when-type: "animated-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
     options:
@@ -146,7 +146,7 @@ options:
       - name: "end-time"
         description: "End time in seconds. Frames at or after this point are skipped."
         type: "number"
-        minimum: !jsonata options[`when-type`="animated-video"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-type`="animated-from-video"].options[name="start-time"].value + 1
 
       - name: "cut-count"
         description: "Number of excerpts to distribute evenly across the selected range."
@@ -164,7 +164,7 @@ options:
         minimum: 1
         maximum: 60
 
-  - when-type: "animated-document"
+  - when-type: "animated-from-document"
     input-media-type: "document"
     allowed-output-formats: ["webp"]
     options:
@@ -206,7 +206,7 @@ options:
         type: "number"
         minimum: 1
 
-  - when-type: "contact-sheet"
+  - when-type: "contact-sheet-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
     options:
@@ -248,7 +248,7 @@ options:
         description: "Show the time of each frame on its tile."
         type: "boolean"
 
-  - when-type: "sprite-sheet"
+  - when-type: "sprite-sheet-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
     options:
@@ -291,7 +291,7 @@ options:
         type: "number"
         minimum: 1
 
-  - when-type: "waveform-image"
+  - when-type: "waveform-image-from-audio"
     input-media-type: "audio"
     allowed-output-formats: ["webp"]
     options:
@@ -321,7 +321,7 @@ options:
       - name: "end-time"
         description: "End time in seconds. Audio at or after this point is skipped."
         type: "number"
-        minimum: !jsonata options[`when-type`="waveform-image"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-type`="waveform-image-from-audio"].options[name="start-time"].value + 1
 
       - name: "waveform-color"
         description: "Waveform color in #RRGGBB or #RRGGBBAA format."
@@ -331,7 +331,7 @@ options:
         description: "Background color in #RRGGBB or #RRGGBBAA format."
         type: "hex-color"
 
-  - when-type: "waveform-data"
+  - when-type: "waveform-data-from-audio"
     input-media-type: "audio"
     allowed-output-formats: ["json"]
     options:
@@ -343,14 +343,14 @@ options:
       - name: "end-time"
         description: "End time in seconds. Audio at or after this point is skipped."
         type: "number"
-        minimum: !jsonata options[`when-type`="waveform-data"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-type`="waveform-data-from-audio"].options[name="start-time"].value + 1
 
       - name: "waveform-points"
         description: "Number of equal time intervals. Each point records the minimum and maximum amplitude in one interval."
         type: "integer"
         minimum: 1
 
-  - when-type: "sample"
+  - when-type: "sample-from-audio"
     input-media-type: "audio"
     allowed-output-formats: ["mp3"]
     options:
@@ -362,7 +362,7 @@ options:
       - name: "end-time"
         description: "End time in seconds. Audio at or after this point is skipped."
         type: "number"
-        minimum: !jsonata options[`when-type`="sample"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-type`="sample-from-audio"].options[name="start-time"].value + 1
 
       - name: "bitrate"
         description: "Constant MP3 bitrate in kilobits per second."
@@ -379,7 +379,7 @@ options:
         type: "number"
         minimum: 1
 
-  - when-type: "artwork"
+  - when-type: "artwork-from-audio"
     input-media-type: "audio"
     allowed-output-formats: ["webp"]
     options:
