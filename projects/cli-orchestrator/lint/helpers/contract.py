@@ -148,6 +148,16 @@ class Contract:
     def parse(self, tokens):
         return self.parse_options(tokenize(tokens, self.names))
 
+    def required_order(self, branch=None):
+        prefix = self.grammar["prefix"]
+        if branch is None:
+            names = (item["name"] for item in self.document["options"] if "name" in item)
+            label = "Required global order" if self.groups else "Required order"
+        else:
+            names = self.branches[branch][0]
+            label = f"Required order for {branch}" if self.groups else "Required order"
+        return label + ": " + ", ".join(prefix + key for key in names) + "."
+
     def for_command(self, name, options):
         if not self.dynamic or name in self.grammar["switches"]:
             return self
@@ -172,8 +182,12 @@ class Contract:
                 for key in fields:
                     if key not in raw:
                         raise ValueError(f"Missing required option --{key}")
-                if list(raw) != list(fields):
-                    raise ValueError(f"Option order for {name}: " + ", ".join("--" + key for key in fields))
+                for position, (expected, received) in enumerate(zip(fields, raw), 1):
+                    if expected != received:
+                        prefix = self.grammar["prefix"]
+                        raise ValueError(self.grammar["invalid-option-order"]["message"].format(
+                            position=position, expected=prefix + expected, received=prefix + received,
+                            order=self.required_order(name)))
                 command = self.for_command(name, options)
                 validator = command.branches[name][1]
             error = next(validator.iter_errors(options), None)

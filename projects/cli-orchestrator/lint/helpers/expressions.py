@@ -112,10 +112,14 @@ def tagged(value, path=()):
             yield from tagged(item, (*path, key))
 
 
+def expression_tags(document, active=None):
+    return [dict(path=path, source=source, active=active is None or active(path))
+            for path, source in tagged(document)]
+
+
 def resolve(document, *, pending=(), inputs=(), active=None):
     """Return a copy with resolved values, leaving inputs explicitly marked pending for later."""
-    tags = [dict(path=path, source=source, active=active is None or active(path))
-            for path, source in tagged(document)]
+    tags = expression_tags(document, active)
     if not any(tag["active"] for tag in tags):
         return document
     results = evaluate(dict(document=document, tags=tags, pending=list(pending), inputs=inputs))

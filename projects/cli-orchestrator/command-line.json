@@ -41,6 +41,9 @@
   "unknown-option": {
     "message": "Unknown option '{option}'. Run --help for usage."
   },
+  "invalid-option-order": {
+    "message": "Invalid option order at position {position}. Expected {expected}, received {received}. {order}"
+  },
   "examples": {
     "indent": "  ",
     "continuation": "\\",

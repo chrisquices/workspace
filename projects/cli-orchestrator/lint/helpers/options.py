@@ -27,16 +27,26 @@ def prepare(document):
     return resolve(document, pending=pending)
 
 
-def bind_values(document, branch, values):
+def command_bindings(document, branch):
     inactive = {index for index, item in enumerate(document["options"])
                 if "when-type" in item and item["when-type"] != branch}
 
     def active(path):
         return len(path) < 2 or path[0] != "options" or path[1] not in inactive
 
-    inputs = [((*path, "value"), values[item["name"]]) for path, item in declared_options(document)
-              if active(path) and item["name"] in values]
-    pending = [(*path, "value") for path, _ in declared_options(document) if not active(path)]
+    paths = {}
+    pending = []
+    for path, item in declared_options(document):
+        if active(path):
+            paths[item["name"]] = (*path, "value")
+        else:
+            pending.append((*path, "value"))
+    return paths, pending, active
+
+
+def bind_values(document, branch, values):
+    paths, pending, active = command_bindings(document, branch)
+    inputs = [(path, values[name]) for name, path in paths.items() if name in values]
     return resolve(document, pending=pending, inputs=inputs, active=active)
 
 

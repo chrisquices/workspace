@@ -10,8 +10,10 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "lint"))
 
 from helpers.command import ERRORS, EXIT_CODES, GRAMMAR
-from helpers.contract import Contract
+from helpers.contract import Contract, contract_schema
 from helpers.discovery import discovery
+from helpers.expressions import engine_source, expression_tags
+from helpers.options import command_bindings, declared_options
 
 
 TYPES = {"string": "std::string_view", "boolean": "bool", "number": "double", "integer": "std::int64_t"}
@@ -43,14 +45,85 @@ def response_header():
 }"""
 
 
+def json_literal(value):
+    encoded = json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    return json.dumps(encoded, ensure_ascii=False)
+
+
+def parser_header(contract, flags):
+    shared = contract_schema().schema["$defs"]
+    kinds = {option["type"] for _, option in declared_options(contract.document)}
+    grammar = {key: GRAMMAR[key] for key in ("prefix", "value", "integer", "number", "boolean",
+                                             "max-safe-integer", "unknown-option", "invalid-option-order")}
+    grammar["orders"] = {"": contract.required_order()}
+    grammar["orders"].update({name: contract.required_order(name) for name in contract.groups})
+    grammar["flags"] = [GRAMMAR["prefix"] + name for name in flags]
+    grammar["switches"] = [GRAMMAR["prefix"] + name for name in GRAMMAR["switches"]]
+    grammar["patterns"] = {name: shared[name]["pattern"] for name in sorted(kinds) if name in shared}
+    yield "namespace cli_contract::detail {"
+    yield f"inline constexpr char grammar_json[] = {json_literal(grammar)};"
+    yield f"inline constexpr char contract_json[] = {json_literal(contract.document)};"
+    yield "}"
+    yield (ROOT / "arguments.hpp").read_text(encoding="utf-8")
+    if not contract.dynamic:
+        return
+
+    yield "namespace cli_contract::detail {"
+    license_text = (ROOT / "jsonata/LICENSE").read_text(encoding="utf-8")
+    yield f"[[gnu::used]] inline constexpr char jsonata_license[] = {json.dumps(license_text)};"
+    yield "inline std::string engine_source() {"
+    yield "    std::string source;"
+    source = engine_source().decode("utf-8")
+    # Keep each UTF-8 literal below the C++17 string literal size limit.
+    yield f"    source.reserve({len(engine_source())});"
+    for index in range(0, len(source), 16000):
+        yield f"    source += {json.dumps(source[index:index + 16000], ensure_ascii=False)};"
+    yield "    return source;\n}\n}"
+    yield (ROOT / "jsonata/resolve.hpp").read_text(encoding="utf-8")
+
+
+def bindings(contract, branch):
+    paths, pending, active = command_bindings(contract.document, branch)
+    tags = expression_tags(contract.document, active)
+    if any(tag["active"] for tag in tags):
+        return json_literal(dict(paths=paths, pending=pending, tags=tags))
+
+
+def argument_type(key, field):
+    return f'arg_{identifier(key)}<{TYPES[field["type"]]}>'
+
+
+def dispatch(contract, commands):
+    yield "        detail::Arguments args(argc, argv);"
+    for name, fields in commands.items():
+        if contract.groups:
+            yield f'        if (args.values.at("type") == "{name}") {{'
+        else:
+            yield "        {"
+        if contract.dynamic:
+            plan = bindings(contract, name)
+            if plan:
+                yield f"            detail::resolve(args.document, args.values, {plan});"
+        yield "            args.validate();"
+        yield f"            return run_{identifier(name)}("
+        args = []
+        for key, field in fields.items():
+            kind = field["type"]
+            getter = "get_ref<const std::string&>()" if kind == "string" else f"get<{TYPES[kind]}>()"
+            args.append(f'{argument_type(key, field)}{{args.values.at("{key}").{getter}}}')
+        yield "                " + ",\n                ".join(args) + ");"
+        yield "        }"
+    if contract.groups:
+        yield f'        throw detail::OptionError("Invalid value for {GRAMMAR["prefix"]}type.");'
+
+
 def header(contract):
     yield from response_header()
-    yield """#include <algorithm>
-#include <cstdint>
-#include <functional>
-#include <iterator>
-
-namespace cli_contract {"""
+    flags = sorted(contract.names - GRAMMAR["switches"].keys())
+    commands = {name: fields for name, (fields, _) in contract.branches.items()
+                if name not in GRAMMAR["switches"]}
+    yield from parser_header(contract, flags)
+    yield "namespace cli_contract {"
     for switch in GRAMMAR["switches"]:
         value = discovery(contract, switch)
         yield f"inline constexpr std::string_view {identifier(switch)} ="
@@ -59,19 +132,16 @@ namespace cli_contract {"""
         yield ";"
 
     # A name change must break the signature even when both values have the same scalar type.
-    flags = sorted(contract.names - GRAMMAR["switches"].keys())
     for flag in flags:
         yield f"template<class T> struct arg_{identifier(flag)} {{ T value; }};"
 
     yield "\nstruct Commands {\n    virtual ~Commands() = default;"
-    for name, (fields, _) in contract.branches.items():
-        if name in GRAMMAR["switches"]:
-            continue
-        arguments = [f'arg_{identifier(key)}<{TYPES[field["type"]]}>' for key, field in fields.items()]
+    for name, fields in commands.items():
+        arguments = [argument_type(key, field) for key, field in fields.items()]
         yield f"    virtual Response run_{identifier(name)}(\n        " + ",\n        ".join(arguments) + ") = 0;"
 
     yield """
-    int run(int argc, const char* const* argv, const std::function<Response()>& dispatch) {
+    int run(int argc, const char* const* argv) {
         if (started.test_and_set()) return Response::lookup(ErrorId::InternalError).code;
         const int write_error = Response::lookup(ErrorId::OutputFailed).code;
         if (argc == 2) {
@@ -81,21 +151,10 @@ namespace cli_contract {"""
         yield f"            if (flag == {flag}) return Response::write({identifier(switch)}, Response::success_code(), write_error);"
     yield """        }
         const auto invoke = [&]() -> Response {
-            try {"""
-    names = ", ".join(json.dumps(GRAMMAR["prefix"] + flag) for flag in flags)
-    yield f"                constexpr std::string_view flags[] = {{{names}}};"
-    yield """                for (int i = 1; i < argc; ++i) {
-                    const std::string_view token(argv[i]);
-                    if (token.empty() || token.front() != '-') continue;"""
-    for switch in GRAMMAR["switches"]:
-        flag = json.dumps(GRAMMAR["prefix"] + switch)
-        yield f'                    if (token == {flag}) return Response::failure(ErrorId::InvalidOptions, "Use {GRAMMAR["prefix"]}{switch} alone.");'
-    yield "                    if (std::find(std::begin(flags), std::end(flags), token) == std::end(flags)) {"
-    before, after = GRAMMAR["unknown-option"]["message"].split("{option}")
-    yield f'                        return Response::failure(ErrorId::UnknownOption, {json.dumps(before)} + std::string(token) + {json.dumps(after)});'
-    yield """                    }
-                }
-                return dispatch();
+            try {
+                return dispatch(argc, argv);
+            } catch (const detail::OptionError& error) {
+                return Response::failure(error.id, error.what());
             } catch (...) {
                 return Response::failure(ErrorId::InternalError, "The command could not produce a valid response.");
             }
@@ -106,6 +165,10 @@ namespace cli_contract {"""
 
 private:
     inline static std::atomic_flag started = ATOMIC_FLAG_INIT;
+
+    Response dispatch(int argc, const char* const* argv) {"""
+    yield from dispatch(contract, commands)
+    yield """    }
 };
 }"""
 
