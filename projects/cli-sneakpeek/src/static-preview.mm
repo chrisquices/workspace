@@ -7,40 +7,40 @@
 #include <cmath>
 
 namespace sneakpeek {
-namespace {
 
-auto rasterize(CGImageRef image, const Layout& bounds, bool pad, CGAffineTransform orientation) {
+Bitmap make_bitmap(int width, int height) {
     auto space = owned(CGColorSpaceCreateWithName(kCGColorSpaceSRGB));
-    auto context = owned(CGBitmapContextCreate(nullptr, bounds.width, bounds.height, 8, 0, space.get(),
-                                              kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big));
-    if (!context) return context;
-    if (pad) {
+    return owned(CGBitmapContextCreate(nullptr, width, height, 8, 0, space.get(),
+                                       kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big));
+}
+
+void StaticPreview::draw(CGContextRef context, CGImageRef image, const Layout& bounds,
+                         CGAffineTransform orientation) const {
+    CGContextSaveGState(context);
+    CGContextClipToRect(context, CGRectMake(0, 0, bounds.width, bounds.height));
+    if (fit.value == "pad") {
         constexpr double charcoal = 0x18 / 255.0;
-        CGContextSetRGBFillColor(context.get(), charcoal, charcoal, charcoal, 1);
-        CGContextFillRect(context.get(), CGRectMake(0, 0, bounds.width, bounds.height));
+        CGContextSetRGBFillColor(context, charcoal, charcoal, charcoal, 1);
+        CGContextFillRect(context, CGRectMake(0, 0, bounds.width, bounds.height));
     }
-    CGContextClearRect(context.get(), bounds.image);
-    CGContextSetBlendMode(context.get(), kCGBlendModeCopy);
-    CGContextSetInterpolationQuality(context.get(), kCGInterpolationHigh);
-    CGContextTranslateCTM(context.get(), CGRectGetMidX(bounds.image), CGRectGetMidY(bounds.image));
-    CGContextConcatCTM(context.get(), orientation);
+    CGContextClearRect(context, bounds.image);
+    CGContextSetBlendMode(context, kCGBlendModeCopy);
+    CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
+    CGContextTranslateCTM(context, CGRectGetMidX(bounds.image), CGRectGetMidY(bounds.image));
+    CGContextConcatCTM(context, orientation);
     const auto size = bounds.image.size;
     const auto width = orientation.a == 0 ? size.height : size.width;
     const auto height = orientation.a == 0 ? size.width : size.height;
-    CGContextDrawImage(context.get(), CGRectMake(-width / 2, -height / 2, width, height), image);
-    CGContextFlush(context.get());
+    CGContextDrawImage(context, CGRectMake(-width / 2, -height / 2, width, height), image);
+    CGContextRestoreGState(context);
+}
 
-    auto* bytes = static_cast<std::uint8_t*>(CGBitmapContextGetData(context.get()));
-    const auto stride = CGBitmapContextGetBytesPerRow(context.get());
-    const auto alphaInfo = CGImageGetAlphaInfo(image);
-    if (alphaInfo == kCGImageAlphaNone || alphaInfo == kCGImageAlphaNoneSkipFirst ||
-        alphaInfo == kCGImageAlphaNoneSkipLast) {
-        // ImageIO can report success when the system decoder never drew the opaque frame.
-        const auto center = (bounds.height - 1) / 2 * stride + (bounds.width - 1) / 2 * 4;
-        if (bytes[center + 3] == 0) context.reset();
-        return context;
-    }
-
+std::optional<Response> StaticPreview::encode_bitmap(CGContextRef context, WebPImage& result) const {
+    CGContextFlush(context);
+    const Layout bounds{static_cast<int>(CGBitmapContextGetWidth(context)),
+                        static_cast<int>(CGBitmapContextGetHeight(context)), {}, 0};
+    auto* bytes = static_cast<std::uint8_t*>(CGBitmapContextGetData(context));
+    const auto stride = CGBitmapContextGetBytesPerRow(context);
     // Core Graphics premultiplies RGB by alpha. WebP needs straight RGBA.
     for (int row = 0; row < bounds.height && !interrupted; ++row) {
         auto* pixel = bytes + row * stride;
@@ -52,9 +52,7 @@ auto rasterize(CGImageRef image, const Layout& bounds, bool pad, CGAffineTransfo
             }
         }
     }
-    return context;
-}
-
+    return encode_rgba(bytes, bounds, stride, result);
 }
 
 std::optional<Response> StaticPreview::encode_rgba(const std::uint8_t* pixels, const Layout& bounds,
@@ -116,11 +114,22 @@ Layout StaticPreview::layout(double sourceWidth, double sourceHeight, bool vecto
 
 std::optional<Response> StaticPreview::encode(CGImageRef image, const Layout& bounds,
                                               CGAffineTransform orientation, WebPImage& result) const {
-    auto context = rasterize(image, bounds, fit.value == "pad", orientation);
+    auto context = make_bitmap(bounds.width, bounds.height);
+    if (!context) return Response::failure(ErrorId::PreviewFailed, "Cannot allocate the preview bitmap.");
+    draw(context.get(), image, bounds, orientation);
     if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
-    if (!context) return Response::failure(ErrorId::PreviewFailed, "Cannot draw the decoded image.");
-    return encode_rgba(static_cast<const std::uint8_t*>(CGBitmapContextGetData(context.get())),
-                       bounds, CGBitmapContextGetBytesPerRow(context.get()), result);
+    const auto alphaInfo = CGImageGetAlphaInfo(image);
+    if (alphaInfo == kCGImageAlphaNone || alphaInfo == kCGImageAlphaNoneSkipFirst ||
+        alphaInfo == kCGImageAlphaNoneSkipLast) {
+        // ImageIO can report success when the system decoder never drew the opaque frame.
+        CGContextFlush(context.get());
+        const auto* bytes = static_cast<const std::uint8_t*>(CGBitmapContextGetData(context.get()));
+        const auto stride = CGBitmapContextGetBytesPerRow(context.get());
+        const auto center = (bounds.height - 1) / 2 * stride + (bounds.width - 1) / 2 * 4;
+        if (!bytes[center + 3]) return Response::failure(ErrorId::PreviewFailed, "Cannot draw the decoded image.");
+        return encode_rgba(bytes, bounds, stride, result);
+    }
+    return encode_bitmap(context.get(), result);
 }
 
 Response StaticPreview::save(CGImageRef image, const Layout& bounds, CGAffineTransform orientation) const {

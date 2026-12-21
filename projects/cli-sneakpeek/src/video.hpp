@@ -27,6 +27,9 @@ public:
     std::optional<Response> capture(double seconds);
     const WebPImage& image() const { return encoded; }
 
+    std::optional<Response> frame_count(Integer& count);
+    std::optional<Response> draw_frame(Integer index, CGContextRef tile, double& seconds);
+
 private:
     StaticPreview& preview;
     AVIOContext* io = nullptr;
@@ -39,15 +42,18 @@ private:
     SwsContext* scaler = nullptr;
     WebPImage encoded;
     std::int64_t origin = 0;
+    Integer frameIndex = -1;
     double period = 0, nextStart = 0, decodedEnd = 0;
     double cutStart = 0, cutEnd = 0;
     bool jump = true, sought = false, linear = false, changed = false;
 
     void close();
+    std::optional<Response> rewind();
+    std::optional<Integer> indexed_time(Integer index) const;
     int seek(double seconds);
     int decode_next();
     int select_frame(double seconds);
-    std::optional<Response> render();
+    std::optional<Response> render(CGContextRef tile = nullptr);
 };
 
 }

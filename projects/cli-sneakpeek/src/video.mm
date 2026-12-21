@@ -148,9 +148,18 @@ std::optional<Response> VideoReader::open() {
     const auto rate = av_guess_frame_rate(input, stream, nullptr);
     period = rate.num > 0 && rate.den > 0 ? 1.0 / av_q2d(rate) : 0;
     origin = stream->start_time;
+    frameIndex = -1;
     decodedEnd = 0;
     sought = false;
     return std::nullopt;
+}
+
+std::optional<Response> VideoReader::rewind() {
+    close();
+    if (lseek(preview.file.fd, 0, SEEK_SET) < 0) {
+        return Response::failure(ErrorId::UnreadableInput, "Cannot rewind the video file.");
+    }
+    return open();
 }
 
 std::optional<double> VideoReader::duration() const {
@@ -256,12 +265,8 @@ std::optional<Response> VideoReader::capture(double seconds) {
     if (status >= 0) status = select_frame(seconds);
     if (status < 0 && trySeek && !interrupted && io->error >= 0) {
         // Missing or inaccurate keyframe index. Reopen once and stay sequential.
-        close();
         linear = true;
-        if (lseek(preview.file.fd, 0, SEEK_SET) < 0) {
-            return Response::failure(ErrorId::UnreadableInput, "Cannot rewind the video file.");
-        }
-        if (auto error = open()) return error;
+        if (auto error = rewind()) return error;
         status = select_frame(seconds);
     }
     if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
@@ -275,7 +280,92 @@ std::optional<Response> VideoReader::capture(double seconds) {
     return render();
 }
 
-std::optional<Response> VideoReader::render() {
+std::optional<Response> VideoReader::frame_count(Integer& count) {
+    // An edit list can hide samples used only to decode the first visible frame.
+    // A partial index (e.g. keyframes only) cannot tell us how many are visible.
+    const int entries = avformat_index_get_entries_count(stream);
+    if (entries > 0 && entries == stream->nb_frames) {
+        count = entries;
+        for (int i = 0; i < entries; ++i) {
+            if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
+            const auto* entry = avformat_index_get_entry(stream, i);
+            if (!entry) {
+                count = 0;
+                break;
+            }
+            if (entry->flags & AVINDEX_DISCARD_FRAME) --count;
+        }
+        linear = count != entries;
+        if (count > 0) return std::nullopt;
+    }
+
+    // Some containers have no frame count. Count actual decoded frames instead
+    // of guessing from the duration and frame rate of a variable-rate video.
+    count = 0;
+    int status;
+    while ((status = decode_next()) >= 0) {
+        ++count;
+        av_frame_unref(next);
+    }
+    if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
+    if (io->error < 0) return Response::failure(ErrorId::UnreadableInput, "Cannot read the video file.");
+    if (status != AVERROR_EOF || !count) {
+        return Response::failure(ErrorId::PreviewFailed, "Cannot count the video's displayable frames.");
+    }
+    linear = true;
+    return rewind();
+}
+
+// Seek by frame number only on constant-rate video. Keep decoding in order
+// until a later keyframe would skip work.
+std::optional<Integer> VideoReader::indexed_time(Integer index) const {
+    if (linear || frameIndex < 0 || index <= frameIndex + 1 || stream->start_time == AV_NOPTS_VALUE) {
+        return std::nullopt;
+    }
+    const auto rate = stream->avg_frame_rate;
+    if (rate.num <= 0 || rate.den <= 0 || av_cmp_q(rate, stream->r_frame_rate) != 0 ||
+        av_rescale_q(stream->nb_frames, av_inv_q(rate), stream->time_base) != stream->duration) {
+        return std::nullopt;
+    }
+    const auto ticks = av_rescale_q(index, av_inv_q(rate), stream->time_base);
+    const auto target = av_sat_add64(origin, ticks);
+    const auto* key = avformat_index_get_entry_from_timestamp(stream, target, AVSEEK_FLAG_BACKWARD);
+    if (!key || !before(decodedEnd, time_in_seconds(av_sat_sub64(key->timestamp, origin), stream->time_base))) {
+        return std::nullopt;
+    }
+    return ticks;
+}
+
+std::optional<Response> VideoReader::draw_frame(Integer index, CGContextRef tile, double& seconds) {
+    if (auto ticks = indexed_time(index)) {
+        const auto stamp = time_in_seconds(*ticks, stream->time_base);
+        if (seek(stamp) >= 0 && select_frame(stamp) >= 0 &&
+            current->best_effort_timestamp == av_sat_add64(origin, *ticks)) {
+            frameIndex = index;
+        } else {
+            if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
+            if (io->error < 0) return Response::failure(ErrorId::UnreadableInput, "Cannot read the video file.");
+            linear = true;
+            if (auto error = rewind()) return error;
+        }
+    }
+    while (frameIndex < index) {
+        if (int status = decode_next(); status < 0) {
+            if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
+            if (io->error < 0) return Response::failure(ErrorId::UnreadableInput, "Cannot read the video file.");
+            return Response::failure(ErrorId::PreviewFailed, "Cannot decode video frame " +
+                                     std::to_string(frameIndex + 1) + ".");
+        }
+        av_frame_unref(current);
+        av_frame_move_ref(current, next);
+        ++frameIndex;
+    }
+    const auto stamp = current->best_effort_timestamp;
+    seconds = stamp == AV_NOPTS_VALUE ? nextStart : time_in_seconds(av_sat_sub64(stamp, origin), stream->time_base);
+    return render(tile);
+}
+
+std::optional<Response> VideoReader::render(CGContextRef tile) {
     auto* frame = current;
     const auto transform = orientation(frame, stream->codecpar);
     const auto ratio = av_guess_sample_aspect_ratio(input, stream, frame);
@@ -302,6 +392,13 @@ std::optional<Response> VideoReader::render() {
                                      kCGImageAlphaLast | kCGBitmapByteOrder32Big, data.get(),
                                      nullptr, false, kCGRenderingIntentDefault));
     if (!image) return Response::failure(ErrorId::PreviewFailed, "Cannot draw the video frame.");
+    if (tile) {
+        CGContextSaveGState(tile);
+        CGContextTranslateCTM(tile, (preview.width.value - bounds.width) / 2, (preview.height.value - bounds.height) / 2);
+        preview.draw(tile, image.get(), bounds, transform);
+        CGContextRestoreGState(tile);
+        return std::nullopt;
+    }
     return preview.encode(image.get(), bounds, transform, encoded);
 }
 

@@ -17,6 +17,9 @@ auto owned(T object) {
     return std::unique_ptr<std::remove_pointer_t<T>, decltype(&CFRelease)>(object, CFRelease);
 }
 
+using Bitmap = decltype(owned(CGContextRef{}));
+Bitmap make_bitmap(int width, int height);
+
 struct Layout {
     int width, height;
     CGRect image;
@@ -47,6 +50,8 @@ struct StaticPreview {
 
     std::optional<Response> prepare();
     Layout layout(double sourceWidth, double sourceHeight, bool vector = false) const;
+    void draw(CGContextRef context, CGImageRef image, const Layout& bounds, CGAffineTransform orientation) const;
+    std::optional<Response> encode_bitmap(CGContextRef context, WebPImage& result) const;
     std::optional<Response> encode(CGImageRef image, const Layout& bounds,
                                    CGAffineTransform orientation, WebPImage& result) const;
     std::optional<Response> encode_rgba(const std::uint8_t* pixels, const Layout& bounds,
