@@ -4,6 +4,7 @@
 import json
 from pathlib import Path
 import runpy
+import subprocess
 import sys
 
 
@@ -100,6 +101,11 @@ def main(args):
         for name in sorted(names):
             print(f"  {GRAMMAR['prefix']}{name}" + ("" if name in switches else " <value>"))
         return 0
+    validator = ROOT.parents[1] / "tooling/run-lint.py"
+    if validator.is_file():
+        result = subprocess.run([sys.executable, validator], stdout=subprocess.DEVNULL)
+        if result.returncode:
+            return result.returncode
     checks, descriptions = discover()
     if options == {"describe": True} and end == len(args):
         print(json.dumps(descriptions, indent=2, sort_keys=True))

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { glob, readdir } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -7,7 +8,7 @@ import ts from 'typescript-eslint';
 import vueParser from 'vue-eslint-parser';
 
 const workspaceDirectory = fileURLToPath(new URL('../../../', import.meta.url));
-const rulesDirectory = fileURLToPath(new URL('./rules/', import.meta.url));
+const rulesDirectory = resolve(workspaceDirectory, 'tooling/rules');
 const engineDirectory = fileURLToPath(new URL('../../packages/js/ui-engines/', import.meta.url));
 const engineProject = fileURLToPath(new URL('./tsconfig.json', import.meta.url));
 const sourceExtensions = '{js,mjs,cjs,ts,mts,cts,vue}';
@@ -22,7 +23,7 @@ function filesFor(name, app) {
         if (name.startsWith('consumer.ui.') || name.startsWith('consumer.vue.')) return [`apps/${app}/**/*.vue`];
         throw new Error(`No app file scope is configured for ESLint rule ${name}.`);
     }
-    if (name.startsWith('rules.eslint.')) return ['shared/tooling/eslint/rules/*.js'];
+    if (name.startsWith('rules.eslint.')) return ['tooling/rules/eslint.rule.*.js'];
     if (name.startsWith('provider.ui-engines.')) return ['shared/packages/js/ui-engines/**/*.{js,mjs,cjs,ts,mts,cts}'];
     if (name.startsWith('general.html.')) return ['**/*.html'];
     if (name.startsWith('general.vue.')) return ['**/*.vue'];
@@ -37,8 +38,10 @@ async function loadRules(directory, namespace, app) {
     if (Object.hasOwn(plugins, namespace)) throw new Error(`Duplicate ESLint plugin namespace: ${namespace}`);
     const rules = {};
     plugins[namespace] = { rules };
-    for (const filename of (await readdir(directory)).filter((name) => name.endsWith('.js')).sort()) {
-        const match = /^(.*)\.p(\d+)\.js$/u.exec(filename);
+    const prefix = app ? '' : 'eslint.rule.';
+    const filenames = (await readdir(directory)).filter((name) => name.startsWith(prefix) && name.endsWith('.js'));
+    for (const filename of filenames.sort()) {
+        const match = /^(.*)\.p(\d+)\.js$/u.exec(filename.slice(prefix.length));
         if (!match || !Number.isSafeInteger(Number(match[2]))) throw new Error(`Invalid ESLint rule filename: ${filename}`);
         const [, name, priorityText] = match;
         if (Object.hasOwn(rules, name)) throw new Error(`Duplicate ESLint rule name: ${name}`);
@@ -56,6 +59,7 @@ async function loadRules(directory, namespace, app) {
     }
 }
 
+execFileSync('python3', [resolve(workspaceDirectory, 'tooling/run-lint.py')], { stdio: ['ignore', 'ignore', 'inherit'] });
 await loadRules(rulesDirectory, 'workspace');
 for await (const directory of glob('apps/*/tooling/eslint/rules', { cwd: workspaceDirectory })) {
     const app = directory.split(sep)[1];
