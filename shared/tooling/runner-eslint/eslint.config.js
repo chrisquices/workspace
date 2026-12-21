@@ -22,7 +22,7 @@ function filesFor(name, app) {
         if (name.startsWith('consumer.ui.') || name.startsWith('consumer.vue.')) return [`apps/${app}/**/*.vue`];
         throw new Error(`No app file scope is configured for ESLint rule ${name}.`);
     }
-    if (name.startsWith('rules.eslint.')) return ['shared/tooling/eslint/rules/*.js'];
+    if (name.startsWith('rules.eslint.')) return ['shared/tooling/runner-eslint/rules/*.js'];
     if (name.startsWith('provider.ui-engines.')) return ['shared/packages/js/ui-engines/**/*.{js,mjs,cjs,ts,mts,cts}'];
     if (name.startsWith('general.html.')) return ['**/*.html'];
     if (name.startsWith('general.vue.')) return ['**/*.vue'];

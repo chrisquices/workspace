@@ -8,11 +8,11 @@
         "build:ssr": "vp build && vp build --ssr",
         "dev": "vp dev",
         "types:check": "vue-tsc --noEmit",
-        "lint:check": "eslint --config tooling/eslint/eslint.config.js .",
-        "lint:fix": "node tooling/eslint/run-eslint.js --folder .",
+        "lint:check": "eslint --config ../../shared/tooling/runner-eslint/eslint.config.js .",
+        "lint:fix": "node ../../shared/tooling/runner-eslint/run-eslint.js --folder .",
         "quality:check": "npm run lint:check && npm run types:check",
         "quality:fix": "npm run lint:fix && npm run types:check",
-        "quality:custom:fix": "node tooling/eslint/run-eslint.js",
+        "quality:custom:fix": "node ../../shared/tooling/runner-eslint/run-eslint.js",
         "test": "node --test \"resources/js/lib/**/tests/*.test.ts\""
     },
     "dependencies": {
@@ -68,7 +68,6 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "imports": {
-        "#eslint/*": "./tooling/eslint/*",
         "#js/*": "./resources/js/*"
     }
 }

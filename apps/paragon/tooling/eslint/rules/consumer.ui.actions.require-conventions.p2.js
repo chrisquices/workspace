@@ -1,6 +1,6 @@
-import createComponentRules from '../../../../../shared/tooling/eslint/helpers/create-component-rules.js';
-import { combineUiRules } from '../../../../../shared/tooling/eslint/helpers/combine-ui-rules.js';
-import { isProjectActionComponent } from '../../../../../shared/tooling/eslint/helpers/get-imported-vue-component-roots.js';
+import createComponentRules from '../../../../../shared/tooling/runner-eslint/helpers/create-component-rules.js';
+import { combineUiRules } from '../../../../../shared/tooling/runner-eslint/helpers/combine-ui-rules.js';
+import { isProjectActionComponent } from '../../../../../shared/tooling/runner-eslint/helpers/get-imported-vue-component-roots.js';
 
 export const settings = {
     projectActionAttributeOrder: ['v-if', 'ref', 'key', 'type', 'title', 'aria-label', 'tooltip', 'disabled', '@trigger'],

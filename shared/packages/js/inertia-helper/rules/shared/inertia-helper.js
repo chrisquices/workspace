@@ -1,4 +1,4 @@
-import { unwrapScriptExpression as unwrapExpression } from '../../../../../tooling/eslint/helpers/script-props.js';
+import { unwrapExpression } from '../../../../../tooling/runner-eslint/helpers/unwrap-expression.js';
 
 export { unwrapExpression };
 

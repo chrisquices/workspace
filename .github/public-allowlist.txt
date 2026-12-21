@@ -31,12 +31,12 @@ shared/packages/js/ui-engines/toast/
 shared/packages/js/ui-engines/shared/
 
 # Tooling referenced by the application's Composer and npm scripts.
-shared/tooling/eslint/
-shared/tooling/pint/
-shared/tooling/php-cs-fixer/
-shared/tooling/phpstan/
-shared/tooling/rector/
-shared/tooling/deptrac/
+shared/tooling/runner-eslint/
+shared/tooling/config-pint/
+shared/tooling/config-php-cs-fixer/
+shared/tooling/config-phpstan/
+shared/tooling/config-rector/
+shared/tooling/config-deptrac/
 
 # Shared framework documentation referenced by the project.
 shared/docs/

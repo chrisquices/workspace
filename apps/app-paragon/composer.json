@@ -63,8 +63,8 @@
         ],
         "lint": "@lint:fix",
         "lint:check": [
-            "pint --test --config=tooling/pint/pint.json",
-            "php-cs-fixer fix --config=tooling/php-cs-fixer/php-cs-fixer.php --dry-run --diff"
+            "pint --test --config=../../shared/tooling/config-pint/pint.json",
+            "php-cs-fixer fix --config=../../shared/tooling/config-php-cs-fixer/php-cs-fixer.php --dry-run --diff"
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
@@ -73,7 +73,7 @@
             "@quality:check",
             "@test"
         ],
-        "types:check": "phpstan analyse --configuration=tooling/phpstan/laravel.neon",
+        "types:check": "phpstan analyse --configuration=../../shared/tooling/config-phpstan/laravel.neon",
         "test": "pest",
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
@@ -93,13 +93,13 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
-        "architecture:check": "deptrac analyse --config-file=tooling/deptrac/deptrac.php",
+        "architecture:check": "deptrac analyse --config-file=../../shared/tooling/config-deptrac/deptrac.php",
         "lint:fix": [
-            "pint --config=tooling/pint/pint.json",
-            "php-cs-fixer fix --config=tooling/php-cs-fixer/php-cs-fixer.php"
+            "pint --config=../../shared/tooling/config-pint/pint.json",
+            "php-cs-fixer fix --config=../../shared/tooling/config-php-cs-fixer/php-cs-fixer.php"
         ],
-        "refactor:check": "rector process --dry-run --config=tooling/rector/rector.php",
-        "refactor:fix": "rector process --config=tooling/rector/rector.php",
+        "refactor:check": "rector process --dry-run --config=../../shared/tooling/config-rector/rector.php",
+        "refactor:fix": "rector process --config=../../shared/tooling/config-rector/rector.php",
         "quality:check": [
             "@lint:check",
             "@types:check",

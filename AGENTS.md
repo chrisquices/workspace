@@ -6,4 +6,4 @@ If creating, restructuring, or fixing Vue script code regions:
 
 If working on creating, editing or maintaining eslint rules:
 
-- Read and follow: [Shared Tooling Eslint README.md](./shared/tooling/eslint/README.md)
+- Read and follow: [Shared ESLint configuration](./shared/tooling/runner-eslint/eslint.config.js)

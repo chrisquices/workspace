@@ -76,5 +76,5 @@ shared TypeScript configuration. Tests remain separate and opt-in.
 The legacy engine-provider rules currently require migration to the active
 ESLint naming, discovery, and source-scoping conventions. Until that migration
 is complete, a normal lint run may stop at rule-definition validation; this is
-not evidence that an engine passed lint. See `../tooling/eslint/README.md` for
-the current tooling conventions.
+not evidence that an engine passed lint. See the [shared ESLint configuration](../tooling/runner-eslint/eslint.config.js)
+for the current rule scopes.

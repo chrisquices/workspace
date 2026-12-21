@@ -65,8 +65,8 @@
             "pint --parallel"
         ],
         "lint:check": [
-            "pint --test --config=../../shared/tooling/pint/pint.json",
-            "php-cs-fixer fix --config=../../shared/tooling/php-cs-fixer/php-cs-fixer.php --dry-run --diff"
+            "pint --test --config=../../shared/tooling/config-pint/pint.json",
+            "php-cs-fixer fix --config=../../shared/tooling/config-php-cs-fixer/php-cs-fixer.php --dry-run --diff"
         ],
         "ci:check": [
             "Composer\\Config::disableProcessTimeout",
@@ -74,7 +74,7 @@
             "npm run types:check",
             "@test"
         ],
-        "types:check": "phpstan analyse --configuration=../../shared/tooling/phpstan/laravel.neon",
+        "types:check": "phpstan analyse --configuration=../../shared/tooling/config-phpstan/laravel.neon",
         "test": "pest",
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
@@ -95,13 +95,13 @@
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ],
-        "architecture:check": "deptrac analyse --config-file=../../shared/tooling/deptrac/deptrac.php",
+        "architecture:check": "deptrac analyse --config-file=../../shared/tooling/config-deptrac/deptrac.php",
         "lint:fix": [
-            "pint --config=../../shared/tooling/pint/pint.json",
-            "php-cs-fixer fix --config=../../shared/tooling/php-cs-fixer/php-cs-fixer.php"
+            "pint --config=../../shared/tooling/config-pint/pint.json",
+            "php-cs-fixer fix --config=../../shared/tooling/config-php-cs-fixer/php-cs-fixer.php"
         ],
-        "refactor:check": "rector process --dry-run --config=../../shared/tooling/rector/rector.php",
-        "refactor:fix": "rector process --config=../../shared/tooling/rector/rector.php",
+        "refactor:check": "rector process --dry-run --config=../../shared/tooling/config-rector/rector.php",
+        "refactor:fix": "rector process --config=../../shared/tooling/config-rector/rector.php",
         "quality:check": [
             "@lint:check",
             "@types:check",

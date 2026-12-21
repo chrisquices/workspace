@@ -35,7 +35,7 @@
 - Native reference: `/Users/christopher/Projects/workspace/shared/node_modules/eslint-plugin-vue/dist/rules/attributes-order.js` (eslint-plugin-vue 10.12.0).
 - Original candidate: `vue-templates-require-native-attribute-group-order-P2.js`, general. Final name and expanded policy remain to be defined with the user.
 - Native groups for reference: is → v-for → conditionals → v-once/v-pre → id → refs/keys/slots → v-model → other directives (including v-memo) → ordinary attributes → events → v-html/v-text. Alphabetical and line-length sorting are disabled by default.
-- Reconcile the future policy with `/Users/christopher/Projects/workspace/shared/tooling/eslint/helpers/ui-attribute-order.js` and component-specific attributeOrder declarations. Explicit declarations found during review were under consumer/ui/trash; do not assume archived declarations are active.
+- Reconcile the future policy with `shared/tooling/runner-eslint/rules/consumer.vue.attributes.require-approved-order.p2.js` and component-specific attributeOrder declarations. Explicit declarations found during review were under consumer/ui/trash; do not assume archived declarations are active.
 - Preserve values, bindings, modifiers, comments, and formatting. Reordering object v-bind, dynamic names, overlapping prop bindings, or v-model-generated props/listeners can change precedence or handler order. Autofix only when behavior is preserved; otherwise report for manual correction.
 
 **Illustration of native ordering, not an approved final policy**

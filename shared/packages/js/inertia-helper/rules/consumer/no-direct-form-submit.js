@@ -1,5 +1,6 @@
 import { unwrapExpression, propertyName, formDefinition, functionValue, factoryName } from '../shared/inertia-helper.js';
-import { createScopedBindingResolver, propertyName as memberName } from '../../../../../tooling/eslint/helpers/inertia-request.js';
+import { getStaticPropertyName as memberName } from '../../../../../tooling/runner-eslint/helpers/get-static-property-name.js';
+import { resolveVariableBinding } from '../../../../../tooling/runner-eslint/helpers/resolve-variable-binding.js';
 
 export default {
   meta: {
@@ -11,7 +12,6 @@ export default {
 
   create(context) {
     const sourceCode = context.sourceCode;
-    const bindings = createScopedBindingResolver(sourceCode);
     const owners = new Map();
     const candidates = [];
 
@@ -21,7 +21,7 @@ export default {
       seen.add(node);
 
       if (node.type === 'Identifier') {
-        const definition = bindings.findVariable(node)?.defs.find((entry) => entry.type === 'Variable');
+        const definition = resolveVariableBinding(node, sourceCode)?.defs.find((entry) => entry.type === 'Variable');
         if (!definition?.node.init) return undefined;
         if (definition.node.id.type === 'Identifier') return resolve(definition.node.init, seen);
         if (definition.node.id.type === 'ObjectPattern') {
