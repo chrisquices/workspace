@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 
+from documents import document_flags
 from media import MACOS_MIN, libraries
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,15 +46,22 @@ def build():
 
         cache = Path.home() / "Library/Caches/cli-sneakpeek"
         prefix = libraries(cache)
+        # The SDK ships libarchive but omits its public headers. Link the system library.
+        headers = []
+        if shutil.which("brew"):
+            archive = subprocess.check_output(["brew", "--prefix", "libarchive"], text=True).strip()
+            headers = ["-isystem", Path(archive) / "include"]
         archives = ("avformat", "avcodec", "swscale", "swresample", "avutil", "dav1d", "webp", "sharpyuv")
         binary = stage / "sneakpeek"
         subprocess.run([
             "clang++", "-std=c++17", "-O2", "-arch", "arm64", "-mmacosx-version-min=" + MACOS_MIN,
             "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-fobjc-arc", "-I", stage,
-            "-isystem", prefix / "include", "src/main.mm", "src/static-preview.mm",
+            "-isystem", prefix / "include", *headers, "src/main.mm", "src/static-preview.mm",
             "src/static-from-image.mm", "src/video.mm", "src/static-from-video.mm",
+            "src/static-from-document.mm", "src/document-input.mm",
+            "src/document-print.mm", "src/document-workspace.mm",
             *(prefix / "lib" / f"lib{name}.a" for name in archives),
-            "-lm", "-lz", "-lbz2",
+            "-lm", "-lz", "-lbz2", "-larchive", "-lcmark-gfm", *document_flags(cache),
             "-framework", "Foundation", "-framework", "CoreGraphics", "-framework", "ImageIO",
             "-framework", "JavaScriptCore", "-framework", "CoreVideo", "-framework", "CoreMedia",
             "-Wl,-fatal_warnings,-dead_strip,-dead_strip_dylibs", "-Wl,-sectcreate,__TEXT,__webp_license,NOTICE.txt",
