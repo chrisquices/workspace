@@ -1,9 +1,7 @@
 #include "static-preview.hpp"
 
 #import <Foundation/Foundation.h>
-#import <ImageIO/ImageIO.h>
 
-#include <cmath>
 #include <sys/mman.h>
 
 namespace sneakpeek {
@@ -21,36 +19,7 @@ Response SneakPeek::run_static_from_image(
                                           deallocator:^(void* address, NSUInteger length) {
                                               munmap(address, length);
                                           }];
-    auto images = owned(CGImageSourceCreateWithData((__bridge CFDataRef)data, nullptr));
-    const auto identifier = images ? CGImageSourceGetType(images.get()) : nullptr;
-    // ImageIO can also rasterize PDFs. Only the document renderer may handle them.
-    if (!identifier || CFEqual(identifier, CFSTR("com.adobe.pdf")) || !CGImageSourceGetCount(images.get())) {
-        return Response::failure(ErrorId::UnsupportedInput, "The input is not a supported image.");
-    }
-
-    NSDictionary* properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(images.get(), 0, nullptr));
-    auto sourceWidth = [properties[(__bridge NSString*)kCGImagePropertyPixelWidth] doubleValue];
-    auto sourceHeight = [properties[(__bridge NSString*)kCGImagePropertyPixelHeight] doubleValue];
-    const auto orientation = [properties[(__bridge NSString*)kCGImagePropertyOrientation] integerValue];
-    if (orientation >= 5 && orientation <= 8) std::swap(sourceWidth, sourceHeight);
-    if (!std::isfinite(sourceWidth) || !std::isfinite(sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0) {
-        return Response::failure(ErrorId::PreviewFailed, "Cannot determine the source image dimensions.");
-    }
-
-    const auto bounds = preview.layout(sourceWidth, sourceHeight, CFEqual(identifier, CFSTR("public.svg-image")));
-    NSDictionary* options = @{
-        (__bridge NSString*)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
-        (__bridge NSString*)kCGImageSourceCreateThumbnailWithTransform: @YES,
-        (__bridge NSString*)kCGImageSourceThumbnailMaxPixelSize: @(bounds.decodeSize),
-        (__bridge NSString*)kCGImageSourceShouldCacheImmediately: @YES
-    };
-    auto image = owned(CGImageSourceCreateThumbnailAtIndex(images.get(), 0, (__bridge CFDictionaryRef)options));
-    if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
-    if (!image || CGImageSourceGetStatusAtIndex(images.get(), 0) < kCGImageStatusComplete) {
-        return Response::failure(ErrorId::PreviewFailed, "Cannot decode the first image frame.");
-    }
-    images.reset();
-    return preview.save(image.get(), bounds);
+    return preview.save_image((__bridge CFDataRef)data, ImageOrigin::File);
 }
 
 }

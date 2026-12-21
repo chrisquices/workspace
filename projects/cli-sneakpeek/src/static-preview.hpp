@@ -19,6 +19,8 @@ auto owned(T object) {
 using Bitmap = decltype(owned(CGContextRef{}));
 Bitmap make_bitmap(int width, int height);
 
+enum class ImageOrigin { File, Artwork };
+
 struct Layout {
     int width, height;
     CGRect image;
@@ -53,8 +55,7 @@ struct StaticPreview : Preview {
     std::optional<Response> encode_rgba(const std::uint8_t* pixels, const Layout& bounds,
                                         int stride, WebPImage& result) const;
     Response save_webp(const WebPImage& image) const;
-    Response save(CGImageRef image, const Layout& bounds,
-                  CGAffineTransform orientation = CGAffineTransformIdentity) const;
+    Response save_image(CFDataRef data, ImageOrigin origin) const;
 };
 
 }

@@ -61,7 +61,7 @@ def build():
             "src/static-from-image.mm", "src/media-decoder.mm", "src/video.mm",
             "src/static-from-video.mm", "src/animated-from-video.mm",
             "src/waveform.mm", "src/waveform-image-from-audio.mm", "src/waveform-data-from-audio.mm",
-            "src/audio.mm", "src/mp3.mm", "src/sample-from-audio.mm",
+            "src/audio.mm", "src/mp3.mm", "src/sample-from-audio.mm", "src/artwork-from-audio.mm",
             "src/contact-sheet-from-video.mm", "src/sprite-sheet-from-video.mm", "src/animated-preview.mm",
             "src/static-from-document.mm", "src/animated-from-document.mm",
             "src/document.mm", "src/document-input.mm",

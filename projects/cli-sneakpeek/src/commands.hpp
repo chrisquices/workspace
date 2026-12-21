@@ -59,16 +59,8 @@ struct SneakPeek final : Commands {
         arg_cut_duration<double>) override;
 
     Response run_artwork_from_audio(
-        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,
-        arg_width<Integer>, arg_height<Integer>, arg_fit<Text>, arg_quality<Integer>) override {
-        return unavailable(type);
-    }
-
-private:
-    static Response unavailable(arg_type<Text> type) {
-        return Response::failure(ErrorId::HelperUnavailable,
-                                 "No renderer is available for " + std::string(type.value) + " in this build.");
-    }
+        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text>,
+        arg_width<Integer>, arg_height<Integer>, arg_fit<Text>, arg_quality<Integer>) override;
 };
 
 }

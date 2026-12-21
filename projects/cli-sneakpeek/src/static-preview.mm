@@ -1,5 +1,8 @@
 #include "static-preview.hpp"
 
+#import <Foundation/Foundation.h>
+#import <ImageIO/ImageIO.h>
+
 #include <webp/decode.h>
 #include <webp/encode.h>
 
@@ -119,9 +122,43 @@ std::optional<Response> StaticPreview::encode(CGImageRef image, const Layout& bo
     return encode_bitmap(context.get(), bounds, result);
 }
 
-Response StaticPreview::save(CGImageRef image, const Layout& bounds, CGAffineTransform orientation) const {
+Response StaticPreview::save_image(CFDataRef data, ImageOrigin origin) const {
+    const bool artwork = origin == ImageOrigin::Artwork;
+    auto images = owned(CGImageSourceCreateWithData(data, nullptr));
+    const auto identifier = images ? CGImageSourceGetType(images.get()) : nullptr;
+    // ImageIO can also rasterize PDFs. Only the document renderer may handle them.
+    if (!identifier || CFEqual(identifier, CFSTR("com.adobe.pdf")) || !CGImageSourceGetCount(images.get())) {
+        if (artwork) return Response::failure(ErrorId::PreviewFailed, "Cannot decode the embedded artwork.");
+        return Response::failure(ErrorId::UnsupportedInput, "The input is not a supported image.");
+    }
+
+    NSDictionary* properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(images.get(), 0, nullptr));
+    auto sourceWidth = [properties[(__bridge NSString*)kCGImagePropertyPixelWidth] doubleValue];
+    auto sourceHeight = [properties[(__bridge NSString*)kCGImagePropertyPixelHeight] doubleValue];
+    const auto orientation = [properties[(__bridge NSString*)kCGImagePropertyOrientation] integerValue];
+    if (orientation >= 5 && orientation <= 8) std::swap(sourceWidth, sourceHeight);
+    if (!std::isfinite(sourceWidth) || !std::isfinite(sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0) {
+        return Response::failure(ErrorId::PreviewFailed, artwork ? "Cannot determine the embedded artwork dimensions."
+                                                                : "Cannot determine the source image dimensions.");
+    }
+
+    const auto bounds = layout(sourceWidth, sourceHeight, CFEqual(identifier, CFSTR("public.svg-image")));
+    NSDictionary* options = @{
+        (__bridge NSString*)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+        (__bridge NSString*)kCGImageSourceCreateThumbnailWithTransform: @YES,
+        (__bridge NSString*)kCGImageSourceThumbnailMaxPixelSize: @(bounds.decodeSize),
+        (__bridge NSString*)kCGImageSourceShouldCacheImmediately: @YES
+    };
+    auto image = owned(CGImageSourceCreateThumbnailAtIndex(images.get(), 0, (__bridge CFDictionaryRef)options));
+    if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
+    if (!image || CGImageSourceGetStatusAtIndex(images.get(), 0) < kCGImageStatusComplete) {
+        return Response::failure(ErrorId::PreviewFailed, artwork ? "Cannot decode the embedded artwork."
+                                                                : "Cannot decode the first image frame.");
+    }
+    images.reset();
+
     WebPImage result;
-    if (auto error = encode(image, bounds, orientation, result)) return *error;
+    if (auto error = encode(image.get(), bounds, CGAffineTransformIdentity, result)) return *error;
     return save_webp(result);
 }
 
