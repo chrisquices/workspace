@@ -1,6 +1,7 @@
 #pragma once
 
 #include "media-decoder.hpp"
+#include "static-preview.hpp"
 
 struct SwsContext;
 

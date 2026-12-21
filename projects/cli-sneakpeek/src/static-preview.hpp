@@ -1,7 +1,6 @@
 #pragma once
 
-#include "commands.hpp"
-#include "output.hpp"
+#include "preview.hpp"
 
 #import <CoreGraphics/CoreGraphics.h>
 
@@ -36,20 +35,16 @@ struct WebPImage {
     ~WebPImage() { WebPDataClear(&data); }
 };
 
-struct StaticPreview {
-    arg_input<Text> input;
-    arg_output<Text> output;
-    arg_overwrite_output<bool> overwrite;
-    arg_type<Text> type;
+struct StaticPreview : Preview {
     arg_width<Integer> width;
     arg_height<Integer> height;
     arg_fit<Text> fit;
     arg_quality<Integer> quality;
-    Descriptor file{-1};
-    struct stat source{};
 
-    std::optional<Response> open_input();
-    std::optional<Response> prepare();
+    StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+                  arg_width<Integer> width, arg_height<Integer> height, arg_fit<Text> fit, arg_quality<Integer> quality)
+        : Preview{input, output, overwrite, type}, width(width), height(height), fit(fit), quality(quality) {}
+
     Layout layout(double sourceWidth, double sourceHeight, bool vector = false) const;
     void draw(CGContextRef context, CGImageRef image, const Layout& bounds, CGAffineTransform orientation) const;
     std::optional<Response> encode_bitmap(CGContextRef context, const Layout& bounds, WebPImage& result) const;

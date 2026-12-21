@@ -87,6 +87,33 @@ class OutputFiles {
     }
 
 public:
+    struct Writer {
+        int fd;
+        std::size_t size = 0;
+
+        std::optional<Response> append(const void* bytes, std::size_t count) {
+            auto* data = static_cast<const std::uint8_t*>(bytes);
+            while (count && !interrupted) {
+                const auto written = write(fd, data, count);
+                if (written < 0 && errno == EINTR) continue;
+                if (written <= 0) return Response::failure(ErrorId::OutputFailed, "Cannot write the output file.");
+                data += written;
+                count -= written;
+                size += written;
+            }
+            if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
+            return std::nullopt;
+        }
+
+        std::optional<Response> reset() {
+            if (size && (ftruncate(fd, 0) != 0 || lseek(fd, 0, SEEK_SET) < 0)) {
+                return Response::failure(ErrorId::OutputFailed, "Cannot restart the staged output.");
+            }
+            size = 0;
+            return std::nullopt;
+        }
+    };
+
     OutputFiles(const struct stat& source, bool overwrite) : source(source), overwrite(overwrite) {}
     ~OutputFiles() {
         for (const auto& file : files) {
@@ -105,6 +132,11 @@ public:
     }
 
     std::optional<Response> stage(const fs::path& name, const std::uint8_t* data, std::size_t size) {
+        return stage(name, [&](Writer& writer) { return writer.append(data, size); });
+    }
+
+    template<class Produce>
+    std::optional<Response> stage(const fs::path& name, Produce produce) {
         if (name.has_parent_path() || name.empty()) {
             return Response::failure(ErrorId::OutputFailed, "Expected an output filename.");
         }
@@ -115,17 +147,11 @@ public:
         Descriptor file(openat(directory.fd, temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600));
         if (file.fd < 0) return Response::failure(ErrorId::OutputFailed, "Cannot stage the output file.");
         output.temporary = std::move(temporary);
-        const auto expected = size;
-        while (size && !interrupted) {
-            const auto written = write(file.fd, data, size);
-            if (written < 0 && errno == EINTR) continue;
-            if (written <= 0) return Response::failure(ErrorId::OutputFailed, "Cannot write the output file.");
-            data += written;
-            size -= written;
-        }
+        Writer writer{file.fd};
+        if (auto error = produce(writer)) return error;
         if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
         struct stat info{};
-        if (fstat(file.fd, &info) != 0 || static_cast<std::size_t>(info.st_size) != expected ||
+        if (fstat(file.fd, &info) != 0 || static_cast<std::size_t>(info.st_size) != writer.size ||
             close(std::exchange(file.fd, -1)) != 0) {
             return Response::failure(ErrorId::OutputFailed, "Cannot finish writing " + name.string() + ".");
         }

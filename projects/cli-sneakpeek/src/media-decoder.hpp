@@ -1,6 +1,6 @@
 #pragma once
 
-#include "static-preview.hpp"
+#include "preview.hpp"
 
 extern "C" {
 #include <libavutil/avutil.h>
@@ -22,7 +22,7 @@ public:
     MediaDecoder& operator=(const MediaDecoder&) = delete;
     ~MediaDecoder() { close(); }
 
-    std::optional<Response> open(StaticPreview& preview, AVMediaType type);
+    std::optional<Response> open(Preview& preview, AVMediaType type);
     int seek(Integer timestamp);
     int decode();
     bool read_failed() const;

@@ -10,7 +10,7 @@ namespace {
 
 // FFmpeg has no URL protocols. Give it just the already-open input, with no filename hint.
 int read_bytes(void* opaque, std::uint8_t* data, int length) {
-    const auto& preview = *static_cast<StaticPreview*>(opaque);
+    const auto& preview = *static_cast<Preview*>(opaque);
     while (!interrupted) {
         const auto count = read(preview.file.fd, data, length);
         if (count == 0) return AVERROR_EOF;
@@ -21,7 +21,7 @@ int read_bytes(void* opaque, std::uint8_t* data, int length) {
 }
 
 std::int64_t seek_bytes(void* opaque, std::int64_t offset, int whence) {
-    const auto& preview = *static_cast<StaticPreview*>(opaque);
+    const auto& preview = *static_cast<Preview*>(opaque);
     whence &= ~AVSEEK_FORCE;
     if (whence == AVSEEK_SIZE) return preview.source.st_size;
     const auto result = lseek(preview.file.fd, offset, whence);
@@ -57,7 +57,7 @@ void MediaDecoder::close() {
 
 bool MediaDecoder::read_failed() const { return io->error < 0; }
 
-std::optional<Response> MediaDecoder::open(StaticPreview& preview, AVMediaType type) {
+std::optional<Response> MediaDecoder::open(Preview& preview, AVMediaType type) {
     const std::string kind = type == AVMEDIA_TYPE_AUDIO ? "audio" : "video";
     if (io) {
         close();
