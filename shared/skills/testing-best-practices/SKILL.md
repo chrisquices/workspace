@@ -8,7 +8,7 @@ metadata:
 
 # Testing Best Practices
 
-This skill guides PHP tests, including shared packages and Laravel applications. Shared PHP packages use Pest (`pestphp/pest`), installed once through `shared/packages/php/composer.json`; follow [package setup](../../packages/README.md#php) for installation and run `composer test` from the individual package directory.
+This skill guides PHP tests, including shared packages and Laravel applications. Shared PHP packages use Pest (`pestphp/pest`), installed once through `shared/packages/php/composer.json`. Run `composer test` from the individual package directory.
 
 For standalone packages, apply the general coverage, naming, data, and assertion guidance. Laravel-specific references and Artisan commands apply only to Laravel applications. Confirm Pest syntax against the installed version and official documentation; use `search-docs` for Laravel APIs when available.
 

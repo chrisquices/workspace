@@ -24,6 +24,8 @@ export default defineConfig({
             "workspace-packages/ui/blocks": workspace("ui/src/blocks"),
             "workspace-packages/ui": primitives,
             "workspace-packages/ui-engines/shared/vendor/signalsmith-stretch/signalsmith-stretch": fileURLToPath(new URL("./third-party/signalsmith-stretch/signalsmith-stretch.ts", import.meta.url)),
+            "workspace-packages/ui-engines/audio": workspace("lib-ui-audio"),
+            "workspace-packages/ui-engines/shared": workspace("lib-ui-core"),
             "workspace-packages/ui-engines": workspace("ui-engines"),
             "#ui-engines": workspace("ui-engines"),
             // The desktop tree navigates through Swift without Inertia links.

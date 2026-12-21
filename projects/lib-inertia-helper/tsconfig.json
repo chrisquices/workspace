@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": {
+      "workspace-packages/ui/toast": ["../lib-ui-components/src/primitives/toast/toast.ts"],
+      "workspace-packages/ui-engines/toast": ["../lib-hl-toast/src/index.ts"],
+      "lib-hl-core": ["../lib-hl-core/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}
