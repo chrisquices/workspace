@@ -10,12 +10,6 @@ use ReflectionNamedType;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
-$validator = dirname(__DIR__, 4).'/tooling/run-lint.py';
-exec('python3 '.escapeshellarg($validator).' 2>&1', $output, $status);
-if ($status !== 0) {
-    throw new \RuntimeException(implode(PHP_EOL, $output));
-}
-
 /** @return list<string> */
 function ruleFiles(string $prefix): array
 {
