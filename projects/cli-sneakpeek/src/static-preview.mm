@@ -3,13 +3,39 @@
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
 
+#include <libkern/OSByteOrder.h>
 #include <webp/decode.h>
 #include <webp/encode.h>
+#include <zlib.h>
 
 #include <algorithm>
 #include <cmath>
 
 namespace sneakpeek {
+namespace {
+
+// ImageIO can report a complete, opaque thumbnail even when the PNG ends inside IDAT.
+bool complete_png(CFDataRef data) {
+    const auto* bytes = CFDataGetBytePtr(data);
+    const auto size = static_cast<std::size_t>(CFDataGetLength(data));
+    bool hasImageData = false;
+    constexpr std::size_t overhead = 12; // Length, type and CRC.
+    std::size_t offset = 8; // Skip the signature already identified by ImageIO.
+    while (offset + overhead <= size) {
+        const std::size_t length = OSReadBigInt32(bytes, offset);
+        if (length > size - offset - overhead) return false;
+        const auto* chunk = bytes + offset + 4;
+        const Text type(reinterpret_cast<const char*>(chunk), 4);
+        const bool critical = type[0] >= 'A' && type[0] <= 'Z';
+        if (critical && crc32_z(0, chunk, length + 4) != OSReadBigInt32(chunk, length + 4)) return false;
+        if (type == "IDAT" && length) hasImageData = true;
+        if (type == "IEND") return hasImageData && length == 0;
+        offset += length + overhead;
+    }
+    return false;
+}
+
+}
 
 StaticPreview::StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
                              arg_type<Text> type, arg_width<Dimension> w, arg_height<Dimension> h,
@@ -175,6 +201,10 @@ Response StaticPreview::save_image(CFDataRef data, ImageOrigin origin) {
     if (!identifier || CFEqual(identifier, CFSTR("com.adobe.pdf")) || !CGImageSourceGetCount(images.get())) {
         if (artwork) return Response::failure(ErrorId::PreviewFailed, "Cannot decode the embedded artwork.");
         return Response::failure(ErrorId::UnsupportedInput, "The input is not a supported image.");
+    }
+    if (CFEqual(identifier, CFSTR("public.png")) && !complete_png(data)) {
+        return Response::failure(ErrorId::PreviewFailed, artwork ? "The embedded PNG artwork is incomplete or corrupt."
+                                                                : "The PNG image is incomplete or corrupt.");
     }
 
     NSDictionary* properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(images.get(), 0, nullptr));

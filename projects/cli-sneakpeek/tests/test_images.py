@@ -53,6 +53,18 @@ class Images(PreviewCase):
 
         self.reject("static-from-image", source, "out.webp", "invalid-range", "16383", width="auto", height=1)
 
+    def test_png_truncated_inside_image_data_cannot_create_or_replace_a_preview(self):
+        image = png(64, 32, RED)
+        # Keep the complete header and just the first byte of the IDAT payload.
+        source = self.put("truncated.png", image[:image.index(b"IDAT") + 5])
+        existing = self.put("existing.webp", b"keep")
+
+        for output, overwrite in (("new.webp", False), (existing, True)):
+            with self.subTest(overwrite=overwrite):
+                self.reject("static-from-image", source, output, "preview-failed", "PNG", overwrite=overwrite)
+
+        self.assertEqual(existing.read_bytes(), b"keep")
+
     def test_jpeg_orientation_precedes_automatic_sizing(self):
         jpeg = ffmpeg("-i", "-", "-c:v", "mjpeg", "-f", "image2pipe", "-", data=png(128, 64, RED, BLUE))
         # EXIF orientation 6 rotates the left stripe to the top.
