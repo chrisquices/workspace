@@ -70,7 +70,7 @@ def build():
             "-lm", "-lz", "-lbz2", "-larchive", "-lcmark-gfm", *document_flags(cache),
             "-framework", "Foundation", "-framework", "CoreGraphics", "-framework", "CoreText", "-framework", "ImageIO",
             "-framework", "JavaScriptCore", "-framework", "CoreVideo", "-framework", "CoreMedia",
-            "-Wl,-fatal_warnings,-dead_strip,-dead_strip_dylibs", "-Wl,-sectcreate,__TEXT,__webp_license,NOTICE.txt",
+            "-Wl,-fatal_warnings,-dead_strip,-dead_strip_dylibs",
             "-Wl,-sectcreate,__TEXT,__media_license", "-Xlinker", prefix / "notices", "-o", binary,
         ], cwd=ROOT, check=True)
         subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", binary], check=True)
