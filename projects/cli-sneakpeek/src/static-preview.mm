@@ -35,10 +35,12 @@ void StaticPreview::draw(CGContextRef context, CGImageRef image, const Layout& b
     CGContextRestoreGState(context);
 }
 
-std::optional<Response> StaticPreview::encode_bitmap(CGContextRef context, WebPImage& result) const {
+std::optional<Response> StaticPreview::encode_bitmap(CGContextRef context, const Layout& bounds, WebPImage& result) const {
+    if (bounds.width < 1 || bounds.height < 1 || std::size_t(bounds.width) > CGBitmapContextGetWidth(context) ||
+        std::size_t(bounds.height) > CGBitmapContextGetHeight(context)) {
+        return Response::failure(ErrorId::PreviewFailed, "The preview exceeds its bitmap dimensions.");
+    }
     CGContextFlush(context);
-    const Layout bounds{static_cast<int>(CGBitmapContextGetWidth(context)),
-                        static_cast<int>(CGBitmapContextGetHeight(context)), {}, 0};
     auto* bytes = static_cast<std::uint8_t*>(CGBitmapContextGetData(context));
     const auto stride = CGBitmapContextGetBytesPerRow(context);
     // Core Graphics premultiplies RGB by alpha. WebP needs straight RGBA.
@@ -70,9 +72,8 @@ std::optional<Response> StaticPreview::encode_rgba(const std::uint8_t* pixels, c
     return std::nullopt;
 }
 
-std::optional<Response> StaticPreview::prepare() {
+std::optional<Response> StaticPreview::open_input() {
     const fs::path path(input.value);
-    const fs::path destination(output.value);
     std::signal(SIGINT, [](int) { interrupted = 1; });
     std::signal(SIGTERM, [](int) { interrupted = 1; });
 
@@ -80,9 +81,13 @@ std::optional<Response> StaticPreview::prepare() {
     if (file.fd < 0 || fstat(file.fd, &source) != 0 || !S_ISREG(source.st_mode)) {
         return Response::failure(ErrorId::UnreadableInput, "Cannot open a regular file at the input path.");
     }
-    if (auto conflict = check_destination(AT_FDCWD, destination, source, overwrite.value)) return *conflict;
     if (source.st_size == 0) return Response::failure(ErrorId::UnsupportedInput, "The input file is empty.");
     return std::nullopt;
+}
+
+std::optional<Response> StaticPreview::prepare() {
+    if (auto error = open_input()) return error;
+    return check_destination(AT_FDCWD, fs::path(output.value), source, overwrite.value);
 }
 
 Layout StaticPreview::layout(double sourceWidth, double sourceHeight, bool vector) const {
@@ -129,7 +134,7 @@ std::optional<Response> StaticPreview::encode(CGImageRef image, const Layout& bo
         if (!bytes[center + 3]) return Response::failure(ErrorId::PreviewFailed, "Cannot draw the decoded image.");
         return encode_rgba(bytes, bounds, stride, result);
     }
-    return encode_bitmap(context.get(), result);
+    return encode_bitmap(context.get(), bounds, result);
 }
 
 Response StaticPreview::save(CGImageRef image, const Layout& bounds, CGAffineTransform orientation) const {

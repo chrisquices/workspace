@@ -59,7 +59,7 @@ def build():
             "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-fobjc-arc", "-I", stage,
             "-isystem", prefix / "include", *headers, "src/main.mm", "src/static-preview.mm",
             "src/static-from-image.mm", "src/video.mm", "src/static-from-video.mm", "src/animated-from-video.mm",
-            "src/contact-sheet-from-video.mm", "src/animated-preview.mm",
+            "src/contact-sheet-from-video.mm", "src/sprite-sheet-from-video.mm", "src/animated-preview.mm",
             "src/static-from-document.mm", "src/animated-from-document.mm",
             "src/document.mm", "src/document-input.mm",
             "src/document-print.mm", "src/document-workspace.mm",

@@ -29,6 +29,9 @@ public:
 
     std::optional<Response> frame_count(Integer& count);
     std::optional<Response> draw_frame(Integer index, CGContextRef tile, double& seconds);
+    std::optional<Response> track_duration(double& seconds);
+    std::optional<Response> sample(double seconds, bool& fresh);
+    std::optional<Response> draw_current(CGContextRef tile) { return render(tile); }
 
 private:
     StaticPreview& preview;
@@ -49,7 +52,10 @@ private:
 
     void close();
     std::optional<Response> rewind();
+    std::optional<Response> scan(Integer& frames, double& seconds);
+    bool keyframe_ahead(Integer ticks) const;
     std::optional<Integer> indexed_time(Integer index) const;
+    std::optional<Response> read_at(double seconds);
     int seek(double seconds);
     int decode_next();
     int select_frame(double seconds);

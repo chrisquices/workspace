@@ -251,13 +251,17 @@ int VideoReader::select_frame(double seconds) {
 }
 
 std::optional<Response> VideoReader::capture(double seconds) {
-    const auto outOfRange = [&] {
+    if (const auto length = duration(); length && seconds >= *length) {
         return Response::failure(ErrorId::InvalidRange, cutEnd > 0
             ? "The requested cut extends beyond the video."
             : "--timestamp must be earlier than the end of the video.");
-    };
-    if (const auto length = duration(); length && seconds >= *length) return outOfRange();
+    }
+    if (auto error = read_at(seconds)) return error;
+    if (!changed) return std::nullopt;
+    return render();
+}
 
+std::optional<Response> VideoReader::read_at(double seconds) {
     changed = false;
     const bool trySeek = jump && !linear && seconds > 0 && stream->start_time != AV_NOPTS_VALUE;
     jump = false;
@@ -270,14 +274,16 @@ std::optional<Response> VideoReader::capture(double seconds) {
         status = select_frame(seconds);
     }
     if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
-    if (status == AVERROR_EOF) return outOfRange();
+    if (status == AVERROR_EOF) {
+        return Response::failure(ErrorId::InvalidRange, "The video ends before the sample at " +
+                                 std::to_string(seconds) + " seconds.");
+    }
     if (status < 0) {
         if (io->error < 0) return Response::failure(ErrorId::UnreadableInput, "Cannot read the video file.");
         return Response::failure(ErrorId::PreviewFailed, "Cannot decode the video frame at " +
                                  std::to_string(seconds) + " seconds.");
     }
-    if (!changed) return std::nullopt;
-    return render();
+    return std::nullopt;
 }
 
 std::optional<Response> VideoReader::frame_count(Integer& count) {
@@ -299,8 +305,22 @@ std::optional<Response> VideoReader::frame_count(Integer& count) {
         if (count > 0) return std::nullopt;
     }
 
-    // Some containers have no frame count. Count actual decoded frames instead
-    // of guessing from the duration and frame rate of a variable-rate video.
+    double seconds;
+    return scan(count, seconds);
+}
+
+std::optional<Response> VideoReader::track_duration(double& seconds) {
+    if (stream->duration > 0) {
+        seconds = time_in_seconds(stream->duration, stream->time_base);
+        return std::nullopt;
+    }
+    // Container duration can include a longer soundtrack. Use the end of the
+    // last displayed video frame if the track itself has no duration.
+    Integer count;
+    return scan(count, seconds);
+}
+
+std::optional<Response> VideoReader::scan(Integer& count, double& seconds) {
     count = 0;
     int status;
     while ((status = decode_next()) >= 0) {
@@ -310,10 +330,26 @@ std::optional<Response> VideoReader::frame_count(Integer& count) {
     if (interrupted) return Response::failure(ErrorId::Cancelled, "Preview cancelled.");
     if (io->error < 0) return Response::failure(ErrorId::UnreadableInput, "Cannot read the video file.");
     if (status != AVERROR_EOF || !count) {
-        return Response::failure(ErrorId::PreviewFailed, "Cannot count the video's displayable frames.");
+        return Response::failure(ErrorId::PreviewFailed, "Cannot read the video's displayable frames.");
     }
+    seconds = decodedEnd;
     linear = true;
     return rewind();
+}
+
+bool VideoReader::keyframe_ahead(Integer ticks) const {
+    const auto target = av_sat_add64(origin, ticks);
+    const auto* key = avformat_index_get_entry_from_timestamp(stream, target, AVSEEK_FLAG_BACKWARD);
+    return key && before(decodedEnd, time_in_seconds(av_sat_sub64(key->timestamp, origin), stream->time_base));
+}
+
+std::optional<Response> VideoReader::sample(double seconds, bool& fresh) {
+    const auto ticks = seconds * stream->time_base.den / stream->time_base.num;
+    jump = !linear && current->data[0] && ticks < double(std::numeric_limits<Integer>::max()) &&
+           keyframe_ahead(static_cast<Integer>(ticks));
+    if (auto error = read_at(seconds)) return error;
+    fresh = changed;
+    return std::nullopt;
 }
 
 // Seek by frame number only on constant-rate video. Keep decoding in order
@@ -328,11 +364,7 @@ std::optional<Integer> VideoReader::indexed_time(Integer index) const {
         return std::nullopt;
     }
     const auto ticks = av_rescale_q(index, av_inv_q(rate), stream->time_base);
-    const auto target = av_sat_add64(origin, ticks);
-    const auto* key = avformat_index_get_entry_from_timestamp(stream, target, AVSEEK_FLAG_BACKWARD);
-    if (!key || !before(decodedEnd, time_in_seconds(av_sat_sub64(key->timestamp, origin), stream->time_base))) {
-        return std::nullopt;
-    }
+    if (!keyframe_ahead(ticks)) return std::nullopt;
     return ticks;
 }
 

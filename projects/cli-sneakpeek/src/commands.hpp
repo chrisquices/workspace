@@ -40,11 +40,9 @@ struct SneakPeek final : Commands {
         arg_tile_rows<Integer>, arg_tile_columns<Integer>, arg_include_timestamps<bool>) override;
 
     Response run_sprite_sheet_from_video(
-        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,
+        arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text>,
         arg_tile_width<Integer>, arg_tile_height<Integer>, arg_fit<Text>, arg_quality<Integer>,
-        arg_tile_rows<Integer>, arg_tile_columns<Integer>, arg_sampling_interval<double>) override {
-        return unavailable(type);
-    }
+        arg_tile_rows<Integer>, arg_tile_columns<Integer>, arg_sampling_interval<double>) override;
 
     Response run_waveform_image_from_audio(
         arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>, arg_type<Text> type,

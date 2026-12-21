@@ -48,10 +48,11 @@ struct StaticPreview {
     Descriptor file{-1};
     struct stat source{};
 
+    std::optional<Response> open_input();
     std::optional<Response> prepare();
     Layout layout(double sourceWidth, double sourceHeight, bool vector = false) const;
     void draw(CGContextRef context, CGImageRef image, const Layout& bounds, CGAffineTransform orientation) const;
-    std::optional<Response> encode_bitmap(CGContextRef context, WebPImage& result) const;
+    std::optional<Response> encode_bitmap(CGContextRef context, const Layout& bounds, WebPImage& result) const;
     std::optional<Response> encode(CGImageRef image, const Layout& bounds,
                                    CGAffineTransform orientation, WebPImage& result) const;
     std::optional<Response> encode_rgba(const std::uint8_t* pixels, const Layout& bounds,
