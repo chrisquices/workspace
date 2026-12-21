@@ -24,8 +24,9 @@
   },
   "exit-codes": {
     "success": 0,
-    "unknown-option": 2,
     "failure": {
+      "internal-error": 1,
+      "unknown-option": 2,
       "invalid-options": 2,
       "unreadable-input": 3,
       "unsupported-input": 3,
@@ -38,7 +39,7 @@
     }
   },
   "unknown-option": {
-    "stderr": "Error: Unknown option '{option}'. Run --help for usage.\n"
+    "message": "Unknown option '{option}'. Run --help for usage."
   },
   "examples": {
     "indent": "  ",

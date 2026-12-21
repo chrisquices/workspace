@@ -8,10 +8,11 @@ import subprocess
 from helpers.paths import RUNTIME_SOURCES, SOURCES
 
 
-def check_content(root, find_offsets, fix, *, sources=SOURCES):
+def check_content(root, find_offsets, fix, *, sources=SOURCES, untracked=False):
     try:
+        extra = ["--untracked"] if untracked else []
         result = subprocess.run(
-            ["git", "-C", root, "grep", "-Ilz", "-e", ".", "--", *sources],
+            ["git", "-C", root, "grep", *extra, "-Ilz", "-e", ".", "--", *sources],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
         if result.returncode not in (0, 1):

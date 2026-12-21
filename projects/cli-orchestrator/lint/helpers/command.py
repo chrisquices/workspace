@@ -6,6 +6,11 @@ import re
 STANDARD = Path(__file__).resolve().parents[2]
 GRAMMAR = json.loads((STANDARD / "command-line.json").read_text(encoding="utf-8"))
 EXIT_CODES = GRAMMAR["exit-codes"]
+ERRORS = EXIT_CODES["failure"]
+if (type(EXIT_CODES["success"]) is not int or EXIT_CODES["success"] != 0
+        or not all(re.fullmatch(GRAMMAR["name"], name) and type(code) is int and 1 <= code <= 255
+                   for name, code in ERRORS.items())):
+    raise ValueError("Invalid error ID or exit code in command-line.json.")
 STYLE = GRAMMAR["examples"]
 QUOTE = STYLE["string-quote"]
 CONTINUATION = " " + STYLE["continuation"]
