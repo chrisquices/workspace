@@ -9,12 +9,12 @@ use Workspace\PHPcsFixer\RequireBlankLinesAroundRawResultPairs;
 use Workspace\PHPcsFixer\RequireMultilineArrays;
 use Workspace\PHPcsFixer\RequireMultiLineQueryChains;
 
-require_once __DIR__.'/rule/require-blank-line-above-comments.php';
-require_once __DIR__.'/rule/require-blank-line-after-gate-authorize.php';
-require_once __DIR__.'/rule/require-blank-line-after-resource-assignment.php';
-require_once __DIR__.'/rule/require-blank-lines-around-raw-result-pairs.php';
-require_once __DIR__.'/rule/require-multiline-key-value-arrays.php';
-require_once __DIR__.'/rule/require-multi-line-query-chains.php';
+require_once __DIR__.'/rules/require-blank-line-above-comments.php';
+require_once __DIR__.'/rules/require-blank-line-after-gate-authorize.php';
+require_once __DIR__.'/rules/require-blank-line-after-resource-assignment.php';
+require_once __DIR__.'/rules/require-blank-lines-around-raw-result-pairs.php';
+require_once __DIR__.'/rules/require-multiline-key-value-arrays.php';
+require_once __DIR__.'/rules/require-multi-line-query-chains.php';
 
 $projectDirectory = getcwd();
 

@@ -1,9 +1,0 @@
-includes:
-    - rules.neon.php
-
-parameters:
-    customRulesetUsed: true
-    paths:
-        - rules
-    parallel:
-        maximumNumberOfProcesses: 0

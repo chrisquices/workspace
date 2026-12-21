@@ -8,7 +8,7 @@ trait RuleFile
 {
     private function relativeRulePath(Scope $scope): ?string
     {
-        $directory = str_replace('\\', '/', dirname(__DIR__, 2)).'/rules/';
+        $directory = str_replace('\\', '/', dirname(__DIR__)).'/rules/';
         $file = str_replace('\\', '/', realpath($scope->getFile()) ?: $scope->getFile());
 
         return str_starts_with($file, $directory) && str_ends_with($file, '.php')
