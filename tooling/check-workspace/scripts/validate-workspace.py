@@ -4,12 +4,13 @@
 from pathlib import Path
 import re
 import runpy
+import shutil
 import sys
+import textwrap
 
 
 TOOL = Path(__file__).resolve().parents[1]
-SHARED = TOOL.parents[1]
-ROOT = SHARED.parent
+ROOT = TOOL.parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(TOOL))
 
@@ -47,7 +48,7 @@ def discover():
             module = runpy.run_path(str(path))
             check, fix = module.get("check"), module.get("fix")
             if not callable(check):
-                raise ValueError("Define check(shared) and yield a Finding for each violation.")
+                raise ValueError("Define check(workspace) and yield a Finding for each violation.")
             if fix is not None and not callable(fix):
                 raise ValueError("Define fix(path) as a function or omit it for a report-only rule.")
         except Exception as error:
@@ -56,7 +57,7 @@ def discover():
         names[name] = path.name
         rules.append((priority, name, path, check, fix))
     if not rules and not errors:
-        raise ValueError("No rules found. Restore the Python rules under shared/tooling/check-workspace/rules/.")
+        raise ValueError("No rules found. Restore the Python rules under tooling/check-workspace/rules/.")
     return sorted(rules), errors
 
 
@@ -70,8 +71,8 @@ def apply_fixes(rules, errors):
             if fix is None:
                 continue
             try:
-                for target in sorted({issue.path for issue in check(SHARED)}):
-                    relative = target.relative_to(SHARED)
+                for target in sorted({issue.path for issue in check(ROOT)}):
+                    relative = target.relative_to(ROOT)
                     if ".." in relative.parts or target.is_symlink() or target.resolve() != target:
                         continue
                     if (name, target) not in fixed and fix(target):
@@ -88,17 +89,31 @@ def apply_fixes(rules, errors):
     return len(fixed)
 
 
+def print_findings(findings):
+    width = max(1, min(100, shutil.get_terminal_size().columns - 1))
+    divider = "─" * min(72, width)
+    for number, (priority, target, line, name, message) in enumerate(sorted(findings), 1):
+        location = f"{target}:{line}" if line else target
+        prefix = f"{number}. "
+        indent = " " * len(prefix)
+        print(f"{prefix}{location}\n{indent}[{name}.p{priority}]\n", file=sys.stderr)
+        for paragraph in message.splitlines():
+            print(textwrap.fill(paragraph, width=width, initial_indent=indent, subsequent_indent=indent,
+                                break_long_words=False, break_on_hyphens=False), file=sys.stderr)
+        print(f"\n{divider}\n", file=sys.stderr)
+
+
 def main():
     if len(sys.argv) != 1:
-        raise ValueError("Run composer check:workspace from shared/ without a project argument.")
+        raise ValueError("Run composer check:workspace from the workspace root without a project argument.")
     rules, errors = discover()
     fixed = apply_fixes(rules, errors)
     findings = []
     for priority, name, path, check, _ in rules:
         try:
-            for issue in check(SHARED):
+            for issue in check(ROOT):
                 if not isinstance(issue, Finding):
-                    raise TypeError("Yield Finding(path, message, line) from check(shared).")
+                    raise TypeError("Yield Finding(path, message, line) from check(workspace).")
                 target = issue.path.relative_to(ROOT).as_posix()
                 findings.append((priority, target, issue.line or 0, name, issue.message))
         except Exception as error:
@@ -106,9 +121,7 @@ def main():
 
     for error in errors:
         print(error, file=sys.stderr)
-    for priority, target, line, name, message in sorted(findings):
-        location = f"{target}:{line}" if line else target
-        print(f"{location}  [{name}.p{priority}]  {message}", file=sys.stderr)
+    print_findings(findings)
     print(f"Rules: {len(rules)}. Fixes: {fixed}. Violations: {len(findings)}. Rule errors: {len(errors)}.")
     return 2 if errors else int(bool(findings))
 

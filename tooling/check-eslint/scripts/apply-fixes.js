@@ -83,7 +83,7 @@ function formatDiagnostic(message) {
 }
 
 async function run() {
-    const workspaceDirectory = fileURLToPath(new URL('../../../../', import.meta.url));
+    const workspaceDirectory = fileURLToPath(new URL('../../../', import.meta.url));
     const { values } = parseArgs({
         options: {
             file: { type: 'string' },
