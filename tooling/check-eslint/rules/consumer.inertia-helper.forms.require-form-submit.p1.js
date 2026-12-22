@@ -1,26 +1,35 @@
-import { propertyName, formDefinition } from '#eslint/helpers/inertia-helper.js';
+import { propertyName, formDefinition } from "#eslint/helpers/inertia-helper.js";
 
 export default {
-  meta: {
-    type: 'problem',
-    docs: { description: 'require submit in every Inertia Helper form' },
-    schema: [],
-    messages: { submit: 'useInertiaHelperForm requires a submit() method.' },
-  },
+    meta: {
+        type: "problem",
+        docs: {
+            description: "require submit in every Inertia Helper form",
+        },
+        schema: [],
+        messages: {
+            submit: "useInertiaHelperForm requires a submit() method.",
+        },
+    },
 
-  create(context) {
-    return {
-      CallExpression(node) {
-        const definition = formDefinition(context.sourceCode, node);
-        if (definition?.type !== 'ObjectExpression') return;
+    create(context) {
+        return {
+            CallExpression(node) {
+                const definition = formDefinition(context.sourceCode, node);
 
-        const hasSubmit = definition.properties.some((property) =>
-          property.type === 'Property' && propertyName(property) === 'submit');
+                if (definition?.type !== "ObjectExpression") {
+                    return;
+                }
 
-        if (!hasSubmit) {
-          context.report({ node: definition, messageId: 'submit' });
-        }
-      },
-    };
-  },
+                const hasSubmit = definition.properties.some(function (property) { return (property.type === "Property" && propertyName(property) === "submit"); });
+
+                if (!hasSubmit) {
+                    context.report({
+                        node: definition,
+                        messageId: "submit",
+                    });
+                }
+            },
+        };
+    },
 };

@@ -1,39 +1,87 @@
-import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
+import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
     {
         Sheet: {
-            flags: ['required', 'top-level', 'last-in-template', 'blank-line-after-if-next-sibling'],
+            flags: ["required", "top-level", "last-in-template", "blank-line-after-if-next-sibling"],
             children: [
-                {SheetTrigger: {flags: ['forbidden']}},
-                {SheetOverlay: {flags: ['optional', 'single-liner']}},
+                {
+                    SheetTrigger: {
+                        flags: ["forbidden"],
+                    },
+                },
+                {
+                    SheetOverlay: {
+                        flags: ["optional", "single-liner"],
+                    },
+                },
                 {
                     SheetContent: {
-                        flags: ['required'],
+                        flags: ["required"],
                         children: [
                             {
                                 SheetHeader: {
-                                    flags: ['required'],
+                                    flags: ["required"],
                                     children: [
-                                        {SheetTitle: {flags: ['required', 'comment-source', 'single-liner', 'non-empty']}},
-                                        {SheetDescription: {flags: ['optional', 'comment-source', 'single-liner', 'non-empty']}},
+                                        {
+                                            SheetTitle: {
+                                                flags: ["required", "comment-source", "single-liner", "non-empty"],
+                                            },
+                                        },
+                                        {
+                                            SheetDescription: {
+                                                flags: ["optional", "comment-source", "single-liner", "non-empty"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
-                            {BlankLine: {flags: ['required']}},
-                            {Form: {flags: ['optional', 'non-empty']}},
-                            {div: {flags: ['optional', 'repeatable']}},
-                            {BlankLine: {flags: ['required']}},
+                            {
+                                BlankLine: {
+                                    flags: ["required"],
+                                },
+                            },
+                            {
+                                Form: {
+                                    flags: ["optional", "non-empty"],
+                                },
+                            },
+                            {
+                                div: {
+                                    flags: ["optional", "repeatable"],
+                                },
+                            },
+                            {
+                                BlankLine: {
+                                    flags: ["required"],
+                                },
+                            },
                             {
                                 SheetFooter: {
-                                    flags: ['optional', 'unordered'],
+                                    flags: ["optional", "unordered"],
                                     children: [
-                                        {Comment: {flags: ['required']}},
-                                        {SheetClose: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
-                                        {Button: {flags: ['optional', 'repeatable']}},
+                                        {
+                                            Comment: {
+                                                flags: ["required"],
+                                            },
+                                        },
+                                        {
+                                            SheetClose: {
+                                                flags: ["optional", "repeatable", "comment-source", "non-empty"],
+                                            },
+                                        },
+                                        {
+                                            Button: {
+                                                flags: ["optional", "repeatable"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
@@ -46,17 +94,17 @@ export const structure = [
 ];
 
 const uiRuleOrChecks = createComponentRules(structure, {
-    propsScope: 'family',
-    forbiddenMessage: 'Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.',
+    propsScope: "family",
+    forbiddenMessage: "Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.",
 });
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the sheets UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the sheets UI component structure and usage conventions.", uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the sheets UI component structure and usage conventions.',
+        description: "Follow the sheets UI component structure and usage conventions.",
         includeInReadme: true,
     },
 };

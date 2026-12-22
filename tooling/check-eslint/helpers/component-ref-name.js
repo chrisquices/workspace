@@ -1,8 +1,9 @@
-import { camelize } from '@vue/shared';
+import { camelize } from "@vue/shared";
 
 export function componentRefName(component) {
-    const name = camelize(component.replaceAll('.', '-'));
-    return name.replace(/^[A-Z]+(?=[A-Z][a-z]|$)|^[A-Z]/u, (prefix) => prefix.toLowerCase());
+    const name = camelize(component.replaceAll(".", "-"));
+
+    return name.replace(/^[A-Z]+(?=[A-Z][a-z]|$)|^[A-Z]/u, function (prefix) { return (prefix.toLowerCase()); });
 }
 
 export function matchesComponentRef(name, base) {

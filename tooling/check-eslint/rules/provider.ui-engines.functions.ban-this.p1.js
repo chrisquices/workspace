@@ -1,18 +1,21 @@
 export default {
     meta: {
-        type: 'suggestion',
-        description: 'Use local variables instead of this in UI engine code.',
+        type: "suggestion",
+        description: "Use local variables instead of this in UI engine code.",
         includeInReadme: true,
         schema: [],
         messages: {
-            forbidden: 'Use local variables instead of `this` in engine code.',
+            forbidden: "Use local variables instead of `this` in engine code.",
         },
     },
 
     create(context) {
         return {
             ThisExpression(node) {
-                context.report({node, messageId: 'forbidden'});
+                context.report({
+                    node: node,
+                    messageId: "forbidden",
+                });
             },
         };
     },

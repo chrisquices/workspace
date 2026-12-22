@@ -1,32 +1,56 @@
-import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
+import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
-import { combineUiRules } from '#eslint/helpers/combine-ui-rules.js';
-import { isProjectActionComponent } from '#eslint/helpers/get-imported-vue-component-roots.js';
-import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
+import createComponentRules from "#eslint/helpers/create-component-rules.js";
+import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { isProjectActionComponent } from "#eslint/helpers/get-imported-vue-component-roots.js";
+import { matchesVueComponentName } from "#eslint/helpers/matches-vue-component-name.js";
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
     {
         Empty: {
-            flags: ['required', 'blank-line-after-if-next-sibling'],
+            flags: ["required", "blank-line-after-if-next-sibling"],
             children: [
                 {
                     EmptyHeader: {
-                        flags: ['required'],
+                        flags: ["required"],
                         children: [
-                            {EmptyMedia: {flags: ['optional', 'multi-liner']}},
-                            {EmptyTitle: {flags: ['required', 'title-case', 'comment-source', 'single-liner']}},
-                            {EmptyDescription: {flags: ['optional', 'comment-source', 'single-liner']}},
+                            {
+                                EmptyMedia: {
+                                    flags: ["optional", "multi-liner"],
+                                },
+                            },
+                            {
+                                EmptyTitle: {
+                                    flags: ["required", "title-case", "comment-source", "single-liner"],
+                                },
+                            },
+                            {
+                                EmptyDescription: {
+                                    flags: ["optional", "comment-source", "single-liner"],
+                                },
+                            },
                         ],
                     },
                 },
-                {BlankLine: {flags: ['required']}},
+                {
+                    BlankLine: {
+                        flags: ["required"],
+                    },
+                },
                 {
                     EmptyContent: {
-                        flags: ['optional'],
+                        flags: ["optional"],
                         children: [
-                            {Button: {flags: ['required', 'repeatable']}},
+                            {
+                                Button: {
+                                    flags: ["required", "repeatable"],
+                                },
+                            },
                         ],
                     },
                 },
@@ -36,23 +60,24 @@ export const structure = [
 ];
 
 const uiRuleOrChecks = combineUiRules(
-    'Require Empty structure, family props, comments, spacing, and layout conventions.',
+    "Require Empty structure, family props, comments, spacing, and layout conventions.",
     createComponentRules(structure, {
-        propsScope: 'family',
+        propsScope: "family",
+
         matchChild(context, parent, child, name) {
-            return name === 'Button' && child.parent === parent && matchesVueComponentName(parent, 'EmptyContent')
+            return name === "Button" && child.parent === parent && matchesVueComponentName(parent, "EmptyContent")
                 && isProjectActionComponent(context, child);
         },
     }),
 );
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the emptys UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the emptys UI component structure and usage conventions.", uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the emptys UI component structure and usage conventions.',
+        description: "Follow the emptys UI component structure and usage conventions.",
         includeInReadme: true,
     },
 };

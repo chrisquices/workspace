@@ -1,9 +1,12 @@
 import { createRequire } from "node:module";
+
 const require = createRequire(new URL("./lib/rules/no-unused-expressions.js", import.meta.resolve("eslint/package.json")));
 const astUtils = require("./utils/ast-utils");
+
 function alwaysTrue() {
     return true;
 }
+
 function alwaysFalse() {
     return false;
 }
@@ -15,11 +18,20 @@ export default {
         includeInReadme: true,
         schema: [],
         messages: {
-            "unusedExpression": "Expected an assignment or function call and instead saw an expression." + " Correct this violation while preserving comments, binding scope, and behavior."
+            unusedExpression: "Expected an assignment or function call and instead saw an expression." + " Correct this violation while preserving comments, binding scope, and behavior.",
         },
     },
+
     create(context) {
-        const ruleOptions = [{"allowShortCircuit":true,"allowTernary":true,"allowTaggedTemplates":true,"enforceForJSX":false,"ignoreDirectives":false}];
+        const ruleOptions = [
+            {
+                allowShortCircuit: true,
+                allowTernary: true,
+                allowTaggedTemplates: true,
+                enforceForJSX: false,
+                ignoreDirectives: false,
+            },
+        ];
 
         const [
             {
@@ -38,9 +50,9 @@ export default {
          */
         function looksLikeDirective(node) {
             return (
-                node.type === "ExpressionStatement" &&
-                node.expression.type === "Literal" &&
-                typeof node.expression.value === "string"
+                node.type === "ExpressionStatement"
+                && node.expression.type === "Literal"
+                && typeof node.expression.value === "string"
             );
         }
 
@@ -56,6 +68,7 @@ export default {
                     return list.slice(0, i);
                 }
             }
+
             return list.slice();
         }
 
@@ -74,6 +87,7 @@ export default {
          * @returns {boolean} whether the given node is considered a directive in its current position
          */
         function isDirective(node) {
+
             /**
              * https://tc39.es/ecma262/#directive-prologue
              *
@@ -81,8 +95,8 @@ export default {
              * Class static blocks do not have directive prologue.
              */
             return (
-                astUtils.isTopLevelExpressionStatement(node) &&
-                directives(node.parent).includes(node)
+                astUtils.isTopLevelExpressionStatement(node)
+                && directives(node.parent).includes(node)
             );
         }
 
@@ -98,56 +112,74 @@ export default {
             ArrayExpression: alwaysTrue,
             ArrowFunctionExpression: alwaysTrue,
             BinaryExpression: alwaysTrue,
+
             ChainExpression(node) {
                 return Checker.isDisallowed(node.expression);
             },
+
             ClassExpression: alwaysTrue,
+
             ConditionalExpression(node) {
                 if (allowTernary) {
                     return (
-                        Checker.isDisallowed(node.consequent) ||
-                        Checker.isDisallowed(node.alternate)
+                        Checker.isDisallowed(node.consequent)
+                        || Checker.isDisallowed(node.alternate)
                     );
                 }
+
                 return true;
             },
+
             FunctionExpression: alwaysTrue,
             Identifier: alwaysTrue,
+
             JSXElement() {
                 return enforceForJSX;
             },
+
             JSXFragment() {
                 return enforceForJSX;
             },
+
             Literal: alwaysTrue,
+
             LogicalExpression(node) {
                 if (allowShortCircuit) {
                     return Checker.isDisallowed(node.right);
                 }
+
                 return true;
             },
+
             MemberExpression: alwaysTrue,
             MetaProperty: alwaysTrue,
             ObjectExpression: alwaysTrue,
             SequenceExpression: alwaysTrue,
+
             TaggedTemplateExpression() {
                 return !allowTaggedTemplates;
             },
+
             TemplateLiteral: alwaysTrue,
             ThisExpression: alwaysTrue,
+
             UnaryExpression(node) {
                 return node.operator !== "void" && node.operator !== "delete";
             },
+
             // TypeScript-specific node types
             TSAsExpression(node) {
                 return Checker.isDisallowed(node.expression);
             },
+
             TSTypeAssertion(node) {
                 return Checker.isDisallowed(node.expression);
             },
+
             TSNonNullExpression(node) {
                 return Checker.isDisallowed(node.expression);
             },
+
             TSInstantiationExpression(node) {
                 return Checker.isDisallowed(node.expression);
             },
@@ -156,13 +188,13 @@ export default {
         return {
             ExpressionStatement(node) {
                 if (
-                    Checker.isDisallowed(node.expression) &&
-                    !astUtils.isDirective(node) &&
-                    !(ignoreDirectives && isDirective(node))
+                    Checker.isDisallowed(node.expression)
+                    && !astUtils.isDirective(node)
+                    && !(ignoreDirectives && isDirective(node))
                 ) {
                     context.report({
-                        node,
-                        messageId: "unusedExpression"
+                        node: node,
+                        messageId: "unusedExpression",
                     });
                 }
             },

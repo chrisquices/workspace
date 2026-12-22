@@ -1,13 +1,14 @@
+
 // Replace relative module specifiers with aliases or package imports across all
 // source audiences. For Node-based ESLint tooling, use the imports map in
 // the workspace root package.json. Node import maps are scoped to the nearest package.json.
 
 function getPath(node) {
-    if (node?.type === 'Literal' && typeof node.value === 'string') {
+    if (node?.type === "Literal" && typeof node.value === "string") {
         return node.value;
     }
 
-    if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) {
+    if (node?.type === "TemplateLiteral" && node.expressions.length === 0) {
         return node.quasis[0].value.cooked;
     }
 
@@ -16,12 +17,12 @@ function getPath(node) {
 
 export default {
     meta: {
-        type: 'suggestion',
-        description: 'Require configured aliases or package imports for statically known module paths in imports, re-exports, dynamic imports, require calls, and TypeScript import forms.',
+        type: "suggestion",
+        description: "Require configured aliases or package imports for statically known module paths in imports, re-exports, dynamic imports, require calls, and TypeScript import forms.",
         includeInReadme: true,
         schema: [],
         messages: {
-            relative: 'Replace relative module path "{{path}}" with a configured alias or public package import that resolves to the same module. Check the project aliases and package exports, then update the path manually while preserving the imported symbols and import form.',
+            relative: "Replace relative module path \"{{path}}\" with a configured alias or public package import that resolves to the same module. Check the project aliases and package exports, then update the path manually while preserving the imported symbols and import form.",
         },
     },
 
@@ -32,20 +33,28 @@ export default {
             const path = getPath(node);
 
             if (path !== null && /^\.{1,2}(?:[\\/]|$)/u.test(path)) {
-                context.report({ node: node, messageId: 'relative', data: { path: path } });
+                context.report({
+                    node: node,
+                    messageId: "relative",
+                    data: {
+                        path: path,
+                    },
+                });
             }
         }
 
         function checkRequire(node) {
-            if (node.callee.type !== 'Identifier' || node.callee.name !== 'require') {
+            if (node.callee.type !== "Identifier" || node.callee.name !== "require") {
                 return;
             }
 
             let scope = sourceCode.getScope(node.callee);
-            const expression = sourceCode.getAncestors(node).findLast((function (ancestor) { return (ancestor.type === 'VExpressionContainer'); }));
+            const expression = sourceCode
+                .getAncestors(node)
+                .findLast(function (ancestor) { return (ancestor.type === "VExpressionContainer"); });
 
             if (expression) {
-                const reference = expression.references.find((function (reference) { return (reference.id === node.callee); }));
+                const reference = expression.references.find(function (reference) { return (reference.id === node.callee); });
 
                 if (!reference || reference.variable) {
                     return;
@@ -55,7 +64,7 @@ export default {
             }
 
             while (scope) {
-                const variable = scope.set.get('require');
+                const variable = scope.set.get("require");
 
                 if (variable) {
                     if (variable.defs.length > 0) {
@@ -93,10 +102,11 @@ export default {
             },
 
             TSImportEqualsDeclaration(node) {
-                if (node.moduleReference.type === 'TSExternalModuleReference') {
+                if (node.moduleReference.type === "TSExternalModuleReference") {
                     check(node.moduleReference.expression);
                 }
             },
+
             CallExpression: checkRequire,
         };
 

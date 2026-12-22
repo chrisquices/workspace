@@ -1,3 +1,4 @@
+
 // Ban CommonJS require calls and TypeScript external module references.
 // Match @typescript-eslint/no-require-imports with no allowed paths/import-equals.
 // Locally declared functions named require are unrelated and remain allowed.
@@ -22,11 +23,17 @@ export default {
 
                 if (variable?.identifiers.length) return;
 
-                context.report({ node: node, messageId: "require" });
+                context.report({
+                    node: node,
+                    messageId: "require",
+                });
             },
 
-            TSExternalModuleReference(node) {
-                context.report({ node: node, messageId: "require" });
+            'TSExternalModuleReference'(node) {
+                context.report({
+                    node: node,
+                    messageId: "require",
+                });
             },
         };
     },

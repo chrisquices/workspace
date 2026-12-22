@@ -1,60 +1,136 @@
-import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
+import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
     {
         Combobox: {
-            flags: ['required', 'multi-liner-attributes', 'blank-line-after-if-next-sibling'],
+            flags: ["required", "multi-liner-attributes", "blank-line-after-if-next-sibling"],
             children: [
                 {
                     ComboboxAnchor: {
-                        flags: ['required', 'unordered', 'non-empty'],
+                        flags: ["required", "unordered", "non-empty"],
                         children: [
-                            {ComboboxInput: {flags: ['optional', 'single-liner']}},
-                            {ComboboxTrigger: {flags: ['optional', 'comment-source', 'non-empty']}},
+                            {
+                                ComboboxInput: {
+                                    flags: ["optional", "single-liner"],
+                                },
+                            },
+                            {
+                                ComboboxTrigger: {
+                                    flags: ["optional", "comment-source", "non-empty"],
+                                },
+                            },
                         ],
                     },
                 },
-                {BlankLine: {flags: ['required']}},
+                {
+                    BlankLine: {
+                        flags: ["required"],
+                    },
+                },
                 {
                     ComboboxList: {
-                        flags: ['required', 'unordered', 'non-empty'],
+                        flags: ["required", "unordered", "non-empty"],
                         children: [
-                            {ComboboxInput: {flags: ['optional', 'single-liner']}},
+                            {
+                                ComboboxInput: {
+                                    flags: ["optional", "single-liner"],
+                                },
+                            },
                             {
                                 ComboboxViewport: {
-                                    flags: ['optional', 'unordered', 'non-empty'],
+                                    flags: ["optional", "unordered", "non-empty"],
                                     children: [
-                                        {ComboboxEmpty: {flags: ['optional', 'single-liner']}},
-                                        {Comment: {flags: ['required']}},
-                                        {ComboboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
-                                        {Comment: {flags: ['required', 'text:Separator']}},
-                                        {ComboboxSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
+                                        {
+                                            ComboboxEmpty: {
+                                                flags: ["optional", "single-liner"],
+                                            },
+                                        },
+                                        {
+                                            Comment: {
+                                                flags: ["required"],
+                                            },
+                                        },
+                                        {
+                                            ComboboxItem: {
+                                                flags: ["optional", "repeatable", "comment-source", "non-empty"],
+                                            },
+                                        },
+                                        {
+                                            Comment: {
+                                                flags: ["required", "text:Separator"],
+                                            },
+                                        },
+                                        {
+                                            ComboboxSeparator: {
+                                                flags: ["optional", "repeatable", "single-liner"],
+                                            },
+                                        },
                                         {
                                             ComboboxGroup: {
-                                                flags: ['optional', 'repeatable'],
+                                                flags: ["optional", "repeatable"],
                                                 children: [
-                                                    {Comment: {flags: ['required']}},
-                                                    {ComboboxItem: {flags: ['required', 'repeatable', 'comment-source', 'non-empty']}},
+                                                    {
+                                                        Comment: {
+                                                            flags: ["required"],
+                                                        },
+                                                    },
+                                                    {
+                                                        ComboboxItem: {
+                                                            flags: ["required", "repeatable", "comment-source", "non-empty"],
+                                                        },
+                                                    },
                                                 ],
                                             },
                                         },
                                     ],
                                 },
                             },
-                            {ComboboxEmpty: {flags: ['optional', 'single-liner']}},
-                            {Comment: {flags: ['required']}},
-                            {ComboboxItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
-                            {Comment: {flags: ['required', 'text:Separator']}},
-                            {ComboboxSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
+                            {
+                                ComboboxEmpty: {
+                                    flags: ["optional", "single-liner"],
+                                },
+                            },
+                            {
+                                Comment: {
+                                    flags: ["required"],
+                                },
+                            },
+                            {
+                                ComboboxItem: {
+                                    flags: ["optional", "repeatable", "comment-source", "non-empty"],
+                                },
+                            },
+                            {
+                                Comment: {
+                                    flags: ["required", "text:Separator"],
+                                },
+                            },
+                            {
+                                ComboboxSeparator: {
+                                    flags: ["optional", "repeatable", "single-liner"],
+                                },
+                            },
                             {
                                 ComboboxGroup: {
-                                    flags: ['optional', 'repeatable'],
+                                    flags: ["optional", "repeatable"],
                                     children: [
-                                        {Comment: {flags: ['required']}},
-                                        {ComboboxItem: {flags: ['required', 'repeatable', 'comment-source', 'non-empty']}},
+                                        {
+                                            Comment: {
+                                                flags: ["required"],
+                                            },
+                                        },
+                                        {
+                                            ComboboxItem: {
+                                                flags: ["required", "repeatable", "comment-source", "non-empty"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
@@ -67,7 +143,11 @@ export const structure = [
 ];
 
 export const indicatorStructure = [
-    {ComboboxItemIndicator: {flags: ['required']}},
+    {
+        ComboboxItemIndicator: {
+            flags: ["required"],
+        },
+    },
 ];
 
 const uiRuleOrChecks = {
@@ -75,13 +155,13 @@ const uiRuleOrChecks = {
     ...createComponentRules(indicatorStructure),
 };
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the comboboxes UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the comboboxes UI component structure and usage conventions.", uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the comboboxes UI component structure and usage conventions.',
+        description: "Follow the comboboxes UI component structure and usage conventions.",
         includeInReadme: true,
     },
 };

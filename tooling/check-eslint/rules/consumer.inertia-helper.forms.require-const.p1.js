@@ -1,24 +1,36 @@
-import { factoryName, consumingDeclarator } from '#eslint/helpers/inertia-helper.js';
+import { factoryName, consumingDeclarator } from "#eslint/helpers/inertia-helper.js";
 
 export default {
-  meta: {
-    type: 'problem',
-    docs: { description: 'require a named const for Inertia Helper composables' },
-    schema: [],
-    messages: { declaration: '{{ factory }} must be assigned directly to a named const.' },
-  },
+    meta: {
+        type: "problem",
+        docs: {
+            description: "require a named const for Inertia Helper composables",
+        },
+        schema: [],
+        messages: {
+            declaration: "{{ factory }} must be assigned directly to a named const.",
+        },
+    },
 
-  create(context) {
-    return {
-      CallExpression(node) {
-        const factory = factoryName(context.sourceCode, node.callee);
-        if (!factory) return;
+    create(context) {
+        return {
+            CallExpression(node) {
+                const factory = factoryName(context.sourceCode, node.callee);
 
-        const declarator = consumingDeclarator(node);
-        if (declarator?.id.type !== 'Identifier' || declarator.parent.kind !== 'const') {
-          context.report({ node, messageId: 'declaration', data: { factory } });
-        }
-      },
-    };
-  },
+                if (!factory) return;
+
+                const declarator = consumingDeclarator(node);
+
+                if (declarator?.id.type !== "Identifier" || declarator.parent.kind !== "const") {
+                    context.report({
+                        node: node,
+                        messageId: "declaration",
+                        data: {
+                            factory: factory,
+                        },
+                    });
+                }
+            },
+        };
+    },
 };

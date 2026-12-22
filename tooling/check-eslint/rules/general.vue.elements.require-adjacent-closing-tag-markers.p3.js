@@ -1,16 +1,17 @@
+
 // Keep the > of a closing tag immediately adjacent to its name, as in </div>.
 // Remove spaces and line breaks inside that boundary while preserving the
 // complete closing tag's position and its surrounding indentation.
 
 export default {
     meta: {
-        type: 'layout',
-        description: 'Place closing-tag markers immediately after their names.',
+        type: "layout",
+        description: "Place closing-tag markers immediately after their names.",
         includeInReadme: false,
-        fixable: 'whitespace',
+        fixable: "whitespace",
         schema: [],
         messages: {
-            adjacent: 'Write this closing tag as </{{element}}> by removing whitespace immediately before >. Preserve the closing tag\'s position and surrounding indentation.',
+            adjacent: "Write this closing tag as </{{element}}> by removing whitespace immediately before >. Preserve the closing tag's position and surrounding indentation.",
         },
     },
 
@@ -35,8 +36,11 @@ export default {
 
                 context.report({
                     node: node,
-                    messageId: 'adjacent',
-                    data: { element: node.parent.rawName },
+                    messageId: "adjacent",
+                    data: {
+                        element: node.parent.rawName,
+                    },
+
                     fix(fixer) {
                         return fixer.removeRange([markerStart - whitespace[0].length, markerStart]);
                     },

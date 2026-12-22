@@ -1,5 +1,5 @@
-import { nonIconExports } from '#eslint/helpers/is-imported-lucide-icon.js';
-import { matchesVueComponentName } from '#eslint/helpers/matches-vue-component-name.js';
+import { nonIconExports } from "#eslint/helpers/is-imported-lucide-icon.js";
+import { matchesVueComponentName } from "#eslint/helpers/matches-vue-component-name.js";
 
 
 // Dynamic bindings are accepted syntactically because the runtime component is unknown.
@@ -13,19 +13,22 @@ export function isDynamicLabelIcon(node) {
 
 export function hasLabelIcon(label, icons) {
     const pending = [...label.children];
+
     for (const node of pending) {
-        if (node.type !== 'VElement' || matchesVueComponentName(node, label.rawName)) {
+        if (node.type !== "VElement" || matchesVueComponentName(node, label.rawName)) {
             continue;
         }
 
-        if ([...icons.names].some((function (name) { return (matchesVueComponentName(node, name)); }))) {
+        if ([...icons.names].some(function (name) { return (matchesVueComponentName(node, name)); })) {
             return true;
         }
 
-        const [namespace, member, extra] = node.rawName.split('.');
+        const [namespace, member, extra] = node.rawName.split(".");
 
         if (icons.namespaces.has(namespace) && member && !extra
-            && !nonIconExports.has(member)) return true;
+            && !nonIconExports.has(member)) {
+            return true;
+        }
 
         if (isDynamicLabelIcon(node)) return true;
 

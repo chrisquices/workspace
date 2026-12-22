@@ -5,6 +5,7 @@ function getVariableOfArguments(scope) {
         const variable = variables[i];
 
         if (variable.name === "arguments") {
+
             /*
              * If there was a parameter which is named "arguments", the implicit "arguments" is not defined.
              * So does fast return with null.
@@ -16,14 +17,15 @@ function getVariableOfArguments(scope) {
     /* c8 ignore next */
     return null;
 }
+
 function isNotNormalMemberAccess(reference) {
     const id = reference.identifier;
     const parent = id.parent;
 
     return !(
-        parent.type === "MemberExpression" &&
-        parent.object === id &&
-        !parent.computed
+        parent.type === "MemberExpression"
+        && parent.object === id
+        && !parent.computed
     );
 }
 
@@ -34,9 +36,10 @@ export default {
         includeInReadme: true,
         schema: [],
         messages: {
-            "preferRestParams": "Use the rest parameters instead of 'arguments'." + " Correct this violation while preserving comments, binding scope, and behavior."
+            preferRestParams: "Use the rest parameters instead of 'arguments'." + " Correct this violation while preserving comments, binding scope, and behavior.",
         },
     },
+
     create(context) {
 
         const sourceCode = context.sourceCode;
@@ -50,7 +53,7 @@ export default {
             context.report({
                 node: reference.identifier,
                 loc: reference.identifier.loc,
-                messageId: "preferRestParams"
+                messageId: "preferRestParams",
             });
         }
 
@@ -72,8 +75,8 @@ export default {
         }
 
         return {
-            "FunctionDeclaration:exit": checkForArguments,
-            "FunctionExpression:exit": checkForArguments,
+            'FunctionDeclaration:exit': checkForArguments,
+            'FunctionExpression:exit': checkForArguments,
         };
     },
 };

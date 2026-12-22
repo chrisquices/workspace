@@ -1,12 +1,12 @@
-import { getVuePropsMacroName } from './get-vue-props-macro-name.js';
+import { getVuePropsMacroName } from "./get-vue-props-macro-name.js";
 
 export function createVuePropsVisitor(context, handlers) {
     const sourceCode = context.sourceCode;
     const document = sourceCode.parserServices.getDocumentFragment?.();
     const scripts = document?.children.filter(function (node) {
-        return node.type === 'VElement' && node.rawName === 'script' && node.endTag
+        return node.type === "VElement" && node.rawName === "script" && node.endTag
             && node.startTag.attributes.some(function (attribute) {
-                return !attribute.directive && attribute.key.name === 'setup';
+                return !attribute.directive && attribute.key.name === "setup";
             });
     }) ?? [];
 
@@ -24,12 +24,13 @@ export function createVuePropsVisitor(context, handlers) {
 
             const name = getVuePropsMacroName(node.callee, sourceCode);
 
-            if (name === 'withDefaults') {
+            if (name === "withDefaults") {
                 handlers.withDefaults?.(node);
+
                 return;
             }
 
-            if (name !== 'defineProps') {
+            if (name !== "defineProps") {
                 return;
             }
 

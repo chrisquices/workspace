@@ -1,35 +1,63 @@
-import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
+import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
     {
         InputGroup: {
-            flags: ['required', 'blank-line-between-children', 'blank-line-after-if-next-sibling'],
+            flags: ["required", "blank-line-between-children", "blank-line-after-if-next-sibling"],
             children: [
-                {InputGroupAddon: {flags: ['optional', 'repeatable']}},
+                {
+                    InputGroupAddon: {
+                        flags: ["optional", "repeatable"],
+                    },
+                },
                 {
                     Group: {
-                        flags: ['required', 'one-of'],
+                        flags: ["required", "one-of"],
                         children: [
-                            {InputGroupInput: {flags: ['required', 'multi-liner-attributes']}},
-                            {InputGroupTextarea: {flags: ['required', 'single-liner']}},
+                            {
+                                InputGroupInput: {
+                                    flags: ["required", "multi-liner-attributes"],
+                                },
+                            },
+                            {
+                                InputGroupTextarea: {
+                                    flags: ["required", "single-liner"],
+                                },
+                            },
                         ],
                     },
                 },
-                {InputGroupAddon: {flags: ['optional', 'repeatable']}},
+                {
+                    InputGroupAddon: {
+                        flags: ["optional", "repeatable"],
+                    },
+                },
             ],
         },
     },
 ];
 
 export const buttonStructure = [
-    {Comment: {flags: ['required']}},
-    {InputGroupButton: {flags: ['required', 'comment-source', 'multi-liner', 'non-empty']}},
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
+    {
+        InputGroupButton: {
+            flags: ["required", "comment-source", "multi-liner", "non-empty"],
+        },
+    },
 ];
 
 export const textStructure = [
-    {InputGroupText: {flags: ['required', 'single-liner', 'non-empty']}},
+    {
+        InputGroupText: {
+            flags: ["required", "single-liner", "non-empty"],
+        },
+    },
 ];
 
 const uiRuleOrChecks = {
@@ -38,13 +66,13 @@ const uiRuleOrChecks = {
     ...createComponentRules(textStructure),
 };
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the input-groups UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the input-groups UI component structure and usage conventions.", uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the input-groups UI component structure and usage conventions.',
+        description: "Follow the input-groups UI component structure and usage conventions.",
         includeInReadme: true,
     },
 };

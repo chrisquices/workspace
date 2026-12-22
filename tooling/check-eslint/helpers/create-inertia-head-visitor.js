@@ -1,6 +1,6 @@
-import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from '@vue/shared';
-import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
-import { resolveVueTemplateBinding } from '#eslint/helpers/resolve-vue-template-binding.js';
+import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from "@vue/shared";
+import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { resolveVueTemplateBinding } from "#eslint/helpers/resolve-vue-template-binding.js";
 
 export function createInertiaHeadVisitor(context, check) {
     const sourceCode = context.sourceCode;
@@ -17,7 +17,7 @@ export function createInertiaHeadVisitor(context, check) {
             return false;
         }
 
-        const parts = node.rawName.split('.');
+        const parts = node.rawName.split(".");
 
         if (parts.length > 2) {
             return false;
@@ -35,22 +35,22 @@ export function createInertiaHeadVisitor(context, check) {
 
             const imported = resolveImportOrigin(variable.identifiers?.[0], sourceCode);
 
-            if (imported?.source !== '@inertiajs/vue3') {
+            if (imported?.source !== "@inertiajs/vue3") {
                 return false;
             }
 
             return parts.length === 1
-                ? imported.name === 'Head'
-                : imported.name === '*' && parts[1] === 'Head';
+                ? imported.name === "Head"
+                : imported.name === "*" && parts[1] === "Head";
         }
 
-        return node.rawName === 'Head';
+        return node.rawName === "Head";
     }
 
     // Collect all matches before checking them so relocation rules can preserve
     // ordering when several Head providers exist in the same template.
     return services.defineTemplateBodyVisitor({
-        VElement(node) {
+        'VElement'(node) {
             if (isInertiaHead(node)) {
                 heads.push(node);
             }

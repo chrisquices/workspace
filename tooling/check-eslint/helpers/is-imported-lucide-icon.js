@@ -1,9 +1,10 @@
-import {camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag} from '@vue/shared';
-import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
-import { resolveVueTemplateBinding } from '#eslint/helpers/resolve-vue-template-binding.js';
+import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from "@vue/shared";
+import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { resolveVueTemplateBinding } from "#eslint/helpers/resolve-vue-template-binding.js";
 
-export const lucideSources = new Set(['@lucide/vue', 'lucide-vue-next']);
-export const nonIconExports = new Set(['createLucideIcon', 'icons']);
+export const lucideSources = new Set(["@lucide/vue", "lucide-vue-next"]);
+
+export const nonIconExports = new Set(["createLucideIcon", "icons"]);
 
 // Resolve the actual template binding so aliased imports and namespaces work,
 // while local components and scoped bindings with the same name stay distinct.
@@ -12,7 +13,7 @@ export function isImportedLucideIcon(node, sourceCode, requiredSource) {
         return false;
     }
 
-    const [tag, member, extra] = node.rawName.split('.');
+    const [tag, member, extra] = node.rawName.split(".");
 
     if (extra) {
         return false;
@@ -33,13 +34,13 @@ export function isImportedLucideIcon(node, sourceCode, requiredSource) {
             return false;
         }
 
-        if (member && binding.name !== '*') {
+        if (member && binding.name !== "*") {
             return false;
         }
 
         const icon = member ?? binding.name;
 
-        return icon !== '*' && icon !== 'default' && !nonIconExports.has(icon);
+        return icon !== "*" && icon !== "default" && !nonIconExports.has(icon);
     }
 
     return false;

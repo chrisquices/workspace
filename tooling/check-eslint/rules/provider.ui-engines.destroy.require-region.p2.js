@@ -1,16 +1,16 @@
-import createUiEngineRegionRule from '#eslint/helpers/create-ui-engine-region-rule.js';
+import createUiEngineRegionRule from "#eslint/helpers/create-ui-engine-region-rule.js";
 
 const rule = createUiEngineRegionRule({
-    name: 'Destroy',
+    name: "Destroy",
     last: true,
-    methods: ['destroy'],
+    methods: ["destroy"],
 });
 
 export default {
     ...rule,
     meta: {
         ...rule.meta,
-        description: 'Place one Destroy region last, containing one destroy function before the final init and return.',
+        description: "Place one Destroy region last, containing one destroy function before the final init and return.",
         includeInReadme: true,
     },
 };

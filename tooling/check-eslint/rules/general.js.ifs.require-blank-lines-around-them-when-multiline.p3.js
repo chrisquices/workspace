@@ -1,17 +1,17 @@
-import { createIfStatementFormatter } from '#eslint/helpers/create-if-statement-formatter.js';
-import { isMultilineIfStatement } from '#eslint/helpers/is-multi-line-if-statement.js';
-import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
+import { createIfStatementFormatter } from "#eslint/helpers/create-if-statement-formatter.js";
+import { isMultilineIfStatement } from "#eslint/helpers/is-multi-line-if-statement.js";
+import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 
 export default {
     meta: {
-        type: 'layout',
-        description: 'Separate multiline if chains from neighboring statements with blank lines outside comments and region markers.',
+        type: "layout",
+        description: "Separate multiline if chains from neighboring statements with blank lines outside comments and region markers.",
         includeInReadme: false,
-        fixable: 'whitespace',
+        fixable: "whitespace",
         schema: [],
         messages: {
-            spacing: 'Add a blank line {{position}} this multiline if chain. Keep leading comments with the following statement and trailing comments with the preceding statement. Add separation outside comments and region markers.',
-            manual: 'Add separation around this multiline if chain while preserving the intervening next-line directive. Move the directive with its target statement before inserting the blank line.',
+            spacing: "Add a blank line {{position}} this multiline if chain. Keep leading comments with the following statement and trailing comments with the preceding statement. Add separation outside comments and region markers.",
+            manual: "Add separation around this multiline if chain while preserving the intervening next-line directive. Move the directive with its target statement before inserting the blank line.",
         },
     },
 
@@ -30,9 +30,12 @@ export default {
                     continue;
                 }
 
-                const comments = layout.tokensFor(current).getCommentsBefore(current).filter(function (comment) {
-                    return comment.range[0] >= previous.range[1];
-                });
+                const comments = layout
+                    .tokensFor(current)
+                    .getCommentsBefore(current)
+                    .filter(function (comment) {
+                        return comment.range[0] >= previous.range[1];
+                    });
                 const parts = [previous, ...comments, current];
                 const separated = parts.some(function (part, position) {
                     return position > 0 && part.loc.start.line > parts[position - 1].loc.end.line + 1;
@@ -51,16 +54,24 @@ export default {
 
                 context.report({
                     node: isMultilineIfStatement(current) ? current : previous,
-                    messageId: safe ? 'spacing' : 'manual',
-                    data: { position: isMultilineIfStatement(current) ? 'before' : 'after' },
+                    messageId: safe ? "spacing" : "manual",
+                    data: {
+                        position: isMultilineIfStatement(current) ? "before" : "after",
+                    },
+
                     fix(fixer) {
                         if (!safe) {
                             return null;
                         }
 
-                        const start = sourceCode.getIndexFromLoc({ line: anchor.loc.start.line, column: 0 });
+                        const start = sourceCode.getIndexFromLoc({
+                            line: anchor.loc.start.line,
+                            column: 0,
+                        });
 
-                        if (sourceCode.text.slice(start, anchor.range[0]).trim() !== '') {
+                        if (sourceCode.text
+                            .slice(start, anchor.range[0])
+                            .trim() !== "") {
                             return fixer.insertTextBefore(anchor, layout.newline + layout.newline + layout.indentation(previous));
                         }
 

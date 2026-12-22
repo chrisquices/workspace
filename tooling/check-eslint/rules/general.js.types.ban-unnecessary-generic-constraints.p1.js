@@ -1,10 +1,11 @@
+
 // Unconstrained type parameters already accept any type.
 // Keep correction manual so generic-arrow disambiguation and comments survive.
 
 export default {
     meta: {
         type: "suggestion",
-        description: 'Do not constrain generic type parameters with extends any or extends unknown.',
+        description: "Do not constrain generic type parameters with extends any or extends unknown.",
         includeInReadme: true,
         schema: [],
         messages: {
@@ -14,8 +15,9 @@ export default {
 
     create(context) {
         return {
-            "TSTypeParameter[constraint]"(node) {
-                const constraint = node.constraint.type === "TSAnyKeyword" ? "any"
+            'TSTypeParameter[constraint]'(node) {
+                const constraint = node.constraint.type === "TSAnyKeyword"
+                    ? "any"
                     : node.constraint.type === "TSUnknownKeyword" ? "unknown" : null;
 
                 if (!constraint) return;
@@ -23,7 +25,10 @@ export default {
                 context.report({
                     node: node,
                     messageId: "constraint",
-                    data: { name: node.name.name, constraint: constraint },
+                    data: {
+                        name: node.name.name,
+                        constraint: constraint,
+                    },
                 });
             },
         };

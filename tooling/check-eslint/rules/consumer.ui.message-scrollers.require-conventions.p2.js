@@ -1,37 +1,57 @@
-import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
+import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
     {
         MessageScroller: {
-            flags: ['required', 'blank-line-after-if-next-sibling'],
+            flags: ["required", "blank-line-after-if-next-sibling"],
             children: [
                 {
                     MessageScrollerViewport: {
-                        flags: ['required'],
+                        flags: ["required"],
                         children: [
                             {
                                 MessageScrollerContent: {
-                                    flags: ['required'],
+                                    flags: ["required"],
                                     children: [
-                                        {MessageScrollerItem: {flags: ['required', 'repeatable', 'non-empty']}},
+                                        {
+                                            MessageScrollerItem: {
+                                                flags: ["required", "repeatable", "non-empty"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
                         ],
                     },
                 },
-                {BlankLine: {flags: ['required']}},
-                {MessageScrollerButton: {flags: ['optional', 'repeatable', 'single-liner']}},
+                {
+                    BlankLine: {
+                        flags: ["required"],
+                    },
+                },
+                {
+                    MessageScrollerButton: {
+                        flags: ["optional", "repeatable", "single-liner"],
+                    },
+                },
             ],
         },
     },
 ];
 
 export const providerStructure = [
-    {MessageScrollerProvider: {flags: ['required', 'non-empty']}},
+    {
+        MessageScrollerProvider: {
+            flags: ["required", "non-empty"],
+        },
+    },
 ];
 
 const uiRuleOrChecks = {
@@ -39,13 +59,13 @@ const uiRuleOrChecks = {
     ...createComponentRules(providerStructure),
 };
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the message-scrollers UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the message-scrollers UI component structure and usage conventions.", uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the message-scrollers UI component structure and usage conventions.',
+        description: "Follow the message-scrollers UI component structure and usage conventions.",
         includeInReadme: true,
     },
 };

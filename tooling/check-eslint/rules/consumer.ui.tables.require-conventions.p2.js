@@ -1,89 +1,159 @@
-import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
+import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
-import { combineUiRules } from '#eslint/helpers/combine-ui-rules.js';
-import {getTableColumnCommentSource} from '#eslint/helpers/get-table-column-comment-source.js';
+import createComponentRules from "#eslint/helpers/create-component-rules.js";
+import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { getTableColumnCommentSource } from "#eslint/helpers/get-table-column-comment-source.js";
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
     {
         Table: {
-            flags: ['required', 'blank-line-between-children', 'blank-line-after-if-next-sibling'],
+            flags: ["required", "blank-line-between-children", "blank-line-after-if-next-sibling"],
             children: [
-                {TableCaption: {flags: ['optional', 'comment-source', 'single-liner']}},
+                {
+                    TableCaption: {
+                        flags: ["optional", "comment-source", "single-liner"],
+                    },
+                },
                 {
                     TableHeader: {
-                        flags: ['required', 'blank-line-between-children'],
+                        flags: ["required", "blank-line-between-children"],
                         children: [
                             {
                                 TableRow: {
-                                    flags: ['required', 'repeatable'],
+                                    flags: ["required", "repeatable"],
                                     children: [
-                                        {Comment: {flags: ['required']}},
-                                        {TableHead: {flags: ['required', 'repeatable', 'comment-source', 'multi-liner', 'non-empty']}},
+                                        {
+                                            Comment: {
+                                                flags: ["required"],
+                                            },
+                                        },
+                                        {
+                                            TableHead: {
+                                                flags: ["required", "repeatable", "comment-source", "multi-liner", "non-empty"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
                         ],
                     },
                 },
-                {BlankLine: {flags: ['required']}},
+                {
+                    BlankLine: {
+                        flags: ["required"],
+                    },
+                },
                 {
                     TableBody: {
-                        flags: ['required', 'unordered', 'non-empty'],
+                        flags: ["required", "unordered", "non-empty"],
                         children: [
-                            {Comment: {flags: ['required']}},
+                            {
+                                Comment: {
+                                    flags: ["required"],
+                                },
+                            },
                             {
                                 TableRow: {
-                                    flags: ['optional', 'repeatable'],
+                                    flags: ["optional", "repeatable"],
                                     children: [
-                                        {Comment: {flags: ['required', 'comment-from:TableHead']}},
-                                        {TableCell: {flags: ['required', 'repeatable', 'multi-liner']}},
+                                        {
+                                            Comment: {
+                                                flags: ["required", "comment-from:TableHead"],
+                                            },
+                                        },
+                                        {
+                                            TableCell: {
+                                                flags: ["required", "repeatable", "multi-liner"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
-                            {Comment: {flags: ['required']}},
+                            {
+                                Comment: {
+                                    flags: ["required"],
+                                },
+                            },
                             {
                                 ContextMenu: {
-                                    flags: ['optional', 'repeatable'],
+                                    flags: ["optional", "repeatable"],
                                     children: [
                                         {
                                             ContextMenuTrigger: {
-                                                flags: ['required'],
-                                                attributes: {'as-child': ['required']},
+                                                flags: ["required"],
+                                                attributes: {
+                                                    'as-child': ["required"],
+                                                },
                                                 children: [
                                                     {
                                                         TableRow: {
-                                                            flags: ['required'],
+                                                            flags: ["required"],
                                                             children: [
-                                                                {Comment: {flags: ['required', 'comment-from:TableHead']}},
-                                                                {TableCell: {flags: ['required', 'repeatable', 'multi-liner']}},
+                                                                {
+                                                                    Comment: {
+                                                                        flags: ["required", "comment-from:TableHead"],
+                                                                    },
+                                                                },
+                                                                {
+                                                                    TableCell: {
+                                                                        flags: ["required", "repeatable", "multi-liner"],
+                                                                    },
+                                                                },
                                                             ],
                                                         },
                                                     },
                                                 ],
                                             },
                                         },
-                                        {ContextMenuContent: {flags: ['required', 'non-empty']}},
+                                        {
+                                            ContextMenuContent: {
+                                                flags: ["required", "non-empty"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
-                            {Comment: {flags: ['required']}},
-                            {TableEmpty: {flags: ['optional']}},
+                            {
+                                Comment: {
+                                    flags: ["required"],
+                                },
+                            },
+                            {
+                                TableEmpty: {
+                                    flags: ["optional"],
+                                },
+                            },
                         ],
                     },
                 },
-                {BlankLine: {flags: ['required']}},
+                {
+                    BlankLine: {
+                        flags: ["required"],
+                    },
+                },
                 {
                     TableFooter: {
-                        flags: ['optional'],
+                        flags: ["optional"],
                         children: [
                             {
                                 TableRow: {
-                                    flags: ['required', 'repeatable'],
+                                    flags: ["required", "repeatable"],
                                     children: [
-                                        {Comment: {flags: ['required']}},
-                                        {TableCell: {flags: ['required', 'repeatable', 'multi-liner']}},
+                                        {
+                                            Comment: {
+                                                flags: ["required"],
+                                            },
+                                        },
+                                        {
+                                            TableCell: {
+                                                flags: ["required", "repeatable", "multi-liner"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
@@ -96,19 +166,21 @@ export const structure = [
 ];
 
 const uiRuleOrChecks = combineUiRules(
-    'Require Table family structure, props, comments, spacing, and layout conventions.',
+    "Require Table family structure, props, comments, spacing, and layout conventions.",
     createComponentRules(structure, {
-        commentMatchers: {TableHead: getTableColumnCommentSource},
+        commentMatchers: {
+            TableHead: getTableColumnCommentSource,
+        },
     }),
 );
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the tables UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the tables UI component structure and usage conventions.", uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the tables UI component structure and usage conventions.',
+        description: "Follow the tables UI component structure and usage conventions.",
         includeInReadme: true,
     },
 };

@@ -1,13 +1,13 @@
-import { getStaticPropertyName } from '#eslint/helpers/get-static-property-name.js';
-import { unwrapExpression } from '#eslint/helpers/unwrap-expression.js';
-import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
+import { getStaticPropertyName } from "#eslint/helpers/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
+import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 
 const functionTypes = new Set([
-    'FunctionDeclaration',
-    'FunctionExpression',
-    'ArrowFunctionExpression',
-    'TSDeclareFunction',
-    'TSEmptyBodyFunctionExpression',
+    "FunctionDeclaration",
+    "FunctionExpression",
+    "ArrowFunctionExpression",
+    "TSDeclareFunction",
+    "TSEmptyBodyFunctionExpression",
 ]);
 
 function definedFunction(node) {
@@ -17,7 +17,7 @@ function definedFunction(node) {
         return declaration;
     }
 
-    if (declaration.type === 'VariableDeclaration') {
+    if (declaration.type === "VariableDeclaration") {
         for (const declarator of declaration.declarations) {
             const value = unwrapExpression(declarator.init);
 
@@ -34,24 +34,24 @@ function definedFunction(node) {
 
 export default {
     meta: {
-        type: 'layout',
-        description: 'Require blank lines before and after function definitions beside other statements or members, including nested and exported functions, function-valued declarations, and object or class methods. Keep documentation attached and TypeScript overloads grouped.',
+        type: "layout",
+        description: "Require blank lines before and after function definitions beside other statements or members, including nested and exported functions, function-valued declarations, and object or class methods. Keep documentation attached and TypeScript overloads grouped.",
         includeInReadme: false,
-        fixable: 'whitespace',
+        fixable: "whitespace",
         schema: [],
         messages: {
-            spacing: 'Separate this function definition or method from its neighboring statement or member with a blank line. Keep leading documentation and trailing comments attached. Count only blank lines outside comments; do not add padding against enclosing braces.',
-            manual: 'Add a blank line around this function definition manually while preserving the intervening line directive. Keep the directive with its intended target and documentation with its declaration.',
+            spacing: "Separate this function definition or method from its neighboring statement or member with a blank line. Keep leading documentation and trailing comments attached. Count only blank lines outside comments; do not add padding against enclosing braces.",
+            manual: "Add a blank line around this function definition manually while preserving the intervening line directive. Keep the directive with its intended target and documentation with its declaration.",
         },
     },
 
     create(context) {
         const sourceCode = context.sourceCode;
         const document = sourceCode.parserServices.getDocumentFragment?.();
-        const scripts = document?.children.filter((node) => node.type === 'VElement' && node.rawName === 'script');
+        const scripts = document?.children.filter(function (node) { return (node.type === "VElement" && node.rawName === "script"); });
         const template = sourceCode.ast.templateBody;
         const templateTokens = sourceCode.parserServices.getTemplateBodyTokenStore?.();
-        const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
+        const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? "\n";
 
         function tokensFor(node) {
             if (template && templateTokens && node.range[0] >= template.range[0] && node.range[1] <= template.range[1]) {
@@ -88,21 +88,31 @@ export default {
                     || (previousFunction && currentFunction && continuesOverload(previous, current, previousFunction))) {
                     continue;
                 }
-                if (node.type === 'Program' && scripts && !scripts.some((script) =>
-                    script.startTag.range[1] <= previous.range[0]
-                    && current.range[1] <= (script.endTag?.range[0] ?? script.range[1]))) continue;
 
-                const comments = tokensFor(current).getCommentsBefore(current).filter(function (comment) {
-                    return comment.range[0] >= previous.range[1];
-                });
-                const boundaries = [previous, ...comments, current];
-                const separated = boundaries.slice(1).some(function (next, boundaryIndex) {
-                    const before = boundaries[boundaryIndex];
+                if (node.type === "Program" && scripts && !scripts.some(function (script) {
+                    return (script.startTag.range[1] <= previous.range[0]
+                        && current.range[1] <= (script.endTag?.range[0] ?? script.range[1]));
+                })) {
+                    continue;
+                }
 
-                    return sourceCode.lines.slice(before.loc.end.line, next.loc.start.line - 1).some(function (line) {
-                        return line.trim() === '';
+                const comments = tokensFor(current)
+                    .getCommentsBefore(current)
+                    .filter(function (comment) {
+                        return comment.range[0] >= previous.range[1];
                     });
-                });
+                const boundaries = [previous, ...comments, current];
+                const separated = boundaries
+                    .slice(1)
+                    .some(function (next, boundaryIndex) {
+                        const before = boundaries[boundaryIndex];
+
+                        return sourceCode.lines
+                            .slice(before.loc.end.line, next.loc.start.line - 1)
+                            .some(function (line) {
+                                return line.trim() === "";
+                            });
+                    });
 
                 if (separated) {
                     continue;
@@ -110,7 +120,9 @@ export default {
 
                 const anchor = comments.find(function (comment) {
                     return comment.loc.start.line > previous.loc.end.line
-                        || (comment.type === 'Block' && sourceCode.getText(comment).startsWith('/**'));
+                        || (comment.type === "Block" && sourceCode
+                            .getText(comment)
+                            .startsWith("/**"));
                 }) ?? current;
                 const beforeAnchor = boundaries[boundaries.indexOf(anchor) - 1];
                 const safe = !comments.some(function (comment) {
@@ -119,7 +131,8 @@ export default {
 
                 context.report({
                     node: current,
-                    messageId: safe ? 'spacing' : 'manual',
+                    messageId: safe ? "spacing" : "manual",
+
                     fix(fixer) {
                         if (!safe) {
                             return null;
@@ -133,7 +146,10 @@ export default {
                             return fixer.replaceTextRange([anchor.range[0] - whitespace.length, anchor.range[0]], newline + newline + indentation);
                         }
 
-                        const start = sourceCode.getIndexFromLoc({ line: anchor.loc.start.line, column: 0 });
+                        const start = sourceCode.getIndexFromLoc({
+                            line: anchor.loc.start.line,
+                            column: 0,
+                        });
 
                         return fixer.insertTextBeforeRange([start, start], newline);
                     },

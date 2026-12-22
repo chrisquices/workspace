@@ -1,3 +1,4 @@
+
 // Trim only stylesheet boundary padding. PostCSS root.raws.after excludes
 // whitespace owned by a trailing literal, comment, or custom-property value.
 // Keep inline blocks and existing single line breaks unchanged.
@@ -7,7 +8,7 @@ import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 export default {
     meta: {
         type: "layout",
-        description: 'Remove excess blank lines at Vue style tag boundaries.',
+        description: "Remove excess blank lines at Vue style tag boundaries.",
         includeInReadme: false,
         schema: [],
         fixable: "whitespace",
@@ -25,10 +26,16 @@ export default {
 
         function reportPadding(padding, start, boundary, canFix = true) {
             if (!/^[\t\f \r\n]*$/u.test(padding)) return;
+
             const breaks = [...padding.matchAll(/\r\n|\n|\r/gu)];
+
             if (breaks.length < 2) return;
+
             const end = start + padding.length;
-            if (source.text.slice(start, end) !== padding) return;
+
+            if (source.text.slice(start, end) !== padding) {
+                return;
+            }
 
             // Preserve horizontal whitespace on the first and last boundary
             // lines, and the first line ending's exact spelling.
@@ -37,31 +44,44 @@ export default {
             const replacement = padding.slice(0, first.index) + first[0] + indentation;
 
             context.report({
-                loc: { start: source.getLocFromIndex(start), end: source.getLocFromIndex(end) },
+                loc: {
+                    start: source.getLocFromIndex(start),
+                    end: source.getLocFromIndex(end),
+                },
                 messageId: !canFix ? "manual" : boundary === "opening" ? "opening" : boundary === "closing" ? "closing" : "empty",
+
                 fix(fixer) { return canFix ? fixer.replaceTextRange([start, end], replacement) : null; },
             });
         }
 
         return {
             Program() {
-                forEachVueStyleBlock(context, function ({ root, offset }) {
-                    const css = root.source.input.css;
-                    if (root.nodes.length === 0) {
-                        reportPadding(css, offset, "empty");
-                        return;
-                    }
+                forEachVueStyleBlock(
+                    context,
+                    function ({ root, offset }) {
+                        const css = root.source.input.css;
 
-                    const leading = css.match(/^[\t\f \r\n]*/u)[0];
-                    reportPadding(leading, offset, "opening");
+                        if (root.nodes.length === 0) {
+                            reportPadding(css, offset, "empty");
 
-                    const trailing = root.raws.after ?? "";
-                    const last = root.last;
-                    const followsLineDirective = last.type === "comment"
-                        && (isLineDirective({ value: last.text })
+                            return;
+                        }
+
+                        const leading = css.match(/^[\t\f \r\n]*/u)[0];
+
+                        reportPadding(leading, offset, "opening");
+
+                        const trailing = root.raws.after ?? "";
+                        const last = root.last;
+                        const followsLineDirective = last.type === "comment"
+                            && (isLineDirective({
+                                value: last.text,
+                            })
                             || /stylelint-(?:disable|enable)-(?:next-line|line)\b/u.test(last.text));
-                    reportPadding(trailing, offset + css.length - trailing.length, "closing", !followsLineDirective);
-                });
+
+                        reportPadding(trailing, offset + css.length - trailing.length, "closing", !followsLineDirective);
+                    },
+                );
             },
         };
     },

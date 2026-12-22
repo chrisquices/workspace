@@ -1,3 +1,4 @@
+
 // Put the opening tag, direct child elements, and closing tag on separate lines
 // whenever an element contains child elements. Text-only elements may stay inline.
 // Use Vue's template tokens for both native tags and components. The approved
@@ -7,14 +8,14 @@
 
 export default {
     meta: {
-        type: 'layout',
-        description: 'Place child elements and their parent opening and closing tags on separate lines.',
+        type: "layout",
+        description: "Place child elements and their parent opening and closing tags on separate lines.",
         includeInReadme: false,
-        fixable: 'whitespace',
+        fixable: "whitespace",
         schema: [],
         messages: {
-            layout: 'Insert a line break at this boundary. <{{element}}> contains child elements, so its opening tag, each direct child element, and closing tag must occupy separate lines. Preserve each child element, its text, and its attributes.',
-            manual: 'Separate this boundary manually. <{{element}}> contains child elements, so its opening tag, each direct child element, and closing tag must occupy separate lines. Preserve preformatted content, SVG text, non-whitespace boundary content, and the targets of line directives. These prevent a safe automatic whitespace rewrite.',
+            layout: "Insert a line break at this boundary. <{{element}}> contains child elements, so its opening tag, each direct child element, and closing tag must occupy separate lines. Preserve each child element, its text, and its attributes.",
+            manual: "Separate this boundary manually. <{{element}}> contains child elements, so its opening tag, each direct child element, and closing tag must occupy separate lines. Preserve preformatted content, SVG text, non-whitespace boundary content, and the targets of line directives. These prevent a safe automatic whitespace rewrite.",
         },
     },
 
@@ -30,17 +31,20 @@ export default {
         const tokens = services.getTemplateBodyTokenStore();
         const tokenOptions = {
             includeComments: true,
+
             filter(token) {
-                return token.type !== 'HTMLWhitespace';
+                return token.type !== "HTMLWhitespace";
             },
         };
-        const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? '\n';
+        const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? "\n";
         const reported = new Set();
         const plannedIndents = new WeakMap();
         const directiveLines = new Set();
 
-        for (const comment of tokens.getTokens(template, { includeComments: true })) {
-            if (comment.type === 'HTMLComment' && /eslint-(?:disable|enable)-(?:next-line|line)\b/u.test(comment.value)) {
+        for (const comment of tokens.getTokens(template, {
+            includeComments: true,
+        })) {
+            if (comment.type === "HTMLComment" && /eslint-(?:disable|enable)-(?:next-line|line)\b/u.test(comment.value)) {
                 directiveLines.add(comment.loc.end.line);
                 directiveLines.add(comment.loc.end.line + 1);
             }
@@ -53,7 +57,7 @@ export default {
         return services.defineTemplateBodyVisitor({
             VElement(node) {
                 const elements = node.children.filter(function (child) {
-                    return child.type === 'VElement';
+                    return child.type === "VElement";
                 });
 
                 if (elements.length === 0 || !node.endTag || node.startTag.selfClosing) {
@@ -62,8 +66,8 @@ export default {
 
                 const actualIndent = indentation(node);
                 const indent = plannedIndents.get(node) ?? actualIndent;
-                const parentIndent = node.parent?.type === 'VElement' ? indentation(node.parent) : '';
-                let unit = indent.includes('\t') ? '\t' : '    ';
+                const parentIndent = node.parent?.type === "VElement" ? indentation(node.parent) : "";
+                let unit = indent.includes("\t") ? "\t" : "    ";
 
                 if (actualIndent.startsWith(parentIndent) && actualIndent.length > parentIndent.length) {
                     unit = actualIndent.slice(parentIndent.length);
@@ -81,12 +85,12 @@ export default {
 
                 let sensitive = false;
 
-                for (let ancestor = node; ancestor?.type === 'VElement'; ancestor = ancestor.parent) {
-                    if (['pre', 'textarea', 'script', 'style'].includes(ancestor.rawName)
-                        || (ancestor.namespace === 'http://www.w3.org/2000/svg'
-                            && ['text', 'tspan', 'textPath'].includes(ancestor.rawName))
+                for (let ancestor = node; ancestor?.type === "VElement"; ancestor = ancestor.parent) {
+                    if (["pre", "textarea", "script", "style"].includes(ancestor.rawName)
+                        || (ancestor.namespace === "http://www.w3.org/2000/svg"
+                            && ["text", "tspan", "textPath"].includes(ancestor.rawName))
                         || ancestor.startTag.attributes.some(function (attribute) {
-                            return attribute.directive && attribute.key.name.name === 'pre';
+                            return attribute.directive && attribute.key.name.name === "pre";
                         })) {
                         sensitive = true;
                         break;
@@ -102,14 +106,17 @@ export default {
                     const gap = sourceCode.text.slice(...range);
                     const manual = sensitive || !/^[\t \f]*$/u.test(gap)
                         || directiveLines.has(left.loc.end.line) || directiveLines.has(right.loc.start.line);
-                    const key = range.join(',');
+                    const key = range.join(",");
 
                     if (!reported.has(key)) {
                         reported.add(key);
                         context.report({
                             node: right,
-                            messageId: manual ? 'manual' : 'layout',
-                            data: { element: node.rawName },
+                            messageId: manual ? "manual" : "layout",
+                            data: {
+                                element: node.rawName,
+                            },
+
                             fix(fixer) {
                                 return manual ? null : fixer.replaceTextRange(range, newline + nextIndent + gap);
                             },
@@ -128,11 +135,13 @@ export default {
                     }
 
                     const next = tokens.getTokenAfter(child, tokenOptions);
+
                     separate(last, next, next.range[0] === node.endTag.range[0] ? indent : indent + unit);
                 }
 
                 const open = tokens.getLastToken(node.startTag);
                 const close = tokens.getFirstToken(node.endTag);
+
                 separate(open, tokens.getTokenAfter(open, tokenOptions), indent + unit);
                 separate(tokens.getTokenBefore(close, tokenOptions), close, indent);
             },

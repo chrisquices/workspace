@@ -1,3 +1,4 @@
+
 // Report explicit any, including rest parameters and keyof any.
 // Another rule reports extends any constraints; that syntax remains banned.
 
@@ -15,9 +16,14 @@ export default {
     create(context) {
         return {
             TSAnyKeyword(node) {
-                if (node.parent.type === "TSTypeParameter" && node.parent.constraint === node) return;
+                if (node.parent.type === "TSTypeParameter" && node.parent.constraint === node) {
+                    return;
+                }
 
-                context.report({ node: node, messageId: "any" });
+                context.report({
+                    node: node,
+                    messageId: "any",
+                });
             },
         };
     },

@@ -1,3 +1,4 @@
+
 // Object literals must name their properties explicitly instead of merging
 // another object's properties through spread syntax. This applies equally to
 // calls and variables, including Vue template expressions. Array/argument spreads
@@ -7,12 +8,12 @@
 
 export default {
     meta: {
-        type: 'suggestion',
-        description: 'Use explicit properties instead of object spreads.',
+        type: "suggestion",
+        description: "Use explicit properties instead of object spreads.",
         includeInReadme: true,
         schema: [],
         messages: {
-            spread: 'Replace the spread with explicit properties. Preserve property precedence, getter behavior, and evaluation order. If the source shape is unknown, ask the developer.',
+            spread: "Replace the spread with explicit properties. Preserve property precedence, getter behavior, and evaluation order. If the source shape is unknown, ask the developer.",
         },
     },
 
@@ -20,11 +21,13 @@ export default {
         const visitor = {
             ObjectExpression(node) {
                 for (const property of node.properties) {
-                    if (property.type !== 'SpreadElement') continue;
+                    if (property.type !== "SpreadElement") {
+                        continue;
+                    }
 
                     context.report({
                         node: property,
-                        messageId: 'spread',
+                        messageId: "spread",
                     });
                 }
             },

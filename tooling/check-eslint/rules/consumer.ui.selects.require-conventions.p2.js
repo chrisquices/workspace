@@ -1,37 +1,77 @@
-import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
+import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
-    {Comment: {flags: ['required']}},
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
     {
         Select: {
-            flags: ['required', 'blank-line-after-if-next-sibling'],
+            flags: ["required", "blank-line-after-if-next-sibling"],
             children: [
                 {
                     SelectTrigger: {
-                        flags: ['required'],
+                        flags: ["required"],
                         children: [
-                            {SelectValue: {flags: ['required', 'single-liner']}},
+                            {
+                                SelectValue: {
+                                    flags: ["required", "single-liner"],
+                                },
+                            },
                         ],
                     },
                 },
-                {BlankLine: {flags: ['required']}},
+                {
+                    BlankLine: {
+                        flags: ["required"],
+                    },
+                },
                 {
                     SelectContent: {
-                        flags: ['required', 'unordered', 'non-empty', 'blank-line-between-children'],
+                        flags: ["required", "unordered", "non-empty", "blank-line-between-children"],
                         children: [
-                            {SelectLabel: {flags: ['optional', 'single-liner', 'non-empty']}},
-                            {SelectItem: {flags: ['optional', 'repeatable', 'comment-source', 'non-empty']}},
-                            {Comment: {flags: ['required', 'text:Separator']}},
-                            {SelectSeparator: {flags: ['optional', 'repeatable', 'single-liner']}},
-                            {BlankLine: {flags: ['required']}},
+                            {
+                                SelectLabel: {
+                                    flags: ["optional", "single-liner", "non-empty"],
+                                },
+                            },
+                            {
+                                SelectItem: {
+                                    flags: ["optional", "repeatable", "comment-source", "non-empty"],
+                                },
+                            },
+                            {
+                                Comment: {
+                                    flags: ["required", "text:Separator"],
+                                },
+                            },
+                            {
+                                SelectSeparator: {
+                                    flags: ["optional", "repeatable", "single-liner"],
+                                },
+                            },
+                            {
+                                BlankLine: {
+                                    flags: ["required"],
+                                },
+                            },
                             {
                                 SelectGroup: {
-                                    flags: ['optional', 'repeatable', 'no-blank-line-between-children', 'no-direct-child-comments'],
+                                    flags: ["optional", "repeatable", "no-blank-line-between-children", "no-direct-child-comments"],
                                     children: [
-                                        {SelectLabel: {flags: ['optional', 'single-liner', 'non-empty']}},
-                                        {SelectItem: {flags: ['required', 'repeatable', 'comment-source', 'non-empty']}},
+                                        {
+                                            SelectLabel: {
+                                                flags: ["optional", "single-liner", "non-empty"],
+                                            },
+                                        },
+                                        {
+                                            SelectItem: {
+                                                flags: ["required", "repeatable", "comment-source", "non-empty"],
+                                            },
+                                        },
                                     ],
                                 },
                             },
@@ -45,13 +85,13 @@ export const structure = [
 
 const uiRuleOrChecks = createComponentRules(structure);
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the selects UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the selects UI component structure and usage conventions.", uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the selects UI component structure and usage conventions.',
+        description: "Follow the selects UI component structure and usage conventions.",
         includeInReadme: true,
     },
 };

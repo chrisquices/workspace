@@ -1,9 +1,11 @@
-import { getModuleScope } from './get-module-scope.js';
+import { getModuleScope } from "./get-module-scope.js";
 
 export function resolveVariableBinding(node, sourceCode) {
-    const container = sourceCode.getAncestors(node).findLast(function (ancestor) {
-        return ancestor.type === 'VExpressionContainer';
-    });
+    const container = sourceCode
+        .getAncestors(node)
+        .findLast(function (ancestor) {
+            return ancestor.type === "VExpressionContainer";
+        });
     let scope = sourceCode.getScope(node);
 
     if (container) {

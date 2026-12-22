@@ -1,9 +1,9 @@
-import { getModuleScope } from './get-module-scope.js';
+import { getModuleScope } from "./get-module-scope.js";
 
 export function resolveVueTemplateBinding(name, element, sourceCode) {
-    for (let current = element; current?.type === 'VElement'; current = current.parent) {
+    for (let current = element; current?.type === "VElement"; current = current.parent) {
         const variable = current.variables.find(function (entry) {
-            return entry.id.name === name && (current !== element || entry.kind !== 'scope');
+            return entry.id.name === name && (current !== element || entry.kind !== "scope");
         });
 
         if (variable) {

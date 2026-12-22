@@ -1,16 +1,17 @@
+
 // Keep an opening tag's > or /> on the same line as its final attribute or tag
 // name. Preserve the attribute layout and attribute values when joining the marker.
 // Use one separating space before /> when joining a self-closing marker.
 
 export default {
     meta: {
-        type: 'layout',
-        description: 'Place opening tag markers on the final attribute or tag-name line.',
+        type: "layout",
+        description: "Place opening tag markers on the final attribute or tag-name line.",
         includeInReadme: false,
-        fixable: 'whitespace',
+        fixable: "whitespace",
         schema: [],
         messages: {
-            inline: 'Move {{marker}} onto the final attribute or tag-name line of <{{element}}>. Preserve attribute values and their existing layout. Separate /> from the preceding attribute or tag name with one space when joining it.',
+            inline: "Move {{marker}} onto the final attribute or tag-name line of <{{element}}>. Preserve attribute values and their existing layout. Separate /> from the preceding attribute or tag name with one space when joining it.",
         },
     },
 
@@ -34,7 +35,7 @@ export default {
 
                 const marker = sourceCode.getText(closing);
 
-                if (!['>', '/>'].includes(marker)) {
+                if (![">", "/>"].includes(marker)) {
                     return;
                 }
 
@@ -47,10 +48,14 @@ export default {
 
                 context.report({
                     node: closing,
-                    messageId: 'inline',
-                    data: { marker: marker, element: node.parent.rawName },
+                    messageId: "inline",
+                    data: {
+                        marker: marker,
+                        element: node.parent.rawName,
+                    },
+
                     fix(fixer) {
-                        return fixer.replaceTextRange([previousEnd, closing.range[0]], node.selfClosing ? ' ' : '');
+                        return fixer.replaceTextRange([previousEnd, closing.range[0]], node.selfClosing ? " " : "");
                     },
                 });
             },

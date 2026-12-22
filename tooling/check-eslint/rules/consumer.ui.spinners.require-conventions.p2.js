@@ -1,21 +1,29 @@
-import { combineUiRules as combineUiChecks } from '#eslint/helpers/combine-ui-rules.js';
+import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
-import createComponentRules from '#eslint/helpers/create-component-rules.js';
+import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
-    {Comment: {flags: ['required']}},
-    {Spinner: {flags: ['required', 'single-liner', 'single-liner-attributes']}},
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
+    {
+        Spinner: {
+            flags: ["required", "single-liner", "single-liner-attributes"],
+        },
+    },
 ];
 
 const uiRuleOrChecks = createComponentRules(structure);
 
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks('Follow the spinners UI component structure and usage conventions.', uiRuleOrChecks);
+const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the spinners UI component structure and usage conventions.", uiRuleOrChecks);
 
 export default {
     ...uiRule,
     meta: {
         ...uiRule.meta,
-        description: 'Follow the spinners UI component structure and usage conventions.',
+        description: "Follow the spinners UI component structure and usage conventions.",
         includeInReadme: true,
     },
 };

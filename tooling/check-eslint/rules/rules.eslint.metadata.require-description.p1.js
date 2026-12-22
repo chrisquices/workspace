@@ -1,3 +1,4 @@
+
 // Give every exported rule a nonempty meta.description explaining its
 // constraint. Shared factories must return rule objects with the same metadata.
 // The loader supplies resolved metadata after importing rule modules, allowing
@@ -5,12 +6,12 @@
 
 export default {
     meta: {
-        type: 'suggestion',
-        description: 'Give every ESLint rule a nonempty meta.description.',
+        type: "suggestion",
+        description: "Give every ESLint rule a nonempty meta.description.",
         includeInReadme: true,
         schema: [],
         messages: {
-            description: 'Add a nonempty meta.description explaining this rule\'s constraint. For factory-built rules, define the description on the returned rule object.',
+            description: "Add a nonempty meta.description explaining this rule's constraint. For factory-built rules, define the description on the returned rule object.",
         },
     },
 
@@ -19,8 +20,11 @@ export default {
             Program(node) {
                 const metadata = context.settings.workspaceRuleMetadata?.[context.filename];
 
-                if (metadata && (typeof metadata.description !== 'string' || metadata.description.trim() === '')) {
-                    context.report({ node: node, messageId: 'description' });
+                if (metadata && (typeof metadata.description !== "string" || metadata.description.trim() === "")) {
+                    context.report({
+                        node: node,
+                        messageId: "description",
+                    });
                 }
             },
         };

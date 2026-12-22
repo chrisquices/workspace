@@ -1,10 +1,13 @@
 import { createRequire } from "node:module";
+
 const require = createRequire(new URL("./lib/rules/no-var.js", import.meta.resolve("eslint/package.json")));
 const astUtils = require("./utils/ast-utils");
 const FixTracker = require("./utils/fix-tracker");
+
 function isGlobal(variable) {
     return Boolean(variable.scope) && variable.scope.type === "global";
 }
+
 function getEnclosingFunctionScope(scope) {
     let currentScope = scope;
 
@@ -13,27 +16,33 @@ function getEnclosingFunctionScope(scope) {
     }
     return currentScope;
 }
+
 function isReferencedInClosure(variable) {
     const enclosingFunctionScope = getEnclosingFunctionScope(variable.scope);
 
     return variable.references.some(
-        reference =>
-            getEnclosingFunctionScope(reference.from) !==
-            enclosingFunctionScope,
+        function (reference) {
+            return (getEnclosingFunctionScope(reference.from)
+                !== enclosingFunctionScope);
+        },
     );
 }
+
 function isLoopAssignee(node) {
     return (
-        (node.parent.type === "ForOfStatement" ||
-            node.parent.type === "ForInStatement") &&
-        node === node.parent.left
+        (node.parent.type === "ForOfStatement"
+            || node.parent.type === "ForInStatement")
+        && node === node.parent.left
     );
 }
+
 function isDeclarationInitialized(node) {
-    return node.declarations.every(declarator => declarator.init !== null);
+    return node.declarations.every(function (declarator) { return (declarator.init !== null); });
 }
-const SCOPE_NODE_TYPE =
-    /^(?:Program|BlockStatement|SwitchStatement|ForStatement|ForInStatement|ForOfStatement)$/u;
+
+const SCOPE_NODE_TYPE
+    = /^(?:Program|BlockStatement|SwitchStatement|ForStatement|ForInStatement|ForOfStatement)$/u;
+
 function getScopeNode(node) {
     for (
         let currentNode = node;
@@ -48,10 +57,13 @@ function getScopeNode(node) {
     /* c8 ignore next */
     return null;
 }
+
 function isRedeclared(variable) {
     return variable.defs.length >= 2;
 }
+
 function isUsedFromOutsideOf(scopeNode) {
+
     /**
      * Checks whether a given reference is inside of the specified scope or not.
      * @param {Reference} reference A reference to check.
@@ -69,42 +81,45 @@ function isUsedFromOutsideOf(scopeNode) {
         return variable.references.some(isOutsideOfScope);
     };
 }
+
 function hasReferenceInTDZ(node) {
     const initStart = node.range[0];
     const initEnd = node.range[1];
 
-    return variable => {
+    return function (variable) {
         const id = variable.defs[0].name;
         const idStart = id.range[0];
-        const defaultValue =
-            id.parent.type === "AssignmentPattern" ? id.parent.right : null;
+        const defaultValue
+            = id.parent.type === "AssignmentPattern" ? id.parent.right : null;
         const defaultStart = defaultValue && defaultValue.range[0];
         const defaultEnd = defaultValue && defaultValue.range[1];
 
-        return variable.references.some(reference => {
+        return variable.references.some(function (reference) {
             const start = reference.identifier.range[0];
             const end = reference.identifier.range[1];
 
             return (
-                !reference.init &&
-                (start < idStart ||
-                    (defaultValue !== null &&
-                        start >= defaultStart &&
-                        end <= defaultEnd) ||
-                    (!astUtils.isFunction(node) &&
-                        start >= initStart &&
-                        end <= initEnd))
+                !reference.init
+                && (start < idStart
+                    || (defaultValue !== null
+                        && start >= defaultStart
+                        && end <= defaultEnd)
+                    || (!astUtils.isFunction(node)
+                        && start >= initStart
+                        && end <= initEnd))
             );
         });
     };
 }
+
 function hasNameDisallowedForLetDeclarations(variable) {
     return variable.name === "let";
 }
+
 function hasReferenceBeforeDeclaration(variable) {
     const declarationStart = variable.defs[0].node.range[0];
 
-    return variable.references.some(reference => {
+    return variable.references.some(function (reference) {
         const referenceStart = reference.identifier.range[0];
 
         /*
@@ -116,6 +131,7 @@ function hasReferenceBeforeDeclaration(variable) {
         return !reference.init && referenceStart < declarationStart;
     });
 }
+
 function hasUnsafeHoistedFunctionReference(variable) {
     const declarationNode = variable.defs[0].node;
     const declarationStart = declarationNode.range[0];
@@ -133,8 +149,8 @@ function hasUnsafeHoistedFunctionReference(variable) {
 
         while (currentScope !== variable.scope) {
             if (
-                currentScope.block.type === "FunctionDeclaration" &&
-                currentScope.block.id
+                currentScope.block.type === "FunctionDeclaration"
+                && currentScope.block.id
             ) {
                 const funcName = currentScope.block.id.name;
                 const funcVariable = currentScope.upper.set.get(funcName);
@@ -143,9 +159,9 @@ function hasUnsafeHoistedFunctionReference(variable) {
                     const refId = funcRef.identifier;
 
                     if (
-                        refId.parent.type === "CallExpression" &&
-                        refId.parent.callee === refId &&
-                        refId.range[0] < declarationStart
+                        refId.parent.type === "CallExpression"
+                        && refId.parent.callee === refId
+                        && refId.range[0] < declarationStart
                     ) {
                         return true;
                     }
@@ -158,10 +174,12 @@ function hasUnsafeHoistedFunctionReference(variable) {
 
     return false;
 }
+
 function isShadowedByCatchParameter(node, sourceCode) {
-    return variable =>
-        astUtils.getVariableByName(sourceCode.getScope(node), variable.name) !==
-        variable;
+    return function (variable) {
+        return (astUtils.getVariableByName(sourceCode.getScope(node), variable.name)
+            !== variable);
+    };
 }
 
 export default {
@@ -172,33 +190,46 @@ export default {
         schema: [],
         fixable: "code",
         messages: {
-            "unexpectedVar": "Unexpected var, use let or const instead." + " Correct this violation while preserving comments, binding scope, and behavior."
+            unexpectedVar: "Unexpected var, use let or const instead." + " Correct this violation while preserving comments, binding scope, and behavior.",
         },
     },
+
     create(context) {
         const sourceForFixes = context.sourceCode;
         const commentsForFixes = [...sourceForFixes.getAllComments(), ...(sourceForFixes.parserServices.getDocumentFragment?.()?.comments ?? [])];
+
         function safeFix(target, change) {
             if (typeof change !== "function") return null;
+
             return function (fixer) {
 
                 const result = change(fixer);
+
                 if (!result) return null;
+
                 const edits = result.range ? [result] : [...result];
+
                 for (const edit of edits) {
                     const before = sourceForFixes.text.slice(...edit.range);
 
                     for (const comment of commentsForFixes) {
                         if (edit.range[0] < comment.range[1] && edit.range[1] > comment.range[0]
-                            && !edit.text.includes(sourceForFixes.getText(comment))) return null;
+                            && !edit.text.includes(sourceForFixes.getText(comment))) {
+                            return null;
+                        }
+
                         if (/eslint-(?:disable|enable)-(?:next-line|line)\b|@ts-(?:ignore|expect-error)\b/u.test(comment.value)
                             && /[\r\n]/u.test(before + edit.text)) {
                             const first = sourceForFixes.getLocFromIndex(edit.range[0]).line;
                             const last = sourceForFixes.getLocFromIndex(edit.range[1]).line;
-                            if (first <= comment.loc.end.line + 1 && last >= comment.loc.start.line - 1) return null;
+
+                            if (first <= comment.loc.end.line + 1 && last >= comment.loc.start.line - 1) {
+                                return null;
+                            }
                         }
                     }
                 }
+
                 return edits;
             };
         }
@@ -214,6 +245,7 @@ export default {
             if (!declarator.init) {
                 return false;
             }
+
             const variables = sourceCode.getDeclaredVariables(declarator);
 
             return variables.some(hasReferenceInTDZ(declarator.init));
@@ -291,15 +323,15 @@ export default {
             ]);
 
             if (
-                node.parent.type === "SwitchCase" ||
-                node.declarations.some(hasSelfReferenceInTDZ) ||
-                variables.some(isGlobal) ||
-                variables.some(isRedeclared) ||
-                variables.some(isUsedFromOutsideOf(scopeNode)) ||
-                variables.some(hasNameDisallowedForLetDeclarations) ||
-                variables.some(hasReferenceBeforeDeclaration) ||
-                variables.some(hasUnsafeHoistedFunctionReference) ||
-                variables.some(isShadowedByCatchParameter(node, sourceCode))
+                node.parent.type === "SwitchCase"
+                || node.declarations.some(hasSelfReferenceInTDZ)
+                || variables.some(isGlobal)
+                || variables.some(isRedeclared)
+                || variables.some(isUsedFromOutsideOf(scopeNode))
+                || variables.some(hasNameDisallowedForLetDeclarations)
+                || variables.some(hasReferenceBeforeDeclaration)
+                || variables.some(hasUnsafeHoistedFunctionReference)
+                || variables.some(isShadowedByCatchParameter(node, sourceCode))
             ) {
                 return false;
             }
@@ -308,19 +340,21 @@ export default {
                 if (variables.some(isReferencedInClosure)) {
                     return false;
                 }
+
                 if (!isLoopAssignee(node) && !isDeclarationInitialized(node)) {
                     return false;
                 }
             }
 
             if (
-                !isLoopAssignee(node) &&
-                !(
-                    node.parent.type === "ForStatement" &&
-                    node.parent.init === node
-                ) &&
-                !parentStatementList.has(node.parent.type)
+                !isLoopAssignee(node)
+                && !(
+                    node.parent.type === "ForStatement"
+                    && node.parent.init === node
+                )
+                && !parentStatementList.has(node.parent.type)
             ) {
+
                 // If the declaration is not in a block, e.g. `if (foo) var bar = 1;`, then it can't be fixed.
                 return false;
             }
@@ -335,39 +369,42 @@ export default {
          */
         function report(node) {
             context.report({
-                node,
-                fix: safeFix(node, function (fixer) {
-                    const varToken = sourceCode.getFirstToken(node, {
-                        filter: t => t.value === "var",
-                    });
+                node: node,
+                fix: safeFix(
+                    node,
+                    function (fixer) {
+                        const varToken = sourceCode.getFirstToken(node, {
+                            filter: function (t) { return (t.value === "var"); },
+                        });
 
-                    if (!canFix(node)) {
-                        return null;
-                    }
+                        if (!canFix(node)) {
+                            return null;
+                        }
 
-                    /**
+                        /**
                      * Extend the replacement range to the whole declaration,
                      * so other fixes in the same declaration wait for the next pass
                      * and `canFix` judges the declaration they produce.
                      */
-                    return new FixTracker(fixer, sourceCode)
-                        .retainRange(node.range)
-                        .replaceTextRange(varToken.range, "let");
-                }),
-                messageId: "unexpectedVar"
+                        return new FixTracker(fixer, sourceCode)
+                            .retainRange(node.range)
+                            .replaceTextRange(varToken.range, "let");
+                    },
+                ),
+                messageId: "unexpectedVar",
             });
         }
 
         return {
-            "VariableDeclaration:exit"(node) {
+            'VariableDeclaration:exit'(node) {
                 if (node.kind !== "var") {
                     return;
                 }
 
                 if (
-                    node.parent.type === "TSModuleBlock" &&
-                    node.parent.parent.type === "TSModuleDeclaration" &&
-                    node.parent.parent.global
+                    node.parent.type === "TSModuleBlock"
+                    && node.parent.parent.type === "TSModuleDeclaration"
+                    && node.parent.parent.global
                 ) {
                     return;
                 }

@@ -1,17 +1,17 @@
-import { getInlinePropsType } from '#eslint/helpers/get-inline-props-type.js';
-import { createVuePropsVisitor } from '#eslint/helpers/create-vue-props-visitor.js';
-import { resolveVariableBinding } from '#eslint/helpers/resolve-variable-binding.js';
-import { isLineDirective } from '#eslint/helpers/is-line-directive.js';
+import { getInlinePropsType } from "#eslint/helpers/get-inline-props-type.js";
+import { createVuePropsVisitor } from "#eslint/helpers/create-vue-props-visitor.js";
+import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
+import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 
 export default {
     meta: {
-        type: 'suggestion',
-        description: 'Use one inline TypeScript object type argument for defineProps.',
+        type: "suggestion",
+        description: "Use one inline TypeScript object type argument for defineProps.",
         includeInReadme: true,
-        fixable: 'code',
+        fixable: "code",
         schema: [],
         messages: {
-            type: 'Pass one inline TypeScript object type to defineProps, such as defineProps<{ customer: Customer }>(). Inline named prop types while preserving prop names, optional markers, unions, and nested types.',
+            type: "Pass one inline TypeScript object type to defineProps, such as defineProps<{ customer: Customer }>(). Inline named prop types while preserving prop names, optional markers, unions, and nested types.",
         },
     },
 
@@ -21,14 +21,15 @@ export default {
                 if (!getInlinePropsType(node)) {
                     context.report({
                         node: node,
-                        messageId: 'type',
+                        messageId: "type",
+
                         fix(fixer) {
                             const sourceCode = context.sourceCode;
                             const types = node.typeArguments?.params;
                             const reference = types?.[0];
 
-                            if (types?.length !== 1 || reference.type !== 'TSTypeReference'
-                                || reference.typeName.type !== 'Identifier' || reference.typeArguments) {
+                            if (types?.length !== 1 || reference.type !== "TSTypeReference"
+                                || reference.typeName.type !== "Identifier" || reference.typeArguments) {
                                 return null;
                             }
 
@@ -40,14 +41,17 @@ export default {
                                 return null;
                             }
 
-                            const body = declaration.type === 'TSTypeAliasDeclaration' && declaration.typeAnnotation.type === 'TSTypeLiteral'
+                            const body = declaration.type === "TSTypeAliasDeclaration" && declaration.typeAnnotation.type === "TSTypeLiteral"
                                 ? declaration.typeAnnotation
-                                : declaration.type === 'TSInterfaceDeclaration' && declaration.extends.length === 0 ? declaration.body : null;
+                                : declaration.type === "TSInterfaceDeclaration" && declaration.extends.length === 0 ? declaration.body : null;
 
                             if (!body || sourceCode.getCommentsInside(reference).length > 0
                                 || sourceCode.getCommentsInside(body).length > 0
-                                || sourceCode.getCommentsBefore(declaration.parent?.type === 'ExportNamedDeclaration'
-                                    ? declaration.parent : declaration).some(isLineDirective)) {
+                                || sourceCode
+                                    .getCommentsBefore(declaration.parent?.type === "ExportNamedDeclaration"
+                                        ? declaration.parent
+                                        : declaration)
+                                    .some(isLineDirective)) {
                                 return null;
                             }
 

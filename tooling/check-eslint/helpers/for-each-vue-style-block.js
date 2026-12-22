@@ -1,7 +1,7 @@
-import { CssSyntaxError, parse } from 'postcss';
+import { CssSyntaxError, parse } from "postcss";
 
 export const cssStyleMessages = {
-    invalidCss: 'Unable to format this <style> block because its CSS syntax is invalid. {{reason}}. Correct the syntax and rerun ESLint.',
+    invalidCss: "Unable to format this <style> block because its CSS syntax is invalid. {{reason}}. Correct the syntax and rerun ESLint.",
 };
 
 // Share language selection, parsing, and source offsets across Vue CSS rules.
@@ -15,15 +15,15 @@ export function forEachVueStyleBlock(context, visit) {
     }
 
     for (const style of document.children) {
-        if (style.type !== 'VElement' || style.rawName !== 'style' || !style.endTag) {
+        if (style.type !== "VElement" || style.rawName !== "style" || !style.endTag) {
             continue;
         }
 
         const language = style.startTag.attributes.find(function (attribute) {
-            return !attribute.directive && attribute.key.name === 'lang';
+            return !attribute.directive && attribute.key.name === "lang";
         })?.value?.value;
 
-        if (language && language !== 'css' && language !== 'postcss') {
+        if (language && language !== "css" && language !== "postcss") {
             continue;
         }
 
@@ -32,7 +32,9 @@ export function forEachVueStyleBlock(context, visit) {
         let root;
 
         try {
-            root = parse(content, { from: context.filename });
+            root = parse(content, {
+                from: context.filename,
+            });
         } catch (error) {
             if (!(error instanceof CssSyntaxError)) {
                 throw error;
@@ -40,12 +42,18 @@ export function forEachVueStyleBlock(context, visit) {
 
             context.report({
                 loc: style.startTag.loc,
-                messageId: 'invalidCss',
-                data: { reason: error.reason },
+                messageId: "invalidCss",
+                data: {
+                    reason: error.reason,
+                },
             });
+
             continue;
         }
 
-        visit({ root: root, offset: contentStart + (root.source.input.hasBOM ? 1 : 0) });
+        visit({
+            root: root,
+            offset: contentStart + (root.source.input.hasBOM ? 1 : 0),
+        });
     }
 }

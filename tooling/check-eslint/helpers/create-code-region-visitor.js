@@ -1,27 +1,29 @@
-import { CssSyntaxError, parse } from 'postcss';
+import { CssSyntaxError, parse } from "postcss";
 
 export const codeRegionMessages = {
-    invalidCss: 'Unable to check code regions in this <style> block because its CSS is invalid. {{reason}}. Fix the CSS syntax and rerun the quality command.',
+    invalidCss: "Unable to check code regions in this <style> block because its CSS is invalid. {{reason}}. Fix the CSS syntax and rerun the quality command.",
 };
 
 function readRegion(sourceCode, comment) {
     const raw = sourceCode.text.slice(...comment.range);
     let opening;
-    let closing = '';
+    let closing = "";
 
-    if (comment.type === 'HTMLComment') {
-        opening = '<!--';
-        closing = '-->';
-    } else if (comment.type === 'Block') {
+    if (comment.type === "HTMLComment") {
+        opening = "<!--";
+        closing = "-->";
+    } else if (comment.type === "Block") {
         opening = raw.match(/^\/\*+/u)[0];
-        closing = '*/';
-    } else if (comment.type === 'Line') {
-        opening = '//';
+        closing = "*/";
+    } else if (comment.type === "Line") {
+        opening = "//";
     } else {
         return null;
     }
 
-    const body = raw.slice(opening.length, raw.length - closing.length).trim();
+    const body = raw
+        .slice(opening.length, raw.length - closing.length)
+        .trim();
     const marker = /^#?(region|endregion)\b/iu.exec(body);
 
     if (!marker) {
@@ -29,7 +31,7 @@ function readRegion(sourceCode, comment) {
     }
 
     const line = sourceCode.lines[comment.loc.start.line - 1];
-    const ending = closing ? ` ${closing}` : '';
+    const ending = closing ? ` ${closing}` : "";
 
     return {
         comment: comment,
@@ -37,10 +39,14 @@ function readRegion(sourceCode, comment) {
         opening: opening,
         ending: ending,
         line: line,
-        isOpening: marker[1].toLowerCase() === 'region',
+        isOpening: marker[1].toLowerCase() === "region",
         standalone: comment.loc.start.line === comment.loc.end.line
-            && line.slice(0, comment.loc.start.column).trim() === ''
-            && line.slice(comment.loc.end.column).trim() === '',
+            && line
+                .slice(0, comment.loc.start.column)
+                .trim() === ""
+                && line
+                    .slice(comment.loc.end.column)
+                    .trim() === "",
         canonicalText: `${opening} ${body}${ending}`,
         banner: /^region --- (\S(?:.*\S)?) (-+)$/u.exec(body),
     };
@@ -52,11 +58,14 @@ export function createCodeRegionVisitor(context, check) {
     const document = services.getDocumentFragment?.();
 
     function checkComments(comments) {
-        const regions = comments.toSorted(function (left, right) {
-            return left.range[0] - right.range[0];
-        }).map(function (comment) {
-            return readRegion(sourceCode, comment);
-        }).filter(Boolean);
+        const regions = comments
+            .toSorted(function (left, right) {
+                return left.range[0] - right.range[0];
+            })
+            .map(function (comment) {
+                return readRegion(sourceCode, comment);
+            })
+            .filter(Boolean);
 
         check(regions);
     }
@@ -67,13 +76,14 @@ export function createCodeRegionVisitor(context, check) {
 
             if (!document) {
                 checkComments(comments);
+
                 return;
             }
 
-            const elements = document.children.filter(function (node) { return node.type === 'VElement'; });
-            const scripts = elements.filter(function (node) { return node.rawName === 'script'; });
-            const templates = elements.filter(function (node) { return node.rawName === 'template'; });
-            const markupComments = document.comments.filter(function (comment) { return comment.type === 'HTMLComment'; });
+            const elements = document.children.filter(function (node) { return node.type === "VElement"; });
+            const scripts = elements.filter(function (node) { return node.rawName === "script"; });
+            const templates = elements.filter(function (node) { return node.rawName === "template"; });
+            const markupComments = document.comments.filter(function (comment) { return comment.type === "HTMLComment"; });
 
             for (const script of scripts) {
                 checkComments(comments.filter(function (comment) {
@@ -95,15 +105,15 @@ export function createCodeRegionVisitor(context, check) {
             }));
 
             for (const style of elements) {
-                if (style.rawName !== 'style' || !style.endTag) {
+                if (style.rawName !== "style" || !style.endTag) {
                     continue;
                 }
 
                 const language = style.startTag.attributes.find(function (attribute) {
-                    return !attribute.directive && attribute.key.name === 'lang';
+                    return !attribute.directive && attribute.key.name === "lang";
                 })?.value?.value;
 
-                if (language && language !== 'css' && language !== 'postcss') {
+                if (language && language !== "css" && language !== "postcss") {
                     continue;
                 }
 
@@ -112,13 +122,22 @@ export function createCodeRegionVisitor(context, check) {
                 let root;
 
                 try {
-                    root = parse(content, { from: context.filename });
+                    root = parse(content, {
+                        from: context.filename,
+                    });
                 } catch (error) {
                     if (!(error instanceof CssSyntaxError)) {
                         throw error;
                     }
 
-                    context.report({ loc: style.startTag.loc, messageId: 'invalidCss', data: { reason: error.reason } });
+                    context.report({
+                        loc: style.startTag.loc,
+                        messageId: "invalidCss",
+                        data: {
+                            reason: error.reason,
+                        },
+                    });
+
                     continue;
                 }
 
@@ -130,9 +149,12 @@ export function createCodeRegionVisitor(context, check) {
                     const end = offset + node.source.end.offset;
 
                     styleComments.push({
-                        type: 'Block',
+                        type: "Block",
                         range: [start, end],
-                        loc: { start: sourceCode.getLocFromIndex(start), end: sourceCode.getLocFromIndex(end) },
+                        loc: {
+                            start: sourceCode.getLocFromIndex(start),
+                            end: sourceCode.getLocFromIndex(end),
+                        },
                     });
                 });
 
@@ -145,7 +167,7 @@ export function createCodeRegionVisitor(context, check) {
         return services.defineTemplateBodyVisitor({
             VExpressionContainer(node) {
                 checkComments(document.comments.filter(function (comment) {
-                    return comment.type !== 'HTMLComment'
+                    return comment.type !== "HTMLComment"
                         && comment.range[0] >= node.range[0] && comment.range[1] <= node.range[1];
                 }));
             },
