@@ -1,4 +1,4 @@
-# Convention and Style Best Practices
+# Style
 
 ## Follow Project Naming Conventions
 

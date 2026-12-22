@@ -1,4 +1,4 @@
-# Validation and Forms Best Practices
+# Validation
 
 ## Extract Validation When It Improves the Boundary
 

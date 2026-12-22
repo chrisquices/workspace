@@ -1,4 +1,4 @@
-# Eloquent Best Practices
+# Eloquent
 
 ## Define Precise Relationship Types
 

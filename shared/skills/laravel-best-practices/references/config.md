@@ -1,4 +1,4 @@
-# Configuration Best Practices
+# Config
 
 ## Read Environment Variables in Configuration Files
 

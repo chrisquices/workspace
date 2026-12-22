@@ -94,7 +94,7 @@ class UserSeeder extends Seeder
 
 ## Workspace Setup
 
-Invoke the [using-the-workspace](../skills/using-the-workspace/SKILL.md) skill and follow this reference specifically [setting-up-the-workspace](../skills/using-the-workspace/references/setting-up-the-workspace.md)
+Use the [shared Composer commands](../composer.json) for code checks. Keep the checkers and their configuration in Shared. Follow the [installation and check steps](#final-quality-fix) after setting up the application.
 
 ## Vite SSR with Shared UI Packages
 

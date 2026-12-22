@@ -1,10 +1,10 @@
-# Fakes, Mocks, and Determinism
+# Isolation
 
 Tests that depend on actual time, randomness, sleeping, or network calls can fail for reasons unrelated to the code under test. Control all four.
 
 ## How to Isolate a Dependency
 
-Fetch `https://laravel.com/framework/docs/mocking` for Laravel's fakes, facade doubles, and fake assertions. Confirm each name before using it.
+Use the options below to select a Laravel fake, facade double or fake assertion. Confirm each method name against the installed version.
 
 Identify the dependency, then choose the first applicable option. A framework fake preserves the real code path, while a mock replaces the dependency.
 

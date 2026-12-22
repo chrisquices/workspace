@@ -1,4 +1,4 @@
-# Queue and Job Best Practices
+# Queue Jobs
 
 ## Keep Reservation Time Longer Than Execution Time
 

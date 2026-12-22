@@ -9,4 +9,4 @@ description: "Apply the Laravel Boost guidelines whenever working on or debuggin
 
 ## Instructions
 
-- Read and apply [Laravel Boost Guidelines](references/laravel-boost-guidelines.md) completely.
+- Read and apply [Instructions](references/instructions.md) completely.

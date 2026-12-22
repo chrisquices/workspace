@@ -1,4 +1,4 @@
-# Advanced Query Best Practices
+# Advanced Queries
 
 ## Select Single Relationship Values with Subqueries
 

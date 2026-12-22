@@ -1,4 +1,4 @@
-# Blade and View Best Practices
+# Blade Views
 
 ## Use `$attributes->merge()` in Component Templates
 

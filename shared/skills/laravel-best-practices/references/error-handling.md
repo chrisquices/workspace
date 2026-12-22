@@ -1,4 +1,4 @@
-# Error Handling Best Practices
+# Error Handling
 
 ## Choose Where to Report and Render Exceptions
 

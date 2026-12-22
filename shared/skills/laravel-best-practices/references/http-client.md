@@ -1,4 +1,4 @@
-# HTTP Client Best Practices
+# Http Client
 
 ## Set Explicit Timeouts
 

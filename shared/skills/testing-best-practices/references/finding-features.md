@@ -1,9 +1,9 @@
-# How to Find Test Framework Features
+# Finding Features
 
 Pest adds features faster than this skill can list them. Find an existing feature before implementing the behavior by hand.
 
 - Give `search-docs` the capability you need rather than the name of a function you remember. It returns features available in the installed version.
-- Fetch `https://pestphp.com/llms.txt` for the complete feature list and additions in each release.
+- Use the table below to identify the relevant Pest feature and confirm that the installed release supports it.
 - If a search returns no results, tell the user that the installed version does not provide the feature. Do not write an API that you have not confirmed.
 
 Search for a feature in this table before you write the code by hand.
@@ -24,7 +24,7 @@ Search for a feature in this table before you write the code by hand.
 
 ## Built-in Laravel Assertion Methods
 
-Laravel provides assertions for each part of the framework. Fetch `https://laravel.com/framework/docs/testing` for the complete list, and search for an assertion before building a check by hand. Examples include `assertDatabaseHas()`, `assertModelExists()`, `assertSoftDeleted()`, response assertions such as `assertRedirectToRoute()` and `assertJsonPath()`, and fake assertions such as `Queue::assertPushed()` and `Notification::assertSentTo()`.
+Check the [assertion guide](assertions.md) before building a check by hand. Laravel provides database assertions such as `assertDatabaseHas()`, `assertModelExists()` and `assertSoftDeleted()`, response assertions such as `assertRedirectToRoute()` and `assertJsonPath()`, and fake assertions such as `Queue::assertPushed()` and `Notification::assertSentTo()`.
 
 A hand-built check fails with `false is not true`, which identifies nothing. A framework assertion names the incorrect table, value, or response, so the failure indicates what to fix.
 

@@ -1,4 +1,4 @@
-# Events and Notifications Best Practices
+# Events Notifications
 
 ## Rely on Event Discovery
 

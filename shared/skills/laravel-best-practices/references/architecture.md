@@ -1,4 +1,4 @@
-# Architecture Best Practices
+# Architecture
 
 ## Extract Focused Business Operations
 

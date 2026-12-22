@@ -1,4 +1,4 @@
-# Collection Best Practices
+# Collections
 
 ## Use Higher-Order Messages for Simple Operations
 
