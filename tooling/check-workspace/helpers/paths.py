@@ -26,7 +26,8 @@ def is_file(path):
 def entries(folder):
     if not is_folder(folder):
         return ()
-    return tuple(sorted(folder.iterdir()))
+    return tuple(sorted(item for item in folder.iterdir()
+                        if item.name != ".DS_Store" or not is_file(item)))
 
 
 def has_folder(parent, name):
@@ -48,6 +49,14 @@ def descendants(parent):
         yield item
         if is_folder(item):
             yield from descendants(item)
+
+
+def tool_subfolders(workspace):
+    """Visit real directories inside each tool without following links."""
+    for tool in folders(workspace / "tooling"):
+        for path in descendants(tool):
+            if is_folder(path):
+                yield path
 
 
 def kebab(name):
