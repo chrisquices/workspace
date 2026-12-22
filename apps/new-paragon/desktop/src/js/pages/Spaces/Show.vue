@@ -21,6 +21,7 @@ import { Button } from "@/components/primitives/button";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/blocks/page";
+import SpaceSidebarDetails from "./partials/SpaceSidebarDetails.vue";
 import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
 import EmptyNotSupported from "@/pages/Spaces/partials/EmptyNotSupported.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
@@ -55,7 +56,14 @@ const props = defineProps<{ space: FolderEntry; isTrash?: boolean }>();
 const emit = defineEmits<{ settings: [space: FolderEntry] }>();
 const browser = useSpaceBrowser(() => props.space);
 const actions = provideSpaceActions(props.space.name, () => browser.location);
-const space = reactive(useSpaceNavigation(browser, actions, props));
+const details = reactive({
+    open: useLocalPreference("spaces.sidebar-details.is-open"),
+
+    toggle(): void {
+        details.open = !details.open;
+    },
+});
+const space = reactive(useSpaceNavigation(browser, actions, props, details.toggle));
 const drag = useSpaceDrag(browser, actions, space);
 const spaceUploads = useTemplateRef<InstanceType<typeof SpaceUploads>>("spaceUploads");
 
@@ -307,7 +315,7 @@ const view = reactive({
                         enter-from-class="w-0! -ms-2 opacity-0"
                         leave-active-class="pointer-events-none transition-[width,margin,opacity] duration-250 ease-in motion-reduce:transition-none"
                         leave-to-class="w-0! -ms-2 opacity-0">
-                        <div class="flex w-control-height shrink-0 justify-end">
+                        <div v-if="!details.open" class="flex w-control-height shrink-0 justify-end">
 
                             <!-- Details -->
                             <ActionToggleDetails
@@ -319,8 +327,8 @@ const view = reactive({
                                 title="Details"
                                 :tooltip="false"
                                 aria-controls="space-details-sidebar"
-                                :aria-expanded="false"
-                                disabled />
+                                :aria-expanded="details.open"
+                                @trigger="details.toggle" />
                         </div>
                     </Transition>
                 </PageSectionHeading>
@@ -418,6 +426,7 @@ const view = reactive({
                                     :sort-direction="fileFilters.sortDirection"
                                     @sort="fileFilters.sortByColumn"
                                     @open="view.open"
+                                    @rename="actions.rename($event.uid)"
                                     @delete-file="actions.remove([$event.uid])"
                                     @delete-files="actions.remove($event.uids)" />
                             </PageSectionContent>
@@ -664,7 +673,6 @@ const view = reactive({
             </PageSection>
         </PageMain>
 
-        <!--
         <Transition
             enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
             enter-from-class="w-0! opacity-0"
@@ -673,18 +681,17 @@ const view = reactive({
             <PageAside v-if="details.open" class="w-sidebar-width max-w-full overflow-hidden">
                 <SpaceSidebarDetails
                     ref="spaceSidebarDetails"
-                    :key="`space-sidebar-details-${props.selectedSpace.uid}`"
+                    :key="`space-sidebar-details-${browser.selectedSpace.uid}`"
                     :selected-files="space.cards?.selectedFiles ?? []"
                     :selection-summary="space.cards?.selectionSummary"
                     @open="view.open"
                     @close="details.toggle"
-                    :is-trash="props.isTrash"
-                    @rename="dialogRenameFile?.show($event)"
-                    @download="download"
+                    :is-trash="!!props.isTrash"
+                    @rename="actions.rename($event.uid)"
+                    @download="actions.download([$event.uid])"
                     @delete="space.cards?.requestDelete()" />
             </PageAside>
         </Transition>
-        -->
     </Page>
 
     <!--
