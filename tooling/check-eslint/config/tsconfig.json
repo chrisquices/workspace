@@ -6,6 +6,7 @@
         "target": "ESNext",
         "module": "ESNext",
         "moduleResolution": "Bundler",
+        "strict": true,
         "skipLibCheck": true
     },
     "include": ["../../../projects/lib-strata/headless/**/*"]
