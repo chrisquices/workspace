@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { statSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { clearLine, cursorTo } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, styleText } from 'node:util';
@@ -122,6 +122,7 @@ async function run() {
 
     const { priorities, createPassConfig } = await import(configUrl);
     const pendingChecks = new Map();
+    const fixedFiles = new Set();
     let completedPriorities = 0;
 
     // Apply custom rules in priority order.
@@ -134,6 +135,8 @@ async function run() {
         await ESLint.outputFixes(results);
 
         for (const result of results) {
+            if (result.output !== undefined) fixedFiles.add(relative(workspaceDirectory, result.filePath));
+
             // Retain files for unresolved-rule and parser diagnostics.
             const ruleIds = pendingChecks.get(result.filePath) ?? new Set();
 
@@ -147,6 +150,8 @@ async function run() {
         completedPriorities++;
     }
 
+    stopProgress();
+    for (const file of fixedFiles) process.stdout.write(`Fixed ${file}\n`);
     showPriorityProgress(completedPriorities, priorities.length, 'Fix passes complete');
 
     if (pendingChecks.size === 0) {

@@ -81,7 +81,8 @@ def checkers(workspace):
 
 
 def all_steps(workspace):
-    commands = (scripts(workspace) or {}).get("check:all")
+    extra = (manifest(workspace, "composer.json") or {}).get("extra")
+    commands = extra.get("check-all") if isinstance(extra, dict) else None
     if isinstance(commands, list):
         for index, command in enumerate(commands, 1):
             words = command.split() if isinstance(command, str) else []

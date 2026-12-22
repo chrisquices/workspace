@@ -145,18 +145,20 @@ For other selected agents, reference the same workspace root instructions from t
 
 Remove `vp check` and `vp check --fix` from the application's `package.json` scripts and quality aggregates. Keep Vite Plus build and development scripts when the application uses them.
 
-Install the tools once at the workspace root. Each app only needs its own dependencies. Replace `my-project` with the application directory name.
+Install the tools once at the workspace root. Each application only needs its own dependencies.
 
 ```sh
 composer install
 npm ci
-composer check:all projects/my-project
+composer check:all
 ```
 
-Pass the project directory relative to the workspace root. Each check applies available fixes and reports remaining violations. The sequence stops at the first failed check.
+Run `composer check:all` without arguments. It searches `projects/` recursively. A `package.json` identifies a JavaScript project. A `composer.json` together with `bootstrap/app.php` identifies a Laravel project. A directory can qualify for both.
+
+Each check applies available fixes and reports remaining violations. The command continues after failures and exits with a nonzero status if any check failed.
 
 The first step, `composer check:workspace`, deletes the workspace root's `.idea/` directory, creates missing tool directories with `.gitkeep`, adds owner execute permission to existing runners, and fixes blank lines in skill routers and reference headers.
 
-The PHP tools check Laravel projects. ESLint checks projects with a `package.json`. PHPStan also checks its own rule filenames for every project.
+The PHP tools check Laravel projects. ESLint checks projects with a `package.json`. Even when there are no projects, ESLint checks and fixes the tooling's JavaScript, and PHPStan checks the tooling's PHP source and rule filenames. To limit a check to one project, pass its directory to an individual command such as `composer check:eslint projects/my-project`.
 
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.

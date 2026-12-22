@@ -17,15 +17,21 @@
         "prepend-autoloader": false,
         "sort-packages": true
     },
+    "extra": {
+        "check-all": [
+            "@check:workspace",
+            "@check:rector laravel",
+            "@check:pint laravel",
+            "@check:php-cs-fixer laravel",
+            "@check:eslint javascript tooling",
+            "@check:deptrac laravel",
+            "@check:phpstan laravel tooling"
+        ]
+    },
     "scripts": {
         "check:all": [
-            "@check:workspace @no_additional_args",
-            "@check:rector",
-            "@check:pint",
-            "@check:php-cs-fixer",
-            "@check:eslint",
-            "@check:deptrac",
-            "@check:phpstan"
+            "Composer\\Config::disableProcessTimeout",
+            "python3 tooling/check-workspace/scripts/check-all.py"
         ],
         "check:deptrac": "bash tooling/check-deptrac/run.sh",
         "check:eslint": "bash tooling/check-eslint/run.sh",
