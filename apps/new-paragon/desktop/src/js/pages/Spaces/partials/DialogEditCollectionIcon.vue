@@ -4,7 +4,7 @@ import { reactive } from "vue";
 import { editLibrary } from "../../../../bridge";
 import { Button } from "@/components/primitives/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
-import IconPicker from "workspace-packages/ui/blocks/icon-picker/IconPicker.vue";
+import { IconPicker } from "lib-strata/ui/blocks/icon-picker";
 
 const editCollectionIconDialog = reactive({
     uid: "",

@@ -3,9 +3,9 @@ import {computed} from 'vue';
 import {ChevronRight} from '@lucide/vue';
 import {TreeItem} from 'reka-ui';
 import type {FlattenedItem, TreeItemSelectEvent} from 'reka-ui';
-import {sidebarMenuButtonVariants} from '#ui/components/sidebar/index';
-import {cn} from 'workspace-packages/ui/utils';
-import {Button} from 'workspace-packages/ui/button';
+import {sidebarMenuButtonVariants} from '@/components/primitives/sidebar';
+import {cn} from '@/lib/ui';
+import {Button} from '@/components/primitives/button';
 
 defineOptions({name: 'TreeNode'});
 

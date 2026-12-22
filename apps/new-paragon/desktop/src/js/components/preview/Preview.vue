@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, useId, useTemplateRef } from "vue";
-import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
+import { useHotkeys } from "lib-strata/headless/hotkeys/vue";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
 import ActionToggleDetails from "@/components/blocks/actions/ActionToggleDetails.vue";
 import type { PreviewActions, PreviewItem, PreviewItemSlot } from "@/components/blocks/preview/types";

@@ -1,5 +1,5 @@
 import { computed, nextTick, useTemplateRef, watch } from "vue";
-import { useHotkeys } from "workspace-packages/ui-engines/hotkeys/vue";
+import { useHotkeys } from "lib-strata/headless/hotkeys/vue";
 import { tryFocus } from "./space-grid";
 import { usePreview } from "@/components/blocks/preview/utils";
 import { files, type SpaceActions } from "@/lib/file-actions";

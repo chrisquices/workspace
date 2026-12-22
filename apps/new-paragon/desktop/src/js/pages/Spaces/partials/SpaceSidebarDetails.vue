@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Info } from "@lucide/vue";
 import { computed } from "vue";
-import { CardFan } from "@/components/blocks/card-fan";
+import { CardFan } from "lib-strata/ui/blocks/card-fan";
 import { Grid, GridItem, GridItemContent, GridItemOverlay } from "@/components/primitives/grid";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "@/components/primitives/sidebar";
 import { transparentSurface } from "@/lib/ui";

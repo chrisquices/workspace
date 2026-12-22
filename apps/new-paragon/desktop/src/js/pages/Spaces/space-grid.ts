@@ -1,10 +1,10 @@
 import { computed, inject, reactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance, type EmitFn, type VNode } from "vue";
-import { useSelection } from "workspace-packages/ui-engines/selection/vue";
-import type { SelectionRect } from "workspace-packages/ui-engines/selection";
-import { useVirtualizer } from "workspace-packages/ui-engines/virtualize/vue";
+import { useSelection } from "lib-strata/headless/selection/vue";
+import type { SelectionRect } from "lib-strata/headless/selection";
+import { useVirtualizer } from "lib-strata/headless/virtualize/vue";
 import { files } from "@/lib/file-actions";
 import { rememberDeleteFocusKey } from "@/pages/Spaces/space-selection";
-import type { VirtualizerEngine, VirtualizerState } from "workspace-packages/ui-engines/virtualize";
+import type { VirtualizerEngine, VirtualizerState } from "lib-strata/headless/virtualize";
 import type { SpaceItem } from "./space-browser";
 import type { LocalPreferences } from "@/types/local-preferences";
 

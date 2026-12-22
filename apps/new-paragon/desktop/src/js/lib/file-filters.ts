@@ -1,6 +1,8 @@
 import { computed, reactive, ref } from "vue";
-import { sort, type SortDirection } from "@/lib/sort";
 import type { SpaceItem } from "@/pages/Spaces/space-browser";
+
+export type SortDirection = "asc" | "desc";
+const collator = new Intl.Collator(undefined, { numeric: true });
 
 const sortLabels = {
     name: "Name",
@@ -53,22 +55,16 @@ export function useFileFilters(source: () => readonly SpaceItem[]) {
             }
         }
 
-        const folderField = "name";
-        const sortedFolders = sort(folders, {
-            direction: folderField === field ? sortDirection.value : "asc",
-
-            by: function (item) { return item[folderField]; },
+        const order = sortDirection.value === "asc" ? 1 : -1;
+        const byName = (a: SpaceItem, b: SpaceItem) => collator.compare(a.name, b.name);
+        folders.sort((a, b) => byName(a, b) * (field === "name" ? order : 1));
+        present.sort((a, b) => {
+            const left = a[field];
+            const right = b[field];
+            return order * (typeof left === "number" && typeof right === "number"
+                ? left - right : collator.compare(String(left), String(right)));
         });
-
-        const sortedFiles = sort(present, {
-            direction: sortDirection.value,
-
-            by: function (item) { return item[field]; },
-        });
-
-        return sortedFolders.concat(sortedFiles, sort(missing, {
-            by: function (item) { return item.name; },
-        }));
+        return folders.concat(present, missing.sort(byName));
     });
 
     function sortByColumn(column: keyof typeof sortLabels): void {

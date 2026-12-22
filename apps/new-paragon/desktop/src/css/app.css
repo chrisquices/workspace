@@ -2,10 +2,10 @@
 @import "tw-animate-css";
 
 @source "../../";
-@source "../../../../../shared/packages/js/ui/src/primitives";
-@source "../../../../../shared/packages/js/ui/src/blocks/card-fan";
-@source "../../../../../shared/packages/js/ui/src/blocks/icon-picker";
-@source "../../../../../shared/packages/js/ui/src/blocks/video-player";
+@source "../../../../../projects/lib-strata/ui/primitives";
+@source "../../../../../projects/lib-strata/ui/blocks/card-fan";
+@source "../../../../../projects/lib-strata/ui/blocks/icon-picker";
+@source "../../../../../projects/lib-strata/ui/blocks/video-player";
 
 @layer base {
   *,

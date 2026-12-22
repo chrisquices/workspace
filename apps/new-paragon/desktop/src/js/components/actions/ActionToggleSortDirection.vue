@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp } from "@lucide/vue";
 import { ActionControl, type ActionControlType } from "@/components/primitives/action-control";
-import type { SortDirection } from "@/lib/sort";
+import type { SortDirection } from "@/lib/file-filters";
 
 const { direction, ...props } = defineProps<{
     direction: SortDirection

@@ -15,45 +15,20 @@
             "vite/client"
         ],
         "paths": {
-            "#ui/components/tree/TreeNode.vue": ["./src/js/components/paragon-sidebar/TreeNode.vue"],
-            "#ui/components/*": [
-                "../../../shared/packages/js/ui/src/primitives/*"
-            ],
-            "workspace-packages/ui/utils": [
-                "../../../shared/packages/js/ui/src/utils.ts"
-            ],
-            "workspace-packages/ui/blocks/*": [
-                "../../../shared/packages/js/ui/src/blocks/*"
-            ],
-            "workspace-packages/ui/*": [
-                "../../../shared/packages/js/ui/src/primitives/*/index.ts"
-            ],
-            "*": [
-                "./node_modules/*"
+            "lib-strata/*": [
+                "../../../projects/lib-strata/*"
             ],
             "@/components/primitives/*": [
-                "../../../shared/packages/js/ui/src/primitives/*/index.ts"
+                "../../../projects/lib-strata/ui/primitives/*/index.ts"
             ],
             "@/components/blocks/*": [
-                "./src/js/components/*",
-                "../../../shared/packages/js/ui/src/blocks/*"
+                "./src/js/components/*"
             ],
             "@/lib/ui": [
-                "../../../shared/packages/js/ui/src/utils.ts"
-            ],
-            "@/lib/sort": [
-                "../../../shared/packages/js/utilities/src/sort.ts"
+                "../../../projects/lib-strata/ui/utils.ts"
             ],
             "@/*": [
                 "./src/js/*"
-            ],
-            "#ui-engines/*": ["../../../shared/packages/js/ui-engines/*"],
-            "workspace-packages/ui-engines/shared/vendor/signalsmith-stretch/signalsmith-stretch": ["./third-party/signalsmith-stretch/signalsmith-stretch.ts"],
-            "workspace-packages/ui-engines/audio": ["../../../shared/packages/js/lib-ui-audio/index.ts"],
-            "workspace-packages/ui-engines/audio/types": ["../../../shared/packages/js/lib-ui-audio/types.ts"],
-            "workspace-packages/ui-engines/shared/*": ["../../../shared/packages/js/lib-ui-core/*"],
-            "workspace-packages/ui-engines/*": [
-                "../../../shared/packages/js/ui-engines/*"
             ]
         }
     },

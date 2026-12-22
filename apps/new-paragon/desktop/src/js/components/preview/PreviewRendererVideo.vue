@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import VideoPlayer from "workspace-packages/ui/blocks/video-player/VideoPlayer.vue";
-import type { VideoConfig } from "workspace-packages/ui-engines/video";
+import { VideoPlayer } from "lib-strata/ui/blocks/video-player";
+import type { VideoConfig } from "lib-strata/headless/video";
 
 const props = defineProps<{
     source: string

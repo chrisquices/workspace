@@ -3,7 +3,7 @@ import { ChevronDown, Info } from "@lucide/vue";
 import { computed } from "vue";
 import { Badge } from "@/components/primitives/badge";
 import { Caption } from "@/components/primitives/caption";
-import { CardFan } from "@/components/blocks/card-fan";
+import { CardFan } from "lib-strata/ui/blocks/card-fan";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
 import { Grid, GridItem, GridItemContent, GridItemOverlay } from "@/components/primitives/grid";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderTitle } from "@/components/primitives/sidebar";

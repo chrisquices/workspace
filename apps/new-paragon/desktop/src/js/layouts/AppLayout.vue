@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Button } from "workspace-packages/ui/button";
-import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "workspace-packages/ui/sidebar";
+import { Button } from "@/components/primitives/button";
+import { Sidebar, SidebarContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "@/components/primitives/sidebar";
 import { spaceIcon } from "@/pages/Spaces/space-settings";
-import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/primitives/avatar";
 import { Plus } from "@lucide/vue";
 import { files } from "@/lib/file-actions";
 import type { FolderEntry } from "../../bridge";

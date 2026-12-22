@@ -1,5 +1,5 @@
 import { computed, reactive, useTemplateRef, watch, type UnwrapRef } from "vue";
-import { useDroppable } from "workspace-packages/ui-engines/droppable/vue";
+import { useDroppable } from "lib-strata/headless/droppable/vue";
 import { files, type SpaceActions } from "@/lib/file-actions";
 import type { Page } from "@/components/blocks/page";
 import { useFolderHover, type useSpaceNavigation } from "./space-navigation";

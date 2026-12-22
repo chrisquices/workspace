@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import CardFan from "workspace-packages/ui/blocks/card-fan/CardFan.vue";
+import { CardFan } from "lib-strata/ui/blocks/card-fan";
 import { Dropzone } from "@/components/primitives/dropzone";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
 import FilePreview from "@/components/file/FilePreview.vue";
