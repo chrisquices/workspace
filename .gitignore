@@ -1,8 +1,8 @@
-# Dependencies at any depth, including apps and shared packages
+# Dependencies
 node_modules/
 vendor/
 
-# Local environment and credentials; keep example files
+# Local environment and credentials
 .env
 .env.*
 !.env.example
@@ -24,7 +24,6 @@ dist-ssr/
 .eslintcache
 *.tsbuildinfo
 /apps/*/build/
-/apps/escode/capsule/build/
 
 # Logs and analysis output
 *.log
@@ -61,7 +60,6 @@ Homestead.yaml
 
 # NativePHP and IDE-plugin generated output
 /apps/*/nativephp/electron/out/
-/apps/strata-ide-plugin/jetbrains/build/
 .gradle/
 .intellijPlatform/
 
@@ -77,32 +75,3 @@ Homestead.yaml
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# Escode starter rules (scoped to this project)
-/apps/escode/**/logs
-/apps/escode/**/*.log
-/apps/escode/**/npm-debug.log*
-/apps/escode/**/yarn-debug.log*
-/apps/escode/**/yarn-error.log*
-/apps/escode/**/pnpm-debug.log*
-/apps/escode/**/lerna-debug.log*
-/apps/escode/**/node_modules
-/apps/escode/**/.DS_Store
-/apps/escode/**/dist
-/apps/escode/**/dist-ssr
-/apps/escode/**/coverage
-/apps/escode/**/*.local
-/apps/escode/.vscode/*
-!/apps/escode/.vscode/extensions.json
-/apps/escode/**/.idea
-/apps/escode/**/*.suo
-/apps/escode/**/*.ntvs*
-/apps/escode/**/*.njsproj
-/apps/escode/**/*.sln
-/apps/escode/**/*.sw?
-/apps/escode/**/*.tsbuildinfo
-/apps/escode/**/.eslintcache
-/apps/escode/cypress/videos/
-/apps/escode/cypress/screenshots/
-/apps/escode/**/__screenshots__/
-/apps/escode/**/*.timestamp-*-*.mjs
