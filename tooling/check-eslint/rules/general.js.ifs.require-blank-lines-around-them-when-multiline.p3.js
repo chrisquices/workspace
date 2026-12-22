@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Separate multiline if chains from neighboring statements with blank lines outside comments and region markers.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

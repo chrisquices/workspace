@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Return a flat UI engine handle containing direct identifier references.",
-        includeInReadme: true,
         schema: [],
         messages: {
             handle: "Return the public handle as a flat object literal containing direct references, such as return {play: play, pause: pause, destroy: destroy};.",

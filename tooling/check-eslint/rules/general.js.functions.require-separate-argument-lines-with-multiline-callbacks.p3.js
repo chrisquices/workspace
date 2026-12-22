@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require separate argument lines and a separate closing parenthesis in calls with multiple arguments and a multiline callback.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

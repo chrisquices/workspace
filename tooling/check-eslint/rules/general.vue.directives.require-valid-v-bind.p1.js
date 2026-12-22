@@ -12,7 +12,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use valid v-bind modifiers and provide a value or valid same-name shorthand.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unsupportedModifier: "'v-bind' directives don't support the modifier '{{name}}'." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Put each top-level defineProps type member on its own line.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

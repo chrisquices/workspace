@@ -20,7 +20,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require braces for multiline if branches and safely omit braces from short single-line if branches.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

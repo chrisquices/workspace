@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "layout",
         description: "Put CSS declarations on separate consecutive lines in Vue style blocks.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

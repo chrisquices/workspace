@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "problem",
         description: "Explain @ts-expect-error directives; do not use @ts-ignore or effective @ts-nocheck directives.",
-        includeInReadme: true,
         schema: [],
         messages: {
             replaceTsIgnoreWithTsExpectError: "Replace \"@ts-ignore\" with \"@ts-expect-error\"." + " Correct this violation while preserving comments, binding scope, and behavior.",

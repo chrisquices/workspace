@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-model arguments instead of the deprecated .sync modifier.",
-        includeInReadme: true,
         schema: [],
         messages: {
             syncModifierIsDeprecated: "'.sync' modifier on 'v-bind' directive is deprecated. Use 'v-model:propName' instead." + " Correct this violation while preserving comments, binding scope, and behavior.",

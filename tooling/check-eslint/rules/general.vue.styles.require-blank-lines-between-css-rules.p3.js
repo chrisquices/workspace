@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Separate sibling CSS rules and at-rules in Vue style blocks with one blank line.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

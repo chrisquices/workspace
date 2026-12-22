@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Separate standalone Vue watch calls from neighboring statements with blank lines.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

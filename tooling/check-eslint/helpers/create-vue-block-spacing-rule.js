@@ -13,7 +13,6 @@ export function createVueBlockSpacingRule(name) {
                 spacing: `Separate the top-level <${name}> block from the following <{{next}}> block with exactly one blank line immediately before <{{next}}>. Preserve block contents and intervening comments.`,
             },
             description: `Separate a ${name} block from the next Vue block with a blank line.`,
-            includeInReadme: false,
         },
 
         create(context) {

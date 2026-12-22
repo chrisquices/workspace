@@ -71,7 +71,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Organize component storage in reactive objects by responsibility; single element and component refs may stand alone.",
-        includeInReadme: true,
         schema: [],
         messages: {
             storage: "Move {{name}} into a reactive() object named for its feature or responsibility, such as selectedItems, detailsSidebar, newFolder, or preferences. Group related state and methods under a clear owner; do not collect unrelated page state in one generic state object. Omit the subject from method names: selectedItems.clear(), not selectedItems.clearSelectedItems(). A group may contain one field. Choose boundaries and update references manually, preserving initialization order and ref-dependent behavior. Standalone exceptions: useInertiaHelperForm objects for server actions, computed values, props declarations, defineEmits declarations, HTML element references, and single component template refs.",

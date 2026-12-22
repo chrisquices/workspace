@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use one space after CSS declaration colons in Vue style blocks.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

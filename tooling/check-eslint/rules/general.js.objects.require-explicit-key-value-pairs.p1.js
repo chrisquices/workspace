@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Require explicit key/value mappings for shorthand properties in object literals, including Vue script and template expressions.",
-        includeInReadme: false,
         fixable: "code",
         schema: [],
         messages: {

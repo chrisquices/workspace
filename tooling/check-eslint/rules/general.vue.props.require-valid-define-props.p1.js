@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use a single valid defineProps declaration with either runtime or type definitions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             hasTypeAndArg: "`defineProps` has both a type-only props and an argument." + " Correct this violation while preserving comments, binding scope, and behavior.",

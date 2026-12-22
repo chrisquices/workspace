@@ -163,7 +163,6 @@ export default {
             mismatch: "FieldLabel bindings [{{ labels }}] do not match input bindings [{{ inputs }}] in this <Field>. Pair each for/:for with the intended id/:id using the same value or dynamic expression. Preserve existing references to these IDs.",
         },
         description: "Follow the require-fields-to-associate-labels-and-inputs UI component structure and usage conventions.",
-        includeInReadme: true,
     },
 
     create(context) {

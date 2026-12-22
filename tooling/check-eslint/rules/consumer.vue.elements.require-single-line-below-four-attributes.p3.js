@@ -10,7 +10,6 @@ export default {
     meta: {
         type: "layout",
         description: "Keep native and template opening tags with fewer than four attributes on one line.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

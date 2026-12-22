@@ -60,7 +60,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require property colon spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

@@ -12,7 +12,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Invoke consumer notification callbacks through an isolation helper.",
-        includeInReadme: true,
         schema: [],
         messages: {
             isolated: "Invoke this consumer callback through callConsumer() or an existing isolation helper, rather than calling it directly.",

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Match each region opening with a closing marker in the same code section.",
-        includeInReadme: true,
         schema: [],
         messages: {
             invalidCss: codeRegionMessages.invalidCss,

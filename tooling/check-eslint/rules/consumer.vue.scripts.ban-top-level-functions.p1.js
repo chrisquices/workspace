@@ -14,7 +14,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Place Vue script functions in the reactive domain that owns their behavior.",
-        includeInReadme: true,
         schema: [],
         messages: {
             placement: "Move this top-level function into the domain that owns its behavior. Keep related state and methods together; use a clear subject name and concise method names, such as selectedItems.clear(), without repeating the subject. Server actions belong to useInertiaHelperForm objects named by action and subject. Update references manually, preserving hoisting, initialization order, and this behavior.",

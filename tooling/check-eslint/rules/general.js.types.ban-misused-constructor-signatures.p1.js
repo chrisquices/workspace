@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Avoid constructor signatures that return their own interface and class methods named new that return their own class.",
-        includeInReadme: true,
         schema: [],
         messages: {
             errorMessageClass: "Class cannot have method named `new`." + " Correct this violation while preserving comments, binding scope, and behavior.",

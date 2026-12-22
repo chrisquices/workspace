@@ -186,7 +186,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use let or const instead of var.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

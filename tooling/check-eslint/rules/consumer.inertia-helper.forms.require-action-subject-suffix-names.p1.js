@@ -14,7 +14,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Name openable Inertia Helper forms with an action, subject, and Dialog or AlertDialog suffix.",
-        includeInReadme: true,
         schema: [],
         messages: {
             selected: "Openable Inertia Helper form \"{{name}}\" must not contain the subject word Selected. Name the subject itself and use singular or plural to express item count, such as deleteFileAlertDialog or deleteFilesAlertDialog. Rename manually, update all references and the owning region title where appropriate, and avoid binding collisions. Preserve behavior; selection-state objects such as selectedItems are outside this rule.",

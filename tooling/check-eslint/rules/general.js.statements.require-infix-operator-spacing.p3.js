@@ -5,7 +5,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require infix operator spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

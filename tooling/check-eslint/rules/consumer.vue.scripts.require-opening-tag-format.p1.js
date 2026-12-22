@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Write script opening tags on one line with setup first, lang second, and double-quoted values.",
-        includeInReadme: false,
         fixable: "code",
         schema: [],
         messages: {

@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Place variable declarations before function declarations within code regions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             order: "Move this variable declaration above the functions in this region. Preserve initialization order and dependencies.",

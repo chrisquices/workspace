@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Do not assign this to an alias; destructuring its properties is allowed.",
-        includeInReadme: true,
         schema: [],
         messages: {
             thisAssignment: "Unexpected aliasing of 'this' to local variable." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Order Vue blocks as script, template, then style.",
-        includeInReadme: false,
         fixable: "code",
         schema: [],
         messages: {

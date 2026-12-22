@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Close non-void Vue template elements unless they are self-closing.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

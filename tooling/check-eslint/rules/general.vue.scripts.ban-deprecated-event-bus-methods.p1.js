@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use deprecated Vue instance event bus methods $on, $off, or $once.",
-        includeInReadme: true,
         schema: [],
         messages: {
             noDeprecatedEventsApi: "The Events api `$on`, `$off` `$once` is deprecated. Using external library instead, for example mitt." + " Correct this violation while preserving comments, binding scope, and behavior.",

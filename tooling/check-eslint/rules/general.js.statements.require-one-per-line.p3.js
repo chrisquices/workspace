@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require adjacent JavaScript and TypeScript statements to occupy separate lines, including Vue scripts and event handlers. Autofix whitespace boundaries while preserving comments and line-sensitive directives.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

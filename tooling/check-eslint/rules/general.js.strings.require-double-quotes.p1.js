@@ -57,7 +57,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require double quotes in scripts.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

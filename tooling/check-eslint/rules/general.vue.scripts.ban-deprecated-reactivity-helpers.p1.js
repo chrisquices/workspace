@@ -21,7 +21,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use deprecated Vue set and delete reactivity helpers.",
-        includeInReadme: true,
         schema: [],
         messages: {
             deprecated: "The `$delete`, `$set` is deprecated." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require dots before property names.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

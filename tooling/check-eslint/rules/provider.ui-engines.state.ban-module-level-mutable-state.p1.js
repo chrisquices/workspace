@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Keep mutable UI engine state inside functions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbidden: "Move mutable state inside the engine function. Do not declare {{kind}} outside functions.",

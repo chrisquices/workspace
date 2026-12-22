@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Place exported UI engine factories before module-level helpers.",
-        includeInReadme: true,
         schema: [],
         messages: {
             order: "Move module-level helper \"{{name}}\" below the exported engine function declarations. Keep function ordering inside each engine unchanged.",

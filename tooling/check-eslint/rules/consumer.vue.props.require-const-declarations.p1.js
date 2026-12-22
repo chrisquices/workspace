@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Declare defineProps variables with const.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

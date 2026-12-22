@@ -36,7 +36,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require blank lines before and after function definitions beside other statements or members, including nested and exported functions, function-valued declarations, and object or class methods. Keep documentation attached and TypeScript overloads grouped.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use camelCase for Vue prop names.",
-        includeInReadme: true,
         schema: [],
         messages: {
             invalidCase: "Prop \"{{name}}\" is not in {{caseType}}." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use spaced opening braces and unpadded multiline CSS blocks in Vue styles.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

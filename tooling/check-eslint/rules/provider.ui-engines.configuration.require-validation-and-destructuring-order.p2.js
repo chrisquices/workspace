@@ -48,7 +48,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Put Configuration first, with validation and destructuring statements in the required order.",
-        includeInReadme: true,
         schema: [],
         messages: {
             first: "Place exactly one Configuration region as the first content inside the engine.",

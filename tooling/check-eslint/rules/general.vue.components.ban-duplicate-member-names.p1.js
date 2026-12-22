@@ -98,7 +98,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use distinct names for component members across props, data, computed, methods, and setup.",
-        includeInReadme: true,
         schema: [],
         messages: {
             duplicateKey: "Duplicate key '{{name}}'. May cause name collision in script or template tag." + " Correct this violation while preserving comments, binding scope, and behavior.",

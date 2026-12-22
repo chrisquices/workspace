@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Return a value from computed getters.",
-        includeInReadme: true,
         schema: [],
         messages: {
             expectedReturnInFunction: "Expected to return a value in computed function." + " Correct this violation while preserving comments, binding scope, and behavior.",

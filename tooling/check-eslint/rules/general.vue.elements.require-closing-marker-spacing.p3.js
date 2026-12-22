@@ -31,7 +31,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use no space before > and one space before /> on the same line.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

@@ -52,7 +52,6 @@ export default function createUiEngineRegionRule({
             schema: [],
             messages: messages,
             description: description,
-            includeInReadme: true,
         },
 
         create(context) {

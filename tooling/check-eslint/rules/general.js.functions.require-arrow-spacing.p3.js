@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use spaces around arrow operators.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

@@ -14,7 +14,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require a blank line between direct Vue reactive object members when either neighboring member spans multiple lines.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

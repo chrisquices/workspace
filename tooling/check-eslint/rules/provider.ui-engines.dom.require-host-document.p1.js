@@ -14,7 +14,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use the host element’s document and window instead of browser globals.",
-        includeInReadme: true,
         schema: [],
         messages: {
             host: "Use the host element's ownerDocument or its defaultView instead of global {{name}}.",

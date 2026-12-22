@@ -14,7 +14,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require compact generic brackets and spaces around default type parameter equals signs.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

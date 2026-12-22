@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Ban explicit any types; require a meaningful type or unknown with narrowing.",
-        includeInReadme: true,
         schema: [],
         messages: {
             any: "Replace explicit any with a precise type or unknown and appropriate narrowing. Preserve the type's intent; rest parameters need an array type, and keyof any can use PropertyKey.",

@@ -27,7 +27,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Ban multiple ternaries in one expression, including nested and sibling ternaries, in JavaScript, TypeScript, and Vue expressions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             nested: "Replace this nested ternary with explicit if statements, guard returns, or a named intermediate value. Allow only one ternary level and preserve condition order, short-circuit evaluation, and side effects.",

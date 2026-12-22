@@ -50,7 +50,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use CSS classes instead of static inline styles; runtime-dependent styles are allowed.",
-        includeInReadme: true,
         schema: [],
         messages: {
             staticStyle: "Move this static inline style into CSS classes in the component’s style block or use existing utility classes. Literal bindings are still static. Preserve the styling when correcting manually; style bindings with runtime-dependent values are allowed.",

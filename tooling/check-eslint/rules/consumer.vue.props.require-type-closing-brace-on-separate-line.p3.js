@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Put the defineProps type closing brace on a separate line.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use v-slot instead of deprecated slot-scope attributes.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

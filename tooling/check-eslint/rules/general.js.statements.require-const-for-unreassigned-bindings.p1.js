@@ -253,7 +253,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use const for bindings that are never reassigned.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

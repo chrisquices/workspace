@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "layout",
         description: "Keep Vue style opening tags on one line with single attribute spacing and double-quoted values.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

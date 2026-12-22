@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "layout",
         description: "Place closing-tag markers immediately after their names.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

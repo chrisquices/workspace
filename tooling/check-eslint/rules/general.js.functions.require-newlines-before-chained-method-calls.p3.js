@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require a newline before every method call, including the first, in chains of two or more methods.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

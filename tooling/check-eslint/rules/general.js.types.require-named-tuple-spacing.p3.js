@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require name: Type and name?: Type spacing for named tuple members.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Avoid reserved Vue instance member names and underscore-prefixed data keys.",
-        includeInReadme: true,
         schema: [],
         messages: {
             reserved: "Key '{{name}}' is reserved." + " Correct this violation while preserving comments, binding scope, and behavior.",

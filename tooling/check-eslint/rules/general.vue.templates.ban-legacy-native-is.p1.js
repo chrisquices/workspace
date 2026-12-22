@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use legacy is bindings on native elements; static vue: component references are allowed.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "The `is` attribute on HTML element are deprecated." + " Correct this violation while preserving comments, binding scope, and behavior.",

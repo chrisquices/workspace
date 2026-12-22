@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require structured or already multiline array literals to put brackets and elements on separate lines.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

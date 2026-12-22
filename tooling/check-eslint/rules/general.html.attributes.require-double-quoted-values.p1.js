@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use double quotes for standalone HTML attribute values.",
-        includeInReadme: false,
         languages: ["html/html"],
         schema: [],
         fixable: "code",

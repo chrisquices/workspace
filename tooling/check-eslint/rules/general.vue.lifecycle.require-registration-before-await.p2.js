@@ -20,7 +20,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Register lifecycle hooks before await in async setup functions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbidden: "Lifecycle hooks are forbidden after an `await` expression." + " Correct this violation while preserving comments, binding scope, and behavior.",

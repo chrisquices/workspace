@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use kebab-case for Vue component attributes.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

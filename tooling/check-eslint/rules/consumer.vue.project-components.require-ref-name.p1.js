@@ -26,7 +26,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Name project-local component refs in camelCase, with an optional PascalCase suffix for distinct instances.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

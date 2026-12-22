@@ -24,7 +24,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Register watchers before await in async setup unless their stop handle is retained.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbidden: "`watch` is forbidden after an `await` expression." + " Correct this violation while preserving comments, binding scope, and behavior.",

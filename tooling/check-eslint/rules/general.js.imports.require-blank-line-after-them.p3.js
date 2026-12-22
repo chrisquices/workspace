@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require a blank line after the final import in a consecutive import group when another statement follows in JavaScript, TypeScript, and Vue scripts. Preserve comments and directive targets.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

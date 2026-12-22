@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use array literals instead of Array constructors with zero or multiple arguments.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

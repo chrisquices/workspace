@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Remove eligible blank code lines before later formatting priorities restore required spacing.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

@@ -24,7 +24,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Do not put v-if and v-for on the same element.",
-        includeInReadme: true,
         schema: [],
         messages: {
             movedToWrapper: "This 'v-if' should be moved to the wrapper element." + " Correct this violation while preserving comments, binding scope, and behavior.",

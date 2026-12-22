@@ -10,7 +10,6 @@ export default {
     meta: {
         type: "layout",
         description: "Place child elements and their parent opening and closing tags on separate lines.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

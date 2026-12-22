@@ -33,7 +33,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use rest parameters instead of the arguments object.",
-        includeInReadme: true,
         schema: [],
         messages: {
             preferRestParams: "Use the rest parameters instead of 'arguments'." + " Correct this violation while preserving comments, binding scope, and behavior.",

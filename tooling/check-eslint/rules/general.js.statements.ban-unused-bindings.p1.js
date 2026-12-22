@@ -56,7 +56,6 @@ export default {
     meta: {
         type: "problem",
         description: "Ban unused bindings.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unusedVar: "'{{varName}}' is {{action}} but never used{{additional}}." + " Correct this violation while preserving comments, binding scope, and behavior.",

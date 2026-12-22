@@ -10,7 +10,6 @@ export default {
     meta: {
         type: "layout",
         description: "Keep the defineProps type closing brace and call delimiters on the same line.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

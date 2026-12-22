@@ -41,7 +41,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Validate required DOM capabilities instead of DOM constructor instanceof checks.",
-        includeInReadme: true,
         schema: [],
         messages: {
             capability: "Validate DOM capabilities instead of using instanceof {{name}}. Check the methods and properties this engine requires.",

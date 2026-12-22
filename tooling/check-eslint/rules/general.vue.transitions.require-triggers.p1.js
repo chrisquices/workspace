@@ -24,7 +24,6 @@ export default {
     meta: {
         type: "problem",
         description: "Give transition children an appropriate visibility condition or key.",
-        includeInReadme: true,
         schema: [],
         messages: {
             expected: "The element inside `<transition>` is expected to have a {{allowedDirectives}} directive." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -57,7 +57,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-model with an assignable expression on a supported target.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedInvalidElement: "'v-model' directives aren't supported on <{{name}}> elements." + " Correct this violation while preserving comments, binding scope, and behavior.",

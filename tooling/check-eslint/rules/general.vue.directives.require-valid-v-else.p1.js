@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-else after a conditional branch, without a value, argument, modifier, or conflicting condition.",
-        includeInReadme: true,
         schema: [],
         messages: {
             missingVIf: "'v-else' directives require being preceded by the element which has a 'v-if' or 'v-else-if' directive." + " Correct this violation while preserving comments, binding scope, and behavior.",

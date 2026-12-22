@@ -5,7 +5,6 @@ export default {
     meta: {
         type: "layout",
         description: "Remove trailing whitespace outside meaningful content.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

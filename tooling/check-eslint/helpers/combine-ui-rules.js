@@ -66,7 +66,6 @@ export function createUiConventionRule({ description, docsDescription = descript
     const rule = combineUiRules(docsDescription, ...checkGroups);
 
     rule.meta.description = description;
-    rule.meta.includeInReadme = true;
 
     return rule;
 }

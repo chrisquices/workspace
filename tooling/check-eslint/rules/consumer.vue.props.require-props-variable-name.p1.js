@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Bind defineProps to the identifier props.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

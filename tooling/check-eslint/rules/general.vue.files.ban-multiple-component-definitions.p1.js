@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Keep at most one Vue component definition per file.",
-        includeInReadme: true,
         schema: [],
         messages: {
             tooManyComponents: "Keep one component definition per file. Move other components into separate files, preserving their imports, exports, and behavior.",

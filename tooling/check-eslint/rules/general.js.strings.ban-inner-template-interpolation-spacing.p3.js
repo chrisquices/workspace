@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Ban inner template interpolation spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

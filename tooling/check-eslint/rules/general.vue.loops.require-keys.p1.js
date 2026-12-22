@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Give native elements in Vue loops bound keys.",
-        includeInReadme: true,
         schema: [],
         messages: {
             requireKey: "Elements in iteration expect to have 'v-bind:key' directives." + " Correct this violation while preserving comments, binding scope, and behavior.",

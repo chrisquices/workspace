@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Register event listeners through the engine tracking helper.",
-        includeInReadme: true,
         schema: [],
         messages: {
             tracked: "Register this listener through registerEventListener(). Direct addEventListener() calls belong only inside the engine's registerEventListener() helper.",

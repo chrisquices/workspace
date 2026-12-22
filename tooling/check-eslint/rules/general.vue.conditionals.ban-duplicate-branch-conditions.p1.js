@@ -34,7 +34,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not repeat or cover earlier conditions in a Vue conditional chain.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "This branch can never execute. Its condition is a duplicate or covered by previous conditions in the `v-if` / `v-else-if` chain." + " Correct this violation while preserving comments, binding scope, and behavior.",

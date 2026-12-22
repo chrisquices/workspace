@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require blank lines after multiline class members.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

@@ -5,7 +5,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use the shared Form component instead of native form elements in app Vue templates.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbidden: "Replace native <form> with the shared <Form> component. Import Form from \"workspace-packages/ui/form\". Preserve IDs, submit-button associations, attributes, bindings, event handlers, refs, validation, submission behavior, and layout.",

@@ -24,7 +24,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use generated route helpers for internal Inertia link destinations.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbidden: "Replace this hardcoded internal URL with an existing project routing helper for the same destination. Preserve route parameters, query data, HTTP method, and request or navigation options. Check the generated routes or controller actions to select the helper.",

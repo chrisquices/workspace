@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Remove redundant spans around icons while preserving wrapper behavior.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

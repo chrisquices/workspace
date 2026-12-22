@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use const assertions instead of matching literal type assertions or annotations.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

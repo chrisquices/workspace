@@ -109,7 +109,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Review overlapping event listeners and use exact modifiers when they should be exclusive.",
-        includeInReadme: true,
         schema: [],
         messages: {
             considerExact: "Consider to use '.exact' modifier." + " Correct this violation while preserving comments, binding scope, and behavior.",

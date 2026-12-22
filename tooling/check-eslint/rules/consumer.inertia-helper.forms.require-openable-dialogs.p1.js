@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "problem",
         description: "Set openable to true for Inertia Helper forms named with Dialog or AlertDialog suffixes.",
-        includeInReadme: true,
         schema: [],
         messages: {
             openable: "Inertia Helper form \"{{name}}\" ends in Dialog or AlertDialog and must declare config.openable: true with no later unknown override. Preserve the intended surface behavior and correct the configuration manually; do not rename the form merely to evade this requirement.",

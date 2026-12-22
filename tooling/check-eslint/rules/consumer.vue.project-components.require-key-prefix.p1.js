@@ -142,7 +142,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Prefix project-local component keys with the kebab-case component name.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

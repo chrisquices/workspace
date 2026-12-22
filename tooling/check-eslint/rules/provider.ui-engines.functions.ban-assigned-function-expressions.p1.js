@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use function declarations instead of assigned function expressions in UI engines.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbidden: "Use a function declaration instead of assigning a function expression to \"{{name}}\". Preserve references and initialization behavior.",

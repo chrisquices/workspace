@@ -14,7 +14,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use component this inside prop default factories.",
-        includeInReadme: true,
         schema: [],
         messages: {
             deprecated: "Props default value factory functions no longer have access to `this`." + " Correct this violation while preserving comments, binding scope, and behavior.",

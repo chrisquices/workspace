@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Keep Vue interpolations on a single line.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

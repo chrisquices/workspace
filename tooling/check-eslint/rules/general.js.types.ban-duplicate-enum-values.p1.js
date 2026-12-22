@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not assign duplicate explicit values to enum members.",
-        includeInReadme: true,
         schema: [],
         messages: {
             duplicateValue: "Duplicate enum value {{value}}. Verify whether it is intentional and preserve existing API references. If the intended value is unclear, ask the developer.",

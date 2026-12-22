@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "problem",
         description: "Put a loop-dependent key on its template v-for owner, not a direct child.",
-        includeInReadme: true,
         schema: [],
         messages: {
             vForTemplateKeyPlacement: "`<template v-for>` key should be placed on the `<template>` tag." + " Correct this violation while preserving comments, binding scope, and behavior.",

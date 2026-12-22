@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require blank lines around for, for-in, for-of, and for-await-of loops beside sibling statements.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

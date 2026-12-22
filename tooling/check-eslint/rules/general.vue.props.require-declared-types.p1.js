@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Declare types or validators for runtime Vue props and models.",
-        includeInReadme: true,
         schema: [],
         messages: {
             requireType: "Prop \"{{name}}\" should define at least its type." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Declare emitted Vue events and their payloads.",
-        includeInReadme: true,
         schema: [],
         messages: {
             missing: "The \"{{name}}\" event has been triggered but not declared on {{emitsKind}}." + " Correct this violation while preserving comments, binding scope, and behavior.",

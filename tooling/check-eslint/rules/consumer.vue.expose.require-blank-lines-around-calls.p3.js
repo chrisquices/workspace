@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Separate top-level defineExpose calls from neighboring statements with blank lines.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

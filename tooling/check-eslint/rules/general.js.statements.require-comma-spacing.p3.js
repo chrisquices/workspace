@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require comma spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

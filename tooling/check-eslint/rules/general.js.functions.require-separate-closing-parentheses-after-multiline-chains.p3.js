@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require an enclosing call closing parenthesis on a separate line after a final argument ending in a multiline method chain.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

@@ -46,7 +46,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use v-slot on components and shorthand on slot templates.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

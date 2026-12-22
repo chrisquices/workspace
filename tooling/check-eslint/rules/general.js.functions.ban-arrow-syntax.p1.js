@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use ordinary functions except for Vue computed getters and setters.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

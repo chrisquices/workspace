@@ -38,7 +38,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use one method reference or direct method call per click handler; move inline logic into the method.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

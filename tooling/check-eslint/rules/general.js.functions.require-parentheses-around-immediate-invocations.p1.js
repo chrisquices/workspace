@@ -10,7 +10,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require parentheses around immediate function invocations.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

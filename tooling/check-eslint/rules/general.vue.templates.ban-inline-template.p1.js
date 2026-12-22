@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use the removed inline-template attribute.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "Remove the obsolete inline-template attribute. Move content into the component or a supported slot, preserving scope and behavior.",

@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "problem",
         description: "Return a value capable of being truthy from Vue emits validators.",
-        includeInReadme: true,
         schema: [],
         messages: {
             expectedTrue: "Expected to return a true value in \"{{name}}\" emits validator." + " Correct this violation while preserving comments, binding scope, and behavior.",

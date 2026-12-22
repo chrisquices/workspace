@@ -33,7 +33,6 @@ export default {
     meta: {
         type: "problem",
         description: "Move ineffective attributes from Vue fragment templates to appropriate elements.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedAttr: "Unexpected useless attribute on `<template>`." + " Correct this violation while preserving comments, binding scope, and behavior.",

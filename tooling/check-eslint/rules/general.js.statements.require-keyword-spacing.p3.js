@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require keyword spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

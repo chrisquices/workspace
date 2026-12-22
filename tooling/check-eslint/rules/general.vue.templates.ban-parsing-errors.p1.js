@@ -41,7 +41,6 @@ export default {
     meta: {
         type: "problem",
         description: "Correct Vue template parsing errors.",
-        includeInReadme: true,
         schema: [],
         messages: {
             parsingError: "Parsing error: {{message}}." + " Correct this violation while preserving comments, binding scope, and behavior.",

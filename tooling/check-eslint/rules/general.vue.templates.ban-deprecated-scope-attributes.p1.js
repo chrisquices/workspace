@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use v-slot instead of deprecated scope attributes.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbiddenScopeAttribute: "Replace this deprecated scope attribute with v-slot or #default on the owning slot template. Preserve the binding pattern, slot ownership, and references; do not introduce deprecated slot-scope syntax.",

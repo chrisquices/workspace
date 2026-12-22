@@ -16,7 +16,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use explicit function expressions for Inertia Helper request lifecycle callbacks.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

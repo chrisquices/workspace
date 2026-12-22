@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use declared message IDs in ESLint rule reports.",
-        includeInReadme: true,
         schema: [],
         messages: {
             descriptor: "Report with one object descriptor containing messageId. Move inline message text into meta.messages and reference its key. Keep node or loc, data, and fix information in the descriptor.",

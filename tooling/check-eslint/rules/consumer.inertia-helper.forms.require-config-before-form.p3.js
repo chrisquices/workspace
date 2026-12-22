@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "layout",
         description: "Pass inline config and form objects in that order to useInertiaHelperForm.",
-        includeInReadme: true,
         schema: [],
         fixable: "whitespace",
         messages: {

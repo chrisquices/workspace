@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use scope.domain.subject.action.p<number>.js for rule filenames.",
-        includeInReadme: true,
         schema: [],
         messages: {
             invalid: "Rename {{filename}} using scope.domain.subject.action.p<number>.js. Use lowercase kebab-case segments and preserve the rule priority.",

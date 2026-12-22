@@ -66,7 +66,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require type annotation spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

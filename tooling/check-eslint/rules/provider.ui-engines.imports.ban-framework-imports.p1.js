@@ -17,7 +17,6 @@ export default {
     meta: {
         type: "problem",
         description: "Keep UI engine code independent of framework imports.",
-        includeInReadme: true,
         schema: [],
         messages: {
             framework: "Keep UI Engines framework-independent; remove the framework import \"{{path}}\".",

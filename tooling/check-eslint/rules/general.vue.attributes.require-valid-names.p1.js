@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use valid attribute names on native Vue template elements.",
-        includeInReadme: true,
         schema: [],
         messages: {
             attribute: "Attribute name {{name}} is not valid." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require empty constructor parentheses.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

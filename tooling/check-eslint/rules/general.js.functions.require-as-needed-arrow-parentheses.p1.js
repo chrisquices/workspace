@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "layout",
         description: "Omit parentheses around a single untyped arrow parameter unless the body is a block.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

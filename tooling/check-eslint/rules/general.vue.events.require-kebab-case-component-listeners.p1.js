@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use kebab-case for Vue component event listeners.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

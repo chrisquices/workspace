@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "End each UI engine with init, a blank line, and an object return outside regions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             ending: "End the engine with init(); immediately followed by return {…};. Move other statements before this final pair while preserving initialization behavior.",

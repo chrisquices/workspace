@@ -298,7 +298,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require four-space indentation.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

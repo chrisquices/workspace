@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Keep the props declaration through its opening type brace on one line.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

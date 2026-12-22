@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "layout",
         description: "Separate Inertia request statements from neighboring statements with blank lines.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

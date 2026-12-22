@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Keep Vue templates with src free of inline content.",
-        includeInReadme: true,
         schema: [],
         messages: {
             emptySrc: "A template with src cannot also contain inline content. Move the intended content to the external template or remove src, preserving the rendered behavior.",

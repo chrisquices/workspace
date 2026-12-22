@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "layout",
         description: "End every CSS declaration in Vue style blocks with a semicolon.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use standalone region openings with three dashes, a meaningful title, and trailing dashes.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

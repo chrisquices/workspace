@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Put keys on real elements rather than non-loop template tags.",
-        includeInReadme: true,
         schema: [],
         messages: {
             disallow: "'<template>' cannot be keyed. Place the key on real elements instead." + " Correct this violation while preserving comments, binding scope, and behavior.",

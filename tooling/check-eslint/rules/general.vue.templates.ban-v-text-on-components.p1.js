@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use v-text directly on Vue components.",
-        includeInReadme: true,
         schema: [],
         messages: {
             disallow: "Remove {{directiveName}} from this component. Use its supported slots or another appropriate element, preserving content and behavior.",

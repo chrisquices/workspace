@@ -67,7 +67,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Do not mutate Vue props; request changes from the parent or use local state.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedMutation: "Unexpected mutation of \"{{key}}\" prop." + " Correct this violation while preserving comments, binding scope, and behavior.",

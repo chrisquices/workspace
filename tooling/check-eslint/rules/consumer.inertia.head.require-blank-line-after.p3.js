@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Put a blank line immediately after each Inertia Head component.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

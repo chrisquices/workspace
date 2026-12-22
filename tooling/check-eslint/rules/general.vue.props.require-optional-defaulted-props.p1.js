@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Make props with default values optional.",
-        includeInReadme: true,
         schema: [],
         messages: {
             requireOptional: `Prop "{{ key }}" should be optional.` + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use the RouterLink slot API instead of its deprecated tag prop.",
-        includeInReadme: true,
         schema: [],
         messages: {
             deprecated: "'tag' property on '{{element}}' component is deprecated. Use scoped slots instead." + " Correct this violation while preserving comments, binding scope, and behavior.",

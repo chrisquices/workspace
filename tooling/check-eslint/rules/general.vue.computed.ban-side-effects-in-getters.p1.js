@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Keep computed getters free of side effects.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedSideEffectInFunction: "Unexpected side effect in computed function." + " Correct this violation while preserving comments, binding scope, and behavior.",

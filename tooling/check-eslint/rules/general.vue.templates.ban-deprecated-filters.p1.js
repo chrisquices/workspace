@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use functions or computed values instead of deprecated Vue template filters.",
-        includeInReadme: true,
         schema: [],
         messages: {
             noDeprecatedFilter: "Filters are deprecated." + " Correct this violation while preserving comments, binding scope, and behavior.",

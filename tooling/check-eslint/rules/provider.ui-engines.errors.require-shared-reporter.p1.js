@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use the shared error reporter with the callback under config.events.onError.",
-        includeInReadme: true,
         schema: [],
         messages: {
             flat: "Declare the error callback under config.events.onError, not config.onError.",

@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "problem",
         description: "Invoke slot functions when using their rendered content.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "Property in `$slots` should be used as function." + " Correct this violation while preserving comments, binding scope, and behavior.",

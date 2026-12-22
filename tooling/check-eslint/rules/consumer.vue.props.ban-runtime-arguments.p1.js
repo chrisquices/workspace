@@ -12,7 +12,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use TypeScript type arguments instead of runtime arguments for defineProps.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

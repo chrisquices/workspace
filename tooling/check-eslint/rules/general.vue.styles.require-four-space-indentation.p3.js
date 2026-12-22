@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "layout",
         description: "Indent CSS in Vue style blocks by four spaces per nesting level.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

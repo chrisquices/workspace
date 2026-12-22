@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "End nonempty files with a newline.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Remove empty static class attributes in Vue templates.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

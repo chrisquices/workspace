@@ -44,7 +44,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use prop default values compatible with their declared types.",
-        includeInReadme: true,
         schema: [],
         messages: {
             invalidType: "Type of the default value for '{{name}}' prop must be a {{types}}." + " Correct this violation while preserving comments, binding scope, and behavior.",

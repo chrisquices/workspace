@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "layout",
         description: "Put each property of nonempty inline Inertia request options on a separate line.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

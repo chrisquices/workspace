@@ -5,7 +5,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Choose an intentional modifier for each statically named click listener.",
-        includeInReadme: true,
         schema: [],
         messages: {
             modifier: "Add an intentional modifier to this click listener, such as .exact, .stop, or .prevent. Choose the behavior required by this element or component; preserve the handler and do not use deprecated modifiers.",

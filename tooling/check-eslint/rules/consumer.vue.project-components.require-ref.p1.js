@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Require ref or :ref on project-local Vue components.",
-        includeInReadme: true,
         schema: [],
         messages: {
             missingRef: "Add a ref to <{{element}}>.",

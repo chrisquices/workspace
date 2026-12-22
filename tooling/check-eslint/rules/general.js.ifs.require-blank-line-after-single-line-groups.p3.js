@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require a blank line after a group of consecutive single-line if statements.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

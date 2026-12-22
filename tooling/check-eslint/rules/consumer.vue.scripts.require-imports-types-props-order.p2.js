@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Order Vue script imports, types and interfaces, and props. In synchronous script setup, place defineExpose immediately after defineOptions when both are present.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

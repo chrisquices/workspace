@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "layout",
         description: "Remove spaces around attribute equals signs in standalone HTML.",
-        includeInReadme: false,
         languages: ["html/html"],
         schema: [],
         fixable: "whitespace",

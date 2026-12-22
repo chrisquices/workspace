@@ -17,7 +17,6 @@ export default {
             forbidden: "Do not use <Label> inside <form>. Replace it with <FieldLabel> directly inside <Field>, preserving its text and for binding; import FieldLabel if needed.",
         },
         description: "Follow the no-labels-in-forms UI component structure and usage conventions.",
-        includeInReadme: true,
     },
 
     create(context) {

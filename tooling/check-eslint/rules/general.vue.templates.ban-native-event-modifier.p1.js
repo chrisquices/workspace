@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use the deprecated .native event modifier.",
-        includeInReadme: true,
         schema: [],
         messages: {
             deprecated: "'.native' modifier on 'v-on' directive is deprecated." + " Correct this violation while preserving comments, binding scope, and behavior.",

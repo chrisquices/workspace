@@ -55,7 +55,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use .value when reading or writing refs in scripts.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

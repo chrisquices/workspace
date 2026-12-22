@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Remove unused component registrations after checking dynamic usage.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unused: "The \"{{name}}\" component has been registered but not used." + " Correct this violation while preserving comments, binding scope, and behavior.",

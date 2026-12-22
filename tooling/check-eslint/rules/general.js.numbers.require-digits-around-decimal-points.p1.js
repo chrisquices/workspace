@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require digits around decimal points.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

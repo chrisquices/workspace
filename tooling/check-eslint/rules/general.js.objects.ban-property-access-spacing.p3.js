@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Ban property-access spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

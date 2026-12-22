@@ -24,7 +24,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Match a typed project-local component ref constant to its template ref name, including any instance suffix.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

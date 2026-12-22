@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Place app type aliases and interfaces under a types directory.",
-        includeInReadme: true,
         schema: [],
         messages: {
             placement: "Move {{name}} into a file under a directory named types, then import it where needed. The types directory may be anywhere and the filename is unrestricted. Preserve generic parameters, dependencies, exports, and references. This rule applies only to consumer projects. Shared packages may keep local types.",

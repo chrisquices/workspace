@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require generator-star spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

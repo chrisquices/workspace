@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use non-null assertions on optional chain results.",
-        includeInReadme: true,
         schema: [],
         messages: {
             noNonNullOptionalChain: "Optional chain expressions can return undefined by design - using a non-null assertion is unsafe and wrong." + " Correct this violation while preserving comments, binding scope, and behavior.",

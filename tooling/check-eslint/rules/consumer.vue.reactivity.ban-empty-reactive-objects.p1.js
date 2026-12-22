@@ -12,7 +12,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Do not initialize Vue reactive domains with empty object literals.",
-        includeInReadme: true,
         schema: [],
         messages: {
             empty: "This reactive domain is empty. Initialize it with the related state or methods it owns, or remove the placeholder if it is unnecessary. Preserve references and initialization order; do not add unrelated or dummy fields just to satisfy this rule.",

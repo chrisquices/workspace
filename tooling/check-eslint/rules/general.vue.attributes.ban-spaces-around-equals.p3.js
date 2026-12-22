@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Do not put spaces around attribute equals signs in Vue templates.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

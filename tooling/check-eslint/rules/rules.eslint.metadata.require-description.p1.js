@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Give every ESLint rule a nonempty meta.description.",
-        includeInReadme: true,
         schema: [],
         messages: {
             description: "Add a nonempty meta.description explaining this rule's constraint. For factory-built rules, define the description on the returned rule object.",

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "End rule filenames with a numeric priority suffix.",
-        includeInReadme: true,
         schema: [],
         messages: {
             invalid: "Rename {{filename}} with a final .p<number>.js suffix using a nonnegative safe integer priority.",

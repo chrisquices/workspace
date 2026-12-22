@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use defineOptions only for valid options and declare props, emits, expose, and slots with their own macros.",
-        includeInReadme: true,
         schema: [],
         messages: {
             referencingLocally: "`defineOptions` is referencing locally declared variables." + " Correct this violation while preserving comments, binding scope, and behavior.",

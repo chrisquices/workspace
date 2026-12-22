@@ -20,7 +20,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Record matching cleanup immediately after listener registration.",
-        includeInReadme: true,
         schema: [],
         messages: {
             cleanup: "Immediately record matching listener removal in cleanups.push(function() { ... }) or push a named zero-argument cleanup function declared inside registerEventListener(). Use the same target, event, handler, and capture setting.",

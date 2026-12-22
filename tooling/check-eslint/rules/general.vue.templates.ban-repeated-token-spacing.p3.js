@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "layout",
         description: "Avoid repeated spaces between Vue template tokens.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

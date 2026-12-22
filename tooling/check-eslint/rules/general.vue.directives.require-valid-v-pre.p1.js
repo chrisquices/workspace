@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-pre without a value, argument, or modifier.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedArgument: "'v-pre' directives require no argument." + " Correct this violation while preserving comments, binding scope, and behavior.",

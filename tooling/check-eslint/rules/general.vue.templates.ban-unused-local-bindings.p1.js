@@ -49,7 +49,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Remove unused template-local loop and slot bindings where safe.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unusedVariable: "'{{name}}' is defined but never used." + " Correct this violation while preserving comments, binding scope, and behavior.",

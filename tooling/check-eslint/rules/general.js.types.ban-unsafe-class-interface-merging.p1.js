@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not merge a class and an interface with the same name.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unsafeMerging: "Unsafe declaration merging between classes and interfaces." + " Correct this violation while preserving comments, binding scope, and behavior.",

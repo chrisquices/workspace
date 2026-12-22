@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use @ shorthand for v-on directives with arguments.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

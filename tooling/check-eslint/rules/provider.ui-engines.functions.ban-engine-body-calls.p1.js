@@ -12,7 +12,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Keep engine-body calls to validation, initialization, and variable initializers.",
-        includeInReadme: true,
         schema: [],
         messages: {
             call: "Move this call into an engine function. The engine body permits only validateOptions(), validateConfig(), init(), and calls in variable initializers.",

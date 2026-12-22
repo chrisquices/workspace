@@ -10,7 +10,6 @@ export default {
     meta: {
         type: "layout",
         description: "Separate top-level defineEmits declarations from neighboring statements with blank lines.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

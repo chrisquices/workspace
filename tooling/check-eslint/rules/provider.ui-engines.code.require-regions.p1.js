@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Place engine-body statements inside regions except the final init and return.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

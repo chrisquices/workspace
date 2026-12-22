@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require nonempty object literals to put braces and each property on separate lines.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

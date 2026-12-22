@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Make region opening lines 120 characters wide, including indentation and delimiters.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

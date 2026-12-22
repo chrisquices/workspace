@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use explicit property-to-variable mappings in UI engine object destructuring.",
-        includeInReadme: false,
         fixable: "code",
         schema: [],
         messages: {

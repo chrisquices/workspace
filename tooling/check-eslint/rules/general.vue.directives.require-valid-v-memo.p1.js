@@ -44,7 +44,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-memo with an array expression and valid placement.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedArgument: "'v-memo' directives require no argument." + " Correct this violation while preserving comments, binding scope, and behavior.",

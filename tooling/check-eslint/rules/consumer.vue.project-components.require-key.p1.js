@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Require key or :key on project-local Vue components.",
-        includeInReadme: true,
         schema: [],
         messages: {
             missingKey: "Add a key to <{{element}}> that identifies this instance among its siblings.",

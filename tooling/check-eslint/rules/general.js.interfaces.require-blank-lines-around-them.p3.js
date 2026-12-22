@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require blank lines before and after interfaces beside other statements in TypeScript and Vue scripts, including exported and nested interfaces. Preserve documentation, directive targets, and interface contents.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

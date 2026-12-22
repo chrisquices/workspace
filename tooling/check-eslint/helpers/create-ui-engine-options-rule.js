@@ -110,7 +110,6 @@ export default function createUiEngineOptionsRule({ description, moduleName, fac
                 unlisted: `Define an order for {{name}} in the ${factoryName} {{path}} order definition before using it.`,
             },
             description: description,
-            includeInReadme: true,
         },
 
         create(context) {

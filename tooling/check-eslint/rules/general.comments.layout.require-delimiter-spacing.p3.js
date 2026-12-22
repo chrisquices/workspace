@@ -71,7 +71,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use spaces inside comment delimiters.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

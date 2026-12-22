@@ -75,7 +75,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Name UI engine functions with approved action prefixes or whole-word verbs.",
-        includeInReadme: true,
         schema: [],
         messages: {
             invalid: "Function \"{{name}}\" must use an approved prefix or whole-word verb. Rename it using the approved vocabulary and update its references. Allowed prefixes: {{prefixes}}. Whole-word exceptions: {{wholeWords}}.",

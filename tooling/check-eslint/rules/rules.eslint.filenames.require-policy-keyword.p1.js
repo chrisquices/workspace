@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Start the rule filename action with ban- or require-.",
-        includeInReadme: true,
         schema: [],
         messages: {
             invalid: "Rename {{filename}} so the action starts with ban- or require- followed by the behavior.",

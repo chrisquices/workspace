@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-once without a value, argument, or modifier.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedArgument: "'v-once' directives require no argument." + " Correct this violation while preserving comments, binding scope, and behavior.",

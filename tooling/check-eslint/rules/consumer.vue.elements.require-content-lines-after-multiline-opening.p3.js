@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Place content and closing tags on separate lines after multiline opening tags.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

@@ -118,7 +118,6 @@ export default {
     meta: {
         type: "problem",
         description: "Keep computed getters synchronous.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedInFunction: "Unexpected {{expressionName}} in computed function." + " Correct this violation while preserving comments, binding scope, and behavior.",

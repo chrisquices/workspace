@@ -20,7 +20,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Ban inline object types in function and method parameter annotations in favor of named types or interfaces.",
-        includeInReadme: true,
         schema: [],
         messages: {
             namedType: "Replace this inline object parameter type with a named type or interface. Reuse an existing suitable type or extract one, preserving member types, optionality, readonly modifiers, and generic references. App declarations belong in a types folder; shared packages may keep local types.",

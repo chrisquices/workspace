@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require multiline trailing commas.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

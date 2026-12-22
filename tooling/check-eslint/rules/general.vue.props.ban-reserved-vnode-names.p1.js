@@ -20,7 +20,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not declare key or ref as Vue props.",
-        includeInReadme: true,
         schema: [],
         messages: {
             reserved: "'{{propName}}' is a reserved attribute and cannot be used as props." + " Correct this violation while preserving comments, binding scope, and behavior.",

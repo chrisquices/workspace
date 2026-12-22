@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use statically known kebab-case IDs for shared error reporter calls.",
-        includeInReadme: true,
         schema: [],
         messages: {
             id: "Use a literal kebab-case error ID or a value whose TypeScript type contains only kebab-case string literals: lowercase words separated by single hyphens, with no spaces or underscores. Unrestricted strings are not allowed.",

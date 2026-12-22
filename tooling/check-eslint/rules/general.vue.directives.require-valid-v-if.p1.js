@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-if with an expression, without arguments, modifiers, or conflicting conditional directives.",
-        includeInReadme: true,
         schema: [],
         messages: {
             withVElse: "'v-if' and 'v-else' directives can't exist on the same element. You may want 'v-else-if' directives." + " Correct this violation while preserving comments, binding scope, and behavior.",

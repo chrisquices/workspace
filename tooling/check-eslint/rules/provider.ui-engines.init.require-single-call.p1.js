@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Call init once before the final return without aliasing or passing it.",
-        includeInReadme: true,
         schema: [],
         messages: {
             reference: "Call init() exactly once, directly at the engine's end. Do not invoke it elsewhere, reassign it, or pass it as a callback or alias.",

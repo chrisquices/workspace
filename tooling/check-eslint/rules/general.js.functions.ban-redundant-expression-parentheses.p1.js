@@ -27,7 +27,6 @@ export default {
     meta: {
         type: "layout",
         description: "Remove unnecessary parentheses around function expressions.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

@@ -35,7 +35,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not place child content inside elements using v-text or v-html.",
-        includeInReadme: true,
         schema: [],
         messages: {
             disallowedChildContent: "Child content is disallowed because it will be overwritten by the v-{{ directiveName }} directive." + " Correct this violation while preserving comments, binding scope, and behavior.",

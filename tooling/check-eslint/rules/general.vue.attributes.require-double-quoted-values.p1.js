@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use double quotes for attribute values in Vue templates.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

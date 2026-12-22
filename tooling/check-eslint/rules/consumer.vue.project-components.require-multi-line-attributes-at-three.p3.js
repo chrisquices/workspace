@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "layout",
         description: "Put attributes on separate lines for project-local components with three or more attributes.",
-        includeInReadme: true,
         schema: [],
         fixable: "whitespace",
         messages: {

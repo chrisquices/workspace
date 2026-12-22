@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Call registerAllEventListeners exactly once directly inside init.",
-        includeInReadme: true,
         schema: [],
         messages: {
             declaration: "Declare registerAllEventListeners() once directly inside the engine.",

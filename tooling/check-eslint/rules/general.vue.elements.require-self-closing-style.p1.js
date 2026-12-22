@@ -48,7 +48,6 @@ export default {
     meta: {
         type: "layout",
         description: "Self-close empty normal elements and components; leave HTML void elements without a self-closing slash.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

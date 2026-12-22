@@ -119,7 +119,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-slot with valid ownership, placement, and slot names.",
-        includeInReadme: true,
         schema: [],
         messages: {
             ownerMustBeCustomElement: "'v-slot' directive must be owned by a custom element, but '{{name}}' is not." + " Correct this violation while preserving comments, binding scope, and behavior.",

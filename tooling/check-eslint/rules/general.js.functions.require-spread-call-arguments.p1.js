@@ -24,7 +24,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use spread arguments instead of applicable .apply() calls.",
-        includeInReadme: true,
         schema: [],
         messages: {
             preferSpread: "Consider a spread call. Confirm the arguments are iterable and the change preserves the receiver, evaluation order, and behavior; otherwise ask the developer.",

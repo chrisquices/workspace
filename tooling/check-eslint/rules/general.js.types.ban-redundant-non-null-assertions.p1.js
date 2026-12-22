@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "problem",
         description: "Remove redundant non-null assertions before optional access or another assertion.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

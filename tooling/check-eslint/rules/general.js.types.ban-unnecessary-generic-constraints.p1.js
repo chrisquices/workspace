@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Do not constrain generic type parameters with extends any or extends unknown.",
-        includeInReadme: true,
         schema: [],
         messages: {
             constraint: "Remove the unnecessary extends {{constraint}} constraint from {{name}}. Preserve comments and defaults, including any trailing comma needed to parse a generic arrow function.",

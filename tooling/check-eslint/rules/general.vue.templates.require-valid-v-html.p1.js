@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Give v-html an expression without arguments or modifiers.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedArgument: "'v-html' directives require no argument." + " Correct this violation while preserving comments, binding scope, and behavior.",

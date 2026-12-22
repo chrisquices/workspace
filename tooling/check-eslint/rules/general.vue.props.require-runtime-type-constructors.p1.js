@@ -16,7 +16,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use constructors for runtime Vue prop types.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

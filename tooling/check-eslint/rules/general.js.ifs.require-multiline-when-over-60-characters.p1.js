@@ -5,7 +5,6 @@ export default {
     meta: {
         type: "layout",
         description: "Expand single-line if chains over 60 characters, including indentation, into multiline braced branches.",
-        includeInReadme: false,
         fixable: "code",
         schema: [],
         messages: {

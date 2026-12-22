@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Put spaces inside Vue interpolation delimiters.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

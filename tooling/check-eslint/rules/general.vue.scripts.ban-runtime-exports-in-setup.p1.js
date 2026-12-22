@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use runtime exports inside Vue script setup blocks.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbidden: "Remove the runtime export from script setup. If it must be exported, move it to an appropriate module or normal script block, preserving references and behavior.",

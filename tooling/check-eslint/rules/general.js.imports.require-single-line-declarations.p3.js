@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require every static import declaration, including TypeScript type and import-equals declarations, on one physical line regardless of length.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

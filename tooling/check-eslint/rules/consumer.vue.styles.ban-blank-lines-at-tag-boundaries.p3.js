@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "layout",
         description: "Remove excess blank lines at Vue style tag boundaries.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

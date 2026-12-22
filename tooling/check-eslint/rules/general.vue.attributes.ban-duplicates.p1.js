@@ -10,7 +10,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not duplicate Vue template attributes; static and bound class or style may coexist.",
-        includeInReadme: true,
         schema: [],
         messages: {
             duplicateAttribute: "Duplicate attribute '{{name}}'." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -10,7 +10,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require a blank line between consecutive export declarations, including re-exports and TypeScript export forms. Preserve leading documentation and trailing comments.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

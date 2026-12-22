@@ -18,7 +18,6 @@ export default {
             forbidden: "{{ instruction }}",
         },
         description: "Follow the no-native-labels UI component structure and usage conventions.",
-        includeInReadme: true,
     },
 
     create(context) {

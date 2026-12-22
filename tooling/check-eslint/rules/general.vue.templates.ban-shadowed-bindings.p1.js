@@ -18,7 +18,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use distinct names for template-local bindings and outer bindings.",
-        includeInReadme: true,
         schema: [],
         messages: {
             alreadyDeclaredInUpperScope: "Variable '{{name}}' is already declared in the upper scope." + " Correct this violation while preserving comments, binding scope, and behavior.",

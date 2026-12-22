@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use the deprecated Vue.config.keyCodes configuration.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "`Vue.config.keyCodes` are deprecated." + " Correct this violation while preserving comments, binding scope, and behavior.",

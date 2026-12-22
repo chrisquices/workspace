@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use the deprecated functional attribute on Vue templates.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "Remove the deprecated functional attribute from this Vue template. Review the component for Vue 3 compatibility and preserve its behavior.",

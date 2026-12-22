@@ -12,7 +12,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use PascalCase for Vue component names.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

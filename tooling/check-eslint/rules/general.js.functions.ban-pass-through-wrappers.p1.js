@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Flag functions that only return a plain function call with their simple parameters forwarded unchanged and in order. Require manual review of API and callback contracts before removal.",
-        includeInReadme: true,
         schema: [],
         messages: {
             wrapper: "This function only returns {{callee}} with its parameters forwarded unchanged and in order. Review whether its name, exported API, or callback contract justifies the boundary. When redundant, update its uses to call {{callee}} directly and remove it manually, preserving binding, evaluation order, and return behavior.",

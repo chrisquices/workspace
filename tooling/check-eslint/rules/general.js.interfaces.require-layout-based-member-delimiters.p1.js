@@ -36,7 +36,6 @@ export default {
     meta: {
         type: "layout",
         description: "Use commas between single-line interface and type members; put multiline members on separate lines without delimiters.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

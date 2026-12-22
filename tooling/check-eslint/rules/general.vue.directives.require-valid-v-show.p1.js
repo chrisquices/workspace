@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use v-show with an expression on an element, without arguments or modifiers.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedArgument: "'v-show' directives require no argument." + " Correct this violation while preserving comments, binding scope, and behavior.",

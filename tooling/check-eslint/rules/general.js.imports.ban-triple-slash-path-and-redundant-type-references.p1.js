@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Avoid triple-slash path references and type references that duplicate imports.",
-        includeInReadme: true,
         schema: [],
         messages: {
             tripleSlashReference: "Do not use a triple slash reference for {{module}}, use `import` style instead." + " Correct this violation while preserving comments, binding scope, and behavior.",

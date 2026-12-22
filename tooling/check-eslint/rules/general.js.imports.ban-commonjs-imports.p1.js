@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "problem",
         description: "Ban require imports in favor of ES module imports.",
-        includeInReadme: true,
         schema: [],
         messages: {
             require: "Replace this require import with an ES module import. Preserve module loading order, side effects, exported values, and whether the import is type-only; choose the rewrite manually.",

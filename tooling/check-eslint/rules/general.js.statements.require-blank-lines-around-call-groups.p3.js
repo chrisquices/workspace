@@ -30,7 +30,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require blank lines around groups of consecutive standalone function and method calls, including awaited and optional calls.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

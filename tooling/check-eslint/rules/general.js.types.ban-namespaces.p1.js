@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use ES modules instead of TypeScript namespaces outside declaration files.",
-        includeInReadme: true,
         schema: [],
         messages: {
             moduleSyntaxIsPreferred: "ES2015 module syntax is preferred over namespaces." + " Correct this violation while preserving comments, binding scope, and behavior.",

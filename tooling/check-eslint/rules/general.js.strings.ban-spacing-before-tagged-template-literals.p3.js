@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "layout",
         description: "Ban spacing before tagged template literals.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

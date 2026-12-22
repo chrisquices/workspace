@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use value bindings or v-model instead of textarea interpolations.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "Replace this textarea interpolation with a value binding or v-model as appropriate. Preserve whether the value is read-only or editable.",

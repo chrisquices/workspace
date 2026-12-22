@@ -11,7 +11,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Destructure config once directly inside each UI engine, with defaults in that declaration.",
-        includeInReadme: true,
         schema: [],
         messages: {
             declaration: "Destructure config in exactly one declaration directly inside the engine, placing option defaults in that pattern.",

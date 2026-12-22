@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require line-leading operators.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

@@ -10,7 +10,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use explicit properties instead of object spreads.",
-        includeInReadme: true,
         schema: [],
         messages: {
             spread: "Replace the spread with explicit properties. Preserve property precedence, getter behavior, and evaluation order. If the source shape is unknown, ask the developer.",

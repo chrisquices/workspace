@@ -32,7 +32,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require a blank line after const/let groups and after each Vue reactive const/let declaration before the next statement, including another declaration.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

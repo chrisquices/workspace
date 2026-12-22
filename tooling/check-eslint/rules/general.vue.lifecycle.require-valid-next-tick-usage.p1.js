@@ -36,7 +36,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use nextTick with a callback or handle its promise, preserving the intended timing.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

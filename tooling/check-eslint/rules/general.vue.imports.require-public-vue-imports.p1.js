@@ -28,7 +28,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Import public Vue APIs from vue instead of internal Vue packages.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

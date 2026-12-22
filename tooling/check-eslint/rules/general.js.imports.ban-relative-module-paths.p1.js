@@ -19,7 +19,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Require configured aliases or package imports for statically known module paths in imports, re-exports, dynamic imports, require calls, and TypeScript import forms.",
-        includeInReadme: true,
         schema: [],
         messages: {
             relative: "Replace relative module path \"{{path}}\" with a configured alias or public package import that resolves to the same module. Check the project aliases and package exports, then update the path manually while preserving the imported symbols and import form.",

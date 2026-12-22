@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "layout",
         description: "Indent Vue template contents using four spaces per level.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

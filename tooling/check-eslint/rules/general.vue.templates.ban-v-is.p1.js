@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Replace deprecated v-is with an explicit or dynamic component.",
-        includeInReadme: true,
         schema: [],
         messages: {
             forbiddenVIs: "Replace deprecated v-is with an explicit component or <component :is=\"...\"> in this Vue file. Preserve bindings and native DOM parsing constraints; choose the replacement manually.",

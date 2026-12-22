@@ -5,7 +5,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Assign defineProps directly as a variable initializer.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

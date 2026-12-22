@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use one inline TypeScript object type argument for defineProps.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

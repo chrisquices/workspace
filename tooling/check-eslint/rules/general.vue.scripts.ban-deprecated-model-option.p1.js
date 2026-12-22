@@ -14,7 +14,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use the deprecated Vue model option; migrate props, events, and callers together.",
-        includeInReadme: true,
         schema: [],
         messages: {
             deprecatedModel: "`model` definition is deprecated." + " Correct this violation while preserving comments, binding scope, and behavior.",

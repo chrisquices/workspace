@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Ban repeated token spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

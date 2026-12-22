@@ -21,7 +21,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use nested template elements only for structural directives or slots.",
-        includeInReadme: true,
         schema: [],
         messages: {
             requireDirective: "`<template>` require directive." + " Correct this violation while preserving comments, binding scope, and behavior.",

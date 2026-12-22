@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use key names instead of deprecated numeric keyboard modifiers.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

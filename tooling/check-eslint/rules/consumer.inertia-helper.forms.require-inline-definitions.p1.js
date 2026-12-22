@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "problem",
         description: "Define Inertia Helper forms inline with explicit members rather than spreads or unknown computed keys.",
-        includeInReadme: true,
         schema: [],
         messages: {
             definition: "Define useInertiaHelperForm fields and methods inside an explicit inline form object. Preserve values, initialization order, method behavior, and references when moving the definition.",

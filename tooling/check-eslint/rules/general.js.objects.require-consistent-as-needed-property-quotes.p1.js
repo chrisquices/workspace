@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "layout",
         description: "Omit redundant object key quotes; single-quote every static key when any key needs quotes.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

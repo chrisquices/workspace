@@ -5,7 +5,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use direct defineProps declarations instead of withDefaults.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

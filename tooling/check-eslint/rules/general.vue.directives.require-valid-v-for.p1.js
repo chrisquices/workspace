@@ -56,7 +56,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use valid v-for syntax and loop-dependent keys on component iterations.",
-        includeInReadme: true,
         schema: [],
         messages: {
             requireKey: "Custom elements in iteration require 'v-bind:key' directives." + " Correct this violation while preserving comments, binding scope, and behavior.",

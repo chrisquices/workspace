@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Call registerEventListener only inside named engine registration functions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             location: "Move this registration into registerAllEventListeners() or a named register<Resource>EventListeners() function declared directly inside the engine.",

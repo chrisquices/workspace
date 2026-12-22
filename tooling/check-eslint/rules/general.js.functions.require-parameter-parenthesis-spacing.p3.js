@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require parameter-parenthesis spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

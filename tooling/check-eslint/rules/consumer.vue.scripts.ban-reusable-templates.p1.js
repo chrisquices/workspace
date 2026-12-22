@@ -5,7 +5,6 @@ export default {
     meta: {
         type: "problem",
         description: "Ban VueUse createReusableTemplate in consumer Vue scripts.",
-        includeInReadme: true,
         schema: [],
         messages: {
             reusableTemplate: "createReusableTemplate is forbidden. Extract reusable markup into a dedicated Vue component with explicit props and emits. If the markup is used only once, inline it directly in the template.",

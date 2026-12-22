@@ -22,7 +22,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use : shorthand for v-bind directives with arguments.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

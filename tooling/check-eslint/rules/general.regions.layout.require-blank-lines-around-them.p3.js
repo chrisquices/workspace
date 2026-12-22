@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Place a blank line before region openings and after region closings.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

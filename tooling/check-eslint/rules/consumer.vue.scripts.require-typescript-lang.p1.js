@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use lang=\"ts\" on top-level Vue script blocks.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "layout",
         description: "Place a blank line before standalone comment groups.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

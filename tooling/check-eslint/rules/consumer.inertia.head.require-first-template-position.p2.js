@@ -16,7 +16,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Place Inertia Head as the first direct child of the root template.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

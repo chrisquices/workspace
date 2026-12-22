@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Place a standalone comment before each group of listener registrations.",
-        includeInReadme: true,
         schema: [],
         messages: {
             comment: "Add a standalone comment immediately above this listener registration. Only consecutive registrations without a blank line may share a comment.",

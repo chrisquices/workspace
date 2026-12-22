@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Keep ternaries on one line when safe and within 100 characters; otherwise use consistent line breaks.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

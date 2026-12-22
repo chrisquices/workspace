@@ -34,7 +34,6 @@ export default {
     meta: {
         type: "problem",
         description: "Define component data as a function returning an object.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

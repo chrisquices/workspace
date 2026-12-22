@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use beforeUnmount and unmounted instead of deprecated destroy lifecycle hooks.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

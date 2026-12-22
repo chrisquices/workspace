@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Ban unused expressions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unusedExpression: "Expected an assignment or function call and instead saw an expression." + " Correct this violation while preserving comments, binding scope, and behavior.",

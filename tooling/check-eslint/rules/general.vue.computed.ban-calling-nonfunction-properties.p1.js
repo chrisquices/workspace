@@ -403,7 +403,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not call Vue computed properties that are not functions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "Use {{ likeProperty }} instead of {{ likeMethod }}." + " Correct this violation while preserving comments, binding scope, and behavior.",

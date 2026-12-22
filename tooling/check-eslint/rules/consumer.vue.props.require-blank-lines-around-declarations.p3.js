@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "layout",
         description: "Put blank lines around top-level const defineProps declarations.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

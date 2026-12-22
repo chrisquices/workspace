@@ -18,7 +18,6 @@ export default {
     meta: {
         type: "problem",
         description: "Ban global wrapper object types in favor of primitive types.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Declare exactly one init function directly inside each UI engine.",
-        includeInReadme: true,
         schema: [],
         messages: {
             required: "Declare exactly one init() function directly inside this engine to contain its startup sequence. Found {{count}}.",

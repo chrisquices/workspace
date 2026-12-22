@@ -20,7 +20,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use template literals ending in a period for standard JavaScript error messages.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

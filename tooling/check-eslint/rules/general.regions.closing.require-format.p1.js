@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "layout",
         description: "Close regions with standalone lowercase endregion comments without titles or dashes.",
-        includeInReadme: true,
         fixable: "code",
         schema: [],
         messages: {

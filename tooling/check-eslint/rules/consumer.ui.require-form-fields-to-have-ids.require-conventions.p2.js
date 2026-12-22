@@ -81,7 +81,6 @@ export default {
             mismatch: "Use \"{{ expected }}\" for the input ID and associated FieldLabel for. Preserve other references to the ID.",
         },
         description: "Follow the require-form-fields-to-have-ids UI component structure and usage conventions.",
-        includeInReadme: true,
     },
 
     create(context) {

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Ban inner parenthesis spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

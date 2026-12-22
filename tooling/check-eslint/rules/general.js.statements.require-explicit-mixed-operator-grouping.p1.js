@@ -25,7 +25,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require explicit mixed-operator grouping.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpectedMixedOperator: "Unexpected mix of '{{leftOperator}}' and '{{rightOperator}}'. Use parentheses to clarify the intended order of operations." + " Correct this violation while preserving comments, binding scope, and behavior.",

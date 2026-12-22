@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Call slot functions with at most one explicit props argument.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unexpected: "Unexpected multiple arguments." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Place commas at the end of lines rather than the beginning.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

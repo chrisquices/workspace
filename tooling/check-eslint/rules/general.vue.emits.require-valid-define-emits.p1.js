@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use a single valid defineEmits declaration with either runtime or type definitions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             hasTypeAndArg: "`defineEmits` has both a type-only emit and an argument." + " Correct this violation while preserving comments, binding scope, and behavior.",

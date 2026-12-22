@@ -13,7 +13,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Use an approved action keyword for Inertia Helper form names; ask the developer about unknown actions.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unsupported: "Unsupported action keyword \"{{action}}\" in Inertia Helper form \"{{name}}\". Supported actions: {{supported}}. Use new for creating, edit for editing, delete for deleting, rename for renaming, move for moving, upload for uploading, search for searching, and restore for restoring. When the operation clearly matches one of these meanings, correct the name and all references while preserving behavior and the required suffix; no new keyword is needed. For any operation outside this list or whose meaning is unclear, agents must stop and ask the developer. Do not disguise an unsupported operation with a supported name, add keywords, or suppress this diagnostic without explicit developer approval. The allowlist is owned by consumer.inertia-helper.forms.require-supported-action-keywords.p1.js.",

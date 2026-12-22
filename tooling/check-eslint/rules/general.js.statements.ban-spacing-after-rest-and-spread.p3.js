@@ -2,7 +2,6 @@ export default {
     meta: {
         type: "layout",
         description: "Ban spacing after rest and spread.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

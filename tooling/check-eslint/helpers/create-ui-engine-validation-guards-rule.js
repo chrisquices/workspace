@@ -45,7 +45,6 @@ export function createUiEngineValidationGuardsRule(objectName, validationName, u
                 prefix: "Start this validation error message with \"{{name}} \" using the config property name, followed by the expected input.",
             },
             description: `Validate each ${objectName} field in its own throwing guard before cross-field checks.`,
-            includeInReadme: true,
         },
 
         create(context) {

@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not use the deprecated Vue $listeners property.",
-        includeInReadme: true,
         schema: [],
         messages: {
             deprecated: "Replace the deprecated $listeners usage with Vue 3 attribute and listener handling. Review $attrs and declared emits, and preserve forwarding behavior.",

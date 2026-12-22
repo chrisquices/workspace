@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Do not use redundant this references in Vue templates.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

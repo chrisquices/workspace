@@ -8,7 +8,6 @@ export default {
     meta: {
         type: "problem",
         description: "Ban the global Function type in favor of explicit callable signatures.",
-        includeInReadme: true,
         schema: [],
         messages: {
             bannedFunctionType: [

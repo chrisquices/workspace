@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "layout",
         description: "Place opening tag markers on the final attribute or tag-name line.",
-        includeInReadme: false,
         fixable: "whitespace",
         schema: [],
         messages: {

@@ -614,7 +614,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Order Vue template attributes using the approved list; ask the developer about unknown attributes.",
-        includeInReadme: true,
         schema: [],
         fixable: "code",
         messages: {

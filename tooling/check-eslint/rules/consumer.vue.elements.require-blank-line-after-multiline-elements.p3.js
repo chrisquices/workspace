@@ -14,7 +14,6 @@ export default {
     meta: {
         type: "layout",
         description: "Separate multiline Vue template elements from following sibling content with a blank line.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

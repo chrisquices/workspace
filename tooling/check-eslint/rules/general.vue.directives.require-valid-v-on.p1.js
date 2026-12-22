@@ -39,7 +39,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use valid v-on modifiers and provide a handler or a stop/prevent modifier.",
-        includeInReadme: true,
         schema: [],
         messages: {
             unsupportedModifier: "'v-on' directives don't support the modifier '{{modifier}}'." + " Correct this violation while preserving comments, binding scope, and behavior.",

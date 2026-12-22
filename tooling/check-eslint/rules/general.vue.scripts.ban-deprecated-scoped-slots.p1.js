@@ -7,7 +7,6 @@ export default {
     meta: {
         type: "problem",
         description: "Use $slots instead of the deprecated $scopedSlots property.",
-        includeInReadme: false,
         schema: [],
         fixable: "code",
         messages: {

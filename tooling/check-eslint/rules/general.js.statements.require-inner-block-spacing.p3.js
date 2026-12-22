@@ -4,7 +4,6 @@ export default {
     meta: {
         type: "layout",
         description: "Require inner block spacing.",
-        includeInReadme: false,
         schema: [],
         fixable: "whitespace",
         messages: {

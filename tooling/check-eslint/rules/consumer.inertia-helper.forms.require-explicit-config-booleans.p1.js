@@ -9,7 +9,6 @@ export default {
     meta: {
         type: "problem",
         description: "Set openable and minimumLoading explicitly to true or false in Inertia Helper config.",
-        includeInReadme: true,
         schema: [],
         messages: {
             config: "Declare an explicit inline config object in useInertiaHelperForm with openable and minimumLoading each set to true or false. Preserve existing behavior; choose these values deliberately rather than guessing defaults.",

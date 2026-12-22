@@ -6,7 +6,6 @@ export default {
     meta: {
         type: "problem",
         description: "Do not access computed properties in data initializers.",
-        includeInReadme: true,
         schema: [],
         messages: {
             cannotBeUsed: "The computed property cannot be used in `data()` because it is before initialization." + " Correct this violation while preserving comments, binding scope, and behavior.",

@@ -15,7 +15,6 @@ export default {
     meta: {
         type: "suggestion",
         description: "Match config presence guards to defaults and optional types.",
-        includeInReadme: true,
         schema: [],
         messages: {
             optional: "Guard optional config field \"{{name}}\" with {{name}} !== undefined && (...) before validating its value.",
