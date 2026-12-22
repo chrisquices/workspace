@@ -2,11 +2,15 @@ import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 
 export { unwrapExpression };
 
-const packageName = "workspace-packages/inertia-helper";
+const packageName = "lib-inertia-helper";
 
 // Openable surfaces share naming and options requirements.
 // AlertDialog is included by its Dialog suffix.
 const surfaceSuffixes = ["Dialog", "Sheet", "Drawer"];
+
+export function isInertiaHelperFormImport(binding) {
+    return binding?.source === packageName && binding.name === "useInertiaHelperForm";
+}
 
 export function isSurfaceName(name) {
     return surfaceSuffixes.some(function (suffix) { return (name.endsWith(suffix)); });

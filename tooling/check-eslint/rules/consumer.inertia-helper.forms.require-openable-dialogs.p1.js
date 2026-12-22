@@ -3,6 +3,7 @@
 // Sheet and Drawer are not part of the approved helper naming convention.
 import { createInertiaCallAnalyzer } from "#eslint/helpers/create-inertia-call-analyzer.js";
 import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/helpers/inertia-helper.js";
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 
 export default {
@@ -29,7 +30,7 @@ export default {
 
                 const factory = resolveImportOrigin(call.callee, sourceCode);
 
-                if (factory?.source !== "workspace-packages/inertia-helper" || factory.name !== "useInertiaHelperForm") {
+                if (!isInertiaHelperFormImport(factory)) {
                     return;
                 }
 

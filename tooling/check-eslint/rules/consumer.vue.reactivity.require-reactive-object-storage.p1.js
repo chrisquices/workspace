@@ -16,6 +16,7 @@
 import htmlElements from "eslint-plugin-vue/dist/utils/html-elements.js";
 import vueUtils from "eslint-plugin-vue/dist/utils/index.js";
 import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/helpers/inertia-helper.js";
 import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
 import { getStaticPropertyName } from "#eslint/helpers/get-static-property-name.js";
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
@@ -133,7 +134,7 @@ export default {
 
             const binding = resolveImportOrigin(init.callee, sourceCode);
 
-            if (binding?.source === "workspace-packages/inertia-helper" && binding.name === "useInertiaHelperForm") {
+            if (isInertiaHelperFormImport(binding)) {
                 return true;
             }
 

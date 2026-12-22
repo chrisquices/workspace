@@ -3,11 +3,12 @@
 // Resolve actual helper receivers and request options using the existing binding
 // utilities. Do not inspect unrelated router/useForm calls or similarly named
 // object properties. Missing callbacks and unresolved options stay untouched.
-// Arrow conversion belongs to js-functions-ban-arrow-syntax; references need
-// manual wrappers preserving arguments, return values, and receiver behavior.
+// general.js.functions.ban-arrow-syntax handles arrow conversion. References
+// need manual wrappers preserving arguments, return values, and receiver behavior.
 
 import { createInertiaCallAnalyzer } from "#eslint/helpers/create-inertia-call-analyzer.js";
 import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/helpers/inertia-helper.js";
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 
 const lifecycleCallbacks = ["onSuccess", "onFinish", "onError"];
@@ -51,7 +52,7 @@ export default {
 
                     const factory = resolveImportOrigin(node.callee, sourceCode);
 
-                    return factory?.source === "workspace-packages/inertia-helper" && factory.name === "useInertiaHelperForm";
+                    return isInertiaHelperFormImport(factory);
                 },
             );
         }

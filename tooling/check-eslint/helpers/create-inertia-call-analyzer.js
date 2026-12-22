@@ -1,4 +1,5 @@
 import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/helpers/inertia-helper.js";
 import { getUnreassignedVariableInitializer } from "#eslint/helpers/get-unreassigned-variable-initializer.js";
 import { getStaticPropertyName } from "#eslint/helpers/get-static-property-name.js";
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
@@ -136,15 +137,9 @@ export function createInertiaCallAnalyzer(sourceCode) {
         );
     }
 
-    function isHelperFactory(call) {
-        const binding = resolveImportOrigin(call.callee, sourceCode);
-
-        return binding?.source === "workspace-packages/inertia-helper" && binding.name === "useInertiaHelperForm";
-    }
-
     function registerForms(calls) {
         for (const call of calls) {
-            if (!isHelperFactory(call)) {
+            if (!isInertiaHelperFormImport(resolveImportOrigin(call.callee, sourceCode))) {
                 continue;
             }
 
@@ -194,7 +189,7 @@ export function createInertiaCallAnalyzer(sourceCode) {
                         return "form";
                     }
 
-                    if (isHelperFactory(node) && objectProperty(node.arguments[0], "form").every(function (value) {
+                    if (isInertiaHelperFormImport(factory) && objectProperty(node.arguments[0], "form").every(function (value) {
                         return value.expression && hasInheritedMethod(value.expression, method, value.seen);
                     })) {
                         return "form";

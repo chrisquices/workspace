@@ -5,6 +5,7 @@
 // disguise an unsupported operation with a supported word to evade a report.
 
 import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/helpers/inertia-helper.js";
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 
 const supportedActions = ["new", "edit", "delete", "rename", "move", "upload", "search", "restore"];
@@ -33,7 +34,7 @@ export default {
 
                 const factory = resolveImportOrigin(call.callee, sourceCode);
 
-                if (factory?.source !== "workspace-packages/inertia-helper" || factory.name !== "useInertiaHelperForm") {
+                if (!isInertiaHelperFormImport(factory)) {
                     return;
                 }
 

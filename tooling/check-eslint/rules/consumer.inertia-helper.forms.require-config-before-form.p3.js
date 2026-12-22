@@ -1,11 +1,12 @@
 
 // Require one inline options object containing config then form. The existing
-// js-objects-require-multiline-literals rule owns multiline object/property
+// general.js.objects.require-multiline-literals rule owns multiline object/property
 // layout, and the indentation rule owns indentation. This rule keeps the call
 // opening on the declaration line and its closing }); together. Shape changes
 // remain manual so property evaluation order and unknown spreads are preserved.
 import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/helpers/inertia-helper.js";
 import { getStaticPropertyName } from "#eslint/helpers/get-static-property-name.js";
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 
@@ -32,7 +33,7 @@ export default {
             CallExpression(node) {
                 const factory = resolveImportOrigin(node.callee, sourceCode);
 
-                if (factory?.source !== "workspace-packages/inertia-helper" || factory.name !== "useInertiaHelperForm") {
+                if (!isInertiaHelperFormImport(factory)) {
                     return;
                 }
 

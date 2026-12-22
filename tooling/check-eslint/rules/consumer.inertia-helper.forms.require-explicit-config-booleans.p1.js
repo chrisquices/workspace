@@ -2,6 +2,7 @@
 // Require explicit booleans without choosing defaults or guessing spread values.
 import { createInertiaCallAnalyzer } from "#eslint/helpers/create-inertia-call-analyzer.js";
 import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/helpers/inertia-helper.js";
 import { getStaticPropertyName } from "#eslint/helpers/get-static-property-name.js";
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 
@@ -26,7 +27,7 @@ export default {
             CallExpression(node) {
                 const factory = resolveImportOrigin(node.callee, sourceCode);
 
-                if (factory?.source !== "workspace-packages/inertia-helper" || factory.name !== "useInertiaHelperForm") {
+                if (!isInertiaHelperFormImport(factory)) {
                     return;
                 }
 
