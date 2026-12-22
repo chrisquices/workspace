@@ -1,0 +1,124 @@
+"""Read literal dependencies and registration data without loading the tools being checked."""
+
+import ast
+from functools import lru_cache
+import json
+import os
+from pathlib import Path
+import shlex
+import subprocess
+
+from helpers.documents import location
+from helpers.manifests import manifest
+from helpers.paths import descendants, folders, is_file
+
+
+def runner_links(path):
+    # Only the runner's own directory is known. Project paths and computed arguments are not.
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        try:
+            words = shlex.split(line, comments=True)
+        except ValueError:
+            continue  # Multiline shell expressions are outside this static check.
+        for word in words:
+            value = word.partition("=")[2] if word.startswith("--") and "=" in word else word
+            for prefix in ("$here/", "${here}/", "$(dirname -- $0)/", "$(dirname $0)/"):
+                if value.startswith(prefix) and not any(char in value[len(prefix):] for char in "$*?"):
+                    yield number, value[len(prefix):], False
+
+
+def python_links(path, tool):
+    tree = ast.parse(path.read_bytes(), filename=str(path))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module == "helpers":
+            modules = ["helpers." + name.name for name in node.names if name.name != "*"]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            modules = [node.module]
+        elif isinstance(node, ast.Import):
+            modules = [item.name for item in node.names]
+        else:
+            continue
+        for module in modules:
+            if module.startswith("helpers."):
+                target = tool.joinpath(*module.split(".")).with_suffix(".py")
+                yield node.lineno, os.path.relpath(target, path.parent), False
+
+
+def inspect_files(command, files):
+    if not files:
+        return {}
+    result = subprocess.run(command, input=json.dumps(files), text=True, capture_output=True,
+                            env={**os.environ, "NODE_OPTIONS": ""}, errors="replace")
+    if result.returncode:
+        raise RuntimeError(f"Could not inspect tooling with {command[0]}. "
+                           f"{(result.stderr or result.stdout).strip()[:500]}")
+    return {Path(name): data or {} for name, data in json.loads(result.stdout).items()}
+
+
+@lru_cache(maxsize=1)
+def sources(workspace):
+    facts = {}
+    javascript, php = [], []
+    for tool in folders(workspace / "tooling"):
+        for path in descendants(tool):
+            if not is_file(path) or path.name == ".gitkeep":
+                continue
+            facts[path] = {}
+            if path.suffix in (".js", ".mjs", ".cjs"):
+                javascript.append(str(path))
+            elif path.suffix in (".php", ".neon"):
+                php.append(str(path))
+            elif path.suffix == ".py":
+                try:
+                    facts[path]["links"] = list(python_links(path, tool))
+                except SyntaxError as error:
+                    facts[path] = {"error": error.msg, "line": error.lineno}
+            elif path == tool / "run.sh":
+                facts[path]["links"] = list(runner_links(path))
+    helpers = Path(__file__).parent
+    facts.update(inspect_files(["node", helpers / "javascript-references.js"], javascript))
+    facts.update(inspect_files(["php", "-n", helpers / "php-references.php"], php))
+    return facts
+
+
+def alias_path(imports, name):
+    if not isinstance(imports, dict):
+        return None
+    exact = imports.get(name)
+    if isinstance(exact, str) and exact.startswith("./"):
+        return Path(exact)
+    for key in sorted(imports, key=len, reverse=True):
+        value = imports[key]
+        if not isinstance(value, str) or not value.startswith("./"):
+            continue
+        if key.endswith("/*") and name.startswith(key[:-1]):
+            return Path(value.replace("*", name.removeprefix(key[:-1])))
+    return None
+
+
+def references(workspace):
+    imports = (manifest(workspace, "package.json") or {}).get("imports")
+    for source, facts in sources(workspace).items():
+        for line, name, allow_directory in facts.get("links", ()):
+            if name.startswith("#"):
+                relative = alias_path(imports, name)
+            else:
+                relative = location(workspace, source, Path(name))
+            yield source, line, name, relative, allow_directory
+
+
+@lru_cache(maxsize=1)
+def reachable(workspace):
+    """Follow the runners through their scripts, configuration files and literal includes."""
+    edges = {}
+    for source, _, _, relative, _ in references(workspace):
+        if relative is not None:
+            edges.setdefault(source, set()).add(workspace / relative)
+    pending = [tool / "run.sh" for tool in folders(workspace / "tooling")]
+    reached = set()
+    while pending:
+        path = pending.pop()
+        if path not in reached:
+            reached.add(path)
+            pending.extend(edges.get(path, ()))
+    return reached
