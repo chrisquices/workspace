@@ -1,8 +1,0 @@
-<?php
-
-use App\Models\User;
-use Illuminate\Support\Facades\Broadcast;
-
-Broadcast::channel('users.{userId}.spaces.{spaceId}.items', function (User $user, int $userId): bool {
-    return $user->id === $userId;
-});
