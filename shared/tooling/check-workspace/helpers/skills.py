@@ -1,4 +1,4 @@
-"""Read SKILL.md once and keep the source line numbers for every section."""
+"""Read skill routers and optional agent metadata with their source line numbers."""
 
 from dataclasses import dataclass
 from functools import lru_cache
@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from typing import Tuple
 
-from helpers.paths import Finding, folders, has_file
+from helpers.paths import Finding, folders, has_file, has_folder
 
 
 DOCS = "## Required Docs"
@@ -14,7 +14,7 @@ INSTRUCTIONS = "## Instructions"
 
 
 @dataclass(frozen=True)
-class Router:
+class SkillDocument:
     path: Path
     lines: Tuple[str, ...]
 
@@ -68,19 +68,47 @@ def skill_files(shared):
             yield folder / "SKILL.md"
 
 
+def agent_folders(shared):
+    for skill in folders(shared / "skills"):
+        if has_folder(skill, "agents"):
+            yield skill / "agents"
+
+
+def agent_files(shared):
+    for folder in agent_folders(shared):
+        if has_file(folder, "openai.yaml"):
+            yield folder / "openai.yaml"
+
+
 @lru_cache(maxsize=None)
-def read_router(path):
+def read_skill_document(path):
     try:
-        return Router(path, tuple(path.read_text(encoding="utf-8").splitlines()))
+        return SkillDocument(path, tuple(path.read_text(encoding="utf-8").splitlines()))
     except (OSError, UnicodeError) as error:
-        return Finding(path, f"Make SKILL.md readable as UTF-8 before checking its layout. {error}")
+        return Finding(path, f"Make {path.name} readable as UTF-8 before checking its layout. {error}")
+
+
+def readable_documents(paths):
+    for path in paths:
+        result = read_skill_document(path)
+        if isinstance(result, SkillDocument):
+            yield result
 
 
 def routers(shared):
-    for path in skill_files(shared):
-        result = read_router(path)
-        if isinstance(result, Router):
-            yield result
+    return readable_documents(skill_files(shared))
+
+
+def interfaces(shared):
+    return readable_documents(agent_files(shared))
+
+
+def interface_fields(shared, number, key):
+    """Check indentation independently from the field name and its inline value."""
+    for document in interfaces(shared):
+        line = document.line(number) or ""
+        indent = line[:len(line) - len(line.lstrip(" \t"))]
+        yield document.path, document.field(number, indent + key)
 
 
 def expect_line(number, expected, instruction):

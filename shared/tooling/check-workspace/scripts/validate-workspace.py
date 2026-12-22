@@ -15,7 +15,7 @@ sys.path.insert(0, str(TOOL))
 
 from helpers.documents import read_lines, read_links
 from helpers.paths import Finding, entries, is_file, kebab
-from helpers.skills import read_router
+from helpers.skills import read_skill_document
 
 
 def rule_identity(path):
@@ -82,7 +82,7 @@ def apply_fixes(rules, errors):
         if len(fixed) == previous:
             break
         entries.cache_clear()
-        read_router.cache_clear()
+        read_skill_document.cache_clear()
         read_lines.cache_clear()
         read_links.cache_clear()
     return len(fixed)
