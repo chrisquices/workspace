@@ -51,6 +51,13 @@ def descendants(parent):
             yield from descendants(item)
 
 
+def naming_entries(workspace):
+    for entry in entries(workspace):
+        yield entry
+        if entry.name in ("docs", "skills", "tooling"):
+            yield from descendants(entry)
+
+
 def tool_subfolders(workspace):
     """Visit real directories inside each tool without following links."""
     for tool in folders(workspace / "tooling"):
