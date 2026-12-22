@@ -24,12 +24,12 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --no-progress --no-plugins --no-scripts
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: composer --no-plugins check:workspace
+      - run: composer --no-plugins check:all
       - name: Require committed repairs
         run: |
           changes=$(git status --porcelain --untracked-files=all)
           if [ -n "$changes" ]; then
             echo "$changes"
-            echo "Run composer check:workspace locally and commit the repairs."
+            echo "Run composer check:all locally and commit the repairs."
             exit 1
           fi
