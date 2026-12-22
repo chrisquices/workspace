@@ -536,7 +536,7 @@ const settings = reactive({
         @pointermove="controls.show()"
         @pointerenter="controls.show()"
         @pointerleave="controls.leave()">
-        <audio ref="audio" preload="metadata" class="hidden" />
+        <audio ref="audio" crossorigin="anonymous" preload="metadata" class="hidden" />
         <img
             v-if="cover.ready && props.thumbnailUrl"
             :src="props.thumbnailUrl"
@@ -575,6 +575,7 @@ const settings = reactive({
                             v-if="props.thumbnailUrl"
                             v-show="cover.ready"
                             :key="props.thumbnailUrl"
+                            crossorigin="anonymous"
                             :src="props.thumbnailUrl"
                             alt=""
                             class="absolute inset-0 size-full object-cover"

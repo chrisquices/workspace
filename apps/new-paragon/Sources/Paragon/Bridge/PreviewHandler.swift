@@ -2,9 +2,25 @@ import Darwin
 import UniformTypeIdentifiers
 import WebKit
 
+// The local waveform analyser and album art canvas need same-origin access to the bytes.
+private func mediaResponse(_ request: URLRequest, status: Int, headers: [String: String]) throws -> HTTPURLResponse {
+    var headers = headers
+    headers["Vary"] = "Origin"
+    if let origin = request.value(forHTTPHeaderField: "Origin") {
+        guard origin == "null" || origin == "file://" else { throw URLError(.noPermissionsToReadFile) }
+        headers["Access-Control-Allow-Origin"] = origin
+    }
+    guard let url = request.url, let response = HTTPURLResponse(url: url, statusCode: status,
+                                                              httpVersion: "HTTP/1.1", headerFields: headers) else {
+        throw URLError(.badServerResponse)
+    }
+    return response
+}
+
 /// Serve local previews to the bundled web view without granting it access to the library.
 @MainActor
 final class PreviewHandler: NSObject, WKURLSchemeHandler {
+    private let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "desktop")
     private let fileIndex: FileIndex
 
     init(fileIndex: FileIndex) { self.fileIndex = fileIndex }
@@ -12,6 +28,10 @@ final class PreviewHandler: NSObject, WKURLSchemeHandler {
     private var requests: [ObjectIdentifier: Task<Void, Never>] = [:]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let index, webView.url == index else {
+            task.didFailWithError(URLError(.noPermissionsToReadFile))
+            return
+        }
         let id = ObjectIdentifier(task)
         requests[id] = Task {
             defer { requests[id] = nil }
@@ -40,7 +60,10 @@ final class PreviewHandler: NSObject, WKURLSchemeHandler {
                         throw URLError(.badURL)
                     }
                     guard !Task.isCancelled else { return }
-                    task.didReceive(URLResponse(url: url, mimeType: mime, expectedContentLength: bytes.count, textEncodingName: nil))
+                    task.didReceive(try mediaResponse(task.request, status: 200, headers: [
+                        "Content-Type": mime, "Content-Length": String(bytes.count),
+                        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"
+                    ]))
                     task.didReceive(bytes)
                     task.didFinish()
                     return
@@ -121,9 +144,7 @@ private actor PreviewStream {
         }
         let length = range.upperBound - range.lowerBound
         headers["Content-Length"] = String(length)
-        guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers) else {
-            throw URLError(.badServerResponse)
-        }
+        let response = try mediaResponse(request, status: status, headers: headers)
         try file.seek(toOffset: UInt64(range.lowerBound))
         return PreviewStream(response: response, file: file, remaining: request.httpMethod == "HEAD" ? 0 : length)
     }
