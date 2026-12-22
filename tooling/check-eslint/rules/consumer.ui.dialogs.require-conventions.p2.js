@@ -19,7 +19,15 @@ function dialogObjectName(node, fallbackToProcessing = false) {
     let expression = attribute?.value?.expression;
 
     while (expression && ["UnaryExpression", "ChainExpression", "TSAsExpression", "TSNonNullExpression", "ParenthesizedExpression"].includes(expression.type)) {
-        expression = expression.type === "UnaryExpression" ? (expression.operator === "!" ? expression.argument : undefined) : expression.expression;
+        if (expression.type === "UnaryExpression") {
+            if (expression.operator !== "!") {
+                return undefined;
+            }
+
+            expression = expression.argument;
+        } else {
+            expression = expression.expression;
+        }
     }
 
     if (expression?.type !== "MemberExpression" || expression.computed || expression.object.type !== "Identifier") {

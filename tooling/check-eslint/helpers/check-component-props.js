@@ -34,7 +34,13 @@ function readProject(configFile) {
     const { proxyCreateProgram } = libraryRequire("@volar/typescript");
     const configFiles = new Set();
     const configHost = {
-        ...ts.sys,
+        useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
+        getCurrentDirectory: ts.sys.getCurrentDirectory,
+        fileExists: ts.sys.fileExists,
+        directoryExists: ts.sys.directoryExists,
+        getDirectories: ts.sys.getDirectories,
+        readDirectory: ts.sys.readDirectory,
+        realpath: ts.sys.realpath,
 
         readFile(path) {
             configFiles.add(path);
@@ -62,11 +68,11 @@ function readProject(configFile) {
         throw new Error(`Cannot read component prop sources: ${ts.flattenDiagnosticMessageText(config.errors[0].messageText, " ")}`);
     }
 
-    const options = {
-        ...config.options,
-        noEmit: true,
-        allowNonTsExtensions: true,
-    };
+    const options = Object.assign({}, config.options);
+
+    options.noEmit = true;
+    options.allowNonTsExtensions = true;
+    vueConfig.vueOptions.skipTemplateCodegen = true;
 
     // Use Vue's public component type, so defaults, runtime props, and imported types agree with vue-tsc.
     const createProgram = proxyCreateProgram(
@@ -74,10 +80,7 @@ function readProject(configFile) {
         ts.createProgram,
         function () {
             return ([
-                vue.createVueLanguagePlugin(ts, options, {
-                    ...vueConfig.vueOptions,
-                    skipTemplateCodegen: true,
-                }, function (id) { return (id); }),
+                vue.createVueLanguagePlugin(ts, options, vueConfig.vueOptions, function (id) { return (id); }),
             ]);
         },
     );
@@ -152,9 +155,8 @@ function readProps(project, name) {
     const parameter = type
         ?.getCallSignatures()[0]
         ?.getParameters()[0];
-    const propsType = propsSymbol
-        ? checker.getTypeOfSymbolAtLocation(propsSymbol, source)
-        : parameter ? checker.getTypeOfSymbolAtLocation(parameter, source) : undefined;
+    const propsDeclaration = propsSymbol ?? parameter;
+    const propsType = propsDeclaration ? checker.getTypeOfSymbolAtLocation(propsDeclaration, source) : undefined;
 
     if (!propsType || propsType.flags & ts.TypeFlags.Any) {
         throw new Error(`Cannot resolve props for <${name}> from ${path}.`);
@@ -239,8 +241,13 @@ function accepts(project, type, value) {
             const tail = elements.length - rest - 1;
 
             return value.every(function (item, index) {
-                return (accepts(project,
-                    elements[index < rest ? index : index >= value.length - tail ? elements.length - (value.length - index) : rest], item));
+                if (index < rest) {
+                    return accepts(project, elements[index], item);
+                }
+
+                const elementIndex = index >= value.length - tail ? elements.length - (value.length - index) : rest;
+
+                return accepts(project, elements[elementIndex], item);
             });
         }
 
@@ -289,22 +296,24 @@ function accepts(project, type, value) {
             });
     }
 
-    const actual = value === null
-        ? checker.getNullType()
-        : value === undefined
-            ? checker.getUndefinedType()
-            : typeof value === "string"
-                ? checker.getStringLiteralType(value)
-                : typeof value === "number"
-                    ? checker.getNumberLiteralType(value)
-                    : typeof value === "boolean"
-                        ? value ? checker.getTrueType() : checker.getFalseType()
-                        : typeof value === "bigint"
-                            ? checker.getBigIntLiteralType({
-                                    negative: value < 0n,
-                                    base10Value: (value < 0n ? -value : value).toString(),
-                                })
-                            : undefined;
+    let actual;
+
+    if (value === null) {
+        actual = checker.getNullType();
+    } else if (value === undefined) {
+        actual = checker.getUndefinedType();
+    } else if (typeof value === "string") {
+        actual = checker.getStringLiteralType(value);
+    } else if (typeof value === "number") {
+        actual = checker.getNumberLiteralType(value);
+    } else if (typeof value === "boolean") {
+        actual = value ? checker.getTrueType() : checker.getFalseType();
+    } else if (typeof value === "bigint") {
+        actual = checker.getBigIntLiteralType({
+            negative: value < 0n,
+            base10Value: (value < 0n ? -value : value).toString(),
+        });
+    }
 
     return !actual || checker.isTypeAssignableTo(actual, type);
 }
@@ -370,7 +379,16 @@ export function checkComponentProps(context, instance) {
                 element: instance.node.rawName,
                 prop: kebab(name),
                 expected: prop.expected,
-                actual: (JSON.stringify(value, function (_, item) { return (item === unknownTemplateValue ? "(dynamic)" : typeof item === "bigint" ? `${item}n` : item); }) ?? String(value)).slice(0, 160),
+                actual: (JSON.stringify(
+                    value,
+                    function (_, item) {
+                        if (item === unknownTemplateValue) {
+                            return "(dynamic)";
+                        }
+
+                        return typeof item === "bigint" ? `${item}n` : item;
+                    },
+                ) ?? String(value)).slice(0, 160),
             },
         });
     }

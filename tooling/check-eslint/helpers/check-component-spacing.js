@@ -288,9 +288,19 @@ export function checkComponentSpacing(context, instance) {
                 })
                 .every(function (token) { return (["HTMLWhitespace", "HTMLComment"].includes(token.type)); });
 
+        let messageId;
+
+        if (afterSibling) {
+            messageId = "siblingSpacing";
+        } else if (edge) {
+            messageId = "edgeSpacing";
+        } else {
+            messageId = instance.entry.unordered && !betweenChildren ? "spacingAbove" : "spacing";
+        }
+
         context.report({
             loc: right.startTag?.loc ?? right.loc,
-            messageId: afterSibling ? "siblingSpacing" : edge ? "edgeSpacing" : instance.entry.unordered && !betweenChildren ? "spacingAbove" : "spacing",
+            messageId: messageId,
             data: {
                 before: left.rawName,
                 after: right.rawName,

@@ -61,9 +61,7 @@ export default {
 
                 const declarator = node.parent?.type === "VariableDeclarator" && node.parent.init === node ? node.parent : null;
                 const declaration = declarator?.parent;
-                const start = declarator
-                    ? declaration.declarations[0] === declarator ? declaration : declarator
-                    : node;
+                const start = declarator && declaration.declarations[0] === declarator ? declaration : declarator ?? node;
                 const open = sourceCode.getTokenAfter(node.typeArguments ?? node.typeParameters ?? node.callee);
                 const argumentOpen = sourceCode.getFirstToken(argument);
                 const argumentClose = sourceCode.getLastToken(argument);

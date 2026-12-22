@@ -413,14 +413,17 @@ export default {
             }
 
             function finishReport() {
+                function removeParentheses(fixer) {
+                    const left = fixer.replaceText(leftParenToken, requiresLeadingSpace(node) ? " " : "");
+                    const right = fixer.replaceText(rightParenToken, requiresTrailingSpace(node) ? " " : "");
+
+                    return [left, right];
+                }
+
                 context.report({
                     node: node,
                     loc: leftParenToken.loc,
-                    fix: safeFix(node, isFixable(node)
-                        ? function (fixer) {
-                            return [fixer.replaceText(leftParenToken, requiresLeadingSpace(node) ? " " : ""), fixer.replaceText(rightParenToken, requiresTrailingSpace(node) ? " " : "")];
-                        }
-                        : null),
+                    fix: safeFix(node, isFixable(node) ? removeParentheses : null),
                     messageId: "unexpected",
                 });
             }

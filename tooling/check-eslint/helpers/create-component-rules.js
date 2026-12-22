@@ -54,7 +54,8 @@ export default function createComponentRules(structure, { forbiddenMessage, once
 
             if (child.group) {
                 pending.push({
-                    ...parent,
+                    name: parent.name,
+                    oncePerFile: parent.oncePerFile,
                     children: child.children,
                 });
 
@@ -90,7 +91,13 @@ export default function createComponentRules(structure, { forbiddenMessage, once
             return getComponentStructureEntry(root, node, context.sourceCode);
         }
 
-        return matchRoot(context, node) ? { ...root, name: node.rawName } : undefined;
+        if (!matchRoot(context, node)) return;
+
+        const entry = Object.assign({}, root);
+
+        entry.name = node.rawName;
+
+        return entry;
     }
 
     function analyze(context, node) {
@@ -163,16 +170,21 @@ export default function createComponentRules(structure, { forbiddenMessage, once
         prepare,
         checkExternal = false,
     } = {}) {
-        return {
-            meta: {
-                type: type,
-                docs: {
-                    description: description,
-                },
-                schema: [],
-                messages: messages,
-                ...(fixable ? { fixable: fixable } : {}),
+        const meta = {
+            type: type,
+            docs: {
+                description: description,
             },
+            schema: [],
+            messages: messages,
+        };
+
+        if (fixable) {
+            meta.fixable = fixable;
+        }
+
+        return {
+            meta: meta,
 
             create(context) {
                 const sourceCode = context.sourceCode;

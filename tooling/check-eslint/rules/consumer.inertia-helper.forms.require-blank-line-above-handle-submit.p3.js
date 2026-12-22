@@ -64,8 +64,9 @@ export default {
                                 && entry.loc.start.line > definition.loc.start.line);
                         });
                         const base = prefix(definition).match(/^[\t ]*/)[0];
+                        const indentUnit = base.includes("\t") ? "\t" : "    ";
 
-                        indent = standalone ? prefix(standalone) : base + (base.includes("\t") ? "\t" : "    ");
+                        indent = standalone ? prefix(standalone) : base + indentUnit;
                     }
 
                     context.report({

@@ -104,7 +104,11 @@ export function getVueAttributeBindings(sourceCode, node) {
             continue;
         }
 
-        const name = !argument ? "modelValue" : argument.type === "VIdentifier" ? argument.rawName : getStaticTemplateValue(argument.expression, undefinedReferences);
+        let name = "modelValue";
+
+        if (argument) {
+            name = argument.type === "VIdentifier" ? argument.rawName : getStaticTemplateValue(argument.expression, undefinedReferences);
+        }
 
         if (typeof name !== "string") {
             forgetBindings();

@@ -183,16 +183,20 @@ export function createPassConfig(priority) {
         ...entries
             .filter(function (entry) { return (priority === undefined || entry.priority === priority); })
             .map(function (entry) {
-                return (({
+                const config = {
                     basePath: workspaceDirectory,
                     files: entry.files,
-                    ...(entry.settings && {
-                        settings: entry.settings,
-                    }),
-                    rules: {
-                        [entry.id]: "error",
-                    },
-                }));
+                };
+
+                if (entry.settings) {
+                    config.settings = entry.settings;
+                }
+
+                config.rules = {
+                    [entry.id]: "error",
+                };
+
+                return config;
             }),
     ];
 }

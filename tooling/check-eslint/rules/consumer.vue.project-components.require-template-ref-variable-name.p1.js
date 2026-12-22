@@ -70,9 +70,14 @@ export default {
                 const component = id.name;
                 const base = componentRefName(component);
                 const key = call.arguments[0];
-                const name = key?.type === "Literal"
-                    ? key.value
-                    : key?.type === "TemplateLiteral" && !key.expressions.length ? key.quasis[0].value.cooked : null;
+                let name;
+
+                if (key?.type === "Literal") {
+                    name = key.value;
+                } else if (key?.type === "TemplateLiteral" && !key.expressions.length) {
+                    name = key.quasis[0].value.cooked;
+                }
+
                 const validKey = typeof name === "string" && matchesComponentRef(name, base);
                 const actual = node.id.name;
 

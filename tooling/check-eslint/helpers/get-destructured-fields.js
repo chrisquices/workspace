@@ -13,9 +13,14 @@ export function getDestructuredFields(pattern, prefix = []) {
             continue;
         }
 
-        const name = property.computed
-            ? property.key.type === "Literal" ? property.key.value : null
-            : property.key.name ?? property.key.value;
+        let name;
+
+        if (property.computed) {
+            name = property.key.type === "Literal" ? property.key.value : null;
+        } else {
+            name = property.key.name ?? property.key.value;
+        }
+
         const path = [...prefix, name];
         const defaulted = property.value.type === "AssignmentPattern";
         const value = defaulted ? property.value.left : property.value;

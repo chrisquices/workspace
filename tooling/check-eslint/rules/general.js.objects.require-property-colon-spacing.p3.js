@@ -266,13 +266,8 @@ export default {
                     };
                 }
 
-                let messageId;
-
-                if (isExtra) {
-                    messageId = side === "key" ? "extraKey" : "extraValue";
-                } else {
-                    messageId = side === "key" ? "missingKey" : "missingValue";
-                }
+                const extra = isKeySide ? "extraKey" : "extraValue";
+                const missing = isKeySide ? "missingKey" : "missingValue";
 
                 context.report({
                     node: property[side],
@@ -282,7 +277,7 @@ export default {
                         key: getKey(property),
                     },
                     fix: safeFix(property[side], fix),
-                    messageId: (messageId) === "extraKey" ? "extraKey" : (messageId) === "extraValue" ? "extraValue" : (messageId) === "missingKey" ? "missingKey" : "missingValue",
+                    messageId: isExtra ? extra : missing,
                 });
             }
         }
@@ -419,6 +414,10 @@ export default {
             }
         }
 
+        function optionsForLine(singleLine) {
+            return singleLine ? singleLineOptions : multiLineOptions;
+        }
+
         const baseRules = alignmentOptions
             ? {
                     ObjectExpression(node) {
@@ -447,13 +446,13 @@ export default {
                 }
             : {
                     Property(node) {
-                        verifySpacing(node, isSingleLine(node.parent) ? singleLineOptions : multiLineOptions);
+                        verifySpacing(node, optionsForLine(isSingleLine(node.parent)));
                     },
 
                     ImportAttribute(node) {
                         const parent = node.parent;
 
-                        verifySpacing(node, isSingleLineImportAttributes(parent, sourceCode) ? singleLineOptions : multiLineOptions);
+                        verifySpacing(node, optionsForLine(isSingleLineImportAttributes(parent, sourceCode)));
                     },
                 };
 
@@ -570,10 +569,11 @@ export default {
 
         function checkAlignGroup(group) {
             let alignColumn = 0;
-            const align = (typeof options.align === "object" ? options.align.on : typeof options.multiLine?.align === "object" ? options.multiLine.align.on : options.multiLine?.align ?? options.align) ?? "colon";
-            const expectedWhitespaceBeforeColon = (typeof options.align === "object" ? options.align.beforeColon : options.multiLine ? typeof options.multiLine.align === "object" ? options.multiLine.align.beforeColon : options.multiLine.beforeColon : options.beforeColon) ?? false ? 1 : 0;
-            const expectedWhitespaceAfterColon = (typeof options.align === "object" ? options.align.afterColon : options.multiLine ? typeof options.multiLine.align === "object" ? options.multiLine.align.afterColon : options.multiLine.afterColon : options.afterColon) ?? true ? 1 : 0;
-            const mode = (typeof options.align === "object" ? options.align.mode : options.multiLine ? typeof options.multiLine.align === "object" ? options.multiLine.align.mode ?? options.multiLine.mode : options.multiLine.mode : options.mode) ?? "strict";
+            const spacing = alignmentOptions ?? multiLineOptions;
+            const align = (alignmentOptions ? alignmentOptions.on : options.align) ?? "colon";
+            const expectedWhitespaceBeforeColon = spacing.beforeColon ? 1 : 0;
+            const expectedWhitespaceAfterColon = (spacing.afterColon ?? true) ? 1 : 0;
+            const mode = spacing.mode ?? "strict";
 
             for (const node of group) if (isKeyTypeNode(node)) {
                 const keyEnd = adjustedColumn(getKeyLocEnd(node));
@@ -589,6 +589,9 @@ export default {
                 const difference = adjustedColumn(toCheck.loc.start) - alignColumn;
 
                 if (difference) {
+                    const extra = align === "colon" ? "extraKey" : "extraValue";
+                    const missing = align === "colon" ? "missingKey" : "missingValue";
+
                     context.report({
                         node: node,
                         fix: safeFix(
@@ -605,7 +608,7 @@ export default {
                             computed: "",
                             key: getKeyText(node),
                         },
-                        messageId: difference > 0 ? align === "colon" ? "extraKey" : "extraValue" : align === "colon" ? "missingKey" : "missingValue",
+                        messageId: difference > 0 ? extra : missing,
                     });
                 }
 
@@ -618,7 +621,7 @@ export default {
         }
 
         function checkIndividualNode(node, { singleLine }) {
-            const expectedWhitespaceBeforeColon = (singleLine ? options.singleLine ? options.singleLine.beforeColon : options.beforeColon : options.multiLine ? options.multiLine.beforeColon : options.beforeColon) ?? false ? 1 : 0;
+            const expectedWhitespaceBeforeColon = optionsForLine(singleLine).beforeColon;
             const expectedWhitespaceAfterColon = (singleLine ? options.singleLine ? options.singleLine.afterColon : options.afterColon : options.multiLine ? options.multiLine.afterColon : options.afterColon) ?? true ? 1 : 0;
             const mode = (singleLine ? options.singleLine ? options.singleLine.mode : options.mode : options.multiLine ? options.multiLine.mode : options.mode) ?? "strict";
 

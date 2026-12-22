@@ -85,9 +85,13 @@ export function trackUiEngineConfigReferences(context, engine) {
         changed = false;
 
         for (const node of nodes) {
-            const target = node.type === "VariableDeclarator"
-                ? node.id
-                : node.type === "AssignmentExpression" && node.operator === "=" ? node.left : null;
+            let target;
+
+            if (node.type === "VariableDeclarator") {
+                target = node.id;
+            } else if (node.type === "AssignmentExpression" && node.operator === "=") {
+                target = node.left;
+            }
 
             if (!target) continue;
 

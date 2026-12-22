@@ -41,9 +41,13 @@ export default {
                                 return null;
                             }
 
-                            const body = declaration.type === "TSTypeAliasDeclaration" && declaration.typeAnnotation.type === "TSTypeLiteral"
-                                ? declaration.typeAnnotation
-                                : declaration.type === "TSInterfaceDeclaration" && declaration.extends.length === 0 ? declaration.body : null;
+                            let body;
+
+                            if (declaration.type === "TSTypeAliasDeclaration" && declaration.typeAnnotation.type === "TSTypeLiteral") {
+                                body = declaration.typeAnnotation;
+                            } else if (declaration.type === "TSInterfaceDeclaration" && declaration.extends.length === 0) {
+                                body = declaration.body;
+                            }
 
                             if (!body || sourceCode.getCommentsInside(reference).length > 0
                                 || sourceCode.getCommentsInside(body).length > 0

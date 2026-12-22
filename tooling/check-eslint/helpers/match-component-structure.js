@@ -172,7 +172,11 @@ function expandGroups(entries, actual, matches) {
 
             if (!entry.special && !entry.forbidden) {
                 const count = remaining.get(entry.name) ?? 0;
-                const consumed = entry.repeatable ? Math.max(entry.required ? 1 : 0, count - minimum(later, entry.name)) : 1;
+                let consumed = 1;
+
+                if (entry.repeatable) {
+                    consumed = Math.max(entry.required ? 1 : 0, count - minimum(later, entry.name));
+                }
 
                 remaining.set(entry.name, Math.max(0, count - consumed));
             }

@@ -101,7 +101,8 @@ export default {
                 const after = leftToken.value === "*";
                 const spaceRequired = mode[side];
                 const node = after ? leftToken : rightToken;
-                const messageId = spaceRequired ? side === "before" ? "missingBefore" : "missingAfter" : side === "before" ? "unexpectedBefore" : "unexpectedAfter";
+                const missing = side === "before" ? "missingBefore" : "missingAfter";
+                const unexpected = side === "before" ? "unexpectedBefore" : "unexpectedAfter";
 
                 context.report({
                     node: node,
@@ -119,7 +120,7 @@ export default {
                             return fixer.removeRange([leftToken.range[1], rightToken.range[0]]);
                         },
                     ),
-                    messageId: (messageId) === "missingBefore" ? "missingBefore" : (messageId) === "missingAfter" ? "missingAfter" : (messageId) === "unexpectedBefore" ? "unexpectedBefore" : "unexpectedAfter",
+                    messageId: spaceRequired ? missing : unexpected,
                 });
             }
         }

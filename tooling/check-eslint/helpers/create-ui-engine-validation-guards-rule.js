@@ -173,9 +173,13 @@ export function createUiEngineValidationGuardsRule(objectName, validationName, u
 
                             if (error?.type === "NewExpression" || error?.type === "CallExpression") {
                                 const callee = unwrap(error.callee);
-                                const name = callee.type === "Identifier"
-                                    ? callee.name
-                                    : callee.type === "MemberExpression" ? callee.computed ? callee.property.value : callee.property.name : null;
+                                let name;
+
+                                if (callee.type === "Identifier") {
+                                    name = callee.name;
+                                } else if (callee.type === "MemberExpression") {
+                                    name = callee.computed ? callee.property.value : callee.property.name;
+                                }
 
                                 message = error.arguments[name === "AggregateError" ? 1 : 0];
                             }

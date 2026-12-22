@@ -142,16 +142,13 @@ export default {
             return sourceCode.getFirstToken("method" in node.parent && node.parent.method || node.parent.type === "MethodDefinition" ? node.parent : node, isStarToken);
         }
 
-        function capitalize(str) {
-            return str[0].toUpperCase() + str.slice(1);
-        }
-
         function checkSpacing(kind, side, leftToken, rightToken) {
             if (!!(rightToken.range[0] - leftToken.range[1]) !== modes[kind][side]) {
                 const after = leftToken.value === "*";
                 const spaceRequired = modes[kind][side];
                 const node = after ? leftToken : rightToken;
-                const messageId = `${spaceRequired ? "missing" : "unexpected"}${capitalize(side)}`;
+                const missing = side === "before" ? "missingBefore" : "missingAfter";
+                const unexpected = side === "before" ? "unexpectedBefore" : "unexpectedAfter";
 
                 context.report({
                     node: node,
@@ -169,7 +166,7 @@ export default {
                             return fixer.removeRange([leftToken.range[1], rightToken.range[0]]);
                         },
                     ),
-                    messageId: (messageId) === "missingBefore" ? "missingBefore" : (messageId) === "missingAfter" ? "missingAfter" : (messageId) === "unexpectedBefore" ? "unexpectedBefore" : "unexpectedAfter",
+                    messageId: spaceRequired ? missing : unexpected,
                 });
             }
         }

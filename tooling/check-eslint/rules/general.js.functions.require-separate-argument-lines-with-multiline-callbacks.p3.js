@@ -51,9 +51,11 @@ export default {
                         && comment.loc.end.line + 1 >= left.loc.end.line);
                 });
 
+            const messageId = isClosing ? "closing" : "argument";
+
             context.report({
                 loc: right.loc,
-                messageId: manual ? "manual" : (isClosing ? "closing" : "argument"),
+                messageId: manual ? "manual" : messageId,
                 fix: manual ? undefined : function (fixer) { return (fixer.replaceTextRange(range, newline + indent)); },
             });
         }

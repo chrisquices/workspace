@@ -16,21 +16,22 @@ export function combineUiRules(description, checks) {
         }
     }
 
-    return {
-        meta: {
-            type: "problem",
-            docs: {
-                description: description,
-            },
-            schema: [],
-            messages: messages,
-            hasSuggestions: rules.some(function (rule) { return rule.meta.hasSuggestions; }),
-            ...(rules.some(function (rule) { return rule.meta.fixable; })
-                ? {
-                        fixable: "code",
-                    }
-                : {}),
+    const meta = {
+        type: "problem",
+        docs: {
+            description: description,
         },
+        schema: [],
+        messages: messages,
+        hasSuggestions: rules.some(function (rule) { return rule.meta.hasSuggestions; }),
+    };
+
+    if (rules.some(function (rule) { return rule.meta.fixable; })) {
+        meta.fixable = "code";
+    }
+
+    return {
+        meta: meta,
 
         create(context) {
             const listeners = new Map();

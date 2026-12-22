@@ -15,19 +15,30 @@ function preservesWhitespace(node) {
     return false;
 }
 
+function getIndentUnit(indent, parentIndent) {
+    if (indent.startsWith(parentIndent) && indent.length > parentIndent.length) {
+        return indent.slice(parentIndent.length);
+    }
+
+    return indent.includes("\t") ? "\t" : "    ";
+}
+
 function multilineClassArray(attribute) {
     if (!attribute.directive || attribute.key.name.name !== "bind") {
         return false;
     }
 
     const argument = attribute.key.argument;
-    const name = argument?.type === "VIdentifier"
-        ? argument.name
-        : argument?.expression?.type === "Literal"
-            ? argument.expression.value
-            : argument?.expression?.type === "TemplateLiteral" && !argument.expression.expressions.length
-                ? argument.expression.quasis[0].value.cooked
-                : undefined;
+    let name;
+
+    if (argument?.type === "VIdentifier") {
+        name = argument.name;
+    } else if (argument?.expression?.type === "Literal") {
+        name = argument.expression.value;
+    } else if (argument?.expression?.type === "TemplateLiteral" && !argument.expression.expressions.length) {
+        name = argument.expression.quasis[0].value.cooked;
+    }
+
     const expression = unwrapExpression(attribute.value?.expression);
 
     return name === "class" && expression?.type === "ArrayExpression" && expression.elements.length > 1;
@@ -156,9 +167,7 @@ function checkMultiLine(context, node) {
             const parentIndent = node.parent?.type === "VElement"
                 ? sourceCode.lines[node.parent.loc.start.line - 1].match(/^[\t ]*/)[0]
                 : "";
-            const indentUnit = indent.startsWith(parentIndent) && indent.length > parentIndent.length
-                ? indent.slice(parentIndent.length)
-                : indent.includes("\t") ? "\t" : "    ";
+            const indentUnit = getIndentUnit(indent, parentIndent);
 
             if (node.startTag.selfClosing) {
                 const ending = sourceCode
@@ -325,9 +334,7 @@ export function checkAttributeLayout(context, instance) {
     const parentIndent = node.parent?.type === "VElement"
         ? sourceCode.lines[node.parent.loc.start.line - 1].match(/^[\t ]*/)[0]
         : "";
-    const indentUnit = indent.startsWith(parentIndent) && indent.length > parentIndent.length
-        ? indent.slice(parentIndent.length)
-        : indent.includes("\t") ? "\t" : "    ";
+    const indentUnit = getIndentUnit(indent, parentIndent);
     const gaps = [];
     let end = startTag.range[0] + node.rawName.length + 1;
 
@@ -417,9 +424,13 @@ export function checkComponentLayout(context, instance) {
             fix: empty && !preservesWhitespace(node)
                 ? function (fixer) {
                     const closing = node.startTag.range[1] - 1;
-                    const space = /\s/.test(sourceCode.text[closing - 1]) ? "" : " ";
+                    let ending = "/>";
 
-                    return fixer.replaceTextRange([closing, node.endTag.range[1]], `${space}/>`);
+                    if (!/\s/.test(sourceCode.text[closing - 1])) {
+                        ending = " />";
+                    }
+
+                    return fixer.replaceTextRange([closing, node.endTag.range[1]], ending);
                 }
                 : undefined,
         });

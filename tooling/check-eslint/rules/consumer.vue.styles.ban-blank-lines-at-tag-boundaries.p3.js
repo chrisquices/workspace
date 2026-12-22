@@ -42,13 +42,15 @@ export default {
             const first = breaks[0];
             const indentation = padding.match(/[\t\f ]*$/u)[0];
             const replacement = padding.slice(0, first.index) + first[0] + indentation;
+            const endMessage = boundary === "closing" ? "closing" : "empty";
+            const boundaryMessage = boundary === "opening" ? "opening" : endMessage;
 
             context.report({
                 loc: {
                     start: source.getLocFromIndex(start),
                     end: source.getLocFromIndex(end),
                 },
-                messageId: !canFix ? "manual" : boundary === "opening" ? "opening" : boundary === "closing" ? "closing" : "empty",
+                messageId: canFix ? boundaryMessage : "manual",
 
                 fix(fixer) { return canFix ? fixer.replaceTextRange([start, end], replacement) : null; },
             });

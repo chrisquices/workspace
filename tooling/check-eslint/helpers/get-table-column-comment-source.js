@@ -22,9 +22,11 @@ export function getTableColumnCommentSource({ sourceCode, instance, candidates, 
 
         if (attribute.value == null) return 1;
 
-        const value = typeof attribute.value === "number"
-            ? attribute.value
-            : typeof attribute.value === "string" && /^\d+$/.test(attribute.value) ? Number(attribute.value) : undefined;
+        let value = attribute.value;
+
+        if (typeof value === "string" && /^\d+$/.test(value)) {
+            value = Number(value);
+        }
 
         return Number.isSafeInteger(value) && value > 0 ? value : undefined;
     }

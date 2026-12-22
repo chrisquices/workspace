@@ -181,8 +181,6 @@ export default {
                 return opts.delimiter === type;
             }
 
-            let messageId = null;
-            let missingDelimiter = false;
             const lastToken = sourceCode.getLastToken(member, {
                 includeComments: false,
             });
@@ -197,29 +195,16 @@ export default {
             const optsComma = getOption("comma");
             const optsNone = getOption("none");
 
-            if (lastToken.value === ";") {
-                if (optsComma) {
-                    messageId = "expectedComma";
-                } else if (optsNone) {
-                    missingDelimiter = true;
-                    messageId = "unexpectedSemi";
-                }
-            } else if (lastToken.value === ",") {
-                if (optsSemi) {
-                    messageId = "expectedSemi";
-                } else if (optsNone) {
-                    missingDelimiter = true;
-                    messageId = "unexpectedComma";
-                }
-            } else if (optsSemi) {
-                missingDelimiter = true;
-                messageId = "expectedSemi";
-            } else if (optsComma) {
-                missingDelimiter = true;
-                messageId = "expectedComma";
-            }
+            const hasDelimiter = lastToken.value === ";" || lastToken.value === ",";
+            const needsChange = (optsNone && hasDelimiter)
+                || (optsSemi && lastToken.value !== ";")
+                || (optsComma && lastToken.value !== ",");
 
-            if (messageId) {
+            if (needsChange) {
+                const missingDelimiter = optsNone || !hasDelimiter;
+                const unexpected = lastToken.value === "," ? "unexpectedComma" : "unexpectedSemi";
+                const expected = optsComma ? "expectedComma" : "expectedSemi";
+
                 context.report({
                     node: lastToken,
                     loc: {
@@ -244,7 +229,7 @@ export default {
                             ? splitMemberFix(member, lastToken, body, nextMember)
                             : undefined,
                     })),
-                    messageId: (messageId) === "unexpectedComma" ? "unexpectedComma" : (messageId) === "unexpectedSemi" ? "unexpectedSemi" : (messageId) === "expectedComma" ? "expectedComma" : "expectedSemi",
+                    messageId: optsNone ? unexpected : expected,
                 });
             }
         }

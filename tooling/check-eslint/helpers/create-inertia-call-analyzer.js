@@ -48,9 +48,11 @@ export function createInertiaCallAnalyzer(sourceCode) {
                 node.test,
                 seen,
                 function (test) {
-                    return test?.type === "Literal"
-                        ? resolve(test.value ? node.consequent : node.alternate, seen, inspect)
-                        : inspect(node, seen);
+                    if (test?.type !== "Literal") {
+                        return inspect(node, seen);
+                    }
+
+                    return resolve(test.value ? node.consequent : node.alternate, seen, inspect);
                 },
             );
         }
@@ -64,9 +66,15 @@ export function createInertiaCallAnalyzer(sourceCode) {
                         return inspect(node, seen);
                     }
 
-                    const useRight = node.operator === "&&"
-                        ? Boolean(left.value)
-                        : node.operator === "||" ? !left.value : left.value === null;
+                    let useRight;
+
+                    if (node.operator === "&&") {
+                        useRight = Boolean(left.value);
+                    } else if (node.operator === "||") {
+                        useRight = !left.value;
+                    } else {
+                        useRight = left.value === null;
+                    }
 
                     return useRight ? resolve(node.right, seen, inspect) : inspect(left, seen);
                 },

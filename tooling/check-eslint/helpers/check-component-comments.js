@@ -173,9 +173,13 @@ function attributeText(node, name, owner) {
     const camelize = function (value) { return (value.replace(/-([a-z])/g, function (_, letter) { return (letter.toUpperCase()); })); };
 
     const literalString = function (expression) {
-        return (expression?.type === "Literal" && typeof expression.value === "string"
-            ? expression.value
-            : expression?.type === "TemplateLiteral" && !expression.expressions.length ? expression.quasis[0].value.cooked : undefined);
+        if (expression?.type === "Literal" && typeof expression.value === "string") {
+            return expression.value;
+        }
+
+        if (expression?.type === "TemplateLiteral" && !expression.expressions.length) {
+            return expression.quasis[0].value.cooked;
+        }
     };
 
     const target = camelize(name);
@@ -201,9 +205,13 @@ function attributeText(node, name, owner) {
         }
 
         const argument = attribute.key.argument;
-        const key = !argument && directive === "model"
-            ? "modelValue"
-            : argument?.type === "VIdentifier" ? argument.rawName : literalString(argument?.expression);
+        let key;
+
+        if (!argument && directive === "model") {
+            key = "modelValue";
+        } else {
+            key = argument?.type === "VIdentifier" ? argument.rawName : literalString(argument?.expression);
+        }
 
         // A spread or unknown key can replace an earlier attribute. Later explicit values remain usable.
         if (key === undefined) {
@@ -316,14 +324,18 @@ function referencedComment(sourceCode, tokenStore, instance, matchers) {
             && (!reference.group || candidate.groups.get(reference.scopePath) === group));
     });
     const matcher = Object.hasOwn(matchers, reference.name) ? matchers[reference.name] : undefined;
-    const matching = matcher
-        ? matcher({
-                sourceCode: sourceCode,
-                instance: instance,
-                candidates: candidates,
-                scope: scope,
-            })
-        : candidates.length === 1 ? candidates[0] : undefined;
+    let matching;
+
+    if (matcher) {
+        matching = matcher({
+            sourceCode: sourceCode,
+            instance: instance,
+            candidates: candidates,
+            scope: scope,
+        });
+    } else if (candidates.length === 1) {
+        matching = candidates[0];
+    }
 
     if (!matching || !candidates.includes(matching) || commentBans
         .get(sourceCode)
@@ -414,18 +426,23 @@ export function checkComponentComments(context, instance, matchers = {}, comment
     const from = instance.entry.comment.from;
     const policy = commentPolicy?.(instance);
     const source = !policy && !from && fixedText === undefined ? sourceText(sourceCode, instance) : undefined;
-    let expected = policy
-        ? policy.expected
-        : from
-            ? referencedComment(sourceCode, tokenStore, instance, matchers)
-            : (fixedText ?? source?.text)?.replace(
-                    /--|[<>]/g,
-                    function (part) {
-                        return ((
-                            part === "--" ? "&#45;&#45;" : part === "<" ? "&lt;" : "&gt;"
-                        ));
-                    },
-                );
+    let expected;
+
+    if (policy) {
+        expected = policy.expected;
+    } else if (from) {
+        expected = referencedComment(sourceCode, tokenStore, instance, matchers);
+    } else {
+        expected = (fixedText ?? source?.text)?.replace(
+            /--|[<>]/g,
+            function (part) {
+                if (part === "--") return "&#45;&#45;";
+
+                return part === "<" ? "&lt;" : "&gt;";
+            },
+        );
+    }
+
     const titleCase = instance.entry.comment.titleCase && !source?.description && !from && !fixedText;
 
     if (titleCase && expected) {
@@ -454,9 +471,11 @@ export function checkComponentComments(context, instance, matchers = {}, comment
         }
 
         if (expected && comment.value.trim() !== expected) {
+            const mismatch = manual || fixedText !== undefined ? "commentFixed" : "commentMismatch";
+
             context.report({
                 loc: comment.loc,
-                messageId: from ? "commentReferenceMismatch" : manual || fixedText !== undefined ? "commentFixed" : "commentMismatch",
+                messageId: from ? "commentReferenceMismatch" : mismatch,
                 data: {
                     element: node.rawName,
                     expected: expected,
@@ -494,6 +513,19 @@ export function checkComponentComments(context, instance, matchers = {}, comment
         return;
     }
 
+    function fixComment(fixer) {
+        if (comment) {
+            return fixer.replaceText(comment, `<!-- ${expected} -->`);
+        }
+
+        const prefix = sourceCode.lines[node.loc.start.line - 1].slice(0, node.loc.start.column);
+        const indentation = prefix.match(/^[\t ]*/)[0];
+        const newline = sourceCode.text.includes("\r\n") ? "\r\n" : "\n";
+        const before = prefix.trim() ? newline + indentation : "";
+
+        return fixer.insertTextBefore(node, `${before}<!-- ${expected} -->${newline}${indentation}`);
+    }
+
     context.report({
         loc: node.startTag.loc,
         messageId: expected ? "commentMissing" : "commentManual",
@@ -501,19 +533,6 @@ export function checkComponentComments(context, instance, matchers = {}, comment
             element: node.rawName,
             expected: expected,
         },
-        fix: expected
-            ? function (fixer) {
-                if (comment) {
-                    return fixer.replaceText(comment, `<!-- ${expected} -->`);
-                }
-
-                const prefix = sourceCode.lines[node.loc.start.line - 1].slice(0, node.loc.start.column);
-                const indentation = prefix.match(/^[\t ]*/)[0];
-                const newline = sourceCode.text.includes("\r\n") ? "\r\n" : "\n";
-                const before = prefix.trim() ? newline + indentation : "";
-
-                return fixer.insertTextBefore(node, `${before}<!-- ${expected} -->${newline}${indentation}`);
-            }
-            : undefined,
+        fix: expected ? fixComment : undefined,
     });
 }

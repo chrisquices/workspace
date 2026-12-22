@@ -33,7 +33,15 @@ function sameBinding(sourceCode, left, right) {
         }
 
         if (node.type === "Literal") {
-            return [node.regex ? "RegExp" : node.bigint !== undefined ? "BigInt" : node.type, node.regex ?? node.bigint ?? node.value];
+            let kind = node.type;
+
+            if (node.regex) {
+                kind = "RegExp";
+            } else if (node.bigint !== undefined) {
+                kind = "BigInt";
+            }
+
+            return [kind, node.regex ?? node.bigint ?? node.value];
         }
 
         if (node.type === "TemplateLiteral" && !node.expressions.length) {
@@ -131,19 +139,26 @@ export function checkComponentAttributes(context, instance) {
                 value: unknownTemplateValue,
             }
             : bindings.attributes.get(camelize(constraint.name));
-        const data = {
-            element: instance.node.rawName,
-            attribute: constraint.name,
-        };
 
-        const report = function (messageId, extra = {}) {
+        const report = function (messageId, extra) {
+            const data = {
+                element: instance.node.rawName,
+                attribute: constraint.name,
+            };
+
+            if (messageId === "attributeValue") {
+                data.expected = extra.expected;
+                data.actual = extra.actual;
+            } else if (messageId === "attributeMismatch") {
+                data.target = extra.target;
+                data.targetAttribute = extra.targetAttribute;
+                data.scope = extra.scope;
+            }
+
             return (context.report({
                 node: authored ?? attribute?.node ?? instance.node.startTag,
                 messageId: messageId,
-                data: {
-                    ...data,
-                    ...extra,
-                },
+                data: data,
             }));
         };
 
@@ -172,11 +187,23 @@ export function checkComponentAttributes(context, instance) {
         }
 
         if (constraint.value !== undefined && attribute?.value !== constraint.value) {
+            const expected = JSON.stringify(constraint.value);
+            let actual = "an unverified binding";
+
+            if (attribute && attribute.value !== unknownTemplateValue) {
+                const serialized = JSON.stringify(
+                    attribute.value,
+                    function (_, value) {
+                        return typeof value === "bigint" ? `${value}n` : value;
+                    },
+                );
+
+                actual = (serialized ?? String(attribute.value)).slice(0, 160);
+            }
+
             report("attributeValue", {
-                expected: JSON.stringify(constraint.value),
-                actual: !attribute || attribute.value === unknownTemplateValue
-                    ? "an unverified binding"
-                    : (JSON.stringify(attribute.value, function (_, value) { return (typeof value === "bigint" ? `${value}n` : value); }) ?? String(attribute.value)).slice(0, 160),
+                expected: expected,
+                actual: actual,
             });
         }
 

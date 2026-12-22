@@ -46,9 +46,13 @@ export default {
                                 safe = false;
                             }
 
-                            const rank = !attribute.directive && name === "setup"
-                                ? 0
-                                : !attribute.directive && name === "lang" ? 1 : 2;
+                            let rank = 2;
+
+                            if (!attribute.directive && name === "setup") {
+                                rank = 0;
+                            } else if (!attribute.directive && name === "lang") {
+                                rank = 1;
+                            }
 
                             if (!attribute.value) {
                                 return {

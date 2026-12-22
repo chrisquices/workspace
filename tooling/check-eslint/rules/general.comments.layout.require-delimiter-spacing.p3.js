@@ -172,8 +172,10 @@ export default {
             {},
         );
 
-        function reportBegin(node, messageId, match, refChar) {
+        function reportBegin(node, match, refChar, hasExceptions = false) {
             const commentIdentifier = node.type.toLowerCase() === "block" ? "/*" : "//";
+            const expected = hasExceptions ? "expectedExceptionAfter" : "expectedSpaceAfter";
+            const unexpected = match?.[1] ? "unexpectedSpaceAfterMarker" : "unexpectedSpaceAfter";
 
             context.report({
                 node: node,
@@ -199,11 +201,11 @@ export default {
                 data: {
                     refChar: refChar,
                 },
-                messageId: (messageId) === "unexpectedSpaceAfterMarker" ? "unexpectedSpaceAfterMarker" : (messageId) === "expectedExceptionAfter" ? "expectedExceptionAfter" : (messageId) === "unexpectedSpaceBefore" ? "unexpectedSpaceBefore" : (messageId) === "unexpectedSpaceAfter" ? "unexpectedSpaceAfter" : (messageId) === "expectedSpaceBefore" ? "expectedSpaceBefore" : "expectedSpaceAfter",
+                messageId: requireSpace ? expected : unexpected,
             });
         }
 
-        function reportEnd(node, messageId, match) {
+        function reportEnd(node, match) {
             context.report({
                 node: node,
                 fix: safeFix(
@@ -221,7 +223,7 @@ export default {
                         return fixer.replaceTextRange([start, end], "");
                     },
                 ),
-                messageId: (messageId) === "unexpectedSpaceAfterMarker" ? "unexpectedSpaceAfterMarker" : (messageId) === "expectedExceptionAfter" ? "expectedExceptionAfter" : (messageId) === "unexpectedSpaceBefore" ? "unexpectedSpaceBefore" : (messageId) === "unexpectedSpaceAfter" ? "unexpectedSpaceAfter" : (messageId) === "expectedSpaceBefore" ? "expectedSpaceBefore" : "expectedSpaceAfter",
+                messageId: requireSpace ? "expectedSpaceBefore" : "unexpectedSpaceBefore",
             });
         }
 
@@ -246,27 +248,19 @@ export default {
                     const hasMarker = rule.captureMarker.exec(node.value);
                     const marker = hasMarker ? commentIdentifier + hasMarker[0] : commentIdentifier;
 
-                    if (rule.hasExceptions) {
-                        reportBegin(node, "expectedExceptionAfter", hasMarker, marker);
-                    } else {
-                        reportBegin(node, "expectedSpaceAfter", hasMarker, marker);
-                    }
+                    reportBegin(node, hasMarker, marker, rule.hasExceptions);
                 }
 
                 if (balanced && type === "block" && !endMatch) {
-                    reportEnd(node, "expectedSpaceBefore", null);
+                    reportEnd(node, null);
                 }
             } else {
                 if (beginMatch) {
-                    if (!beginMatch[1]) {
-                        reportBegin(node, "unexpectedSpaceAfter", beginMatch, commentIdentifier);
-                    } else {
-                        reportBegin(node, "unexpectedSpaceAfterMarker", beginMatch, beginMatch[1]);
-                    }
+                    reportBegin(node, beginMatch, beginMatch[1] || commentIdentifier);
                 }
 
                 if (balanced && type === "block" && endMatch) {
-                    reportEnd(node, "unexpectedSpaceBefore", endMatch);
+                    reportEnd(node, endMatch);
                 }
             }
         }

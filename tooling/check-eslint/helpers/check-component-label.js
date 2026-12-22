@@ -129,6 +129,10 @@ function checkLabelVisibility(context, owner, span, hidden) {
         return;
     }
 
+    const visibilityChange = hidden
+        ? "Set exactly class=\"sr-only\" on the static label span"
+        : "Remove sr-only from this visible span, preserving its other classes";
+
     context.report({
         loc: span.startTag.loc,
         messageId: "labelVisibility",
@@ -136,9 +140,7 @@ function checkLabelVisibility(context, owner, span, hidden) {
             element: owner.rawName,
             instruction: hidden === null
                 ? "Resolve whether the static label must be hidden for this dynamic Button size"
-                : hidden
-                    ? "Set exactly class=\"sr-only\" on the static label span"
-                    : "Remove sr-only from this visible span, preserving its other classes",
+                : visibilityChange,
         },
 
         fix(fixer) {
@@ -380,14 +382,16 @@ export function checkComponentLabel(context, instance) {
         const expected = icon ? children.indexOf(anchor) + 1 : 0;
 
         if (children.indexOf(label.node) !== expected) {
+            const afterIcon = anchor === icon
+                ? "immediately after the first icon"
+                : "immediately after the first icon’s conditional chain";
+
             context.report({
                 loc: label.node.loc,
                 messageId: "labelPosition",
                 data: {
                     element: node.rawName,
-                    placement: icon
-                        ? anchor === icon ? "immediately after the first icon" : "immediately after the first icon’s conditional chain"
-                        : "before all other content",
+                    placement: icon ? afterIcon : "before all other content",
                 },
 
                 fix(fixer) {

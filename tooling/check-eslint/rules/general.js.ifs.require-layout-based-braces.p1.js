@@ -122,9 +122,12 @@ export default {
                     if (!edits.length && safe) return;
                 }
 
+                const blockMessage = multiline ? "braces" : "expand";
+                const layoutMessage = canRemove ? "inline" : blockMessage;
+
                 context.report({
                     node: node,
-                    messageId: !safe ? "manual" : canRemove ? "inline" : multiline ? "braces" : "expand",
+                    messageId: safe ? layoutMessage : "manual",
                     fix: safe ? function (fixer) { return (layout.applyEdits(fixer, edits)); } : undefined,
                 });
             },

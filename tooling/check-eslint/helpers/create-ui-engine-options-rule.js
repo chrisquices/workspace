@@ -64,13 +64,15 @@ export default function createUiEngineOptionsRule({ moduleName, factoryName, con
         const definition = new Map();
 
         for (const entry of entries) {
-            const properties = typeof entry === "string"
-                ? [
-                        [entry, null],
-                    ]
-                : entry && typeof entry === "object" && !Array.isArray(entry)
-                    ? Object.entries(entry)
-                    : [];
+            let properties = [];
+
+            if (typeof entry === "string") {
+                properties = [
+                    [entry, null],
+                ];
+            } else if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+                properties = Object.entries(entry);
+            }
 
             if (properties.length !== 1 || !properties[0][0]) {
                 throw new TypeError(`${factoryName}: each order entry in ${path} must name exactly one property.`);
@@ -355,9 +357,11 @@ export default function createUiEngineOptionsRule({ moduleName, factoryName, con
                     callee.type === "MemberExpression"
                     && binding.node.type === "ImportNamespaceSpecifier"
                 ) {
-                    const name = callee.computed
-                        ? callee.property.type === "Literal" ? callee.property.value : null
-                        : callee.property.name;
+                    if (!callee.computed) {
+                        return callee.property.name === factoryName;
+                    }
+
+                    const name = callee.property.type === "Literal" ? callee.property.value : null;
 
                     return name === factoryName;
                 }

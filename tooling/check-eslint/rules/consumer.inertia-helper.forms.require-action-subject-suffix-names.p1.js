@@ -61,7 +61,7 @@ export default {
                 if (!openable) return;
 
                 const name = node.id.name;
-                const suffix = name.endsWith("AlertDialog") ? "AlertDialog" : name.endsWith("Dialog") ? "Dialog" : null;
+                const suffix = name.match(/(?:Alert)?Dialog$/u)?.[0];
                 const stem = suffix ? name.slice(0, -suffix.length) : "";
                 const words = (suffix ? stem : name).match(/[A-Z]+(?=[A-Z][a-z]|[0-9]|$)|[A-Z]?[a-z]+|[0-9]+/gu) ?? [];
 
