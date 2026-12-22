@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -8,7 +9,12 @@ import vueParser from 'vue-eslint-parser';
 
 const workspaceDirectory = fileURLToPath(new URL('../../../', import.meta.url));
 const rulesDirectory = fileURLToPath(new URL('../rules/', import.meta.url));
-const engineDirectory = resolve(workspaceDirectory, 'projects/lib-strata/headless');
+const strataDirectory = resolve(workspaceDirectory, 'projects/lib-strata');
+const engineDirectory = resolve(strataDirectory, 'headless');
+const workspace = existsSync(strataDirectory) ? {
+    componentTsconfig: resolve(strataDirectory, 'tsconfig.json'),
+    sharedCore: resolve(engineDirectory, 'core'),
+} : {};
 const engineProject = fileURLToPath(new URL('./tsconfig.json', import.meta.url));
 const sourceExtensions = '{js,mjs,cjs,ts,mts,cts,vue}';
 const scripts = `**/*.${sourceExtensions}`;
@@ -65,7 +71,7 @@ export const priorities = [...new Set(entries.map((entry) => entry.priority))].s
 export function createPassConfig(priority) {
     return [
         { ignores: ['**/node_modules/**', '**/vendor/**', '**/dist/**', '**/build/**', '**/public/build/**', '**/bootstrap/**', '**/storage/**', '**/resources/js/actions/**', '**/resources/js/routes/**', '**/resources/js/wayfinder/**'] },
-        { plugins, settings: { workspaceRuleMetadata: ruleMetadata } },
+        { plugins, settings: { workspace, workspaceRuleMetadata: ruleMetadata } },
         { basePath: workspaceDirectory, files: ['**/*.{js,mjs,cjs}'], languageOptions: { globals: globals.node } },
         { basePath: workspaceDirectory, files: ['**/*.{ts,mts,cts}'], languageOptions: { parser: ts.parser } },
         { basePath: workspaceDirectory, files: ['**/*.vue'], languageOptions: { parser: vueParser, parserOptions: { parser: ts.parser } } },

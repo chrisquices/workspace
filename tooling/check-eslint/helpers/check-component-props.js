@@ -3,10 +3,8 @@ import { unknownTemplateValue } from '#eslint/helpers/get-static-template-value.
 import {statSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {basename, dirname, resolve} from 'node:path';
-import {fileURLToPath} from 'node:url';
 
 const libraryRequire = createRequire(import.meta.url);
-const defaultConfig = fileURLToPath(new URL('../../../projects/lib-strata/tsconfig.json', import.meta.url));
 const projects = new Map();
 const sources = new WeakMap();
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
@@ -165,10 +163,11 @@ export function checkComponentProps(context, instance) {
     if (!bindings) return;
     let project = sources.get(sourceCode);
     if (!project) {
-        project = readProject(resolve(
-            context.settings.workspace?.componentTsconfig
-                ?? defaultConfig
-        ));
+        const ts = libraryRequire('typescript');
+        const configFile = context.settings.workspace?.componentTsconfig
+            ?? ts.findConfigFile(dirname(context.physicalFilename ?? context.filename), ts.sys.fileExists);
+        if (!configFile) throw new Error('Cannot check component props without a tsconfig.json or workspace.componentTsconfig.');
+        project = readProject(resolve(configFile));
         sources.set(sourceCode, project);
     }
     const props = readProps(project, instance.entry.name);
