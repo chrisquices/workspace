@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
-import { cn } from "../../utils.js"
+import type { HTMLAttributes } from "vue";
+import { cn } from "../../utils.js";
 
 const props = defineProps<{
-  class?: HTMLAttributes["class"]
-}>()
+    class?: HTMLAttributes["class"]
+}>();
 </script>
 
 <template>
-  <thead
-    data-slot="table-header"
-    :class="cn('[&_tr]:border-b border-border', props.class)"
-  >
-    <slot />
-  </thead>
+    <thead
+        data-slot="table-header"
+        :class="cn('[&_tr]:border-b border-border', props.class)"
+    >
+        <slot />
+    </thead>
 </template>

@@ -1,23 +1,23 @@
 <script setup lang="ts">
-import type {ToastSnapshot} from '../../../headless/toast/index.js';
-import {onBeforeUnmount, shallowRef} from 'vue';
-import {CircleCheck, CircleX, Info, X} from '@lucide/vue';
-import {Button} from '../button/index.js';
-import {createToastHost} from './toast.js';
+import type { ToastSnapshot } from "../../../headless/toast/index.js";
+import { onBeforeUnmount, shallowRef } from "vue";
+import { CircleCheck, CircleX, Info, X } from "@lucide/vue";
+import { Button } from "../button/index.js";
+import { createToastHost } from "./toast.js";
 
-type ToastPosition = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+type ToastPosition = "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right";
 
-const props = withDefaults(defineProps<{position?: ToastPosition}>(), {
-    position: 'top-right',
+const props = withDefaults(defineProps<{ position?: ToastPosition }>(), {
+    position: "top-right",
 });
 
 const positionClasses: Record<ToastPosition, string> = {
-    'top-left': 'top-4 sm:right-auto',
-    'top-center': 'top-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2',
-    'top-right': 'top-4 sm:left-auto',
-    'bottom-left': 'bottom-4 sm:right-auto',
-    'bottom-center': 'bottom-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2',
-    'bottom-right': 'bottom-4 sm:left-auto',
+    'top-left': "top-4 sm:right-auto",
+    'top-center': "top-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2",
+    'top-right': "top-4 sm:left-auto",
+    'bottom-left': "bottom-4 sm:right-auto",
+    'bottom-center': "bottom-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2",
+    'bottom-right': "bottom-4 sm:left-auto",
 };
 
 const notifications = shallowRef<ToastSnapshot[]>([]);

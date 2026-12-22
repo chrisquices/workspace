@@ -1,29 +1,29 @@
-import {callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig} from '../core/index.js';
-import type {SelectionReactiveConfig} from './types.js';
-import {registerSelectionShortcuts} from './page-shortcuts.js';
-import type {ConfigUpdate} from '../core/index.js';
-import type {SelectionShortcutTarget, SelectionConfigFields, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine} from './types.js';
+import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "../core/index.js";
+import type { SelectionReactiveConfig } from "./types.js";
+import { registerSelectionShortcuts } from "./page-shortcuts.js";
+import type { ConfigUpdate } from "../core/index.js";
+import type { SelectionShortcutTarget, SelectionConfigFields, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine } from "./types.js";
 
-export type {SelectionConfigSnapshot, SelectionReactiveConfig, SelectionModifiers, SelectionMode, SelectionRect, SelectionState, SelectionError, SelectionConfig, SelectionOptions, SelectionEngine} from './types.js';
+export type { SelectionConfigSnapshot, SelectionReactiveConfig, SelectionModifiers, SelectionMode, SelectionRect, SelectionState, SelectionError, SelectionConfig, SelectionOptions, SelectionEngine } from "./types.js";
 
-const interactiveControlSelector =
-    "button, a[href], input, textarea, select, option, label, summary, audio[controls], video[controls], " +
-    "th[aria-sort][tabindex='0'], " +
-    "[role='button'], [role='link'], [role='checkbox'], [role='radio'], [role='switch'], [role='textbox'], [role='searchbox'], " +
-    "[role='combobox'], [role='listbox'], [role='slider'], [role='spinbutton'], [role='tab'], " +
-    "[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [contenteditable]:not([contenteditable='false'])";
+const interactiveControlSelector
+    = "button, a[href], input, textarea, select, option, label, summary, audio[controls], video[controls], "
+        + "th[aria-sort][tabindex='0'], "
+        + "[role='button'], [role='link'], [role='checkbox'], [role='radio'], [role='switch'], [role='textbox'], [role='searchbox'], "
+        + "[role='combobox'], [role='listbox'], [role='slider'], [role='spinbutton'], [role='tab'], "
+        + "[role='menuitem'], [role='menuitemcheckbox'], [role='menuitemradio'], [contenteditable]:not([contenteditable='false'])";
 
 export function createSelection<TKey = string | number>(options: SelectionOptions<TKey>): SelectionEngine<TKey> {
 
     // region ----- Configuration ------------------------------------------------------------------------------------------
     validateOptions();
 
-    const {element: initialElement, config: config} = options;
+    const { element: initialElement, config: config } = options;
     const {
         items: {
             count: count = 0,
-            getItemKey: getItemKey = function (index: number) {return index as TKey;},
-            calculateColumnCount: calculateColumnCount = function () {return 1;},
+            getItemKey: getItemKey = function (index: number) { return index as TKey; },
+            calculateColumnCount: calculateColumnCount = function () { return 1; },
             getVerticalTarget: getVerticalTarget = null,
             selector: itemSelector = null,
             getItemIndex: getItemIndex = null,
@@ -69,91 +69,99 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`createSelection: 'config' must be an options object.`);
         }
 
-        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
+        options = {
+            ...options,
+            config: captureEngineConfig(options.config, configurationLayout),
+        };
     }
 
     function validateConfig(update?: ConfigUpdate<keyof SelectionConfigFields<TKey>>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, ...(update.values as Partial<SelectionConfigFields<TKey>>), [update.key]: update.value};
+
+            const values = {
+                ...configValues,
+                ...(update.values as Partial<SelectionConfigFields<TKey>>),
+                [update.key]: update.value,
+            };
 
             if (!Number.isInteger(values.count) || values.count < 0) {
                 throw new TypeError(`items.count must be a non-negative integer.`);
             }
 
-            if (typeof values.getItemKey !== 'function') {
+            if (typeof values.getItemKey !== "function") {
                 throw new TypeError(`items.getItemKey must be a function.`);
             }
 
-            if (!['single', 'multi'].includes(values.mode)) {
+            if (!["single", "multi"].includes(values.mode)) {
                 throw new TypeError(`mode must be 'single' or 'multi'.`);
             }
 
-            if (typeof values.keyboardShortcutsEnabled !== 'boolean') {
+            if (typeof values.keyboardShortcutsEnabled !== "boolean") {
                 throw new TypeError(`shortcuts.enabled must be a boolean.`);
             }
 
-            if (typeof values.pageShortcutsEnabled !== 'boolean') {
+            if (typeof values.pageShortcutsEnabled !== "boolean") {
                 throw new TypeError(`shortcuts.page.enabled must be a boolean.`);
             }
 
-            if (typeof values.defaultShortcutTarget !== 'boolean') {
+            if (typeof values.defaultShortcutTarget !== "boolean") {
                 throw new TypeError(`shortcuts.page.defaultTarget must be a boolean.`);
             }
 
-            if (typeof values.toggleOnClickWhenSelected !== 'boolean') {
+            if (typeof values.toggleOnClickWhenSelected !== "boolean") {
                 throw new TypeError(`click.toggleWhenSelected must be a boolean.`);
             }
 
-            if (typeof values.calculateColumnCount !== 'function') {
+            if (typeof values.calculateColumnCount !== "function") {
                 throw new TypeError(`items.calculateColumnCount must be a function.`);
             }
 
-            if (values.getVerticalTarget !== null && typeof values.getVerticalTarget !== 'function') {
+            if (values.getVerticalTarget !== null && typeof values.getVerticalTarget !== "function") {
                 throw new TypeError(`items.getVerticalTarget must be a function or null.`);
             }
 
-            if (typeof values.delegateClicks !== 'boolean') {
+            if (typeof values.delegateClicks !== "boolean") {
                 throw new TypeError(`click.delegate must be a boolean.`);
             }
 
-            if (typeof values.clearOnEmptyClick !== 'boolean') {
+            if (typeof values.clearOnEmptyClick !== "boolean") {
                 throw new TypeError(`click.clearOnEmpty must be a boolean.`);
             }
 
-            if (typeof values.marqueeEnabled !== 'boolean') {
+            if (typeof values.marqueeEnabled !== "boolean") {
                 throw new TypeError(`marquee.enabled must be a boolean.`);
             }
 
-            if (values.collectIndicesInRect !== null && typeof values.collectIndicesInRect !== 'function') {
+            if (values.collectIndicesInRect !== null && typeof values.collectIndicesInRect !== "function") {
                 throw new TypeError(`marquee.collectIndicesInRect must be a function or null.`);
             }
 
-            if (values.getItemIndex !== null && typeof values.getItemIndex !== 'function') {
+            if (values.getItemIndex !== null && typeof values.getItemIndex !== "function") {
                 throw new TypeError(`items.getItemIndex must be a function or null.`);
             }
 
-            if (values.itemSelector !== null && typeof values.itemSelector !== 'string') {
+            if (values.itemSelector !== null && typeof values.itemSelector !== "string") {
                 throw new TypeError(`items.selector must be a string or null.`);
             }
 
-            if (values.onItemClick !== undefined && typeof values.onItemClick !== 'function') {
+            if (values.onItemClick !== undefined && typeof values.onItemClick !== "function") {
                 throw new TypeError(`events.onItemClick must be a function when provided.`);
             }
 
-            if (values.onEnter !== undefined && typeof values.onEnter !== 'function') {
+            if (values.onEnter !== undefined && typeof values.onEnter !== "function") {
                 throw new TypeError(`events.onEnter must be a function when provided.`);
             }
 
-            if (values.onFocusRequest !== undefined && typeof values.onFocusRequest !== 'function') {
+            if (values.onFocusRequest !== undefined && typeof values.onFocusRequest !== "function") {
                 throw new TypeError(`events.onFocusRequest must be a function when provided.`);
             }
 
-            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+            if (values.onChange !== undefined && typeof values.onChange !== "function") {
                 throw new TypeError(`events.onChange must be a function when provided.`);
             }
 
-            if (values.onError !== undefined && typeof values.onError !== 'function') {
+            if (values.onError !== undefined && typeof values.onError !== "function") {
                 throw new TypeError(`events.onError must be a function when provided.`);
             }
 
@@ -164,79 +172,79 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`items.count must be a non-negative integer.`);
         }
 
-        if (typeof getItemKey !== 'function') {
+        if (typeof getItemKey !== "function") {
             throw new TypeError(`items.getItemKey must be a function.`);
         }
 
-        if (!['single', 'multi'].includes(mode)) {
+        if (!["single", "multi"].includes(mode)) {
             throw new TypeError(`mode must be 'single' or 'multi'.`);
         }
 
-        if (typeof keyboardShortcutsEnabled !== 'boolean') {
+        if (typeof keyboardShortcutsEnabled !== "boolean") {
             throw new TypeError(`shortcuts.enabled must be a boolean.`);
         }
 
-        if (typeof pageShortcutsEnabled !== 'boolean') {
+        if (typeof pageShortcutsEnabled !== "boolean") {
             throw new TypeError(`shortcuts.page.enabled must be a boolean.`);
         }
 
-        if (typeof defaultShortcutTarget !== 'boolean') {
+        if (typeof defaultShortcutTarget !== "boolean") {
             throw new TypeError(`shortcuts.page.defaultTarget must be a boolean.`);
         }
 
-        if (typeof toggleOnClickWhenSelected !== 'boolean') {
+        if (typeof toggleOnClickWhenSelected !== "boolean") {
             throw new TypeError(`click.toggleWhenSelected must be a boolean.`);
         }
 
-        if (typeof calculateColumnCount !== 'function') {
+        if (typeof calculateColumnCount !== "function") {
             throw new TypeError(`items.calculateColumnCount must be a function.`);
         }
 
-        if (getVerticalTarget !== null && typeof getVerticalTarget !== 'function') {
+        if (getVerticalTarget !== null && typeof getVerticalTarget !== "function") {
             throw new TypeError(`items.getVerticalTarget must be a function or null.`);
         }
 
-        if (typeof delegateClicks !== 'boolean') {
+        if (typeof delegateClicks !== "boolean") {
             throw new TypeError(`click.delegate must be a boolean.`);
         }
 
-        if (typeof clearOnEmptyClick !== 'boolean') {
+        if (typeof clearOnEmptyClick !== "boolean") {
             throw new TypeError(`click.clearOnEmpty must be a boolean.`);
         }
 
-        if (typeof marqueeEnabled !== 'boolean') {
+        if (typeof marqueeEnabled !== "boolean") {
             throw new TypeError(`marquee.enabled must be a boolean.`);
         }
 
-        if (collectIndicesInRect !== null && typeof collectIndicesInRect !== 'function') {
+        if (collectIndicesInRect !== null && typeof collectIndicesInRect !== "function") {
             throw new TypeError(`marquee.collectIndicesInRect must be a function or null.`);
         }
 
-        if (getItemIndex !== null && typeof getItemIndex !== 'function') {
+        if (getItemIndex !== null && typeof getItemIndex !== "function") {
             throw new TypeError(`items.getItemIndex must be a function or null.`);
         }
 
-        if (itemSelector !== null && typeof itemSelector !== 'string') {
+        if (itemSelector !== null && typeof itemSelector !== "string") {
             throw new TypeError(`items.selector must be a string or null.`);
         }
 
-        if (onItemClick !== undefined && typeof onItemClick !== 'function') {
+        if (onItemClick !== undefined && typeof onItemClick !== "function") {
             throw new TypeError(`events.onItemClick must be a function when provided.`);
         }
 
-        if (onEnter !== undefined && typeof onEnter !== 'function') {
+        if (onEnter !== undefined && typeof onEnter !== "function") {
             throw new TypeError(`events.onEnter must be a function when provided.`);
         }
 
-        if (onFocusRequest !== undefined && typeof onFocusRequest !== 'function') {
+        if (onFocusRequest !== undefined && typeof onFocusRequest !== "function") {
             throw new TypeError(`events.onFocusRequest must be a function when provided.`);
         }
 
-        if (onChange !== undefined && typeof onChange !== 'function') {
+        if (onChange !== undefined && typeof onChange !== "function") {
             throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
-        if (onError !== undefined && typeof onError !== 'function') {
+        if (onError !== undefined && typeof onError !== "function") {
             throw new TypeError(`events.onError must be a function when provided.`);
         }
 
@@ -283,10 +291,13 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         registerAllEventListeners();
 
         // Respect focus that was already inside an item before the engine was created.
-        handleFocusIn({target: container?.ownerDocument?.activeElement});
+        handleFocusIn({
+            target: container?.ownerDocument?.activeElement,
+        });
 
         // Include native focus in the single initial delivery.
         initialized = true;
+
         notify();
     }
 
@@ -315,77 +326,117 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         unregisterShortcuts?.();
+
         unregisterShortcuts = null;
         shortcutTarget = null;
         if (!container?.ownerDocument) return;
 
         shortcutTarget = {
             element: container,
+
             isEnabled: function () {
                 return !destroyed && configValues.keyboardShortcutsEnabled && configValues.pageShortcutsEnabled;
             },
-            isDefault: function () {return configValues.defaultShortcutTarget;},
+
+            isDefault: function () { return configValues.defaultShortcutTarget; },
+
             handleKeydown: handleKeydown,
         };
         unregisterShortcuts = registerSelectionShortcuts(shortcutTarget);
     }
 
     function removeElementListeners() {
-        elementCleanups.splice(0).forEach(function (cleanup) {
-            cleanup();
-        });
+        elementCleanups
+            .splice(0)
+            .forEach(function (cleanup) {
+                cleanup();
+            });
     }
 
     function setElement(element: HTMLElement | null): void {
         if (destroyed || container === element) return;
 
-        if (element !== null && (!element || typeof element.addEventListener !== 'function' || typeof element.removeEventListener !== 'function')) {
+        if (element !== null && (!element || typeof element.addEventListener !== "function" || typeof element.removeEventListener !== "function")) {
             throw new TypeError(`element must be a DOM element or null.`);
         }
 
         resetMarquee(true);
+
         if (destroyed) return;
 
         removeElementListeners();
+
         container = element;
         mutationVersion++;
+
         registerAllEventListeners();
-        handleFocusIn({target: container?.ownerDocument?.activeElement});
+        handleFocusIn({
+            target: container?.ownerDocument?.activeElement,
+        });
         notify();
     }
 
     function registerAllEventListeners() {
         syncShortcutTarget();
+
         if (!container) return;
 
         registerEventListener(container, "click", handleDelegatedClick);
 
         // Focus — synchronize the active item when native DOM focus moves
-        registerEventListener(container, "focusin", function (event) {
-            handleFocusIn(event);
-        });
+        registerEventListener(
+            container,
+            "focusin",
+            function (event) {
+                handleFocusIn(event);
+            },
+        );
 
         // Keyboard — grid-aware selection when a focusable container is given
-        registerEventListener(container, "keydown", function (event) {
-            handleKeydown(event);
-        });
+        registerEventListener(
+            container,
+            "keydown",
+            function (event) {
+                handleKeydown(event);
+            },
+        );
 
         // Marquee — drag on empty container space to rubber-band-select
-        registerEventListener(container, "pointerdown", function (event) {
-            handleMarqueeDown(event);
-        });
-        registerEventListener(container, "pointermove", function (event) {
-            handleMarqueeMove(event);
-        });
-        registerEventListener(container, "pointerup", function (event) {
-            handleMarqueeUp(event);
-        });
-        registerEventListener(container, "pointercancel", function (event) {
-            handleMarqueeCancel(event);
-        });
-        registerEventListener(container, "lostpointercapture", function (event) {
-            handleMarqueeCancel(event);
-        });
+        registerEventListener(
+            container,
+            "pointerdown",
+            function (event) {
+                handleMarqueeDown(event);
+            },
+        );
+        registerEventListener(
+            container,
+            "pointermove",
+            function (event) {
+                handleMarqueeMove(event);
+            },
+        );
+        registerEventListener(
+            container,
+            "pointerup",
+            function (event) {
+                handleMarqueeUp(event);
+            },
+        );
+        registerEventListener(
+            container,
+            "pointercancel",
+            function (event) {
+                handleMarqueeCancel(event);
+            },
+        );
+        registerEventListener(
+            container,
+            "lostpointercapture",
+            function (event) {
+                handleMarqueeCancel(event);
+            },
+        );
     }
 
     // endregion
@@ -411,11 +462,12 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 listener({
                     ...state,
                     selected: [...state.selected],
-                    marquee: state.marquee ? {...state.marquee} : null
+                    marquee: state.marquee ? { ...state.marquee } : null,
                 });
             }
 
             wrapped = callListener;
+
             subscriptions.set(listener, wrapped);
         }
 
@@ -427,11 +479,17 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     function notify() {
         if (configuration.isApplying()) return;
         if (destroyed || !initialized) return;
+
         configuration.sync();
+
         const configChanged = configuration.hasChanges();
-        if (destroyed || (!changePending && !configChanged)) return;
+
+        if (destroyed || (!changePending && !configChanged)) {
+            return;
+        }
 
         changePending = false;
+
         notifier.notify();
     }
 
@@ -445,7 +503,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             mode: configValues.mode,
             count: configValues.count,
             marqueeing: marqueeing,
-            marquee: marqueeRect ? {...marqueeRect} : null
+            marquee: marqueeRect ? { ...marqueeRect } : null,
         };
     }
 
@@ -454,20 +512,32 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
     const configuration = createEngineConfig<SelectionConfigFields<TKey>, SelectionReactiveConfig<TKey>>({
         layout: configurationLayout,
-        excludeSnapshot: ['document', 'source', 'src', 'sources'],
+        excludeSnapshot: ["document", "source", "src", "sources"],
         values: configValues,
         validate: validateConfig,
-        canApply: function () {return !destroyed;},
+
+        canApply: function () { return !destroyed; },
+
         apply: {
-            count: function (value, update) {setCollection(value, update.values?.getItemKey as (index: number) => TKey ?? configValues.getItemKey);},
-            getItemKey: function (value, update) {setCollection(update.values?.count as number ?? configValues.count, value);},
+            count: function (value, update) { setCollection(value, update.values?.getItemKey as (index: number) => TKey ?? configValues.getItemKey); },
+
+            getItemKey: function (value, update) { setCollection(update.values?.count as number ?? configValues.count, value); },
+
             mode: setMode,
             marqueeEnabled: setMarqueeEnabled,
-            onItemClick: function (value) {configValues.onItemClick = value;},
-            onEnter: function (value) {configValues.onEnter = value;},
-            onFocusRequest: function (value) {configValues.onFocusRequest = value;},
-            onChange: function (value) {configValues.onChange = value;},
-            onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
+
+            onItemClick: function (value) { configValues.onItemClick = value; },
+
+            onEnter: function (value) { configValues.onEnter = value; },
+
+            onFocusRequest: function (value) { configValues.onFocusRequest = value; },
+
+            onChange: function (value) { configValues.onChange = value; },
+
+            onError: function (value) {
+                configValues.onError = value;
+                reportError = createErrorReporter(value);
+            },
         },
         blocked: {
             count: isMarqueeActive,
@@ -478,12 +548,22 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             collectIndicesInRect: isMarqueeActive,
             itemSelector: isMarqueeActive,
         },
-        notify: function () {mutationVersion++; notify();},
+
+        notify: function () {
+            mutationVersion++;
+
+            notify();
+        },
+
         reportFailure: function (update, error) {
             if (!destroyed) {
-                reportError('config-update-failed', 'A selection setting could not be updated.', {key: update.key, error: error});
+                reportError("config-update-failed", "A selection setting could not be updated.", {
+                    key: update.key,
+                    error: error,
+                });
             }
         },
+
         cleanups: cleanups,
     });
     const reactiveConfig = configuration.config;
@@ -502,7 +582,11 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         if (destroyed) return;
-        reportError("selection-update-failed", "The selection could not be updated.", {operation: operation, cause: cause});
+
+        reportError("selection-update-failed", "The selection could not be updated.", {
+            operation: operation,
+            cause: cause,
+        });
     }
 
     // endregion
@@ -519,11 +603,12 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             throw new TypeError(`items.count must be a non-negative integer.`);
         }
 
-        if (typeof nextGetItemKey !== 'function') {
+        if (typeof nextGetItemKey !== "function") {
             throw new TypeError(`items.getItemKey must be a function.`);
         }
 
         resetMarquee(true);
+
         if (destroyed) return;
 
         const version = mutationVersion;
@@ -533,17 +618,28 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
         try {
             const anchorKey = anchor === null ? undefined : configValues.getItemKey(anchor);
-            if (destroyed || mutationVersion !== version) return;
+
+            if (destroyed || mutationVersion !== version) {
+                return;
+            }
 
             const focusedKey = focused === null ? undefined : configValues.getItemKey(focused);
-            if (destroyed || mutationVersion !== version) return;
+
+            if (destroyed || mutationVersion !== version) {
+                return;
+            }
 
             // Preserve identities, including focus and the Shift-range anchor, through reorders.
             for (let index = 0; index < nextCount; index++) {
                 const key = nextGetItemKey(index);
-                if (destroyed || mutationVersion !== version) return;
 
-                if (selected.has(key)) nextSelected.add(key);
+                if (destroyed || mutationVersion !== version) {
+                    return;
+                }
+
+                if (selected.has(key)) {
+                    nextSelected.add(key);
+                }
 
                 if (anchor !== null && Object.is(key, anchorKey)) {
                     nextAnchor = index;
@@ -554,20 +650,27 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 }
             }
         } catch (error) {
-            handleSelectionError('collection', error);
+            handleSelectionError("collection", error);
+
             return;
         }
 
-        if (destroyed || mutationVersion !== version) return;
+        if (destroyed || mutationVersion !== version) {
+            return;
+        }
+
         const changed = configValues.count !== nextCount || anchor !== nextAnchor || focused !== nextFocused || !hasSameSelection(nextSelected);
         const providerChanged = configValues.getItemKey !== nextGetItemKey;
+
         configValues.count = nextCount;
         configValues.getItemKey = nextGetItemKey;
 
         if (changed) {
             applySelectionMembership(nextSelected);
+
             anchor = nextAnchor;
             focused = nextFocused;
+
             setChanged();
         } else if (providerChanged) {
             mutationVersion++;
@@ -578,19 +681,26 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     function setMode(value: SelectionMode) {
         if (configValues.mode === value) return;
+
         const version = mutationVersion;
-        let nextSelected = selected.values().next().value;
+        let nextSelected = selected
+            .values()
+            .next().value;
 
         // A single selection retains the focused selected item when there is one.
-        if (value === 'single' && selected.size > 1 && focused !== null) {
+        if (value === "single" && selected.size > 1 && focused !== null) {
             const key = configValues.getItemKey(focused);
+
             if (selected.has(key)) nextSelected = key;
         }
 
-        if (destroyed || mutationVersion !== version) return;
+        if (destroyed || mutationVersion !== version) {
+            return;
+        }
+
         configValues.mode = value;
 
-        if (value === 'single' && selected.size > 1) {
+        if (value === "single" && selected.size > 1) {
             selected.clear();
             selected.add(nextSelected as TKey);
         }
@@ -601,9 +711,12 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     function setMarqueeEnabled(value: boolean) {
         if (configValues.marqueeEnabled === value) return;
+
         configValues.marqueeEnabled = value;
         if (!value) resetMarquee(true);
+
         mutationVersion++;
+
         notify();
     }
 
@@ -616,7 +729,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     function collectItemElements() {
-        if (!container || !configValues.itemSelector) return [];
+        if (!container || !configValues.itemSelector) {
+            return [];
+        }
 
         return [...container!.querySelectorAll(configValues.itemSelector)].filter(function (element) {
             return typeof element.getBoundingClientRect === "function";
@@ -626,6 +741,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     function getResolvedColumnCount() {
         if (configValues.itemSelector && !configValues.getItemIndex) {
             const itemElements = collectItemElements();
+
             if (itemElements.length === 0) return 1;
 
             const firstTop = itemElements[0].getBoundingClientRect().top;
@@ -633,7 +749,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
             for (const itemElement of itemElements) {
                 const top = itemElement.getBoundingClientRect().top;
+
                 if (Math.abs(top - firstTop) > 1) break;
+
                 columnCount += 1;
             }
 
@@ -654,7 +772,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             return configValues.collectIndicesInRect(rect);
         }
 
-        if (!container || !configValues.itemSelector) return [];
+        if (!container || !configValues.itemSelector) {
+            return [];
+        }
 
         const containerRect = container!.getBoundingClientRect();
         const indices: number[] = [];
@@ -665,14 +785,14 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 x: cellRect.left - containerRect.left - container!.clientLeft + container!.scrollLeft,
                 y: cellRect.top - containerRect.top - container!.clientTop + container!.scrollTop,
                 width: cellRect.width,
-                height: cellRect.height
+                height: cellRect.height,
             };
 
             const intersects = (
-                rect.x < cellBox.x + cellBox.width &&
-                rect.x + rect.width > cellBox.x &&
-                rect.y < cellBox.y + cellBox.height &&
-                rect.y + rect.height > cellBox.y
+                rect.x < cellBox.x + cellBox.width
+                && rect.x + rect.width > cellBox.x
+                && rect.y < cellBox.y + cellBox.height
+                && rect.y + rect.height > cellBox.y
             );
 
             if (intersects) {
@@ -700,29 +820,40 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     function hasSameSelection(nextSelected: Set<TKey>) {
-        if (selected.size !== nextSelected.size) return false;
+        if (selected.size !== nextSelected.size) {
+            return false;
+        }
 
         for (const id of nextSelected) {
             if (!selected.has(id)) return false;
         }
+
         return true;
     }
 
     function hasSameSelectionOrder(nextSelected: Set<TKey>): boolean {
-        if (selected.size !== nextSelected.size) return false;
+        if (selected.size !== nextSelected.size) {
+            return false;
+        }
 
         const keys = nextSelected.values();
+
         for (const id of selected) {
-            if (!Object.is(id, keys.next().value)) return false;
+            if (!Object.is(id, keys.next().value)) {
+                return false;
+            }
         }
+
         return true;
     }
 
     function applySelectionMembership(nextSelected: Set<TKey>): void {
+
         // Retained keys keep their position when a range or marquee rebuilds the selection.
         for (const id of selected) {
             if (!nextSelected.has(id)) selected.delete(id);
         }
+
         for (const id of nextSelected) {
             selected.add(id);
         }
@@ -738,17 +869,20 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             selected: new Set(selected),
             anchor: anchor,
             focused: focused,
-            marquee: marqueeRect ? {...marqueeRect} : null
+            marquee: marqueeRect ? { ...marqueeRect } : null,
         };
 
         try {
             if (update(next) === false) return false;
         } catch (error) {
             handleSelectionError(operation, error, snapshot);
+
             return false;
         }
 
-        if (destroyed || mutationVersion !== version) return false;
+        if (destroyed || mutationVersion !== version) {
+            return false;
+        }
 
         if (operation === "marquee" && (!marqueeing || marqueeSnapshot !== snapshot)) {
             return false;
@@ -768,17 +902,21 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             focused = next.focused;
             marqueeRect = next.marquee;
             marqueeMoved = marqueeRect !== null;
+
             setChanged();
         }
 
         notify();
+
         return !destroyed;
     }
 
     function replaceWith(nextSelected: Set<TKey>, indices: number[]) {
         nextSelected.clear();
+
         for (const index of indices) {
             if (destroyed) return;
+
             nextSelected.add(configValues.getItemKey(index));
         }
     }
@@ -786,8 +924,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     function addRange(nextSelected: Set<TKey>, fromIndex: number, toIndex: number) {
         const step = fromIndex <= toIndex ? 1 : -1;
         const end = toIndex + step;
+
         for (let index = fromIndex; index !== end; index += step) {
             if (destroyed) return;
+
             nextSelected.add(configValues.getItemKey(index));
         }
     }
@@ -796,16 +936,22 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         next.anchor ??= fromIndex;
         next.focused = toIndex;
         if (!additive) next.selected.clear();
+
         addRange(next.selected, next.anchor, toIndex);
     }
 
     function extendRange(fromIndex: number, toIndex: number): void {
         if (destroyed || !isValidIndex(toIndex)) return;
+
         if (configValues.mode !== "multi" || !isValidIndex(fromIndex)) {
-            select(toIndex, {shift: true});
+            select(toIndex, {
+                shift: true,
+            });
+
             return;
         }
-        applySelectionUpdate("select", next => extendDraftRange(next, fromIndex, toIndex));
+
+        applySelectionUpdate("select", function (next) { return (extendDraftRange(next, fromIndex, toIndex)); });
     }
 
     // The click resolver: plain replaces, meta toggles, Shift extends a range from the anchor.
@@ -817,36 +963,51 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
         if (configValues.mode === "multi" && modifiers.meta && (!modifiers.shift || anchor === null)) {
             toggle(index);
+
             return;
         }
 
-        applySelectionUpdate("select", function (next) {
-            if (configValues.mode === "multi" && modifiers.shift && next.anchor !== null) {
-                extendDraftRange(next, next.anchor, index, modifiers.meta);
-                return;
-            }
+        applySelectionUpdate(
+            "select",
+            function (next) {
+                if (configValues.mode === "multi" && modifiers.shift && next.anchor !== null) {
+                    extendDraftRange(next, next.anchor, index, modifiers.meta);
 
-            next.focused = index;
-            replaceWith(next.selected, [index]);
-            next.anchor = index;
-        });
+                    return;
+                }
+
+                next.focused = index;
+
+                replaceWith(next.selected, [index]);
+
+                next.anchor = index;
+            },
+        );
     }
 
     function handleDelegatedClick(event: MouseEvent): void {
-        if (!configValues.delegateClicks || !configValues.itemSelector || event.defaultPrevented) return;
+        if (!configValues.delegateClicks || !configValues.itemSelector || event.defaultPrevented) {
+            return;
+        }
 
         const target = event.target as Element | null;
-        if (!target || typeof target.closest !== "function") return;
+
+        if (!target || typeof target.closest !== "function") {
+            return;
+        }
 
         const item = target.closest(configValues.itemSelector);
+
         if (!item || !container?.contains(item)) return;
 
         const control = target.closest(interactiveControlSelector);
+
         if (control && control !== item) return;
 
         const index = configValues.getItemIndex
             ? configValues.getItemIndex(item)
             : collectItemElements().indexOf(item);
+
         handleItemClick(index, event);
     }
 
@@ -856,11 +1017,15 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         const itemKey = configValues.getItemKey(index);
-        const handled = configValues.toggleOnClickWhenSelected && configValues.mode === 'multi' && selected.size > 0;
+        const handled = configValues.toggleOnClickWhenSelected && configValues.mode === "multi" && selected.size > 0;
+
         if (handled) toggle(index);
 
         if (!destroyed && isValidIndex(index) && Object.is(configValues.getItemKey(index), itemKey) && configValues.onItemClick) {
-            callConsumer(configValues.onItemClick, {index: index, event: event});
+            callConsumer(configValues.onItemClick, {
+                index: index,
+                event: event,
+            });
         }
 
         return handled;
@@ -869,27 +1034,36 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     function toggle(index: number): void {
         if (destroyed || !isValidIndex(index)) return;
 
-        applySelectionUpdate("toggle", function (next) {
-            const id = configValues.getItemKey(index);
+        applySelectionUpdate(
+            "toggle",
+            function (next) {
+                const id = configValues.getItemKey(index);
 
-            if (next.selected.has(id)) {
-                next.selected.delete(id);
-            } else {
-                if (configValues.mode === "single") next.selected.clear();
-                next.selected.add(id);
-            }
+                if (next.selected.has(id)) {
+                    next.selected.delete(id);
+                } else {
+                    if (configValues.mode === "single") {
+                        next.selected.clear();
+                    }
 
-            next.anchor = index;
-            next.focused = index;
-        });
+                    next.selected.add(id);
+                }
+
+                next.anchor = index;
+                next.focused = index;
+            },
+        );
     }
 
     function deselect(index: number): void {
         if (destroyed || !isValidIndex(index)) return;
 
-        applySelectionUpdate("deselect", function (next) {
-            next.selected.delete(configValues.getItemKey(index));
-        });
+        applySelectionUpdate(
+            "deselect",
+            function (next) {
+                next.selected.delete(configValues.getItemKey(index));
+            },
+        );
     }
 
     // Adds the specified range to the existing selection.
@@ -898,21 +1072,30 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             return;
         }
 
-        applySelectionUpdate("select-range", function (next) {
-            addRange(next.selected, fromIndex, toIndex);
-            next.anchor = fromIndex;
-            next.focused = toIndex;
-        });
+        applySelectionUpdate(
+            "select-range",
+            function (next) {
+                addRange(next.selected, fromIndex, toIndex);
+
+                next.anchor = fromIndex;
+                next.focused = toIndex;
+            },
+        );
     }
 
     function selectAll(): void {
-        if (destroyed || configValues.mode === "single") return;
+        if (destroyed || configValues.mode === "single") {
+            return;
+        }
 
-        applySelectionUpdate("select-all", function (next) {
-            if (configValues.count > 0) {
-                addRange(next.selected, 0, configValues.count - 1);
-            }
-        });
+        applySelectionUpdate(
+            "select-all",
+            function (next) {
+                if (configValues.count > 0) {
+                    addRange(next.selected, 0, configValues.count - 1);
+                }
+            },
+        );
     }
 
     function clear(): void {
@@ -921,7 +1104,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         selected.clear();
+
         anchor = null;
+
         setChanged();
         notify();
     }
@@ -944,18 +1129,23 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         focused = index;
+
         setChanged();
         notify();
     }
 
-    function handleFocusIn(event: {target?: EventTarget | null}) {
+    function handleFocusIn(event: { target?: EventTarget | null }) {
         if (destroyed || !configValues.itemSelector) return;
 
         const target = event.target as HTMLElement | null;
-        if (!target || typeof target.closest !== "function") return;
+
+        if (!target || typeof target.closest !== "function") {
+            return;
+        }
 
         try {
             const item = target.closest(configValues.itemSelector);
+
             if (!item || item === container) return;
 
             setFocused(configValues.getItemIndex ? configValues.getItemIndex(item) : collectItemElements().indexOf(item));
@@ -973,16 +1163,21 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             if (shouldIgnoreKeyboard(event)) return;
         } catch (error) {
             handleSelectionError("keyboard", error);
+
             return;
         }
 
         const key = event.key;
 
-        if ((event.metaKey || event.ctrlKey) && (key === "ArrowUp" || key === "ArrowDown")) return;
+        if ((event.metaKey || event.ctrlKey) && (key === "ArrowUp" || key === "ArrowDown")) {
+            return;
+        }
 
         if (key === "Escape") {
             if (marqueeing) event.preventDefault();
+
             cancel();
+
             return;
         }
 
@@ -990,7 +1185,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if (key === "Enter") {
             if (configValues.onEnter) {
                 event.preventDefault();
-                callConsumer(configValues.onEnter, {state: getState(), event: event});
+                callConsumer(configValues.onEnter, {
+                    state: getState(),
+                    event: event,
+                });
             }
 
             return;
@@ -1002,6 +1200,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if ((event.metaKey || event.ctrlKey) && (key === "a" || key === "A")) {
             event.preventDefault();
             selectAll();
+
             return;
         }
 
@@ -1009,6 +1208,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if (key === " " && focused !== null) {
             event.preventDefault();
             toggle(focused);
+
             return;
         }
 
@@ -1018,35 +1218,39 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         event.preventDefault();
-        const updated = applySelectionUpdate("keyboard", function (next) {
-            const columnCount = getResolvedColumnCount();
-            const delta = getArrowDelta(key, columnCount);
-            let nextIndex = next.focused === null ? (delta > 0 ? 0 : configValues.count - 1) : Math.max(0, Math.min(configValues.count - 1, next.focused + delta));
 
-            if (next.focused !== null && (key === "ArrowUp" || key === "ArrowDown")) {
-                const direction = key === "ArrowUp" ? -1 : 1;
-                const target = configValues.getVerticalTarget?.(next.focused, direction, columnCount);
-                const nextRow = Math.floor(next.focused / columnCount) + direction;
+        const updated = applySelectionUpdate(
+            "keyboard",
+            function (next) {
+                const columnCount = getResolvedColumnCount();
+                const delta = getArrowDelta(key, columnCount);
+                let nextIndex = next.focused === null ? (delta > 0 ? 0 : configValues.count - 1) : Math.max(0, Math.min(configValues.count - 1, next.focused + delta));
 
-                if (target !== undefined) {
-                    if (!Number.isInteger(target) || target < 0 || target >= configValues.count) {
-                        throw new RangeError(`items.getVerticalTarget must return a valid item index.`);
+                if (next.focused !== null && (key === "ArrowUp" || key === "ArrowDown")) {
+                    const direction = key === "ArrowUp" ? -1 : 1;
+                    const target = configValues.getVerticalTarget?.(next.focused, direction, columnCount);
+                    const nextRow = Math.floor(next.focused / columnCount) + direction;
+
+                    if (target !== undefined) {
+                        if (!Number.isInteger(target) || target < 0 || target >= configValues.count) {
+                            throw new RangeError(`items.getVerticalTarget must return a valid item index.`);
+                        }
+
+                        nextIndex = target;
+                    } else if (nextRow < 0 || nextRow * columnCount >= configValues.count) {
+                        nextIndex = next.focused;
                     }
-
-                    nextIndex = target;
-                } else if (nextRow < 0 || nextRow * columnCount >= configValues.count) {
-                    nextIndex = next.focused;
                 }
-            }
 
-            // Plain arrows move focus only; Shift extends selection from the anchor.
-            if (event.shiftKey && configValues.mode === "multi") {
-                extendDraftRange(next, next.focused ?? nextIndex, nextIndex);
-            } else {
-                next.focused = nextIndex;
-                next.anchor = nextIndex;
-            }
-        });
+                // Plain arrows move focus only; Shift extends selection from the anchor.
+                if (event.shiftKey && configValues.mode === "multi") {
+                    extendDraftRange(next, next.focused ?? nextIndex, nextIndex);
+                } else {
+                    next.focused = nextIndex;
+                    next.anchor = nextIndex;
+                }
+            },
+        );
 
         if (updated && !destroyed && focused !== null) {
             const index = focused;
@@ -1054,10 +1258,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             try {
                 const elements = collectItemElements();
                 const item = configValues.getItemIndex
-                    ? elements.find(function (element) {return configValues.getItemIndex!(element) === index;})
+                    ? elements.find(function (element) { return configValues.getItemIndex!(element) === index; })
                     : elements[index];
 
-                if (item && 'focus' in item && typeof item.focus === 'function') {
+                if (item && "focus" in item && typeof item.focus === "function") {
                     item.focus();
                 }
             } catch (error) {
@@ -1065,7 +1269,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             }
 
             if (!destroyed && focused === index && configValues.onFocusRequest) {
-                callConsumer(configValues.onFocusRequest, {index: index, event: event});
+                callConsumer(configValues.onFocusRequest, {
+                    index: index,
+                    event: event,
+                });
             }
         }
     }
@@ -1116,12 +1323,12 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     // Pointer position in the container's CONTENT space, so off-screen items are covered by the box.
-    function getContentPoint(event: {clientX: number; clientY: number}) {
+    function getContentPoint(event: { clientX: number, clientY: number }) {
         const rect = container!.getBoundingClientRect();
 
         return {
             x: event.clientX - rect.left - container!.clientLeft + container!.scrollLeft,
-            y: event.clientY - rect.top - container!.clientTop + container!.scrollTop
+            y: event.clientY - rect.top - container!.clientTop + container!.scrollTop,
         };
     }
 
@@ -1133,9 +1340,13 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if (marqueeing || event.defaultPrevented) return;
 
         let snapshot = marqueeSnapshot;
+
         try {
             const target = event.target as HTMLElement | null;
-            if (!target || typeof target.closest !== "function") return;
+
+            if (!target || typeof target.closest !== "function") {
+                return;
+            }
 
             if (!configValues.itemSelector && target !== container) {
                 return;
@@ -1156,13 +1367,14 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             }
 
             const start = getContentPoint(event);
+
             if (destroyed) return;
 
             snapshot = marqueeSnapshot = {
                 selected: new Set(selected),
                 anchor: anchor,
                 version: mutationVersion,
-                pending: changePending
+                pending: changePending,
             };
             marqueeing = true;
             marqueeMoved = false;
@@ -1172,6 +1384,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             marqueeBase = event.metaKey || event.ctrlKey || event.shiftKey
                 ? new Set(selected)
                 : null;
+
             setChanged();
             container!.setPointerCapture(event.pointerId);
             event.preventDefault();
@@ -1187,30 +1400,42 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         const snapshot = marqueeSnapshot!;
-        applySelectionUpdate("marquee", function (next) {
-            const point = getContentPoint(event);
 
-            // Below the threshold it's still a click, not a marquee.
-            if (!marqueeMoved && Math.abs(point.x - marqueeStartX) < 4 && Math.abs(point.y - marqueeStartY) < 4) {
-                return false;
-            }
+        applySelectionUpdate(
+            "marquee",
+            function (next) {
+                const point = getContentPoint(event);
 
-            next.marquee = {x: Math.min(marqueeStartX, point.x), y: Math.min(marqueeStartY, point.y), width: Math.abs(point.x - marqueeStartX), height: Math.abs(point.y - marqueeStartY)};
-            const indices = collectResolvedIndicesInRect({...next.marquee});
+                // Below the threshold it's still a click, not a marquee.
+                if (!marqueeMoved && Math.abs(point.x - marqueeStartX) < 4 && Math.abs(point.y - marqueeStartY) < 4) {
+                    return false;
+                }
 
-            if (destroyed || !marqueeing || marqueeSnapshot !== snapshot) {
-                return false;
-            }
+                next.marquee = {
+                    x: Math.min(marqueeStartX, point.x),
+                    y: Math.min(marqueeStartY, point.y),
+                    width: Math.abs(point.x - marqueeStartX),
+                    height: Math.abs(point.y - marqueeStartY),
+                };
+                const indices = collectResolvedIndicesInRect({
+                    ...next.marquee,
+                });
 
-            next.selected = new Set(marqueeBase);
-            for (const index of indices) {
                 if (destroyed || !marqueeing || marqueeSnapshot !== snapshot) {
                     return false;
                 }
 
-                next.selected.add(configValues.getItemKey(index));
-            }
-        });
+                next.selected = new Set(marqueeBase);
+
+                for (const index of indices) {
+                    if (destroyed || !marqueeing || marqueeSnapshot !== snapshot) {
+                        return false;
+                    }
+
+                    next.selected.add(configValues.getItemKey(index));
+                }
+            },
+        );
     }
 
     function handleMarqueeUp(event: PointerEvent) {
@@ -1221,8 +1446,12 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         // A bare click on empty space (no drag, no modifier) clears the selection — Finder behavior.
         if (!marqueeMoved && marqueeBase === null && configValues.clearOnEmptyClick) {
             selected.clear();
+
             anchor = null;
-            container?.ownerDocument?.getSelection?.()?.removeAllRanges();
+
+            container?.ownerDocument
+                ?.getSelection?.()
+                ?.removeAllRanges();
         }
 
         resetMarquee(false);
@@ -1246,13 +1475,14 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
         const pointerId = marqueePointerId!;
         const snapshot = marqueeSnapshot!;
-        const unpublished = changePending && mutationVersion === snapshot.version + 1 &&
-            (restoreSelection || (anchor === snapshot.anchor && hasSameSelectionOrder(snapshot.selected)));
+        const unpublished = changePending && mutationVersion === snapshot.version + 1
+            && (restoreSelection || (anchor === snapshot.anchor && hasSameSelectionOrder(snapshot.selected)));
 
         // Preserve focus changes made through navigation or native DOM focus during the gesture.
         if (restoreSelection) {
             selected.clear();
-            snapshot.selected.forEach(function (id: TKey) {selected.add(id);});
+            snapshot.selected.forEach(function (id: TKey) { selected.add(id); });
+
             anchor = snapshot.anchor;
         }
 
@@ -1265,11 +1495,13 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         marqueeStartY = 0;
         marqueeBase = null;
         marqueeSnapshot = null;
+
         setChanged();
 
         // Capture callbacks can cancel a start before it was delivered. Preserve that net no-op,
         // before releasing capture or reporting errors can reenter and publish newer changes.
         if (unpublished) changePending = snapshot.pending;
+
         const version = mutationVersion;
 
         try {
@@ -1279,8 +1511,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         } catch (error) {
             if (!restoreSelection && mutationVersion === version && (anchor !== snapshot.anchor || !hasSameSelectionOrder(snapshot.selected))) {
                 selected.clear();
-                snapshot.selected.forEach(function (id: TKey) {selected.add(id);});
+                snapshot.selected.forEach(function (id: TKey) { selected.add(id); });
+
                 anchor = snapshot.anchor;
+
                 setChanged();
             }
 
@@ -1299,6 +1533,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         resetMarquee(true);
         removeElementListeners();
         unregisterShortcuts?.();
+
         unregisterShortcuts = null;
         shortcutTarget = null;
 
@@ -1307,6 +1542,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         });
 
         cleanups.length = 0; // release references to the cleanup functions and their event targets
+
         notifier.destroy();
     }
 
@@ -1331,7 +1567,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         cancel: cancel,
         clear: clear,
         isSelected: isSelected,
-        destroy: destroy
+        destroy: destroy,
     };
 }
 
@@ -1356,24 +1592,69 @@ function getArrowDelta(key: string, columns: number) {
 }
 
 const configurationLayout = {
-    count: {path: ["items","count"]},
-    getItemKey: {path: ["items","getItemKey"]},
-    mode: {path: ["mode"]},
-    keyboardShortcutsEnabled: {path: ["shortcuts","enabled"]},
-    pageShortcutsEnabled: {path: ["shortcuts","page","enabled"]},
-    defaultShortcutTarget: {path: ["shortcuts","page","defaultTarget"]},
-    toggleOnClickWhenSelected: {path: ["click","toggleWhenSelected"]},
-    calculateColumnCount: {path: ["items","calculateColumnCount"]},
-    getVerticalTarget: {path: ["items","getVerticalTarget"]},
-    marqueeEnabled: {path: ["marquee","enabled"]},
-    delegateClicks: {path: ["click","delegate"]},
-    clearOnEmptyClick: {path: ["click","clearOnEmpty"]},
-    collectIndicesInRect: {path: ["marquee","collectIndicesInRect"]},
-    itemSelector: {path: ["items","selector"]},
-    getItemIndex: {path: ["items","getItemIndex"]},
-    onItemClick: {path: ["events","onItemClick"], optional: true},
-    onEnter: {path: ["events","onEnter"], optional: true},
-    onFocusRequest: {path: ["events","onFocusRequest"], optional: true},
-    onChange: {path: ["events","onChange"], optional: true},
-    onError: {path: ["events","onError"], optional: true},
+    count: {
+        path: ["items", "count"],
+    },
+    getItemKey: {
+        path: ["items", "getItemKey"],
+    },
+    mode: {
+        path: ["mode"],
+    },
+    keyboardShortcutsEnabled: {
+        path: ["shortcuts", "enabled"],
+    },
+    pageShortcutsEnabled: {
+        path: ["shortcuts", "page", "enabled"],
+    },
+    defaultShortcutTarget: {
+        path: ["shortcuts", "page", "defaultTarget"],
+    },
+    toggleOnClickWhenSelected: {
+        path: ["click", "toggleWhenSelected"],
+    },
+    calculateColumnCount: {
+        path: ["items", "calculateColumnCount"],
+    },
+    getVerticalTarget: {
+        path: ["items", "getVerticalTarget"],
+    },
+    marqueeEnabled: {
+        path: ["marquee", "enabled"],
+    },
+    delegateClicks: {
+        path: ["click", "delegate"],
+    },
+    clearOnEmptyClick: {
+        path: ["click", "clearOnEmpty"],
+    },
+    collectIndicesInRect: {
+        path: ["marquee", "collectIndicesInRect"],
+    },
+    itemSelector: {
+        path: ["items", "selector"],
+    },
+    getItemIndex: {
+        path: ["items", "getItemIndex"],
+    },
+    onItemClick: {
+        path: ["events", "onItemClick"],
+        optional: true,
+    },
+    onEnter: {
+        path: ["events", "onEnter"],
+        optional: true,
+    },
+    onFocusRequest: {
+        path: ["events", "onFocusRequest"],
+        optional: true,
+    },
+    onChange: {
+        path: ["events", "onChange"],
+        optional: true,
+    },
+    onError: {
+        path: ["events", "onError"],
+        optional: true,
+    },
 } as const;

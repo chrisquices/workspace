@@ -1,29 +1,36 @@
-import {getPigmentBrush} from './brush.js';
-import {getPaintCurrent, getFlightTime} from './current.js';
-import {parsePaintPass, parsePaintPlan} from './paint-plan.js';
-import {applyGrainColor, applyHomeLayers, getPreparedPass, getReferencePlane} from './pigment.js';
-import type {PaintingClip, PreparedPainting, PaintBrushMode, PaintPlan, PaintResolution, PaintState, PartigenPaintFrame, PartigenRaster, PreparedPass} from './types.js';
+import { getPigmentBrush } from "./brush.js";
+import { getPaintCurrent, getFlightTime } from "./current.js";
+import { parsePaintPass, parsePaintPlan } from "./paint-plan.js";
+import { applyGrainColor, applyHomeLayers, getPreparedPass, getReferencePlane } from "./pigment.js";
+import type { PaintingClip, PreparedPainting, PaintBrushMode, PaintPlan, PaintResolution, PaintState, PartigenPaintFrame, PartigenRaster, PreparedPass } from "./types.js";
 
 /** The same centered cover transform is used to display the paper and to locate input on it. */
-export function getPaintPlacement(width: number, height: number, paper: Pick<PartigenPaintFrame, 'width' | 'height' | 'fit' | 'view'>) {
-    const fit = paper.fit === 'contain' ? Math.min(width / paper.width, height / paper.height) : Math.max(width / paper.width, height / paper.height);
+export function getPaintPlacement(width: number, height: number, paper: Pick<PartigenPaintFrame, "width" | "height" | "fit" | "view">) {
+    const fit = paper.fit === "contain" ? Math.min(width / paper.width, height / paper.height) : Math.max(width / paper.width, height / paper.height);
     const scale = fit * (paper.view?.zoom ?? 1);
     const sw = paper.width * scale, sh = paper.height * scale;
     const left = sw < width ? (width - sw) / 2 : Math.max(width - sw, Math.min(0, width / 2 - sw * (paper.view?.x ?? 50) / 100));
     const top = sh < height ? (height - sh) / 2 : Math.max(height - sh, Math.min(0, height / 2 - sh * (paper.view?.y ?? 50) / 100));
-    return {scale: scale, left: left, top: top};
+
+    return {
+        scale: scale,
+        left: left,
+        top: top,
+    };
 }
 
-function getPaintSize(size: PaintPlan['size'], resolution: PaintResolution): PaintPlan['size'] {
-    if (resolution === 'original') return size;
+function getPaintSize(size: PaintPlan["size"], resolution: PaintResolution): PaintPlan["size"] {
+    if (resolution === "original") return size;
+
     const [width, height] = size;
-    const longEdge = resolution === 'hd' ? 1280 : 1920;
-    const shortEdge = resolution === 'hd' ? 720 : 1080;
+    const longEdge = resolution === "hd" ? 1280 : 1920;
+    const shortEdge = resolution === "hd" ? 720 : 1080;
     const scale = Math.min(longEdge / Math.max(width, height), shortEdge / Math.min(width, height));
+
     return [Math.round(width * scale), Math.round(height * scale)];
 }
 
-export function getPaintingRuntime(instruction: unknown, input: PartigenRaster | undefined, document: Document | undefined, resolution: PaintResolution = 'original') {
+export function getPaintingRuntime(instruction: unknown, input: PartigenRaster | undefined, document: Document | undefined, resolution: PaintResolution = "original") {
     return getPreparedPlayback(getPreparedPainting(instruction, input, document, resolution), document);
 }
 
@@ -35,34 +42,57 @@ export function getPreparedPainting(instruction: unknown, input: PartigenRaster 
     const reference = input ? getReferencePlane(input, width, height, paper) : null;
     const undercoat = new Uint8ClampedArray(width * height * 4);
     const paperPixel = new Uint32Array(Uint8Array.of(paper >>> 16, paper >>> 8, paper, 255).buffer)[0];
+
     new Uint32Array(undercoat.buffer).fill(paperPixel);
+
     const cache = new Map<number, Uint8ClampedArray<ArrayBuffer>>();
     const passes = plan.passes.map(function (pass, index) {
         const prepared = getPreparedPass(pass, width, height, paper, plan.seed + index * 719, reference, document, undercoat, cache);
+
         onPass?.(index + 1, plan.passes.length);
+
         return prepared;
     });
-    return {plan: plan, passes: passes, width: width, height: height, paper: paper, paperPixel: paperPixel, reference: reference, undercoat: undercoat};
+
+    return {
+        plan: plan,
+        passes: passes,
+        width: width,
+        height: height,
+        paper: paper,
+        paperPixel: paperPixel,
+        reference: reference,
+        undercoat: undercoat,
+    };
 }
 
 export function getPreparedPlayback(data: PreparedPainting, document: Document | undefined) {
-    const {plan: plan, passes: passes, width: width, height: height, paper: paper, paperPixel: paperPixel, reference: reference, undercoat: undercoat} = data;
-    function getNextPass(pass: PreparedPass['instruction'], index: number): PreparedPass {
+    const { plan: plan, passes: passes, width: width, height: height, paper: paper, paperPixel: paperPixel, reference: reference, undercoat: undercoat } = data;
+
+    function getNextPass(pass: PreparedPass["instruction"], index: number): PreparedPass {
         return getPreparedPass(pass, width, height, paper, plan.seed + index * 719, reference, document, undercoat);
     }
+
     return getPaintPlayback(plan, passes, width, height, paperPixel, getNextPass);
 }
 
 function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number, height: number, paperPixel: number,
-    getNextPass: (pass: PreparedPass['instruction'], index: number) => PreparedPass) {
-    const frame: PartigenPaintFrame = {fit: plan.fit, width: width, height: height, pixels: new Uint8ClampedArray(width * height * 4), revision: 0, grains: []};
+    getNextPass: (pass: PreparedPass["instruction"], index: number) => PreparedPass) {
+    const frame: PartigenPaintFrame = {
+        fit: plan.fit,
+        width: width,
+        height: height,
+        pixels: new Uint8ClampedArray(width * height * 4),
+        revision: 0,
+        grains: [],
+    };
     const pigment = new Uint8ClampedArray(frame.pixels.length);
     const colors = new Uint32Array(pigment.buffer);
     const present = new Uint16Array(colors.length);
     const display = new Uint32Array(frame.pixels.buffer);
     const brush = getPigmentBrush(frame, passes, present, paperPixel, plan.seed);
-    let total = passes.reduce(function (sum, pass) {return sum + pass.instruction.durationMs;}, 0);
-    let status: PaintState['status'] = 'playing';
+    let total = passes.reduce(function (sum, pass) { return sum + pass.instruction.durationMs; }, 0);
+    let status: PaintState["status"] = "playing";
     let index = 0;
     let time = 0;
     let elapsed = 0;
@@ -77,23 +107,55 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
         let start = 0;
         const layers = passes.map(function (pass) {
             const end = start + pass.instruction.durationMs;
-            const layer = {label: pass.instruction.label, startMs: start, endMs: end, grains: pass.order.length};
+            const layer = {
+                label: pass.instruction.label,
+                startMs: start,
+                endMs: end,
+                grains: pass.order.length,
+            };
+
             start = end;
             return layer;
         });
-        return {inspectedLayer: inspected, view: {...(frame.view ?? {x: 50, y: 50, zoom: 1})}, fit: frame.fit ?? 'cover', layers: layers, width: width, height: height, title: plan.title, status: status, brush: brush.getState(), pass: index + 1, count: passes.length,
-            label: passes[index].instruction.label, elapsedMs: elapsed, durationMs: total};
+
+        return {
+            inspectedLayer: inspected,
+            view: {
+                ...(frame.view ?? {
+                    x: 50,
+                    y: 50,
+                    zoom: 1,
+                }),
+            },
+            fit: frame.fit ?? "cover",
+            layers: layers,
+            width: width,
+            height: height,
+            title: plan.title,
+            status: status,
+            brush: brush.getState(),
+            pass: index + 1,
+            count: passes.length,
+            label: passes[index].instruction.label,
+            elapsedMs: elapsed,
+            durationMs: total,
+        };
     }
 
     function getPlan(): PaintPlan {
-        return {...plan, passes: passes.map(function (pass) {return pass.instruction;})};
+        return {
+            ...plan,
+            passes: passes.map(function (pass) { return pass.instruction; }),
+        };
     }
 
     function applyPigment(pass: PreparedPass, end: number): void {
         for (; deposited < end; deposited++) {
             const id = pass.order[deposited];
             const p = id * 4;
+
             applyGrainColor(pigment, p, pass.pixels, p);
+
             present[id] |= 1 << index;
 
             if (soloBytes && inspected === index) {
@@ -103,26 +165,31 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
     }
 
     function applyPaintTime(milliseconds: number): boolean {
-        if (status !== 'playing' || milliseconds <= 0) return false;
+        if (status !== "playing" || milliseconds <= 0) {
+            return false;
+        }
+
         const before = Math.floor(elapsed / 250);
         const previous = index;
         let remaining = milliseconds;
 
-        while (remaining > 0 && status === 'playing') {
+        while (remaining > 0 && status === "playing") {
             const pass = passes[index];
             const duration = pass.instruction.durationMs;
             const amount = Math.min(remaining, duration - time);
+
             time += amount;
             elapsed += amount;
             remaining -= amount;
             const lead = getFlightTime(pass);
             const fraction = Math.max(0, Math.min(1, (time - lead) / (duration - lead)));
+
             applyPigment(pass, Math.floor(fraction * pass.order.length));
 
             if (time < duration) break;
 
             if (index + 1 === passes.length) {
-                status = 'finished';
+                status = "finished";
                 elapsed = total;
             } else {
                 index++;
@@ -131,14 +198,14 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
             }
         }
 
-        return previous !== index || status === 'finished' || before !== Math.floor(elapsed / 250);
+        return previous !== index || status === "finished" || before !== Math.floor(elapsed / 250);
     }
 
     function syncGrains(): void {
         display.set(solo ?? colors);
         brush.drawHomes();
 
-        if (status !== 'finished' && time > 0 && (inspected === null || inspected === index)) {
+        if (status !== "finished" && time > 0 && (inspected === null || inspected === index)) {
             if (!current || currentIndex !== index) {
                 current = getPaintCurrent(passes[index], width, height, plan.seed + index * 719);
                 currentIndex = index;
@@ -150,36 +217,43 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
         }
 
         brush.draw();
+
         frame.revision++;
     }
 
     function isAnimating(): boolean {
-        return status === 'playing' || brush.hasMotion();
+        return status === "playing" || brush.hasMotion();
     }
 
     function applyTime(milliseconds: number): boolean {
-        if (milliseconds <= 0 || !isAnimating()) return false;
+        if (milliseconds <= 0 || !isAnimating()) {
+            return false;
+        }
+
         const before = brush.getState();
-        const painting = status === 'playing';
+        const painting = status === "playing";
         const changed = applyPaintTime(milliseconds);
+
         if (painting) brush.syncDeposits();
+
         brush.advance(milliseconds / 1000);
         syncGrains();
+
         return changed || before !== brush.getState();
     }
 
-    function startBrush(x: number, y: number, radius: number, time: number, immediate: boolean, through = false, mode: PaintBrushMode = 'scatter'): void {
+    function startBrush(x: number, y: number, radius: number, time: number, immediate: boolean, through = false, mode: PaintBrushMode = "scatter"): void {
         brush.start(x, y, radius, time, immediate, through, mode);
 
         if (immediate) brush.advance(0);
-        if (immediate || status === 'paused') syncGrains();
+        if (immediate || status === "paused") syncGrains();
     }
 
     function applyBrushMove(x: number, y: number, time: number, immediate: boolean): void {
         brush.move(x, y, time);
 
         if (immediate) brush.advance(0);
-        if (immediate || status === 'paused') syncGrains();
+        if (immediate || status === "paused") syncGrains();
     }
 
     function settleBrush(): void {
@@ -192,7 +266,8 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
         time = 0;
         elapsed = 0;
         deposited = 0;
-        status = 'playing';
+        status = "playing";
+
         brush.clear();
         colors.fill(paperPixel);
         solo?.fill(paperPixel);
@@ -213,7 +288,8 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
         }
 
         if (milliseconds >= elapsed) {
-            status = 'playing';
+            status = "playing";
+
             applyPaintTime(milliseconds - elapsed);
         } else {
             while (elapsed > milliseconds) {
@@ -227,22 +303,30 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
                 }
 
                 const amount = Math.min(time, elapsed - milliseconds);
+
                 elapsed -= amount;
                 time -= amount;
                 const lead = getFlightTime(pass);
                 const fraction = Math.max(0, (time - lead) / (pass.instruction.durationMs - lead));
                 const end = Math.floor(fraction * pass.order.length);
+
                 while (deposited > end) {
                     const home = pass.order[--deposited];
+
                     present[home] &= ~(1 << index);
-                    if (solo && inspected === index) solo[home] = paperPixel;
+
+                    if (solo && inspected === index) {
+                        solo[home] = paperPixel;
+                    }
+
                     applyHomeLayers(pigment, colors, home, present[home], passes, paperPixel);
                 }
             }
         }
 
         elapsed = milliseconds;
-        status = elapsed === total ? 'finished' : 'paused';
+        status = elapsed === total ? "finished" : "paused";
+
         syncGrains();
     }
 
@@ -252,19 +336,25 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
         }
 
         if (layer === inspected) return;
+
         brush.setLayer(layer);
+
         inspected = layer;
 
         if (layer === null) {
             solo = soloBytes = null;
         } else {
             solo ??= new Uint32Array(colors.length);
+
             solo.fill(paperPixel);
+
             soloBytes = new Uint8ClampedArray(solo.buffer);
             const pass = passes[layer];
             const count = layer < index ? pass.order.length : layer === index ? deposited : 0;
+
             for (let slot = 0; slot < count; slot++) {
                 const p = pass.order[slot] * 4;
+
                 applyGrainColor(soloBytes, p, pass.pixels, p);
             }
         }
@@ -273,18 +363,19 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
     }
 
     function pause(): void {
-        if (status === 'playing') status = 'paused';
+        if (status === "playing") status = "paused";
     }
 
     function play(): void {
-        if (status === 'paused') status = 'playing';
+        if (status === "paused") status = "playing";
     }
 
     function settle(): void {
         brush.clear();
 
-        if (status !== 'finished') {
-            status = 'playing';
+        if (status !== "finished") {
+            status = "playing";
+
             applyPaintTime(total);
         }
 
@@ -298,14 +389,16 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
 
         const pass = parsePaintPass(instruction);
         const prepared = getNextPass(pass, passes.length);
+
         passes.push(prepared);
+
         total += pass.durationMs;
 
-        if (status === 'finished') {
+        if (status === "finished") {
             index++;
             time = 0;
             deposited = 0;
-            status = 'playing';
+            status = "playing";
         }
     }
 
@@ -313,47 +406,88 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
     function getCoverage(): PartigenPaintFrame {
         const pixels = new Uint8ClampedArray(frame.pixels.length);
         const packed = new Uint32Array(pixels.buffer);
+
         packed.fill(0xff000000);
+
         function add(home: number, alpha: number): void {
             const offset = home * 4;
             const value = pixels[offset] + (255 - pixels[offset]) * alpha / 255;
+
             pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = value;
         }
+
         for (let layer = 0; layer <= index; layer++) {
             const pass = passes[layer];
             const count = layer < index ? pass.order.length : deposited;
+
             for (let slot = 0; slot < count; slot++) {
                 const home = pass.order[slot];
+
                 add(home, pass.pixels[home * 4 + 3]);
             }
         }
 
-        if (current && currentIndex === index && status !== 'finished' && time > 0) {
+        if (current && currentIndex === index && status !== "finished" && time > 0) {
             const pass = passes[index];
-            current.apply(pixels, time, deposited, function (home, cx, cy) {
-                const x = Math.floor(cx), y = Math.floor(cy);
 
-                if (x >= 0 && y >= 0 && x < width && y < height) {
-                    add(y * width + x, pass.pixels[home * 4 + 3]);
-                }
+            current.apply(
+                pixels,
+                time,
+                deposited,
+                function (home, cx, cy) {
+                    const x = Math.floor(cx), y = Math.floor(cy);
 
-                return true;
-            });
+                    if (x >= 0 && y >= 0 && x < width && y < height) {
+                        add(y * width + x, pass.pixels[home * 4 + 3]);
+                    }
+
+                    return true;
+                },
+            );
         }
 
-        return {...frame, pixels: pixels};
+        return {
+            ...frame,
+            pixels: pixels,
+        };
     }
 
     function createClip(): PaintingClip {
         const player = getPaintPlayback(plan, passes.slice(), width, height, paperPixel, getNextPass);
-        return {width: width, height: height, durationMs: total, title: plan.title,
+
+        return {
+            width: width,
+            height: height,
+            durationMs: total,
+            title: plan.title,
+
             read: function (milliseconds) {
                 player.seek(milliseconds);
+
                 return player.frame;
-            }};
+            },
+        };
     }
 
     startReplay();
-    return {frame: frame, getCoverage: getCoverage, inspect: setInspectedLayer, createClip: createClip, getPlan: getPlan, getState: getState, advance: applyTime, seek: seek, replay: startReplay, pause: pause, play: play, settle: settle, addPass: addPass,
-        startBrush: startBrush, moveBrush: applyBrushMove, endBrush: settleBrush, isAnimating: isAnimating};
+
+    return {
+        frame: frame,
+        getCoverage: getCoverage,
+        inspect: setInspectedLayer,
+        createClip: createClip,
+        getPlan: getPlan,
+        getState: getState,
+        advance: applyTime,
+        seek: seek,
+        replay: startReplay,
+        pause: pause,
+        play: play,
+        settle: settle,
+        addPass: addPass,
+        startBrush: startBrush,
+        moveBrush: applyBrushMove,
+        endBrush: settleBrush,
+        isAnimating: isAnimating,
+    };
 }

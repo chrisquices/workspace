@@ -12,7 +12,7 @@ export interface UseHotkeysOptions {
 /** One engine per Vue scope; source configuration changes preserve registered bindings. */
 export function useHotkeys(options: UseHotkeysOptions) {
     if (!getCurrentScope()) {
-        throw new TypeError("useHotkeys requires an active Vue scope.");
+        throw new TypeError(`useHotkeys requires an active Vue scope.`);
     }
 
     const config = computed(function () { return captureHotkeysConfig(toValue(options.config)); });

@@ -1,8 +1,9 @@
-import {maxPaintPixels} from './paint-plan.js';
-import type {PaintPass, PaintPoint, PartigenRaster, PreparedPass} from './types.js';
+import { maxPaintPixels } from "./paint-plan.js";
+import type { PaintPass, PaintPoint, PartigenRaster, PreparedPass } from "./types.js";
 
 export function getPigmentNoise(index: number, seed: number): number {
     let bits = Math.imul(index ^ seed, 0x45d9f3b);
+
     bits = Math.imul(bits ^ (bits >>> 16), 0x45d9f3b);
     return ((bits ^ (bits >>> 16)) >>> 0) / 4294967296;
 }
@@ -10,6 +11,7 @@ export function getPigmentNoise(index: number, seed: number): number {
 /** Deposit one grain using the same source-over rounding at home, in flight, and under the brush. */
 export function applyGrainColor(target: Uint8ClampedArray, dest: number, colors: Uint8ClampedArray, source: number): void {
     const alpha = colors[source + 3] / 255;
+
     for (let ch = 0; ch < 3; ch++) {
         target[dest + ch] += (colors[source + ch] - target[dest + ch]) * alpha;
     }
@@ -19,9 +21,12 @@ export function applyGrainColor(target: Uint8ClampedArray, dest: number, colors:
 export function applyHomeLayers(bytes: Uint8ClampedArray, packed: Uint32Array, home: number, mask: number, passes: PreparedPass[], paper: number): void {
     packed[home] = paper;
     const offset = home * 4;
+
     while (mask) {
         const bit = mask & -mask;
+
         applyGrainColor(bytes, offset, passes[31 - Math.clz32(bit)].pixels, offset);
+
         mask ^= bit;
     }
 }
@@ -41,6 +46,7 @@ export function getReferencePlane(input: PartigenRaster, width: number, height: 
 
     for (let x = 0; x < width; x++) {
         const sx = Math.max(0, Math.min(input.width - 1, (x + offsetX + 0.5) / scale - 0.5));
+
         columns[x] = Math.floor(sx);
         fractions[x] = sx - columns[x];
     }
@@ -65,6 +71,7 @@ export function getReferencePlane(input: PartigenRaster, width: number, height: 
 
             for (let channel = 0; channel < 3; channel++) {
                 const base = (paper >>> (16 - 8 * channel)) & 255;
+
                 pixels[dst + channel] = input.pixels[tl + channel] * a + input.pixels[tr + channel] * b
                     + input.pixels[bl + channel] * c + input.pixels[br + channel] * d + base * (1 - a - b - c - d);
             }
@@ -73,12 +80,16 @@ export function getReferencePlane(input: PartigenRaster, width: number, height: 
         }
     }
 
-    return {width: width, height: height, pixels: pixels};
+    return {
+        width: width,
+        height: height,
+        pixels: pixels,
+    };
 }
 
 /** Two sliding box filters soften the wash without blurring individual moving grains. */
 function getWash(plane: PartigenRaster, radius: number): Uint8ClampedArray<ArrayBuffer> {
-    const {width: width, height: height, pixels: pixels} = plane;
+    const { width: width, height: height, pixels: pixels } = plane;
     const horizontal = new Uint8ClampedArray(pixels.length);
     const result = new Uint8ClampedArray(pixels.length);
     const span = 2 * radius + 1;
@@ -95,6 +106,7 @@ function getWash(plane: PartigenRaster, radius: number): Uint8ClampedArray<Array
 
             for (let ch = 0; ch < 3; ch++) {
                 let sum = 0;
+
                 for (let k = -radius; k <= radius; k++) sum += source[start + Math.max(0, Math.min(k, length - 1)) * step + ch];
 
                 for (let k = 0; k < length; k++) {
@@ -114,13 +126,14 @@ function getLuma(pixels: Uint8ClampedArray, offset: number): number {
 }
 
 function getReferencePigment(plane: PartigenRaster, pass: PaintPass, seed: number, paper: number, washCache?: Map<number, Uint8ClampedArray<ArrayBuffer>>): Uint8ClampedArray<ArrayBuffer> {
-    const {width: width, height: height, pixels: source} = plane;
+    const { width: width, height: height, pixels: source } = plane;
     const pixels = new Uint8ClampedArray(source.length);
-    const sketch = pass.reference === 'sketch';
-    const wash = pass.reference === 'wash';
-    const pigment = pass.reference === 'pigment';
+    const sketch = pass.reference === "sketch";
+    const wash = pass.reference === "wash";
+    const pigment = pass.reference === "pigment";
     const radius = wash ? Math.max(3, Math.round(width / 70)) : pigment ? 3 : 1;
     const softened = washCache?.get(radius) ?? getWash(plane, radius);
+
     washCache?.set(radius, softened);
 
     for (let n = 0; n < width * height; n++) {
@@ -133,6 +146,7 @@ function getReferencePigment(plane: PartigenRaster, pass: PaintPass, seed: numbe
             const dx = getLuma(softened, x === width - 1 ? i : i + 4) - getLuma(softened, x === 0 ? i : i - 4);
             const dy = getLuma(softened, y === height - 1 ? i : i + width * 4) - getLuma(softened, y === 0 ? i : i - width * 4);
             const edge = Math.max(0, Math.hypot(dx, dy) - 1.8);
+
             pixels[i] = 79;
             pixels[i + 1] = 75;
             pixels[i + 2] = 68;
@@ -144,7 +158,8 @@ function getReferencePigment(plane: PartigenRaster, pass: PaintPass, seed: numbe
 
         for (let ch = 0; ch < 3; ch++) {
             const base = (paper >>> (16 - 8 * ch)) & 255;
-            const color = pass.reference === 'detail' ? 0.85 * source[i + ch] + 0.15 * softened[i + ch] : softened[i + ch];
+            const color = pass.reference === "detail" ? 0.85 * source[i + ch] + 0.15 * softened[i + ch] : softened[i + ch];
+
             pixels[i + ch] = color * (1 - dilution) + base * dilution + grain * (wash ? 1.8 : 3.6);
         }
 
@@ -169,6 +184,7 @@ function getRegionAlpha(x: number, y: number, polygon: PaintPoint[]): number {
         }
 
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+
         distance = Math.min(distance, (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2);
     }
 
@@ -176,10 +192,13 @@ function getRegionAlpha(x: number, y: number, polygon: PaintPoint[]): number {
 }
 
 function getPathPigment(document: Document | undefined, pass: PaintPass, width: number, height: number): Uint8ClampedArray<ArrayBuffer> {
-    const canvas = document ? document.createElement('canvas') : new OffscreenCanvas(width, height);
+    const canvas = document ? document.createElement("canvas") : new OffscreenCanvas(width, height);
+
     canvas.width = width;
     canvas.height = height;
-    const context = canvas.getContext('2d', {willReadFrequently: true}) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    const context = canvas.getContext("2d", {
+        willReadFrequently: true,
+    }) as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
 
     if (!context) {
         throw new Error(`A 2D canvas is required to rasterize paint paths.`);
@@ -192,22 +211,30 @@ function getPathPigment(document: Document | undefined, pass: PaintPass, width: 
         context.beginPath();
 
         for (const cmd of path.commands) {
-            if (cmd[0] === 'M') context.moveTo(cmd[1] * px, cmd[2] * py);
-            else if (cmd[0] === 'L') context.lineTo(cmd[1] * px, cmd[2] * py);
-            else if (cmd[0] === 'C') context.bezierCurveTo(cmd[1] * px, cmd[2] * py, cmd[3] * px, cmd[4] * py, cmd[5] * px, cmd[6] * py);
-            else context.closePath();
+            if (cmd[0] === "M") {
+                context.moveTo(cmd[1] * px, cmd[2] * py);
+            } else if (cmd[0] === "L") {
+                context.lineTo(cmd[1] * px, cmd[2] * py);
+            } else if (cmd[0] === "C") {
+                context.bezierCurveTo(cmd[1] * px, cmd[2] * py, cmd[3] * px, cmd[4] * py, cmd[5] * px, cmd[6] * py);
+            } else {
+                context.closePath();
+            }
         }
 
         context.globalAlpha = path.opacity ?? 1;
-        context.filter = path.softness ? `blur(${path.softness * Math.min(px, py)}px)` : 'none';
+        context.filter = path.softness ? `blur(${path.softness * Math.min(px, py)}px)` : "none";
 
         if (path.fill) {
-            if (typeof path.fill === 'string') context.fillStyle = path.fill;
-            else {
+            if (typeof path.fill === "string") {
+                context.fillStyle = path.fill;
+            } else {
                 const fill = path.fill;
                 const gradient = context.createLinearGradient(fill.from[0] * px, fill.from[1] * py, fill.to[0] * px, fill.to[1] * py);
+
                 gradient.addColorStop(0, fill.colors[0]);
                 gradient.addColorStop(1, fill.colors[1]);
+
                 context.fillStyle = gradient;
             }
 
@@ -216,9 +243,10 @@ function getPathPigment(document: Document | undefined, pass: PaintPass, width: 
 
         if (path.stroke) {
             context.lineWidth = (path.width ?? 0.35) * Math.min(px, py);
-            context.lineJoin = 'round';
-            context.lineCap = 'round';
+            context.lineJoin = "round";
+            context.lineCap = "round";
             context.strokeStyle = path.stroke;
+
             context.stroke();
         }
     }
@@ -230,8 +258,10 @@ function getPathPigment(document: Document | undefined, pass: PaintPass, width: 
 function applyDifference(pixels: Uint8ClampedArray, base: Uint8ClampedArray, offset: number): void {
     let delta = 0;
     let required = 0;
+
     for (let ch = 0; ch < 3; ch++) {
         const old = base[offset + ch], change = pixels[offset + ch] - old;
+
         delta = Math.max(delta, Math.abs(change));
 
         if (change > 0) {
@@ -250,9 +280,11 @@ function applyDifference(pixels: Uint8ClampedArray, base: Uint8ClampedArray, off
 
     // A small but visible grain may carry a stronger tone than the final composite.
     const coverage = Math.ceil(Math.max(required, Math.min(1, delta / 48)) * 255) / 255;
+
     for (let ch = 0; ch < 3; ch++) {
         pixels[offset + ch] = base[offset + ch] + (pixels[offset + ch] - base[offset + ch]) / coverage;
     }
+
     pixels[offset + 3] *= coverage;
 }
 
@@ -262,6 +294,7 @@ export function getStrokeBand(x: number, y: number, c: number, s: number, phase:
     const across = (-(x - 0.5) * s + (y - 0.5) * c) / scale + 0.5;
     const along = ((x - 0.5) * c + (y - 0.5) * s) / scale;
     const drift = 0.075 * Math.sin(along * 7 + phase) + 0.028 * Math.sin(along * 17 - across * 3 + phase);
+
     return Math.max(0, Math.min(3, Math.floor((across + drift + (noise - 0.5) * 0.038) * 4)));
 }
 
@@ -280,7 +313,7 @@ export function getPreparedPass(pass: PaintPass, width: number, height: number, 
     const s = Math.sin(angle);
     const phase = getPigmentNoise(53, seed) * 6;
     let count = 0;
-    const changes = pass.coverage === 'changes' || (pass.coverage === undefined && (pass.reference === 'pigment' || pass.reference === 'detail'));
+    const changes = pass.coverage === "changes" || (pass.coverage === undefined && (pass.reference === "pigment" || pass.reference === "detail"));
 
     for (let n = 0; n < bins.length; n++) {
         const x = (n % width + 0.5) / width;
@@ -293,6 +326,7 @@ export function getPreparedPass(pass: PaintPass, width: number, height: number, 
 
         pixels[n * 4 + 3] *= mask * (pass.opacity ?? 1);
         if (!pixels[n * 4 + 3]) continue;
+
         const noise = getPigmentNoise(n, seed);
         const band = getStrokeBand(x, y, c, s, phase, noise);
         const along = ((x - 0.5) * c + (y - 0.5) * s) / (Math.abs(c) + Math.abs(s)) + 0.5;
@@ -300,6 +334,7 @@ export function getPreparedPass(pass: PaintPass, width: number, height: number, 
         const wave = 0.055 * Math.sin((y * c - x * s) * 19 + phase) + 0.04 * (noise - 0.5);
         const score = (band + Math.max(0, Math.min(0.999, sweep + wave))) / 4;
         const bucket = Math.max(0, Math.min(4095, Math.floor(score * 4096)));
+
         bins[n] = bucket;
         counts[bucket]++;
         count++;
@@ -309,6 +344,7 @@ export function getPreparedPass(pass: PaintPass, width: number, height: number, 
 
     for (let i = 0; i < counts.length; i++) {
         const amount = counts[i];
+
         counts[i] = offset;
         offset += amount;
     }
@@ -325,5 +361,9 @@ export function getPreparedPass(pass: PaintPass, width: number, height: number, 
         }
     }
 
-    return {instruction: pass, pixels: pixels, order: order};
+    return {
+        instruction: pass,
+        pixels: pixels,
+        order: order,
+    };
 }

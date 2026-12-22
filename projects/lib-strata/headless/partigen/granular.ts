@@ -1,4 +1,4 @@
-import type {MovingPaintGrain} from './types.js';
+import type { MovingPaintGrain } from "./types.js";
 
 /** Nearby loose grains transfer some momentum and spread laterally when a swipe packs them together. */
 export function getGranularField(width: number, height: number) {
@@ -23,12 +23,16 @@ export function getGranularField(width: number, height: number) {
 
     function applyField(moving: MovingPaintGrain[], dt: number): void {
         if (!moving.length || !dt) return;
+
         density.fill(0);
         fluxX.fill(0);
         fluxY.fill(0);
+
         for (const grain of moving) {
             const cell = getCell(grain);
+
             if (!cell) continue;
+
             density[cell]++;
             fluxX[cell] += grain.vx;
             fluxY[cell] += grain.vy;
@@ -36,7 +40,9 @@ export function getGranularField(width: number, height: number) {
 
         for (const grain of moving) {
             const cell = getCell(grain);
+
             if (!cell) continue;
+
             const count = density[cell];
             const weight = Math.min(1, count / area);
             const loose = Math.min(1, (Math.abs(grain.dx) + Math.abs(grain.dy)) / size);
@@ -44,10 +50,13 @@ export function getGranularField(width: number, height: number) {
             const pressure = 180 * Math.min(1, Math.max(0, count / area - 0.65)) * loose;
             const gx = Math.max(-1, Math.min(1, (density[cell - 1] - density[cell + 1]) / area));
             const gy = Math.max(-1, Math.min(1, (density[cell - columns] - density[cell + columns]) / area));
+
             grain.vx += ((fluxX[cell] / count - grain.vx) * coupled + gx * pressure) * dt;
             grain.vy += ((fluxY[cell] / count - grain.vy) * coupled + gy * pressure) * dt;
         }
     }
 
-    return {apply: applyField};
+    return {
+        apply: applyField,
+    };
 }

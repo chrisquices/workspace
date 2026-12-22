@@ -1,43 +1,46 @@
 <script setup lang="ts">
-import type { MessageScrollerProviderProps } from "./useMessageScroller.js"
-import { onMounted, watch } from "vue"
-import { DEFAULTS, provideMessageScroller } from "./useMessageScroller.js"
+import type { MessageScrollerProviderProps } from "./useMessageScroller.js";
+import { onMounted, watch } from "vue";
+import { DEFAULTS, provideMessageScroller } from "./useMessageScroller.js";
 
 const props = withDefaults(defineProps<MessageScrollerProviderProps>(), {
-  autoScroll: false,
-  defaultScrollPosition: "end",
-})
+    autoScroll: false,
+    defaultScrollPosition: "end",
+});
 
 function resolved() {
-  return {
-    autoScroll: props.autoScroll ?? false,
-    defaultScrollPosition: props.defaultScrollPosition ?? "end",
-    scrollEdgeThreshold: props.scrollEdgeThreshold ?? DEFAULTS.scrollEdgeThreshold,
-    scrollPreviousItemPeek: props.scrollPreviousItemPeek ?? DEFAULTS.scrollPreviousItemPeek,
-    scrollMargin: props.scrollMargin ?? DEFAULTS.scrollMargin,
-  }
+    return {
+        autoScroll: props.autoScroll ?? false,
+        defaultScrollPosition: props.defaultScrollPosition ?? "end",
+        scrollEdgeThreshold: props.scrollEdgeThreshold ?? DEFAULTS.scrollEdgeThreshold,
+        scrollPreviousItemPeek: props.scrollPreviousItemPeek ?? DEFAULTS.scrollPreviousItemPeek,
+        scrollMargin: props.scrollMargin ?? DEFAULTS.scrollMargin,
+    };
 }
 
-const engine = provideMessageScroller(resolved())
+const engine = provideMessageScroller(resolved());
 
 watch(
-  function () {
-    return resolved()
-  },
-  function (next, prev) {
-    engine.setProps(next)
+    function () {
+        return resolved();
+    },
+    function (next, prev) {
+        engine.setProps(next);
 
-    if (next.autoScroll !== prev?.autoScroll)
-      engine.context.onAutoScrollChange()
-  },
-  { deep: true },
-)
+        if (next.autoScroll !== prev?.autoScroll) {
+            engine.context.onAutoScrollChange();
+        }
+    },
+    {
+        deep: true,
+    },
+);
 
 onMounted(function () {
-  engine.context.applyDefaultScrollPosition()
-})
+    engine.context.applyDefaultScrollPosition();
+});
 </script>
 
 <template>
-  <slot />
+    <slot />
 </template>

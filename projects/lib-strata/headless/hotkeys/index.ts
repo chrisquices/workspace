@@ -13,16 +13,26 @@ interface Registration {
 function isBindingBlocked(event: KeyboardEvent, id: string, target: HotkeysTarget): boolean {
     function blocksBinding(element: Element): boolean {
         const value = element.getAttribute?.("data-block-hotkeys");
-        return value === id || value?.split(/\s+/u).includes(id) === true;
+
+        return value === id || value
+            ?.split(/\s+/u)
+            .includes(id) === true;
     }
 
-    if (event.composedPath().some(node => blocksBinding(node as Element))) return true;
+    if (event
+        .composedPath()
+        .some(function (node) { return (blocksBinding(node as Element)); })) {
+        return true;
+    }
 
     const root = target.nodeType === 1 ? target.ownerDocument : target;
     const overlays = root?.querySelectorAll?.(
-        '[data-block-hotkeys]:is(dialog[open], :popover-open, [data-state="open"]:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]))',
+        "[data-block-hotkeys]:is(dialog[open], :popover-open, [data-state=\"open\"]:is([role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"], [role=\"listbox\"]))",
     );
-    return Array.from(overlays ?? []).some(blocksBinding);
+
+    return Array
+        .from(overlays ?? [])
+        .some(blocksBinding);
 }
 
 /** Match keyboard combinations and call the eligible binding's handler. */
@@ -30,7 +40,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
 
     // region --- Configuration ----------------------------------------------------------------------------------------
     if (!options || typeof options !== "object" || Array.isArray(options)) {
-        throw new TypeError("createHotkeys: 'options' must be an object.");
+        throw new TypeError(`createHotkeys: 'options' must be an object.`);
     }
 
     const input = captureHotkeysConfig(options.config);
@@ -45,7 +55,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     const initialBindings = options.bindings === undefined ? [] : options.bindings;
 
     if (!Array.isArray(initialBindings)) {
-        throw new TypeError("bindings must be an array.");
+        throw new TypeError(`bindings must be an array.`);
     }
 
     const registrations = new Map<string, Registration>();
@@ -255,7 +265,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
         if (destroyed) return function () {};
 
         if (typeof name !== "string" || !name.trim() || name === "global") {
-            throw new TypeError("A scope needs a nonempty name other than 'global'.");
+            throw new TypeError(`A scope needs a nonempty name other than 'global'.`);
         }
 
         if (!options || typeof options !== "object" || Array.isArray(options)
@@ -263,7 +273,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
                 .ownKeys(options)
                 .some(function (key) { return key !== "exclusive"; })
                 || (options.exclusive !== undefined && typeof options.exclusive !== "boolean")) {
-            throw new TypeError("Scope options accept only an optional exclusive boolean.");
+            throw new TypeError(`Scope options accept only an optional exclusive boolean.`);
         }
 
         const scope = Object.freeze({
@@ -297,7 +307,9 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     function syncTarget(): void {
         const target = configValues.enabled ? configValues.target : null;
 
-        if (target === attachedTarget && configValues.capture === attachedCapture) return;
+        if (target === attachedTarget && configValues.capture === attachedCapture) {
+            return;
+        }
 
         attachedTarget?.removeEventListener("keydown", handleKeydown as EventListener, attachedCapture);
 
@@ -347,7 +359,9 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
 
                     const shortcut = binding.shortcuts.find(function (candidate) { return matchesShortcut(candidate, event, platform); });
 
-                    if (!shortcut || isBindingBlocked(event, value.id, attachedTarget)) continue;
+                    if (!shortcut || isBindingBlocked(event, value.id, attachedTarget)) {
+                        continue;
+                    }
 
                     let allowed = true;
 
@@ -359,7 +373,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
                                 void Promise
                                     .resolve(result)
                                     .catch(function () {});
-                                throw new TypeError("A hotkey condition must return a boolean synchronously.");
+                                throw new TypeError(`A hotkey condition must return a boolean synchronously.`);
                             }
 
                             allowed = result;

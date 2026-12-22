@@ -1,19 +1,19 @@
 <script lang="ts" setup>
-import type { StepperDescriptionProps } from "reka-ui"
-import type { HTMLAttributes } from "vue"
-import { reactiveOmit } from "@vueuse/core"
-import { StepperDescription, useForwardProps } from "reka-ui"
-import { cn } from "../../utils.js"
+import type { StepperDescriptionProps } from "reka-ui";
+import type { HTMLAttributes } from "vue";
+import { reactiveOmit } from "@vueuse/core";
+import { StepperDescription, useForwardProps } from "reka-ui";
+import { cn } from "../../utils.js";
 
-const props = defineProps<StepperDescriptionProps & { class?: HTMLAttributes["class"] }>()
+const props = defineProps<StepperDescriptionProps & { class?: HTMLAttributes["class"] }>();
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class");
 
-const forwarded = useForwardProps(delegatedProps)
+const forwarded = useForwardProps(delegatedProps);
 </script>
 
 <template>
-  <StepperDescription v-slot="slotProps" v-bind="forwarded" :class="cn('text-xs text-foreground-muted', props.class)">
-    <slot v-bind="slotProps" />
-  </StepperDescription>
+    <StepperDescription v-slot="slotProps" v-bind="forwarded" :class="cn('text-xs text-foreground-muted', props.class)">
+        <slot v-bind="slotProps" />
+    </StepperDescription>
 </template>

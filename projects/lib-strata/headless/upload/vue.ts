@@ -12,7 +12,7 @@ export interface UseUploadOptions<TResult = unknown> {
 /** Keep one upload engine for the current Vue scope; configuration changes preserve its queue. */
 export function useUpload<TResult = unknown>(options: UseUploadOptions<TResult>) {
     if (!getCurrentScope()) {
-        throw new TypeError("useUpload requires an active Vue scope.");
+        throw new TypeError(`useUpload requires an active Vue scope.`);
     }
 
     const config = computed(function () { return captureUploadConfig(toValue(options.config)); });

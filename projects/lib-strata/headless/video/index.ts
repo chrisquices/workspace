@@ -1,16 +1,16 @@
-import {callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig} from '../core/index.js';
-import type {VideoReactiveConfig} from './types.js';
-import type {ConfigUpdate} from '../core/index.js';
-import type {VideoConfigFields, VideoConfigValues, VideoContainer, VideoSource, VideoCaption, VideoCaptionTrackState, VideoMediaSession, VideoState, VideoOptions, VideoEngine, VideoDocument, VideoTap, VideoSeekPreview} from './types.js';
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
+import type { VideoReactiveConfig } from "./types.js";
+import type { ConfigUpdate } from "../core/index.js";
+import type { VideoConfigFields, VideoConfigValues, VideoContainer, VideoSource, VideoCaption, VideoCaptionTrackState, VideoMediaSession, VideoState, VideoOptions, VideoEngine, VideoDocument, VideoTap, VideoSeekPreview } from "./types.js";
 
-export type {VideoConfigSnapshot, VideoReactiveConfig, VideoSource, VideoCaption, VideoArtwork, VideoMediaSession, VideoError, VideoCaptionTrackState, VideoState, VideoConfig, VideoOptions, VideoEngine, VideoSeekPreview} from './types.js';
+export type { VideoConfigSnapshot, VideoReactiveConfig, VideoSource, VideoCaption, VideoArtwork, VideoMediaSession, VideoError, VideoCaptionTrackState, VideoState, VideoConfig, VideoOptions, VideoEngine, VideoSeekPreview } from "./types.js";
 
 export function createVideo(options: VideoOptions): VideoEngine {
 
     // region ----- Configuration ------------------------------------------------------------------------------------------
     validateOptions();
 
-    const {element: video, config: config} = options;
+    const { element: video, config: config } = options;
     const {
         videoId: videoId,
         playerContainer: playerContainer = video,
@@ -67,7 +67,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             throw new TypeError(`createVideo: 'options' must be an object.`);
         }
 
-        if (!options.element || typeof options.element.addEventListener !== 'function' || typeof options.element.removeEventListener !== 'function' || typeof options.element.play !== 'function' || typeof options.element.pause !== 'function' || typeof options.element.ownerDocument?.createElement !== 'function') {
+        if (!options.element || typeof options.element.addEventListener !== "function" || typeof options.element.removeEventListener !== "function" || typeof options.element.play !== "function" || typeof options.element.pause !== "function" || typeof options.element.ownerDocument?.createElement !== "function") {
             throw new TypeError(`createVideo: 'element' must be a media element with an owner document.`);
         }
 
@@ -75,25 +75,33 @@ export function createVideo(options: VideoOptions): VideoEngine {
             throw new TypeError(`createVideo: 'config' must be an options object.`);
         }
 
-        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
+        options = {
+            ...options,
+            config: captureEngineConfig(options.config, configurationLayout),
+        };
     }
 
     function validateConfig(update?: ConfigUpdate<keyof VideoConfigFields>) {
         if (update) {
             if (destroyed) return false;
+
             const values = {
                 ...configValues,
-                sources: getSources(), volume: getVolume(), muted: isMuted(), playbackRate: getPlaybackRate(),
-                loopEnabled: isLoopEnabled(), poster: getPoster() || undefined,
+                sources: getSources(),
+                volume: getVolume(),
+                muted: isMuted(),
+                playbackRate: getPlaybackRate(),
+                loopEnabled: isLoopEnabled(),
+                poster: getPoster() || undefined,
                 ...(update.values as Partial<VideoConfigFields>),
                 [update.key]: update.value,
             };
 
-            if (values.videoId !== undefined && typeof values.videoId !== 'string') {
+            if (values.videoId !== undefined && typeof values.videoId !== "string") {
                 throw new TypeError(`videoId must be a string when provided.`);
             }
 
-            if (!values.playerContainer || typeof values.playerContainer.addEventListener !== 'function' || typeof values.playerContainer.removeEventListener !== 'function') {
+            if (!values.playerContainer || typeof values.playerContainer.addEventListener !== "function" || typeof values.playerContainer.removeEventListener !== "function") {
                 throw new TypeError(`playerContainer must be a DOM element.`);
             }
 
@@ -101,39 +109,39 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 throw new TypeError(`sources must be an array.`);
             }
 
-            if (typeof values.volume !== 'number' || !Number.isFinite(values.volume) || values.volume < 0 || values.volume > 1) {
+            if (typeof values.volume !== "number" || !Number.isFinite(values.volume) || values.volume < 0 || values.volume > 1) {
                 throw new TypeError(`playback.volume must be a number from 0 to 1.`);
             }
 
-            if (typeof values.muted !== 'boolean') {
+            if (typeof values.muted !== "boolean") {
                 throw new TypeError(`playback.muted must be a boolean.`);
             }
 
-            if (typeof values.playbackRate !== 'number' || !Number.isFinite(values.playbackRate) || values.playbackRate < 0.5 || values.playbackRate > 2) {
+            if (typeof values.playbackRate !== "number" || !Number.isFinite(values.playbackRate) || values.playbackRate < 0.5 || values.playbackRate > 2) {
                 throw new TypeError(`playback.rate must be a number from 0.5 to 2.`);
             }
 
-            if (typeof values.autoplayEnabled !== 'boolean') {
+            if (typeof values.autoplayEnabled !== "boolean") {
                 throw new TypeError(`playback.autoplay.enabled must be a boolean.`);
             }
 
-            if (typeof values.autoplayMutedEnabled !== 'boolean') {
+            if (typeof values.autoplayMutedEnabled !== "boolean") {
                 throw new TypeError(`playback.autoplay.muted must be a boolean.`);
             }
 
-            if (typeof values.loopEnabled !== 'boolean') {
+            if (typeof values.loopEnabled !== "boolean") {
                 throw new TypeError(`playback.loop.enabled must be a boolean.`);
             }
 
-            if (values.poster !== undefined && (typeof values.poster !== 'string' || !values.poster)) {
+            if (values.poster !== undefined && (typeof values.poster !== "string" || !values.poster)) {
                 throw new TypeError(`poster must be a non-empty string when provided.`);
             }
 
-            if (values.thumbnails !== undefined && (typeof values.thumbnails !== 'string' || !values.thumbnails)) {
+            if (values.thumbnails !== undefined && (typeof values.thumbnails !== "string" || !values.thumbnails)) {
                 throw new TypeError(`thumbnails.src must be a non-empty string when provided.`);
             }
 
-            if (typeof values.thumbnailScale !== 'number' || !Number.isFinite(values.thumbnailScale) || values.thumbnailScale <= 0) {
+            if (typeof values.thumbnailScale !== "number" || !Number.isFinite(values.thumbnailScale) || values.thumbnailScale <= 0) {
                 throw new TypeError(`thumbnails.scale must be a positive finite number.`);
             }
 
@@ -141,63 +149,63 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 throw new TypeError(`captions must be an array.`);
             }
 
-            if (values.caption !== undefined && values.caption !== null && (typeof values.caption !== 'object' || Array.isArray(values.caption))) {
+            if (values.caption !== undefined && values.caption !== null && (typeof values.caption !== "object" || Array.isArray(values.caption))) {
                 throw new TypeError(`caption must be a caption object or null.`);
             }
 
-            if (typeof values.keyboardShortcutsEnabled !== 'boolean') {
+            if (typeof values.keyboardShortcutsEnabled !== "boolean") {
                 throw new TypeError(`shortcuts.enabled must be a boolean.`);
             }
 
-            if (typeof values.keyboardSeekStep !== 'number' || !Number.isFinite(values.keyboardSeekStep) || values.keyboardSeekStep <= 0) {
+            if (typeof values.keyboardSeekStep !== "number" || !Number.isFinite(values.keyboardSeekStep) || values.keyboardSeekStep <= 0) {
                 throw new TypeError(`shortcuts.seekStep must be a positive number.`);
             }
 
-            if (typeof values.keyboardVolumeStep !== 'number' || !Number.isFinite(values.keyboardVolumeStep) || values.keyboardVolumeStep <= 0 || values.keyboardVolumeStep > 1) {
+            if (typeof values.keyboardVolumeStep !== "number" || !Number.isFinite(values.keyboardVolumeStep) || values.keyboardVolumeStep <= 0 || values.keyboardVolumeStep > 1) {
                 throw new TypeError(`shortcuts.volumeStep must be greater than 0 and at most 1.`);
             }
 
-            if (typeof values.touchGesturesEnabled !== 'boolean') {
+            if (typeof values.touchGesturesEnabled !== "boolean") {
                 throw new TypeError(`touchGestures.enabled must be a boolean.`);
             }
 
-            if (values.mediaSession !== null && (typeof values.mediaSession !== 'object' || Array.isArray(values.mediaSession))) {
+            if (values.mediaSession !== null && (typeof values.mediaSession !== "object" || Array.isArray(values.mediaSession))) {
                 throw new TypeError(`mediaSession must be a metadata object.`);
             }
 
-            if (typeof values.watchProgressEnabled !== 'boolean') {
+            if (typeof values.watchProgressEnabled !== "boolean") {
                 throw new TypeError(`watchProgress.enabled must be a boolean.`);
             }
 
-            if (typeof values.watchProgressSaveInterval !== 'number' || !Number.isFinite(values.watchProgressSaveInterval) || values.watchProgressSaveInterval < 0) {
+            if (typeof values.watchProgressSaveInterval !== "number" || !Number.isFinite(values.watchProgressSaveInterval) || values.watchProgressSaveInterval < 0) {
                 throw new TypeError(`watchProgress.saveInterval must be a non-negative number.`);
             }
 
-            if (typeof values.persistSettingsEnabled !== 'boolean') {
+            if (typeof values.persistSettingsEnabled !== "boolean") {
                 throw new TypeError(`persistSettings.enabled must be a boolean.`);
             }
 
-            if (values.onSingleClick !== undefined && typeof values.onSingleClick !== 'function') {
+            if (values.onSingleClick !== undefined && typeof values.onSingleClick !== "function") {
                 throw new TypeError(`events.onSingleClick must be a function when provided.`);
             }
 
-            if (values.onDoubleClick !== undefined && typeof values.onDoubleClick !== 'function') {
+            if (values.onDoubleClick !== undefined && typeof values.onDoubleClick !== "function") {
                 throw new TypeError(`events.onDoubleClick must be a function when provided.`);
             }
 
-            if (values.onSingleTap !== undefined && typeof values.onSingleTap !== 'function') {
+            if (values.onSingleTap !== undefined && typeof values.onSingleTap !== "function") {
                 throw new TypeError(`events.onSingleTap must be a function when provided.`);
             }
 
-            if (values.onDoubleTap !== undefined && typeof values.onDoubleTap !== 'function') {
+            if (values.onDoubleTap !== undefined && typeof values.onDoubleTap !== "function") {
                 throw new TypeError(`events.onDoubleTap must be a function when provided.`);
             }
 
-            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+            if (values.onChange !== undefined && typeof values.onChange !== "function") {
                 throw new TypeError(`events.onChange must be a function when provided.`);
             }
 
-            if (values.onError !== undefined && typeof values.onError !== 'function') {
+            if (values.onError !== undefined && typeof values.onError !== "function") {
                 throw new TypeError(`events.onError must be a function when provided.`);
             }
 
@@ -205,7 +213,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 throw new TypeError(`caption must be a caption object or null.`);
             }
 
-            if (values.watchProgressEnabled && (typeof values.videoId !== 'string' || !values.videoId.trim())) {
+            if (values.watchProgressEnabled && (typeof values.videoId !== "string" || !values.videoId.trim())) {
                 throw new TypeError(`createVideo: 'videoId' must be a non-empty string when 'watchProgress.enabled' is true.`);
             }
 
@@ -216,7 +224,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             if (values.caption) {
                 validateCaptions([values.caption as VideoCaption]);
 
-                if (update.key === 'caption' && !values.captions.some(function (caption) {return caption.src === values.caption!.src;})) {
+                if (update.key === "caption" && !values.captions.some(function (caption) { return caption.src === values.caption!.src; })) {
                     throw new RangeError(`caption must identify one of the configured caption tracks.`);
                 }
             }
@@ -224,11 +232,11 @@ export function createVideo(options: VideoOptions): VideoEngine {
             return !destroyed;
         }
 
-        if (videoId !== undefined && typeof videoId !== 'string') {
+        if (videoId !== undefined && typeof videoId !== "string") {
             throw new TypeError(`videoId must be a string when provided.`);
         }
 
-        if (!playerContainer || typeof playerContainer.addEventListener !== 'function' || typeof playerContainer.removeEventListener !== 'function') {
+        if (!playerContainer || typeof playerContainer.addEventListener !== "function" || typeof playerContainer.removeEventListener !== "function") {
             throw new TypeError(`playerContainer must be a DOM element.`);
         }
 
@@ -236,39 +244,39 @@ export function createVideo(options: VideoOptions): VideoEngine {
             throw new TypeError(`sources must be an array.`);
         }
 
-        if (typeof initialVolume !== 'number' || !Number.isFinite(initialVolume) || initialVolume < 0 || initialVolume > 1) {
+        if (typeof initialVolume !== "number" || !Number.isFinite(initialVolume) || initialVolume < 0 || initialVolume > 1) {
             throw new TypeError(`playback.volume must be a number from 0 to 1.`);
         }
 
-        if (typeof initialMuted !== 'boolean') {
+        if (typeof initialMuted !== "boolean") {
             throw new TypeError(`playback.muted must be a boolean.`);
         }
 
-        if (typeof initialPlaybackRate !== 'number' || !Number.isFinite(initialPlaybackRate) || initialPlaybackRate < 0.5 || initialPlaybackRate > 2) {
+        if (typeof initialPlaybackRate !== "number" || !Number.isFinite(initialPlaybackRate) || initialPlaybackRate < 0.5 || initialPlaybackRate > 2) {
             throw new TypeError(`playback.rate must be a number from 0.5 to 2.`);
         }
 
-        if (typeof autoplayEnabled !== 'boolean') {
+        if (typeof autoplayEnabled !== "boolean") {
             throw new TypeError(`playback.autoplay.enabled must be a boolean.`);
         }
 
-        if (typeof autoplayMutedEnabled !== 'boolean') {
+        if (typeof autoplayMutedEnabled !== "boolean") {
             throw new TypeError(`playback.autoplay.muted must be a boolean.`);
         }
 
-        if (typeof initialLoop !== 'boolean') {
+        if (typeof initialLoop !== "boolean") {
             throw new TypeError(`playback.loop.enabled must be a boolean.`);
         }
 
-        if (initialPoster !== undefined && (typeof initialPoster !== 'string' || !initialPoster)) {
+        if (initialPoster !== undefined && (typeof initialPoster !== "string" || !initialPoster)) {
             throw new TypeError(`poster must be a non-empty string when provided.`);
         }
 
-        if (thumbnails !== undefined && (typeof thumbnails !== 'string' || !thumbnails)) {
+        if (thumbnails !== undefined && (typeof thumbnails !== "string" || !thumbnails)) {
             throw new TypeError(`thumbnails.src must be a non-empty string when provided.`);
         }
 
-        if (typeof thumbnailScale !== 'number' || !Number.isFinite(thumbnailScale) || thumbnailScale <= 0) {
+        if (typeof thumbnailScale !== "number" || !Number.isFinite(thumbnailScale) || thumbnailScale <= 0) {
             throw new TypeError(`thumbnails.scale must be a positive finite number.`);
         }
 
@@ -276,67 +284,67 @@ export function createVideo(options: VideoOptions): VideoEngine {
             throw new TypeError(`captions must be an array.`);
         }
 
-        if (initialCaption !== undefined && initialCaption !== null && (typeof initialCaption !== 'object' || Array.isArray(initialCaption))) {
+        if (initialCaption !== undefined && initialCaption !== null && (typeof initialCaption !== "object" || Array.isArray(initialCaption))) {
             throw new TypeError(`caption must be a caption object or null.`);
         }
 
-        if (typeof keyboardShortcutsEnabled !== 'boolean') {
+        if (typeof keyboardShortcutsEnabled !== "boolean") {
             throw new TypeError(`shortcuts.enabled must be a boolean.`);
         }
 
-        if (typeof keyboardSeekStep !== 'number' || !Number.isFinite(keyboardSeekStep) || keyboardSeekStep <= 0) {
+        if (typeof keyboardSeekStep !== "number" || !Number.isFinite(keyboardSeekStep) || keyboardSeekStep <= 0) {
             throw new TypeError(`shortcuts.seekStep must be a positive number.`);
         }
 
-        if (typeof keyboardVolumeStep !== 'number' || !Number.isFinite(keyboardVolumeStep) || keyboardVolumeStep <= 0 || keyboardVolumeStep > 1) {
+        if (typeof keyboardVolumeStep !== "number" || !Number.isFinite(keyboardVolumeStep) || keyboardVolumeStep <= 0 || keyboardVolumeStep > 1) {
             throw new TypeError(`shortcuts.volumeStep must be greater than 0 and at most 1.`);
         }
 
-        if (typeof touchGesturesEnabled !== 'boolean') {
+        if (typeof touchGesturesEnabled !== "boolean") {
             throw new TypeError(`touchGestures.enabled must be a boolean.`);
         }
 
-        if (mediaSession !== null && (typeof mediaSession !== 'object' || Array.isArray(mediaSession))) {
+        if (mediaSession !== null && (typeof mediaSession !== "object" || Array.isArray(mediaSession))) {
             throw new TypeError(`mediaSession must be a metadata object.`);
         }
 
-        if (typeof watchProgressEnabled !== 'boolean') {
+        if (typeof watchProgressEnabled !== "boolean") {
             throw new TypeError(`watchProgress.enabled must be a boolean.`);
         }
 
-        if (typeof watchProgressSaveInterval !== 'number' || !Number.isFinite(watchProgressSaveInterval) || watchProgressSaveInterval < 0) {
+        if (typeof watchProgressSaveInterval !== "number" || !Number.isFinite(watchProgressSaveInterval) || watchProgressSaveInterval < 0) {
             throw new TypeError(`watchProgress.saveInterval must be a non-negative number.`);
         }
 
-        if (typeof persistSettingsEnabled !== 'boolean') {
+        if (typeof persistSettingsEnabled !== "boolean") {
             throw new TypeError(`persistSettings.enabled must be a boolean.`);
         }
 
-        if (onSingleClick !== undefined && typeof onSingleClick !== 'function') {
+        if (onSingleClick !== undefined && typeof onSingleClick !== "function") {
             throw new TypeError(`events.onSingleClick must be a function when provided.`);
         }
 
-        if (onDoubleClick !== undefined && typeof onDoubleClick !== 'function') {
+        if (onDoubleClick !== undefined && typeof onDoubleClick !== "function") {
             throw new TypeError(`events.onDoubleClick must be a function when provided.`);
         }
 
-        if (onSingleTap !== undefined && typeof onSingleTap !== 'function') {
+        if (onSingleTap !== undefined && typeof onSingleTap !== "function") {
             throw new TypeError(`events.onSingleTap must be a function when provided.`);
         }
 
-        if (onDoubleTap !== undefined && typeof onDoubleTap !== 'function') {
+        if (onDoubleTap !== undefined && typeof onDoubleTap !== "function") {
             throw new TypeError(`events.onDoubleTap must be a function when provided.`);
         }
 
-        if (onChange !== undefined && typeof onChange !== 'function') {
+        if (onChange !== undefined && typeof onChange !== "function") {
             throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
-        if (onError !== undefined && typeof onError !== 'function') {
+        if (onError !== undefined && typeof onError !== "function") {
             throw new TypeError(`events.onError must be a function when provided.`);
         }
 
-        if (watchProgressEnabled && (typeof videoId !== 'string' || !videoId.trim())) {
+        if (watchProgressEnabled && (typeof videoId !== "string" || !videoId.trim())) {
             throw new TypeError(`createVideo: 'videoId' must be a non-empty string when 'watchProgress.enabled' is true.`);
         }
 
@@ -346,7 +354,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         validateCaptions(initialCaption ? [initialCaption as VideoCaption] : []);
 
-        if (initialCaption !== undefined && initialCaption !== null && !initialCaptions.some(function (caption) {return caption.src === initialCaption.src;})) {
+        if (initialCaption !== undefined && initialCaption !== null && !initialCaptions.some(function (caption) { return caption.src === initialCaption.src; })) {
             throw new RangeError(`caption must identify one of the configured caption tracks.`);
         }
     }
@@ -357,7 +365,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
     const ownerDocument: VideoDocument = video.ownerDocument;
     const browserNavigator = ownerDocument.defaultView?.navigator ?? null;
     let destroyed = false;
-    const defaultCaption = initialCaption === undefined ? initialCaptions.find(function (caption) {return caption.default;}) ?? null : initialCaption;
+    const defaultCaption = initialCaption === undefined ? initialCaptions.find(function (caption) { return caption.default; }) ?? null : initialCaption;
     const configValues: VideoConfigValues = {
         videoId: videoId,
         playerContainer: playerContainer,
@@ -365,13 +373,26 @@ export function createVideo(options: VideoOptions): VideoEngine {
         autoplayMutedEnabled: autoplayMutedEnabled,
         thumbnails: thumbnails,
         thumbnailScale: thumbnailScale,
-        captions: initialCaptions.map(function (caption) {return {...caption};}),
-        caption: defaultCaption ? {...defaultCaption} : null,
+        captions: initialCaptions.map(function (caption) {
+            return {
+                ...caption,
+            };
+        }),
+        caption: defaultCaption ? { ...defaultCaption } : null,
         keyboardShortcutsEnabled: keyboardShortcutsEnabled,
         keyboardSeekStep: keyboardSeekStep,
         keyboardVolumeStep: keyboardVolumeStep,
         touchGesturesEnabled: touchGesturesEnabled,
-        mediaSession: mediaSession ? {...mediaSession, artwork: mediaSession.artwork?.map(function (item) {return {...item};})} : null,
+        mediaSession: mediaSession
+            ? {
+                    ...mediaSession,
+                    artwork: mediaSession.artwork?.map(function (item) {
+                        return {
+                            ...item,
+                        };
+                    }),
+                }
+            : null,
         watchProgressEnabled: watchProgressEnabled,
         watchProgressSaveInterval: watchProgressSaveInterval,
         persistSettingsEnabled: persistSettingsEnabled,
@@ -385,6 +406,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function init() {
         observedMedia = getMediaObservation();
+
         subscribe(function (state) {
             if (configValues.onChange) {
                 callConsumer(configValues.onChange, state);
@@ -392,8 +414,11 @@ export function createVideo(options: VideoOptions): VideoEngine {
         });
         registerAllEventListeners();
 
-        if (initialSources.length) applySources(initialSources);
-        else void loadPreviewThumbnails();
+        if (initialSources.length) {
+            applySources(initialSources);
+        } else {
+            void loadPreviewThumbnails();
+        }
 
         if (destroyed) return;
 
@@ -401,14 +426,20 @@ export function createVideo(options: VideoOptions): VideoEngine {
         video.muted = initialMuted;
         video.playbackRate = initialPlaybackRate;
         video.loop = initialLoop;
+
         applyPersistedSettings();
         applyCaptions();
         applyMediaSession();
+
         if (initialPoster) video.poster = initialPoster;
-        if (configValues.autoplayEnabled) void startAutoplay();
+
+        if (configValues.autoplayEnabled) {
+            void startAutoplay();
+        }
 
         if (!hasNotified) {
             observedMedia = getMediaObservation();
+
             configuration.hasChanges();
         }
     }
@@ -425,8 +456,11 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function registerEventListener<K extends keyof HTMLElementEventMap | "enterpictureinpicture" | "leavepictureinpicture" | "webkitfullscreenchange" | "webkitbeginfullscreen" | "webkitendfullscreen">(target: EventTarget, type: K, handler: (event: K extends keyof HTMLElementEventMap ? HTMLElementEventMap[K] : Event) => void) {
         function handleEvent(event: Event) {
-            if (!destroyed) (handler as EventListener)(event);
+            if (!destroyed) {
+                (handler as EventListener)(event);
+            }
         }
+
         target.addEventListener(type, handleEvent);
 
         cleanups.push(removeEventListener);
@@ -441,105 +475,195 @@ export function createVideo(options: VideoOptions): VideoEngine {
     function registerAllEventListeners() {
 
         // Poster Controls
-        registerEventListener(video, "play", function () {
-            clearPoster();
-            notify();
-        });
+        registerEventListener(
+            video,
+            "play",
+            function () {
+                clearPoster();
+                notify();
+            },
+        );
 
         // AB Loop Controls / Watch Progress
-        registerEventListener(video, "timeupdate", function () {
-            syncAbLoop();
-            if (destroyed) return;
-            saveWatchProgress(false);
-            notify();
-        });
+        registerEventListener(
+            video,
+            "timeupdate",
+            function () {
+                syncAbLoop();
+
+                if (destroyed) return;
+
+                saveWatchProgress(false);
+                notify();
+            },
+        );
 
         // Playback Controls
-        registerEventListener(video, "progress", function () {
-            notify();
-        });
-        registerEventListener(video, "durationchange", function () {
-            notify();
-        });
-        registerEventListener(video, "seeking", function () {
-            notify();
-        });
+        registerEventListener(
+            video,
+            "progress",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "durationchange",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "seeking",
+            function () {
+                notify();
+            },
+        );
 
         // Watch Progress / State
-        registerEventListener(video, "seeked", function () {
-            saveWatchProgress(true);
-            notify();
-        });
-        registerEventListener(video, "pause", function () {
-            setBuffering(false);
-            saveWatchProgress(true);
-            notify();
-        });
-        registerEventListener(video, "ended", function () {
-            setBuffering(false);
-            saveWatchProgress(true);
-            notify();
-        });
-        registerEventListener(video, "loadedmetadata", function () {
-            notify();
-        });
+        registerEventListener(
+            video,
+            "seeked",
+            function () {
+                saveWatchProgress(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "pause",
+            function () {
+                setBuffering(false);
+                saveWatchProgress(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "ended",
+            function () {
+                setBuffering(false);
+                saveWatchProgress(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "loadedmetadata",
+            function () {
+                notify();
+            },
+        );
 
         // State
-        registerEventListener(video, "waiting", function () {
-            setBuffering(true);
-            notify();
-        });
-        registerEventListener(video, "stalled", function () {
-            setBuffering(true);
-            notify();
-        });
-        registerEventListener(video, "playing", function () {
-            setBuffering(false);
-            notify();
-        });
-        registerEventListener(video, "canplay", function () {
-            setBuffering(false);
-            notify();
-        });
+        registerEventListener(
+            video,
+            "waiting",
+            function () {
+                setBuffering(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "stalled",
+            function () {
+                setBuffering(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "playing",
+            function () {
+                setBuffering(false);
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "canplay",
+            function () {
+                setBuffering(false);
+                notify();
+            },
+        );
 
         // Persisted Settings — no saves here: persistence rides the setters, so engine/browser-caused
         // changes (a native load() rate reset, autoplay's forced mute) never masquerade as user preference.
-        registerEventListener(video, "volumechange", function () {
-            notify();
-        });
-        registerEventListener(video, "ratechange", function () {
-            notify();
-        });
+        registerEventListener(
+            video,
+            "volumechange",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "ratechange",
+            function () {
+                notify();
+            },
+        );
 
         // Picture-in-Picture Controls
-        registerEventListener(video, "enterpictureinpicture", function () {
-            notify();
-        });
-        registerEventListener(video, "leavepictureinpicture", function () {
-            notify();
-        });
+        registerEventListener(
+            video,
+            "enterpictureinpicture",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "leavepictureinpicture",
+            function () {
+                notify();
+            },
+        );
 
         // Fullscreen Controls
-        registerEventListener(ownerDocument, "fullscreenchange", function () {
-            notify();
-        });
-        registerEventListener(ownerDocument, "webkitfullscreenchange", function () {
-            notify();
-        });
-        registerEventListener(video, "webkitbeginfullscreen", function () {
-            notify();
-        });
-        registerEventListener(video, "webkitendfullscreen", function () {
-            notify();
-        });
+        registerEventListener(
+            ownerDocument,
+            "fullscreenchange",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            ownerDocument,
+            "webkitfullscreenchange",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "webkitbeginfullscreen",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            video,
+            "webkitendfullscreen",
+            function () {
+                notify();
+            },
+        );
 
         // Keyboard Shortcuts
         registerPlayerEventListeners();
 
         // Error Handling
-        registerEventListener(video, "error", function () {
-            reportMediaError();
-        });
+        registerEventListener(
+            video,
+            "error",
+            function () {
+                reportMediaError();
+            },
+        );
 
         // Captions
         registerCaptionEventListeners();
@@ -548,7 +672,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
     function clearListenerGroup(group: (() => void)[]) {
         for (const cleanup of group) {
             cleanup();
+
             const index = cleanups.indexOf(cleanup);
+
             if (index !== -1) cleanups.splice(index, 1);
         }
 
@@ -557,58 +683,90 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function registerPlayerEventListeners() {
         const revision = ++playerRevision;
+
         clearListenerGroup(playerCleanups);
 
         // Keyboard Shortcuts
-        const removeKeyboard = registerEventListener(configValues.playerContainer, 'keydown', function (event) {
-            if (revision === playerRevision) {
-                handleKeyboardShortcut(event);
-            }
-        });
+        const removeKeyboard = registerEventListener(
+            configValues.playerContainer,
+            "keydown",
+            function (event) {
+                if (revision === playerRevision) {
+                    handleKeyboardShortcut(event);
+                }
+            },
+        );
+
         playerCleanups.push(removeKeyboard);
 
         // Pointer Events
-        const removePointer = registerEventListener(configValues.playerContainer, 'pointerup', function (event) {
-            if (revision === playerRevision) handlePointerEvent(event);
-        });
+        const removePointer = registerEventListener(
+            configValues.playerContainer,
+            "pointerup",
+            function (event) {
+                if (revision === playerRevision) {
+                    handlePointerEvent(event);
+                }
+            },
+        );
+
         playerCleanups.push(removePointer);
     }
 
     function registerCaptionEventListeners() {
         const revision = ++captionRevision;
+
         clearListenerGroup(captionCleanups);
+
         captionTrackElements.length = 0;
 
         for (const caption of configValues.captions) {
-            const track = ownerDocument.createElement('track');
-            track.kind = caption.kind ?? 'subtitles';
+            const track = ownerDocument.createElement("track");
+
+            track.kind = caption.kind ?? "subtitles";
             track.src = caption.src;
             track.srclang = caption.language;
             track.label = caption.label;
             track.default = caption.default ?? false;
 
             // Track readiness and load failures
-            const removeLoad = registerEventListener(track, 'load', function () {
-                if (revision !== captionRevision) return;
-                syncCaptionTracks();
-                notify();
-            });
+            const removeLoad = registerEventListener(
+                track,
+                "load",
+                function () {
+                    if (revision !== captionRevision) return;
+
+                    syncCaptionTracks();
+                    notify();
+                },
+            );
+
             captionCleanups.push(removeLoad);
 
             // Captions
-            const removeError = registerEventListener(track, 'error', function () {
-                if (revision === captionRevision) {
-                    reportError('caption-load-failed', `The ${caption.label} captions could not be loaded.`);
-                }
-            });
+            const removeError = registerEventListener(
+                track,
+                "error",
+                function () {
+                    if (revision === captionRevision) {
+                        reportError("caption-load-failed", `The ${caption.label} captions could not be loaded.`);
+                    }
+                },
+            );
+
             captionCleanups.push(removeError);
             cleanups.push(removeCaptionTrack);
             captionCleanups.push(removeCaptionTrack);
             captionTrackElements.push(track);
 
             function removeCaptionTrack() {
-                if (track.track) track.track.mode = 'disabled';
-                if (track.parentNode === video) video.removeChild(track);
+                if (track.track) {
+                    track.track.mode = "disabled";
+                }
+
+                if (track.parentNode === video) {
+                    video.removeChild(track);
+                }
             }
         }
     }
@@ -622,7 +780,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
     const subscriptions = new WeakMap<(state: VideoState) => void, (state: VideoState) => void>();
     const notifier = createNotifier(function () {
         const state = getState();
+
         syncMediaSessionState(state);
+
         return state;
     });
 
@@ -640,14 +800,32 @@ export function createVideo(options: VideoOptions): VideoEngine {
             function callListener(state: VideoState) {
                 listener({
                     ...state,
-                    sources: state.sources.map(function (source) { return {...source}; }),
-                    bufferedRanges: state.bufferedRanges.map(function (range) { return {...range}; }),
-                    captions: {...state.captions, tracks: state.captions.tracks.map(function (track) { return {...track}; })},
-                    watchProgress: {...state.watchProgress}
+                    sources: state.sources.map(function (source) {
+                        return {
+                            ...source,
+                        };
+                    }),
+                    bufferedRanges: state.bufferedRanges.map(function (range) {
+                        return {
+                            ...range,
+                        };
+                    }),
+                    captions: {
+                        ...state.captions,
+                        tracks: state.captions.tracks.map(function (track) {
+                            return {
+                                ...track,
+                            };
+                        }),
+                    },
+                    watchProgress: {
+                        ...state.watchProgress,
+                    },
                 });
             }
 
             wrapped = callListener;
+
             subscriptions.set(listener, wrapped);
         }
 
@@ -657,9 +835,13 @@ export function createVideo(options: VideoOptions): VideoEngine {
     function notify() {
         if (configuration.isApplying()) return;
         if (destroyed) return;
+
         configuration.sync();
+
         const configChanged = configuration.hasChanges();
+
         if (destroyed) return;
+
         const next = getMediaObservation();
         const previous = observedMedia;
         const changed = configChanged || stateChanged
@@ -683,11 +865,13 @@ export function createVideo(options: VideoOptions): VideoEngine {
             || next.tracks.some(function (track, index) {
                 return track.kind !== previous.tracks[index].kind || track.readyState !== previous.tracks[index].readyState;
             });
+
         observedMedia = next;
         stateChanged = false;
 
         if (changed) {
             hasNotified = true;
+
             notifier.notify();
         }
     }
@@ -780,7 +964,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             keyboardShortcuts: keyboardShortcuts,
             touchGestures: touchGestures,
             persistSettings: persistSettings,
-            watchProgress: watchProgress
+            watchProgress: watchProgress,
         };
     }
 
@@ -789,17 +973,20 @@ export function createVideo(options: VideoOptions): VideoEngine {
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
     const configuration = createEngineConfig<VideoConfigFields, VideoReactiveConfig>({
         layout: configurationLayout,
-        excludeSnapshot: ['document', 'source', 'src', 'sources'],
+        excludeSnapshot: ["document", "source", "src", "sources"],
         values: configValues,
         validate: validateConfig,
-        canApply: function () {return !destroyed;},
+
+        canApply: function () { return !destroyed; },
+
         read: {
             sources: getSources,
             volume: getVolume,
             muted: isMuted,
             playbackRate: getPlaybackRate,
             loopEnabled: isLoopEnabled,
-            poster: function () {return getPoster() || undefined;},
+
+            poster: function () { return getPoster() || undefined; },
         },
         apply: {
             videoId: setVideoId,
@@ -808,7 +995,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
             volume: setVolume,
             muted: setMuted,
             playbackRate: setPlaybackRate,
-            autoplayEnabled: function (value) {void setAutoplay(value);},
+
+            autoplayEnabled: function (value) { void setAutoplay(value); },
+
             loopEnabled: setLoop,
             poster: setPoster,
             thumbnails: setThumbnails,
@@ -819,20 +1008,28 @@ export function createVideo(options: VideoOptions): VideoEngine {
             mediaSession: setMediaSession,
             watchProgressEnabled: setWatchProgressEnabled,
             persistSettingsEnabled: setPersistSettingsEnabled,
-            onChange: function (value) {configValues.onChange = value;},
+
+            onChange: function (value) { configValues.onChange = value; },
+
             onError: function (value) {
                 configValues.onError = value;
                 reportError = createErrorReporter(value);
             },
         },
         blocked: {
-            playerContainer: function () {return fullscreenPending > 0 || isFullscreenActive();},
+            playerContainer: function () { return fullscreenPending > 0 || isFullscreenActive(); },
         },
         notify: notify,
+
         reportFailure: function (update, error) {
             if (destroyed) return;
-            reportError('config-update-failed', 'A video setting could not be updated.', {key: update.key, error: error});
+
+            reportError("config-update-failed", "A video setting could not be updated.", {
+                key: update.key,
+                error: error,
+            });
         },
+
         cleanups: cleanups,
     });
     const reactiveConfig = configuration.config;
@@ -865,7 +1062,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             return reportError("media-error", "The video could not be loaded.");
         }
 
-        if (playbackError && (playbackError as {name?: unknown}).name === "NotAllowedError") {
+        if (playbackError && (playbackError as { name?: unknown }).name === "NotAllowedError") {
             return reportError("playback-blocked", "Playback was blocked by the browser.");
         }
 
@@ -882,17 +1079,35 @@ export function createVideo(options: VideoOptions): VideoEngine {
     // Observe published browser-owned primitives; state reads remain live and do not acknowledge changes.
     function getMediaObservation() {
         return {
-            source: getSource(), sources: getSources(), paused: isPaused(), ended: hasEnded(),
-            seeking: isSeeking(), live: isLive(), currentTime: getCurrentTime(), duration: getDuration(),
-            bufferedRanges: getBufferedRanges(getDuration()), volume: getVolume(), muted: isMuted(),
-            playbackRate: getPlaybackRate(), loop: isLoopEnabled(), savedTime: getSavedWatchTime(),
-            videoWidth: getVideoWidth(), videoHeight: getVideoHeight(), poster: getPoster(),
-            fullscreen: isFullscreenActive(), fullscreenSupported: isFullscreenSupported(),
-            pictureInPicture: isPictureInPictureActive(), pictureInPictureSupported: isPictureInPictureSupported(),
+            source: getSource(),
+            sources: getSources(),
+            paused: isPaused(),
+            ended: hasEnded(),
+            seeking: isSeeking(),
+            live: isLive(),
+            currentTime: getCurrentTime(),
+            duration: getDuration(),
+            bufferedRanges: getBufferedRanges(getDuration()),
+            volume: getVolume(),
+            muted: isMuted(),
+            playbackRate: getPlaybackRate(),
+            loop: isLoopEnabled(),
+            savedTime: getSavedWatchTime(),
+            videoWidth: getVideoWidth(),
+            videoHeight: getVideoHeight(),
+            poster: getPoster(),
+            fullscreen: isFullscreenActive(),
+            fullscreenSupported: isFullscreenSupported(),
+            pictureInPicture: isPictureInPictureActive(),
+            pictureInPictureSupported: isPictureInPictureSupported(),
             tracks: configValues.captions.map(function (caption, index) {
                 const track = captionTrackElements[index];
-                return {kind: track ? track.kind : (caption.kind || "subtitles"), readyState: track ? track.readyState : 0};
-            })
+
+                return {
+                    kind: track ? track.kind : (caption.kind || "subtitles"),
+                    readyState: track ? track.readyState : 0,
+                };
+            }),
         };
     }
 
@@ -904,15 +1119,20 @@ export function createVideo(options: VideoOptions): VideoEngine {
         const sources = [];
 
         if (video.src) {
-            sources.push({src: video.src, type: ""});
+            sources.push({
+                src: video.src,
+                type: "",
+            });
         }
 
-        video.querySelectorAll("source").forEach(function (source) {
-            sources.push({
-                src: source.src,
-                type: source.type || ""
+        video
+            .querySelectorAll("source")
+            .forEach(function (source) {
+                sources.push({
+                    src: source.src,
+                    type: source.type || "",
+                });
             });
-        });
 
         return sources;
     }
@@ -926,7 +1146,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
     }
 
     function getAspectRatio() {
-        if (!video.videoWidth || !video.videoHeight) return 0;
+        if (!video.videoWidth || !video.videoHeight) {
+            return 0;
+        }
 
         return video.videoWidth / video.videoHeight;
     }
@@ -948,7 +1170,8 @@ export function createVideo(options: VideoOptions): VideoEngine {
     }
 
     function getBufferedRanges(duration: number) {
-        const ranges: {startPercent: number; endPercent: number;}[] = [];
+        const ranges: { startPercent: number, endPercent: number }[] = [];
+
         if (!duration || !video.buffered) return ranges;
 
         for (let index = 0; index < video.buffered.length; index++) {
@@ -957,7 +1180,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
             ranges.push({
                 startPercent: start / duration * 100,
-                endPercent: end / duration * 100
+                endPercent: end / duration * 100,
             });
         }
 
@@ -1077,7 +1300,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 label: caption.label,
                 kind: trackElement ? trackElement.kind : (caption.kind || "subtitles"),
                 active: configValues.caption !== null && caption.src === configValues.caption.src,
-                readyState: trackElement ? trackElement.readyState : 0
+                readyState: trackElement ? trackElement.readyState : 0,
             };
         });
 
@@ -1086,7 +1309,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             src: configValues.caption ? configValues.caption.src : "",
             language: configValues.caption ? configValues.caption.language : "",
             label: configValues.caption ? configValues.caption.label : "",
-            tracks: tracks
+            tracks: tracks,
         };
     }
 
@@ -1121,6 +1344,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
     function getSavedWatchTime() {
         const progress = getSavedWatchProgress();
         const savedTime = progress ? Number(progress.currentTime) : 0;
+
         return Number.isFinite(savedTime) && savedTime >= 0 ? savedTime : 0;
     }
 
@@ -1132,7 +1356,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             restored: watchProgressRestored,
             savedTime: safeSavedTime,
             savedTimeFormatted: formatTime(safeSavedTime),
-            watchedPercent: duration ? Math.max(0, Math.min(currentTime / duration * 100, 100)) : 0
+            watchedPercent: duration ? Math.max(0, Math.min(currentTime / duration * 100, 100)) : 0,
         };
     }
 
@@ -1141,26 +1365,34 @@ export function createVideo(options: VideoOptions): VideoEngine {
     // region ----- Settings -----------------------------------------------------------------------------------------------
     function setVideoId(value: string | undefined) {
         if (configValues.videoId === value) return;
+
         saveWatchProgress(true);
+
         configValues.videoId = value;
         watchProgressRestored = false;
         lastWatchProgressSaveTime = 0;
         stateChanged = true;
+
         notify();
     }
 
     function setPlayerContainer(value: VideoContainer) {
         if (configValues.playerContainer === value) return;
+
         clearTouchTap();
+
         lastMouseClickTime = 0;
         const previous = configValues.playerContainer;
+
         configValues.playerContainer = value;
 
         try {
             registerPlayerEventListeners();
         } catch (error) {
             configValues.playerContainer = previous;
+
             registerPlayerEventListeners();
+
             throw error;
         }
 
@@ -1168,20 +1400,29 @@ export function createVideo(options: VideoOptions): VideoEngine {
     }
 
     function setWatchProgressEnabled(value: boolean) {
-        if (configValues.watchProgressEnabled === value) return;
+        if (configValues.watchProgressEnabled === value) {
+            return;
+        }
+
         if (!value) saveWatchProgress(true);
+
         configValues.watchProgressEnabled = value;
         watchProgressRestored = false;
         lastWatchProgressSaveTime = 0;
         stateChanged = true;
+
         notify();
     }
 
     function setPersistSettingsEnabled(value: boolean) {
-        if (configValues.persistSettingsEnabled === value) return;
+        if (configValues.persistSettingsEnabled === value) {
+            return;
+        }
+
         configValues.persistSettingsEnabled = value;
         stateChanged = true;
         if (value) applyPersistedSettings();
+
         notify();
     }
 
@@ -1192,10 +1433,12 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function load(revision = ++sourceRevision): boolean {
         if (destroyed) return false;
+
         autoplayAttempt++;
 
         // Clear transient media state
         setBuffering(false);
+
         stateChanged ||= abLoopStart !== 0 || abLoopEnd !== 0 || watchProgressRestored;
         abLoopStart = 0;
         abLoopEnd = 0;
@@ -1204,27 +1447,38 @@ export function createVideo(options: VideoOptions): VideoEngine {
         lastWatchProgressSaveTime = 0;
 
         video.load();
-        if (destroyed || revision !== sourceRevision) return false;
+
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
 
         void loadPreviewThumbnails();
 
         notify();
+
         return true;
     }
 
     function applySources(sources: VideoSource[], revision = ++sourceRevision) {
         video.pause();
-        if (destroyed || revision !== sourceRevision) return false;
+
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
+
         video.removeAttribute("src");
 
-        video.querySelectorAll("source").forEach(function (source) {
-            source.remove();
-        });
+        video
+            .querySelectorAll("source")
+            .forEach(function (source) {
+                source.remove();
+            });
 
         const firstTrack = video.querySelector("track");
 
         sources.forEach(function (source: VideoSource) {
             const sourceElement = ownerDocument.createElement("source");
+
             sourceElement.src = source.src;
 
             if (source.type) {
@@ -1244,7 +1498,10 @@ export function createVideo(options: VideoOptions): VideoEngine {
         const playbackRate = getPlaybackRate();
         const rateRevision = playbackRateRevision;
         const loaded = applySources(nextSources, revision);
-        if (destroyed || revision !== sourceRevision) return false;
+
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
 
         if (rateRevision === playbackRateRevision && getPlaybackRate() !== playbackRate) {
             video.playbackRate = playbackRate;
@@ -1252,6 +1509,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         applyMediaSession();
         notify();
+
         return loaded;
     }
 
@@ -1262,12 +1520,14 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function setBuffering(enabled: boolean) {
         if (buffering === enabled) return;
+
         buffering = enabled;
         stateChanged = true;
     }
 
     function setCurrentTime(time: number) {
         const nextTime = clampSeekTime(time);
+
         if (getCurrentTime() === nextTime) return false;
 
         video.currentTime = nextTime;
@@ -1278,25 +1538,32 @@ export function createVideo(options: VideoOptions): VideoEngine {
     async function play(): Promise<boolean> {
         if (destroyed) return false;
         if (isPlaying()) return true;
+
         const revision = sourceRevision;
 
         try {
             await video.play();
         } catch (error) {
-            if (destroyed || revision !== sourceRevision) return false;
+            if (destroyed || revision !== sourceRevision) {
+                return false;
+            }
 
-            if (error && (error as {name?: unknown}).name === "AbortError") {
+            if (error && (error as { name?: unknown }).name === "AbortError") {
                 return false;
             } // superseded by a competing load — not a failure worth reporting
 
             reportMediaError(error);
+
             return false;
         }
 
-        if (destroyed || revision !== sourceRevision) return false;
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
 
         clearPoster();
         notify();
+
         return true;
     }
 
@@ -1306,6 +1573,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         video.pause();
         notify();
+
         return true;
     }
 
@@ -1325,6 +1593,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         video.load();
+
         return play();
     }
 
@@ -1402,6 +1671,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function getSeekTimeAtPercent(value: number): number {
         const percent = parseSeekPercent(value);
+
         if (isLive()) return getCurrentTime(); // live has no fixed length, so percent maps to no move
 
         return getDuration() * percent / 100;
@@ -1419,7 +1689,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             timeFormatted: formatTime(time),
             remainingTime: remainingTime,
             remainingTimeFormatted: `-${formatTime(remainingTime)}`,
-            thumbnail: getPreviewThumbnail(time)
+            thumbnail: getPreviewThumbnail(time),
         };
     }
 
@@ -1440,6 +1710,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function clampSeekTime(time: number) {
         const duration = getDuration();
+
         if (!duration) return Math.max(0, time); // duration unknown — only the lower bound is knowable
 
         return Math.max(0, Math.min(time, duration)); // relative seeks can overshoot either end; hold the target inside [0, duration]
@@ -1465,8 +1736,10 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (getPlaybackRate() === rate) return false;
 
         video.playbackRate = rate;
+
         savePersistedSettings();
         notify();
+
         return true;
     }
 
@@ -1513,8 +1786,10 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (isLoopEnabled() === enabled) return true;
 
         video.loop = enabled;
+
         savePersistedSettings();
         notify();
+
         return true;
     }
 
@@ -1534,6 +1809,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         const time = parseAbLoopTime(value);
+
         if (getAbLoopStart() === time) return true;
 
         abLoopStart = time;
@@ -1544,6 +1820,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
 
         notify();
+
         return true;
     }
 
@@ -1551,23 +1828,31 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         const time = parseAbLoopTime(value);
+
         if (time <= getAbLoopStart()) return false;
         if (getAbLoopEnd() === time) return true;
 
         abLoopEnd = time;
         stateChanged = true;
+
         notify();
+
         return true;
     }
 
     function clearAbLoop(): boolean {
         if (destroyed) return false;
-        if (!getAbLoopStart() && !getAbLoopEnd()) return true;
+
+        if (!getAbLoopStart() && !getAbLoopEnd()) {
+            return true;
+        }
 
         abLoopStart = 0;
         abLoopEnd = 0;
         stateChanged = true;
+
         notify();
+
         return true;
     }
 
@@ -1577,6 +1862,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         setCurrentTime(getAbLoopStart());
         notify();
+
         return true;
     }
 
@@ -1619,6 +1905,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         const volumeStep = parseVolume(step);
+
         if (volumeStep === 0) return false;
 
         return setVolume(Math.min(getVolume() + volumeStep, 1));
@@ -1628,6 +1915,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         const volumeStep = parseVolume(step);
+
         if (volumeStep === 0) return false;
 
         return setVolume(Math.max(getVolume() - volumeStep, 0));
@@ -1643,8 +1931,10 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (isMuted() === enabled) return true;
 
         video.muted = enabled;
+
         savePersistedSettings();
         notify();
+
         return true;
     }
 
@@ -1692,14 +1982,21 @@ export function createVideo(options: VideoOptions): VideoEngine {
             configValues.autoplayEnabled = false;
             autoplayBlocked = false;
             stateChanged = true;
+
             savePersistedSettings();
             notify();
+
             return true;
         }
 
-        if (!configValues.autoplayEnabled) stateChanged = true;
+        if (!configValues.autoplayEnabled) {
+            stateChanged = true;
+        }
+
         configValues.autoplayEnabled = true;
+
         savePersistedSettings();
+
         return startAutoplay();
     }
 
@@ -1707,6 +2004,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         const attempt = ++autoplayAttempt;
+
         stateChanged ||= !autoplayAttempted || autoplayBlocked;
         autoplayAttempted = true;
         autoplayBlocked = false;
@@ -1716,27 +2014,39 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
 
         video.playsInline = true; // mobile browsers usually require inline muted playback before autoplay is allowed
+
         notify();
-        if (destroyed || attempt !== autoplayAttempt) return false;
+
+        if (destroyed || attempt !== autoplayAttempt) {
+            return false;
+        }
 
         try {
             await video.play();
         } catch (error) {
-            if (destroyed || attempt !== autoplayAttempt) return false;
+            if (destroyed || attempt !== autoplayAttempt) {
+                return false;
+            }
 
-            if (error && (error as {name?: unknown}).name === "AbortError") {
+            if (error && (error as { name?: unknown }).name === "AbortError") {
                 return false;
             } // superseded by a competing load — not an autoplay policy block
 
             if (!autoplayBlocked) stateChanged = true;
+
             autoplayBlocked = true;
+
             notify();
+
             return false;
         }
 
-        if (destroyed || attempt !== autoplayAttempt) return false;
+        if (destroyed || attempt !== autoplayAttempt) {
+            return false;
+        }
 
         notify();
+
         return true;
     }
 
@@ -1744,10 +2054,13 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // region ----- Poster Controls ----------------------------------------------------------------------------------------
     function setPoster(value: string | undefined) {
-        if (getPoster() === (value ?? '')) return;
+        if (getPoster() === (value ?? "")) return;
 
-        if (value) video.poster = value;
-        else video.removeAttribute('poster');
+        if (value) {
+            video.poster = value;
+        } else {
+            video.removeAttribute("poster");
+        }
 
         notify();
     }
@@ -1756,6 +2069,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (!getPoster()) return false;
 
         video.removeAttribute("poster");
+
         return true;
     }
 
@@ -1774,20 +2088,28 @@ export function createVideo(options: VideoOptions): VideoEngine {
             return true;
         }
 
-        configValues.caption = caption ? {...caption} : null;
+        configValues.caption = caption ? { ...caption } : null;
         stateChanged = true;
+
         syncCaptionTracks();
         savePersistedSettings();
         notify();
+
         return true;
     }
 
     function setCaptions(value: VideoCaption[]) {
         const previous = configValues.captions;
         const selection = configValues.caption;
+
         configValues.captions = value;
-        const selected = selection ? value.find(function (caption) {return caption.src === selection.src;}) : null;
-        configValues.caption = selected ? {...selected} : selection ? value.find(function (caption) {return caption.default;}) ?? null : null;
+        const selected = selection ? value.find(function (caption) { return caption.src === selection.src; }) : null;
+
+        configValues.caption = selected
+            ? {
+                    ...selected,
+                }
+            : selection ? value.find(function (caption) { return caption.default; }) ?? null : null;
 
         try {
             registerCaptionEventListeners();
@@ -1795,18 +2117,23 @@ export function createVideo(options: VideoOptions): VideoEngine {
         } catch (error) {
             configValues.captions = previous;
             configValues.caption = selection;
+
             registerCaptionEventListeners();
             applyCaptions();
+
             throw error;
         }
 
         stateChanged = true;
+
         notify();
     }
 
     function applyCaptions() {
         for (const track of captionTrackElements) {
-            if (track.parentNode !== video) video.appendChild(track);
+            if (track.parentNode !== video) {
+                video.appendChild(track);
+            }
         }
 
         syncCaptionTracks();
@@ -1833,6 +2160,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function setThumbnails(value: string | undefined) {
         if (configValues.thumbnails === value) return;
+
         configValues.thumbnails = value;
         previewThumbnailItems = [];
         void loadPreviewThumbnails();
@@ -1840,15 +2168,22 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     async function loadPreviewThumbnails() {
         const request = ++previewThumbnailRequest;
+
         previewThumbnailController?.abort();
+
         previewThumbnailController = null;
         const source = configValues.thumbnails;
+
         if (!source || destroyed) return false;
+
         const controller = new AbortController();
+
         previewThumbnailController = controller;
 
         try {
-            const response = await ownerDocument.defaultView!.fetch(source, {signal: controller.signal});
+            const response = await ownerDocument.defaultView!.fetch(source, {
+                signal: controller.signal,
+            });
 
             if (destroyed || request !== previewThumbnailRequest) {
                 return false;
@@ -1865,14 +2200,17 @@ export function createVideo(options: VideoOptions): VideoEngine {
             }
 
             previewThumbnailItems = parsePreviewThumbnailVtt(text, source);
+
             notify();
+
             return true;
         } catch {
             if (destroyed || request !== previewThumbnailRequest) {
                 return false;
             }
 
-            reportError('preview-thumbnails-load-failed', 'Preview thumbnails could not be loaded.');
+            reportError("preview-thumbnails-load-failed", "Preview thumbnails could not be loaded.");
+
             return false;
         } finally {
             if (request === previewThumbnailRequest) {
@@ -1882,7 +2220,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
     }
 
     function getPreviewThumbnail(time: number) {
-        if (destroyed || !previewThumbnailItems.length) return null;
+        if (destroyed || !previewThumbnailItems.length) {
+            return null;
+        }
 
         const thumbnail = previewThumbnailItems.find(function (item) {
             return time >= item.start && time < item.end;
@@ -1901,8 +2241,8 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 backgroundPosition: `${-thumbnail.x * scale}px ${-thumbnail.y * scale}px`,
                 backgroundSize: `${thumbnail.width * 10 * scale}px ${thumbnail.height * 10 * scale}px`,
                 width: `${thumbnail.width * scale}px`,
-                height: `${thumbnail.height * scale}px`
-            }
+                height: `${thumbnail.height * scale}px`,
+            },
         };
     }
 
@@ -1912,15 +2252,20 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         for (let index = 0; index < lines.length; index++) {
             const line = lines[index].trim();
+
             if (!line.includes("-->")) continue;
 
-            const [startText, endText] = line.split("-->").map(function (part: string) {
-                return part.trim();
-            });
+            const [startText, endText] = line
+                .split("-->")
+                .map(function (part: string) {
+                    return part.trim();
+                });
             const thumbnailText = findNextVttPayloadLine(lines, index + 1);
+
             if (!thumbnailText) continue;
 
             const parsedThumbnail = parsePreviewThumbnailPayload(thumbnailText, source);
+
             if (!parsedThumbnail) continue;
 
             thumbnails.push({
@@ -1930,7 +2275,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 x: parsedThumbnail.x,
                 y: parsedThumbnail.y,
                 width: parsedThumbnail.width,
-                height: parsedThumbnail.height
+                height: parsedThumbnail.height,
             });
         }
 
@@ -1939,6 +2284,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function findNextVttPayloadLine(lines: string[], index: number) {
         const line = index < lines.length ? lines[index].trim() : "";
+
         if (!line || line.includes("-->")) return ""; // blank or a new cue: this cue has no payload
 
         return line;
@@ -1946,6 +2292,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function parsePreviewThumbnailPayload(value: string, source: string) {
         const match = value.match(/^(.+)#xywh=(\d+),(\d+),(\d+),(\d+)$/);
+
         if (!match) return null;
 
         return {
@@ -1953,7 +2300,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             x: Number(match[2]),
             y: Number(match[3]),
             width: Number(match[4]),
-            height: Number(match[5])
+            height: Number(match[5]),
         };
     }
 
@@ -2000,6 +2347,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             return false;
         } finally {
             fullscreenPending--;
+
             notify();
         }
 
@@ -2026,6 +2374,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             return false;
         } finally {
             fullscreenPending--;
+
             notify();
         }
 
@@ -2053,6 +2402,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         notify();
+
         return true;
     }
 
@@ -2069,6 +2419,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (destroyed) return false;
 
         notify();
+
         return true;
     }
 
@@ -2082,88 +2433,140 @@ export function createVideo(options: VideoOptions): VideoEngine {
             throw new TypeError(`createVideo: keyboard shortcuts must be a boolean.`);
         }
 
-        if (isKeyboardShortcutsEnabled() === enabled) return true;
+        if (isKeyboardShortcutsEnabled() === enabled) {
+            return true;
+        }
 
         configValues.keyboardShortcutsEnabled = enabled;
         stateChanged = true;
+
         notify();
+
         return true;
     }
 
-    function listKeyboardShortcuts(): Array<{id: string; keys: string[]; message: string}> {
+    function listKeyboardShortcuts(): Array<{ id: string, keys: string[], message: string }> {
         return [
-            {id: "toggle-play", keys: ["Space"], message: "Play or pause"},
-            {id: "seek-backward", keys: ["ArrowLeft"], message: `Seek backward ${configValues.keyboardSeekStep} seconds`},
-            {id: "seek-forward", keys: ["ArrowRight"], message: `Seek forward ${configValues.keyboardSeekStep} seconds`},
-            {id: "increase-volume", keys: ["ArrowUp"], message: "Increase volume"},
-            {id: "decrease-volume", keys: ["ArrowDown"], message: "Decrease volume"},
-            {id: "toggle-mute", keys: ["M"], message: "Mute or unmute"},
-            {id: "toggle-fullscreen", keys: ["F"], message: "Enter or exit fullscreen"},
-            {id: "seek-to-start", keys: ["0", "Home"], message: "Jump to the start"},
+            {
+                id: "toggle-play",
+                keys: ["Space"],
+                message: "Play or pause",
+            },
+            {
+                id: "seek-backward",
+                keys: ["ArrowLeft"],
+                message: `Seek backward ${configValues.keyboardSeekStep} seconds`,
+            },
+            {
+                id: "seek-forward",
+                keys: ["ArrowRight"],
+                message: `Seek forward ${configValues.keyboardSeekStep} seconds`,
+            },
+            {
+                id: "increase-volume",
+                keys: ["ArrowUp"],
+                message: "Increase volume",
+            },
+            {
+                id: "decrease-volume",
+                keys: ["ArrowDown"],
+                message: "Decrease volume",
+            },
+            {
+                id: "toggle-mute",
+                keys: ["M"],
+                message: "Mute or unmute",
+            },
+            {
+                id: "toggle-fullscreen",
+                keys: ["F"],
+                message: "Enter or exit fullscreen",
+            },
+            {
+                id: "seek-to-start",
+                keys: ["0", "Home"],
+                message: "Jump to the start",
+            },
             {
                 id: "seek-to-percent",
                 keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
-                message: "Jump to 10%–90% of the video"
+                message: "Jump to 10%–90% of the video",
             },
-            {id: "seek-to-end", keys: ["End"], message: "Jump to the end"}
+            {
+                id: "seek-to-end",
+                keys: ["End"],
+                message: "Jump to the end",
+            },
         ];
     }
 
     function handleKeyboardShortcut(event: KeyboardEvent) {
-        if (destroyed || !isKeyboardShortcutsEnabled()) return;
+        if (destroyed || !isKeyboardShortcutsEnabled()) {
+            return;
+        }
+
         if (shouldIgnoreKeyboardShortcut(event)) return;
 
         if (event.key === " " || event.key === "Spacebar") {
             togglePlayback();
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "ArrowLeft") {
             seekBackward(configValues.keyboardSeekStep);
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "ArrowRight") {
             seekForward(configValues.keyboardSeekStep);
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "ArrowUp") {
             increaseVolume(configValues.keyboardVolumeStep);
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "ArrowDown") {
             decreaseVolume(configValues.keyboardVolumeStep);
             event.preventDefault();
+
             return;
         }
 
         if (event.key.toLowerCase() === "m") {
             setMuted(!isMuted());
             event.preventDefault();
+
             return;
         }
 
         if (event.key.toLowerCase() === "f") {
             toggleFullscreen();
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "0" || event.key === "Home") {
             seek(0);
             event.preventDefault();
+
             return;
         }
 
         if (event.key >= "1" && event.key <= "9") {
             seekToPercent(Number(event.key) * 10);
             event.preventDefault();
+
             return;
         }
 
@@ -2193,7 +2596,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // region ----- Pointer Events -----------------------------------------------------------------------------------------
     const doubleTapDelay = 300;
-    let lastTouchTap: {time: number;} | null = null;
+    let lastTouchTap: { time: number } | null = null;
     let lastMouseClickTime = 0;
     let touchTapTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -2204,7 +2607,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
             throw new TypeError(`createVideo: touch gestures must be a boolean.`);
         }
 
-        if (isTouchGesturesEnabled() === enabled) return true;
+        if (isTouchGesturesEnabled() === enabled) {
+            return true;
+        }
 
         configValues.touchGesturesEnabled = enabled;
         stateChanged = true;
@@ -2212,6 +2617,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (!enabled) clearTouchTap();
 
         notify();
+
         return true;
     }
 
@@ -2220,11 +2626,13 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (shouldIgnorePointerEvent(event)) return;
 
         const tap = getPointerTap(event);
+
         if (!tap) return;
 
         // Mouse clicks are always-on baseline behavior; the touchGestures flag gates only the finger idioms.
         if (event.pointerType === "mouse") {
             handleMouseClick(tap);
+
             return;
         }
 
@@ -2242,8 +2650,11 @@ export function createVideo(options: VideoOptions): VideoEngine {
             }
 
             togglePlayback(); // undo the first click's toggle so a double-click leaves playback as it started
+
             if (destroyed) return;
+
             toggleFullscreen();
+
             return;
         }
 
@@ -2257,7 +2668,10 @@ export function createVideo(options: VideoOptions): VideoEngine {
     }
 
     function clearTouchTap() {
-        if (touchTapTimer !== null) clearTimeout(touchTapTimer);
+        if (touchTapTimer !== null) {
+            clearTimeout(touchTapTimer);
+        }
+
         touchTapTimer = null;
         lastTouchTap = null;
     }
@@ -2271,30 +2685,40 @@ export function createVideo(options: VideoOptions): VideoEngine {
             }
 
             // Double tap: the outer thirds seek, the center third toggles fullscreen.
-            if (tap.zone === "left") return void seekBackward();
-            if (tap.zone === "right") return void seekForward();
+            if (tap.zone === "left") {
+                return void seekBackward();
+            }
+
+            if (tap.zone === "right") {
+                return void seekForward();
+            }
 
             toggleFullscreen();
+
             return;
         }
 
         clearTouchTap();
+
         lastTouchTap = tap;
 
-        touchTapTimer = setTimeout(function () {
-            if (!lastTouchTap || lastTouchTap !== tap || destroyed || !isTouchGesturesEnabled()) {
-                return;
-            }
+        touchTapTimer = setTimeout(
+            function () {
+                if (!lastTouchTap || lastTouchTap !== tap || destroyed || !isTouchGesturesEnabled()) {
+                    return;
+                }
 
-            touchTapTimer = null;
-            lastTouchTap = null;
+                touchTapTimer = null;
+                lastTouchTap = null;
 
-            if (configValues.onSingleTap) {
-                return callConsumer(configValues.onSingleTap, tap);
-            }
+                if (configValues.onSingleTap) {
+                    return callConsumer(configValues.onSingleTap, tap);
+                }
 
-            togglePlayback(); // single tap toggles playback once the double-tap window expires
-        }, doubleTapDelay);
+                togglePlayback(); // single tap toggles playback once the double-tap window expires
+            },
+            doubleTapDelay,
+        );
     }
 
     function togglePlayback(): void {
@@ -2313,8 +2737,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
     }
 
-    function getPointerTap(event: {clientX: number;}) {
+    function getPointerTap(event: { clientX: number }) {
         const rect = configValues.playerContainer.getBoundingClientRect ? configValues.playerContainer.getBoundingClientRect() : null;
+
         if (!rect) return null;
 
         const x = event.clientX - rect.left;
@@ -2323,7 +2748,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             x: x,
             width: rect.width,
             zone: x < rect.width / 3 ? "left" : x > rect.width * 2 / 3 ? "right" : "center", // thirds, the universal double-tap seek zones
-            time: Date.now()
+            time: Date.now(),
         };
     }
 
@@ -2344,7 +2769,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         // closest() catches those, unlike a direct tagName check.
         return Boolean(
             target.closest
-            && target.closest("input, textarea, select, button, a, [role='slider'], [data-slot='slider'], [data-slot='sheet-content'], [data-slot='sheet-overlay'], [data-video-controls-bar]")
+            && target.closest("input, textarea, select, button, a, [role='slider'], [data-slot='slider'], [data-slot='sheet-content'], [data-slot='sheet-overlay'], [data-video-controls-bar]"),
         );
     }
 
@@ -2360,7 +2785,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             title: configValues.mediaSession && configValues.mediaSession.title ? configValues.mediaSession.title : "",
             artist: configValues.mediaSession && configValues.mediaSession.artist ? configValues.mediaSession.artist : "",
             album: configValues.mediaSession && configValues.mediaSession.album ? configValues.mediaSession.album : "",
-            artwork: configValues.mediaSession && configValues.mediaSession.artwork ? configValues.mediaSession.artwork : []
+            artwork: configValues.mediaSession && configValues.mediaSession.artwork ? configValues.mediaSession.artwork : [],
         };
     }
 
@@ -2378,6 +2803,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         applyMediaSessionMetadata();
         applyMediaSessionActionHandlers();
         syncMediaSessionState(getState());
+
         return true;
     }
 
@@ -2388,10 +2814,12 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         if (!getMediaSessionState().enabled) {
             clearMediaSessionState();
+
             return true;
         }
 
         applyMediaSession();
+
         return true;
     }
 
@@ -2403,7 +2831,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             title: mediaSessionState.title,
             artist: mediaSessionState.artist,
             album: mediaSessionState.album,
-            artwork: mediaSessionState.artwork
+            artwork: mediaSessionState.artwork,
         };
 
         try {
@@ -2428,18 +2856,23 @@ export function createVideo(options: VideoOptions): VideoEngine {
             play: function () {
                 void play();
             },
+
             pause: function () {
                 pause();
             },
+
             stop: function () {
                 stop();
             },
+
             seekbackward: function (details: MediaSessionActionDetails) {
                 seekBackward(details && details.seekOffset ? details.seekOffset : 10);
             },
+
             seekforward: function (details: MediaSessionActionDetails) {
                 seekForward(details && details.seekOffset ? details.seekOffset : 10);
             },
+
             seekto: function (details) {
                 if (destroyed || !details || !Number.isFinite(Number(details.seekTime))) {
                     return;
@@ -2448,19 +2881,22 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 if (details.fastSeek && typeof video.fastSeek === "function") {
                     video.fastSeek(Number(details.seekTime));
                     notify();
+
                     return;
                 }
 
                 seek(details.seekTime!);
-            }
+            },
         };
 
-        (Object.keys(handlers) as MediaSessionAction[]).forEach(function (action) {
-            try {
-                browserNavigator!.mediaSession.setActionHandler(action, handlers[action]!);
-            } catch {
-            }
-        });
+        (Object
+            .keys(handlers) as MediaSessionAction[])
+            .forEach(function (action) {
+                try {
+                    browserNavigator!.mediaSession.setActionHandler(action, handlers[action]!);
+                } catch {
+                }
+            });
 
         return true;
     }
@@ -2491,7 +2927,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             browserNavigator!.mediaSession.setPositionState({
                 duration: state.duration,
                 playbackRate: state.playbackRate,
-                position: Math.min(state.currentTime, state.duration)
+                position: Math.min(state.currentTime, state.duration),
             });
         } catch {
         }
@@ -2528,14 +2964,19 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (!isPersistSettingsEnabled()) return null;
 
         const storage = getLocalStorage(video);
+
         if (!storage) return null;
 
         try {
             const storedSettings = storage.getItem(persistSettingsKey);
+
             if (!storedSettings) return null;
 
             const settings = JSON.parse(storedSettings);
-            if (!settings || typeof settings !== "object") return null;
+
+            if (!settings || typeof settings !== "object") {
+                return null;
+            }
 
             return settings;
         } catch {
@@ -2547,6 +2988,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (!isPersistSettingsEnabled()) return false;
 
         const storage = getLocalStorage(video);
+
         if (!storage) return false;
 
         try {
@@ -2556,7 +2998,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 playbackRate: getPlaybackRate(),
                 autoplay: isAutoplayEnabled(),
                 loop: isLoopEnabled(),
-                selectedCaption: configValues.caption
+                selectedCaption: configValues.caption,
             }));
         } catch {
             return false;
@@ -2567,6 +3009,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     function applyPersistedSettings() {
         const settings = getPersistedSettings();
+
         if (!settings) return false;
 
         // Apply persisted volume.
@@ -2614,6 +3057,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (!isPersistSettingsEnabled()) return false;
 
         const storage = getLocalStorage(video);
+
         if (!storage) return false;
 
         try {
@@ -2639,14 +3083,19 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (!configValues.watchProgressEnabled) return null;
 
         const storage = getLocalStorage(video);
+
         if (!storage) return null;
 
         try {
             const storedProgress = storage.getItem(getWatchProgressKey());
+
             if (!storedProgress) return null;
 
             const progress = JSON.parse(storedProgress);
-            if (!progress || typeof progress !== "object") return null;
+
+            if (!progress || typeof progress !== "object") {
+                return null;
+            }
 
             return progress;
         } catch {
@@ -2655,7 +3104,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
     }
 
     function saveWatchProgress(force = true) {
-        if (!configValues.watchProgressEnabled) return false;
+        if (!configValues.watchProgressEnabled) {
+            return false;
+        }
 
         // A snapshot without a source or duration is meaningless — refusing it also stops the browser's
         // unload-time `pause` event (fired against an already-emptied element) from clobbering a real save.
@@ -2668,6 +3119,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
 
         const storage = getLocalStorage(video);
+
         if (!storage) return false;
 
         lastWatchProgressSaveTime = now;
@@ -2681,7 +3133,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 watchedPercent: Math.max(0, Math.min(currentTime / duration * 100, 100)),
                 source: getSource(),
                 ended: video.ended,
-                updatedAt: now
+                updatedAt: now,
             }));
         } catch {
             return false;
@@ -2701,6 +3153,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         if (!progress || progress.ended) {
             notify();
+
             return false;
         }
 
@@ -2708,6 +3161,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         if (progress.source && source && progress.source !== source) {
             notify();
+
             return false;
         }
 
@@ -2716,11 +3170,13 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
         if (!Number.isFinite(time) || time <= 0) {
             notify();
+
             return false;
         }
 
         if (duration && time >= duration - 2) {
             notify();
+
             return false;
         }
 
@@ -2736,12 +3192,17 @@ export function createVideo(options: VideoOptions): VideoEngine {
     // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
+
         destroyed = true; // external cleanup cannot re-enter a live engine
+
         notifier.destroy();
         clearTouchTap();
+
         previewThumbnailItems = [];
         previewThumbnailRequest++;
+
         previewThumbnailController?.abort();
+
         previewThumbnailController = null;
 
         saveWatchProgress(true);
@@ -2794,14 +3255,17 @@ export function createVideo(options: VideoOptions): VideoEngine {
         exitFullscreen: exitFullscreen,
         listKeyboardShortcuts: listKeyboardShortcuts,
         resumeWatchProgress: resumeWatchProgress,
-        destroy: destroy
+        destroy: destroy,
     };
 }
 
 export function formatTime(seconds: number): string {
     const safeSeconds = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
     const minutes = Math.floor(safeSeconds / 60);
-    const remainingSeconds = Math.floor(safeSeconds % 60).toString().padStart(2, "0");
+    const remainingSeconds = Math
+        .floor(safeSeconds % 60)
+        .toString()
+        .padStart(2, "0");
 
     return `${minutes}:${remainingSeconds}`;
 }
@@ -2912,32 +3376,99 @@ function validateCaptions(captions: VideoCaption[]) {
 }
 
 const configurationLayout = {
-    videoId: {path: ["videoId"], optional: true},
-    playerContainer: {path: ["playerContainer"]},
-    sources: {path: ["sources"]},
-    volume: {path: ["playback","volume"]},
-    muted: {path: ["playback","muted"]},
-    playbackRate: {path: ["playback","rate"]},
-    autoplayEnabled: {path: ["playback","autoplay","enabled"]},
-    autoplayMutedEnabled: {path: ["playback","autoplay","muted"]},
-    loopEnabled: {path: ["playback","loop","enabled"]},
-    poster: {path: ["poster"], optional: true},
-    thumbnails: {path: ["thumbnails","src"], optional: true},
-    thumbnailScale: {path: ["thumbnails","scale"]},
-    captions: {path: ["captions"]},
-    caption: {path: ["caption"]},
-    keyboardShortcutsEnabled: {path: ["shortcuts","enabled"]},
-    keyboardSeekStep: {path: ["shortcuts","seekStep"]},
-    keyboardVolumeStep: {path: ["shortcuts","volumeStep"]},
-    touchGesturesEnabled: {path: ["touchGestures","enabled"]},
-    mediaSession: {path: ["mediaSession"], keys: ["title", "artist", "album", "artwork"], optionalKeys: ["title", "artist", "album", "artwork"]},
-    watchProgressEnabled: {path: ["watchProgress","enabled"]},
-    watchProgressSaveInterval: {path: ["watchProgress","saveInterval"]},
-    persistSettingsEnabled: {path: ["persistSettings","enabled"]},
-    onSingleClick: {path: ["events","onSingleClick"], optional: true},
-    onDoubleClick: {path: ["events","onDoubleClick"], optional: true},
-    onSingleTap: {path: ["events","onSingleTap"], optional: true},
-    onDoubleTap: {path: ["events","onDoubleTap"], optional: true},
-    onChange: {path: ["events","onChange"], optional: true},
-    onError: {path: ["events","onError"], optional: true},
+    videoId: {
+        path: ["videoId"],
+        optional: true,
+    },
+    playerContainer: {
+        path: ["playerContainer"],
+    },
+    sources: {
+        path: ["sources"],
+    },
+    volume: {
+        path: ["playback", "volume"],
+    },
+    muted: {
+        path: ["playback", "muted"],
+    },
+    playbackRate: {
+        path: ["playback", "rate"],
+    },
+    autoplayEnabled: {
+        path: ["playback", "autoplay", "enabled"],
+    },
+    autoplayMutedEnabled: {
+        path: ["playback", "autoplay", "muted"],
+    },
+    loopEnabled: {
+        path: ["playback", "loop", "enabled"],
+    },
+    poster: {
+        path: ["poster"],
+        optional: true,
+    },
+    thumbnails: {
+        path: ["thumbnails", "src"],
+        optional: true,
+    },
+    thumbnailScale: {
+        path: ["thumbnails", "scale"],
+    },
+    captions: {
+        path: ["captions"],
+    },
+    caption: {
+        path: ["caption"],
+    },
+    keyboardShortcutsEnabled: {
+        path: ["shortcuts", "enabled"],
+    },
+    keyboardSeekStep: {
+        path: ["shortcuts", "seekStep"],
+    },
+    keyboardVolumeStep: {
+        path: ["shortcuts", "volumeStep"],
+    },
+    touchGesturesEnabled: {
+        path: ["touchGestures", "enabled"],
+    },
+    mediaSession: {
+        path: ["mediaSession"],
+        keys: ["title", "artist", "album", "artwork"],
+        optionalKeys: ["title", "artist", "album", "artwork"],
+    },
+    watchProgressEnabled: {
+        path: ["watchProgress", "enabled"],
+    },
+    watchProgressSaveInterval: {
+        path: ["watchProgress", "saveInterval"],
+    },
+    persistSettingsEnabled: {
+        path: ["persistSettings", "enabled"],
+    },
+    onSingleClick: {
+        path: ["events", "onSingleClick"],
+        optional: true,
+    },
+    onDoubleClick: {
+        path: ["events", "onDoubleClick"],
+        optional: true,
+    },
+    onSingleTap: {
+        path: ["events", "onSingleTap"],
+        optional: true,
+    },
+    onDoubleTap: {
+        path: ["events", "onDoubleTap"],
+        optional: true,
+    },
+    onChange: {
+        path: ["events", "onChange"],
+        optional: true,
+    },
+    onError: {
+        path: ["events", "onError"],
+        optional: true,
+    },
 } as const;

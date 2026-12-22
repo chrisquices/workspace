@@ -1,4 +1,4 @@
-import type {PartigenBounds, PartigenMorph, PartigenParticle, PartigenParticleMotion, PartigenPoint} from './types.js';
+import type { PartigenBounds, PartigenMorph, PartigenParticle, PartigenParticleMotion, PartigenPoint } from "./types.js";
 
 /** Allocate once per morph; no per-frame particle objects or neighbor searches. */
 export function getPartigenParticleMotion(from: readonly PartigenPoint[], durationMs: number): PartigenParticleMotion {
@@ -12,14 +12,21 @@ export function getPartigenParticleMotion(from: readonly PartigenPoint[], durati
         variation[index * 2 + 1] = Math.random() * 2 - 1;
     }
 
-    return {positions: positions, previousPositions: positions.slice(), velocities: new Float64Array(positions.length),
-        variation: variation, phase: Math.random() * Math.PI * 2, step: 0, steps: Math.ceil(durationMs * 0.12)};
+    return {
+        positions: positions,
+        previousPositions: positions.slice(),
+        velocities: new Float64Array(positions.length),
+        variation: variation,
+        phase: Math.random() * Math.PI * 2,
+        step: 0,
+        steps: Math.ceil(durationMs * 0.12),
+    };
 }
 
 /** Advance on a 120 Hz timeline, then interpolate for the display's own frame rate. */
 export function applyPartigenParticleMotion(morph: PartigenMorph, particles: PartigenParticle[], progress: number, bounds: PartigenBounds): void {
-    const {motion: motion, transition: transition, from: from, to: to} = morph;
-    const {positions: positions, previousPositions: previous, velocities: velocities, variation: variation} = motion;
+    const { motion: motion, transition: transition, from: from, to: to } = morph;
+    const { positions: positions, previousPositions: previous, velocities: velocities, variation: variation } = motion;
     const requiredStep = Math.min(motion.steps, Math.ceil(progress * motion.steps));
     const stepDuration = 1 / motion.steps;
     const side = 144 * morph.scene.factor;
@@ -37,9 +44,10 @@ export function applyPartigenParticleMotion(morph: PartigenMorph, particles: Par
 
     while (motion.step < requiredStep) {
         previous.set(positions);
+
         const time = (motion.step + 0.5) * stepDuration;
         const travel = Math.min(1, time / transition.assembleEnd);
-        const advance = transition.easing === 'smoothstep' ? travel * travel * (3 - 2 * travel) : travel;
+        const advance = transition.easing === "smoothstep" ? travel * travel * (3 - 2 * travel) : travel;
         const release = Math.min(1, time / transition.dissolveEnd);
         const gather = Math.max(0, Math.min(1, (time - transition.dissolveEnd) / (transition.assembleEnd - transition.dissolveEnd)));
         const flow = spread * release * release * (3 - 2 * release) * (1 - gather * gather * (3 - 2 * gather));
@@ -104,6 +112,7 @@ export function applyPartigenParticleMotion(morph: PartigenMorph, particles: Par
         const offset = index * 2;
         const x = previous[offset] + (positions[offset] - previous[offset]) * interpolation;
         const y = previous[offset + 1] + (positions[offset + 1] - previous[offset + 1]) * interpolation;
+
         particles[index].x = Math.max(bounds.left, Math.min(bounds.right, to[index].x + (x - to[index].x) * remaining));
         particles[index].y = Math.max(bounds.top, Math.min(bounds.bottom, to[index].y + (y - to[index].y) * remaining));
     }

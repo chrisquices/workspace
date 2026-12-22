@@ -21,43 +21,48 @@ const backslashMessage = "File or folder names can't contain a backslash (\\).";
 export function captureEntries(input: UploadInput | readonly UploadInput[]): UploadCandidate[] {
     const values = Array.isArray(input) ? Array.from(input) : [input];
 
-    return values.map(function (value): UploadCandidate {
-        if (typeof File !== "undefined" && value instanceof File) {
-            return captureFile(value, value.webkitRelativePath || value.name);
-        }
+    return values
+        .map(function (value): UploadCandidate {
+            if (typeof File !== "undefined" && value instanceof File) {
+                return captureFile(value, value.webkitRelativePath || value.name);
+            }
 
-        if (!value || typeof value !== "object") {
-            throw new TypeError("Upload inputs must be Files or file/directory entries.");
-        }
+            if (!value || typeof value !== "object") {
+                throw new TypeError(`Upload inputs must be Files or file/directory entries.`);
+            }
 
-        const kind = value.kind;
-        const path = value.path;
+            const kind = value.kind;
+            const path = value.path;
 
-        if (typeof path !== "string") {
-            throw new TypeError("Every upload entry must have a relative path.");
-        }
+            if (typeof path !== "string") {
+                throw new TypeError(`Every upload entry must have a relative path.`);
+            }
 
-        if (kind === "directory") {
-            return {
-                entry: Object.freeze({
-                    kind: kind,
-                    path: path,
-                }),
-                size: 0,
-                type: "",
-            };
-        }
+            if (kind === "directory") {
+                return {
+                    entry: Object.freeze({
+                        kind: kind,
+                        path: path,
+                    }),
+                    size: 0,
+                    type: "",
+                };
+            }
 
-        const file = value.file;
+            const file = value.file;
 
-        if (kind !== "file" || typeof File === "undefined" || !(file instanceof File)) {
-            throw new TypeError("A file entry must contain a File; directory entries must use kind: directory.");
-        }
+            if (kind !== "file" || typeof File === "undefined" || !(file instanceof File)) {
+                throw new TypeError(`A file entry must contain a File; directory entries must use kind: directory.`);
+            }
 
-        return captureFile(file, path);
-    }).filter(function (candidate) {
-        return candidate.entry.kind !== "file" || (!isDSStore(candidate.entry.file.name) && !isDSStore(candidate.entry.path.split("/").at(-1)!));
-    });
+            return captureFile(file, path);
+        })
+        .filter(function (candidate) {
+            return candidate.entry.kind !== "file" || (!isDSStore(candidate.entry.file.name) && !isDSStore(candidate.entry.path
+                .split("/")
+                .at(-1)!,
+            ));
+        });
 }
 
 function captureFile(file: File, path: unknown): UploadCandidate {
@@ -65,7 +70,7 @@ function captureFile(file: File, path: unknown): UploadCandidate {
     const type = file.type;
 
     if (typeof path !== "string" || typeof type !== "string" || !Number.isSafeInteger(size) || size < 0) {
-        throw new TypeError("Files must expose a string path and MIME type, and a nonnegative safe integer size.");
+        throw new TypeError(`Files must expose a string path and MIME type, and a nonnegative safe integer size.`);
     }
 
     return {
@@ -121,6 +126,7 @@ export function validateCandidate(candidate: UploadCandidate, config: UploadFile
         const message = entry.path.includes("\\")
             ? backslashMessage
             : "Upload paths must be relative and cannot contain empty, dot, or parent segments, backslashes, or control characters.";
+
         return rejectEntry(entry.path, entry, "invalid-path", message);
     }
 
@@ -167,7 +173,7 @@ export async function collectHandles(input: UploadHandle | readonly UploadHandle
 
     for (const handle of handles) {
         if (!handle || typeof handle !== "object" || !["file", "directory"].includes(handle.kind) || typeof handle.name !== "string") {
-            throw new TypeError("addHandles requires native file or directory handles.");
+            throw new TypeError(`addHandles requires native file or directory handles.`);
         }
     }
 
@@ -189,6 +195,7 @@ export async function collectHandles(input: UploadHandle | readonly UploadHandle
 
             if (typeof name !== "string" || name.includes("/") || !isRelativePath(path)) {
                 const message = typeof name === "string" && name.includes("\\") ? backslashMessage : "A selected entry has an invalid name or path.";
+
                 collection.rejected.push(rejectEntry(path, null, "invalid-path", message));
 
                 return;

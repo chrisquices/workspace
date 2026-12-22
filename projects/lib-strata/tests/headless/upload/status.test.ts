@@ -26,6 +26,7 @@ test(
         assert.equal(running.statusSummaryFormatted, "3 uploading · 7 queued · 2 uploaded");
 
         engine.config.queue.enabled = false;
+
         for (const attempt of attempts.slice(2, 5)) attempt.resolve("done");
 
         await Promise.all(attempts

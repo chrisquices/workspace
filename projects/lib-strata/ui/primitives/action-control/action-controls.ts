@@ -4,7 +4,10 @@ import { ContextMenuItem } from "../context-menu/index.js";
 import { DropdownMenuItem } from "../dropdown-menu/index.js";
 
 function control(component: Component, event: "click" | "select") {
-    return { component, event } as const;
+    return {
+        component: component,
+        event: event,
+    } as const;
 }
 
 export const actionControls = {

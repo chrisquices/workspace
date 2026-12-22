@@ -1,9 +1,9 @@
-import {callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig} from '../core/index.js';
-import type {SpeechToTextReactiveConfig} from './types.js';
-import type {ConfigUpdate} from '../core/index.js';
-import type {SpeechToTextEngine, SpeechToTextFailure, SpeechToTextFailureId, SpeechToTextHostOptions, SpeechToTextNativeConstructor, SpeechToTextNativeErrorEvent, SpeechToTextNativeResultEvent, SpeechToTextNativeWindow, SpeechToTextOptions, SpeechToTextConfigFields, SpeechToTextResult, SpeechToTextSession, SpeechToTextState, SpeechToTextStatus} from './types.js';
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
+import type { SpeechToTextReactiveConfig } from "./types.js";
+import type { ConfigUpdate } from "../core/index.js";
+import type { SpeechToTextEngine, SpeechToTextFailure, SpeechToTextFailureId, SpeechToTextHostOptions, SpeechToTextNativeConstructor, SpeechToTextNativeErrorEvent, SpeechToTextNativeResultEvent, SpeechToTextNativeWindow, SpeechToTextOptions, SpeechToTextConfigFields, SpeechToTextResult, SpeechToTextSession, SpeechToTextState, SpeechToTextStatus } from "./types.js";
 
-export type {SpeechToTextConfigSnapshot, SpeechToTextAlternative, SpeechToTextConfig, SpeechToTextEngine, SpeechToTextError, SpeechToTextOptions, SpeechToTextReactiveConfig, SpeechToTextResult, SpeechToTextSettings, SpeechToTextState, SpeechToTextStatus} from './types.js';
+export type { SpeechToTextConfigSnapshot, SpeechToTextAlternative, SpeechToTextConfig, SpeechToTextEngine, SpeechToTextError, SpeechToTextOptions, SpeechToTextReactiveConfig, SpeechToTextResult, SpeechToTextSettings, SpeechToTextState, SpeechToTextStatus } from "./types.js";
 
 /**
  * One controller owns one fresh native microphone recognizer per session.
@@ -16,7 +16,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     // region ----- Configuration ------------------------------------------------------------------------------------------
     validateOptions();
 
-    const {element: element, config: config} = options;
+    const { element: element, config: config } = options;
     let {
         recognition: {
             lang: lang = null,
@@ -37,7 +37,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     validateConfig();
 
     function validateOptions(): void {
-        if (!options || typeof options !== 'object' || Array.isArray(options)) {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
             throw new TypeError(`createSpeechToText: 'options' must be an object.`);
         }
 
@@ -45,43 +45,59 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         const capturedElement = options.element;
         const capturedDocument = capturedElement?.ownerDocument;
         const capturedWindow = capturedDocument?.defaultView;
-        options = {element: capturedElement, config: options.config};
+
+        options = {
+            element: capturedElement,
+            config: options.config,
+        };
 
         if (!options.element || options.element.nodeType !== 1 || !capturedWindow) {
             throw new TypeError(`createSpeechToText: 'element' must be an element with an owner document and window.`);
         }
 
-        if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createSpeechToText: 'config' must be an options object.`);
         }
 
         // Own scalar settings and callback captures; read each supplied getter exactly once, without native access.
-        options = {element: options.element, config: captureEngineConfig(options.config, configurationLayout), hostDocument: capturedDocument, hostWindow: capturedWindow} as SpeechToTextHostOptions;
+        options = {
+            element: options.element,
+            config: captureEngineConfig(options.config, configurationLayout),
+            hostDocument: capturedDocument,
+            hostWindow: capturedWindow,
+        } as SpeechToTextHostOptions;
     }
 
     function validateConfig(update?: ConfigUpdate<keyof SpeechToTextConfigFields>): boolean | void {
         if (update) {
             if (destroyed || hostLost) return false;
-            const values = {...configValues, ...(update.values as Partial<SpeechToTextConfigFields>), [update.key]: update.value};
+
+            const values = {
+                ...configValues,
+                ...(update.values as Partial<SpeechToTextConfigFields>),
+                [update.key]: update.value,
+            };
+
             validateSpeechSettings(values);
 
-            for (const key of ['onChange', 'onError'] as const) {
-                if (values[key] !== undefined && typeof values[key] !== 'function') {
+            for (const key of ["onChange", "onError"] as const) {
+                if (values[key] !== undefined && typeof values[key] !== "function") {
                     throw new TypeError(`${key} must be a function when provided.`);
                 }
             }
+
             return !destroyed && !hostLost;
         }
 
-        if (lang !== null && (typeof lang !== 'string' || lang.length === 0 || /\s/u.test(lang))) {
+        if (lang !== null && (typeof lang !== "string" || lang.length === 0 || /\s/u.test(lang))) {
             throw new TypeError(`recognition.lang must be null or a nonempty language tag without whitespace.`);
         }
 
-        if (typeof continuous !== 'boolean') {
+        if (typeof continuous !== "boolean") {
             throw new TypeError(`recognition.continuous.enabled must be a boolean.`);
         }
 
-        if (typeof interimResults !== 'boolean') {
+        if (typeof interimResults !== "boolean") {
             throw new TypeError(`recognition.interimResults.enabled must be a boolean.`);
         }
 
@@ -89,11 +105,11 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             throw new TypeError(`recognition.maxAlternatives must be an integer from 1 through 4294967295.`);
         }
 
-        if (onChange !== undefined && typeof onChange !== 'function') {
+        if (onChange !== undefined && typeof onChange !== "function") {
             throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
-        if (onError !== undefined && typeof onError !== 'function') {
+        if (onError !== undefined && typeof onError !== "function") {
             throw new TypeError(`events.onError must be a function when provided.`);
         }
     }
@@ -104,8 +120,12 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     const ownerDocument = (options as SpeechToTextHostOptions).hostDocument;
     const defaultView = (options as SpeechToTextHostOptions).hostWindow;
     const configValues: SpeechToTextConfigFields = {
-        lang: lang, continuous: continuous, interimResults: interimResults, maxAlternatives: maxAlternatives,
-        onChange: onChange, onError: onError,
+        lang: lang,
+        continuous: continuous,
+        interimResults: interimResults,
+        maxAlternatives: maxAlternatives,
+        onChange: onChange,
+        onError: onError,
     };
     let destroyed = false;
     let hostLost = false;
@@ -119,7 +139,11 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     function init(): void {
         for (const key of Object.keys(options.config)) Reflect.deleteProperty(options.config, key);
-        options = {element: element, config: {}};
+
+        options = {
+            element: element,
+            config: {},
+        };
         mutationDepth++;
         try {
             notifier.subscribe(function () {
@@ -134,6 +158,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         } finally {
             mutationDepth--;
         }
+
         notify();
     }
 
@@ -153,33 +178,57 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     // Remove registrations on settlement; remove all remaining registrations on host loss/destroy.
 
     function registerEventListener(target: EventTarget, event: string, handler: EventListener, session?: SpeechToTextSession): void {
-        if (destroyed || hostLost || session?.settled) return;
-        if (!isHostCurrent()) {handleHostLoss(); return;}
+        if (destroyed || hostLost || session?.settled) {
+            return;
+        }
+
+        if (!isHostCurrent()) {
+            handleHostLoss();
+
+            return;
+        }
+
         const addListener = target.addEventListener;
-        if (!isHostCurrent()) {handleHostLoss(); return;}
+
+        if (!isHostCurrent()) {
+            handleHostLoss();
+
+            return;
+        }
+
         const removeListener = target.removeEventListener;
-        if (!isHostCurrent()) {handleHostLoss(); return;}
+
+        if (!isHostCurrent()) {
+            handleHostLoss();
+
+            return;
+        }
+
         if (session?.settled) return;
 
-        if (typeof addListener !== 'function' || typeof removeListener !== 'function') {
+        if (typeof addListener !== "function" || typeof removeListener !== "function") {
             throw new TypeError(`The native event target must support listener registration and removal.`);
         }
 
         let disposed = false;
         let registering = true;
+
         cleanups.push(clearListener);
         listenerCleanups.add(clearListener);
         session?.cleanups.push(clearListener);
+
         try {
             Reflect.apply(addListener, target, [event, handler]);
         } catch (error) {
             clearListener();
+
             throw error;
         } finally {
             registering = false;
 
-            if (disposed) removeNativeListener();
-            else if (destroyed || hostLost || session?.settled || !isHostCurrent()) {
+            if (disposed) {
+                removeNativeListener();
+            } else if (destroyed || hostLost || session?.settled || !isHostCurrent()) {
                 clearListener();
             }
         }
@@ -197,10 +246,15 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
         function clearListener(): void {
             if (disposed) return;
+
             disposed = true;
+
             listenerCleanups.delete(clearListener);
+
             const index = cleanups.indexOf(clearListener);
+
             if (index !== -1) cleanups.splice(index, 1);
+
             const scopedIndex = session?.cleanups.indexOf(clearListener) ?? -1;
 
             if (scopedIndex !== -1) {
@@ -215,24 +269,31 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         if (destroyed || hostLost) return;
 
         // A pagehide, including bfcache entry, permanently ends this host lifetime.
-        registerEventListener(defaultView, 'pagehide', handleHostLoss);
+        registerEventListener(defaultView, "pagehide", handleHostLoss);
     }
 
     function registerRecognitionEventListeners(session: SpeechToTextSession): void {
         const native = session.native!;
 
         // These events belong only to this native session; late events cannot affect a replacement session.
-        registerEventListener(native, 'start', function () {handleRecognitionStart(session);}, session);
-        registerEventListener(native, 'end', function () {
-            if (isSessionCurrent(session)) settleRecognition(session);
-        }, session);
-        registerEventListener(native, 'error', function (event) {handleRecognitionError(session, event as SpeechToTextNativeErrorEvent);}, session);
-        registerEventListener(native, 'result', function (event) {handleRecognitionResult(session, event as SpeechToTextNativeResultEvent);}, session);
-        registerEventListener(native, 'audiostart', function () {handleActivity(session, 'audio', true);}, session);
-        registerEventListener(native, 'audioend', function () {handleActivity(session, 'audio', false);}, session);
-        registerEventListener(native, 'speechstart', function () {handleActivity(session, 'speech', true);}, session);
-        registerEventListener(native, 'speechend', function () {handleActivity(session, 'speech', false);}, session);
-        registerEventListener(native, 'nomatch', function () {isSessionCurrent(session);}, session);
+        registerEventListener(native, "start", function () { handleRecognitionStart(session); }, session);
+        registerEventListener(
+            native,
+            "end",
+            function () {
+                if (isSessionCurrent(session)) {
+                    settleRecognition(session);
+                }
+            },
+            session,
+        );
+        registerEventListener(native, "error", function (event) { handleRecognitionError(session, event as SpeechToTextNativeErrorEvent); }, session);
+        registerEventListener(native, "result", function (event) { handleRecognitionResult(session, event as SpeechToTextNativeResultEvent); }, session);
+        registerEventListener(native, "audiostart", function () { handleActivity(session, "audio", true); }, session);
+        registerEventListener(native, "audioend", function () { handleActivity(session, "audio", false); }, session);
+        registerEventListener(native, "speechstart", function () { handleActivity(session, "speech", true); }, session);
+        registerEventListener(native, "speechend", function () { handleActivity(session, "speech", false); }, session);
+        registerEventListener(native, "nomatch", function () { isSessionCurrent(session); }, session);
     }
 
     // endregion
@@ -250,26 +311,36 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     // best alternatives exactly. Expose status/activity/support/terminal state and active settings.
 
     function subscribe(listener: (state: SpeechToTextState) => void): () => void {
-        if (destroyed || hostLost) return function unsubscribe() {};
+        if (destroyed || hostLost) {
+            return function unsubscribe() {};
+        }
 
-        if (typeof listener !== 'function') {
+        if (typeof listener !== "function") {
             throw new TypeError(`createSpeechToText: 'listener' must be a function.`);
         }
 
         const existing = subscribers.get(listener);
+
         if (existing) return existing;
+
         const unsubscribeNotifier = notifier.subscribe(callListener);
         let subscribed = true;
+
         subscribers.set(listener, unsubscribe);
+
         return unsubscribe;
 
         function callListener(): void {
-            if (!destroyed) callConsumer(listener, getState());
+            if (!destroyed) {
+                callConsumer(listener, getState());
+            }
         }
 
         function unsubscribe(): void {
             if (!subscribed) return;
+
             subscribed = false;
+
             unsubscribeNotifier();
             subscribers.delete(listener);
         }
@@ -278,13 +349,18 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     function notify(): void {
         if (configuration.isApplying()) return;
         if (destroyed || mutationDepth > 0) return;
+
         configuration.sync();
+
         const configChanged = configuration.hasChanges();
+
         while (pendingFailures.length && !destroyed) {
             const failure = pendingFailures.shift()!;
+
             reportError(failure.id, failure.message, failure.metadata);
         }
         if (destroyed) return;
+
         const state = getState();
         const previous = lastEmittedState;
         const sameSession = state.session === previous?.session || state.session !== null && previous?.session != null
@@ -295,28 +371,40 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             || state.audioActive !== previous.audioActive || state.speechActive !== previous.speechActive
             || state.destroyed !== previous.destroyed || !sameSession || !isSameResults(state.results, previous.results)) {
             lastEmittedState = state;
+
             notifier.notify();
         }
 
         // Keep consumers alive through the terminal host snapshot, including loss observed inside a native call.
-        if (hostLost && !destroyed) clearConsumerResources();
+        if (hostLost && !destroyed) {
+            clearConsumerResources();
+        }
     }
 
     function getState(): SpeechToTextState {
         const copies = getResultCopies(results);
-        const finalTranscript = copies.filter(function (result) {return result.isFinal;}).map(function (result) {return result.alternatives[0].transcript;}).join('');
-        const interimTranscript = copies.filter(function (result) {return !result.isFinal;}).map(function (result) {return result.alternatives[0].transcript;}).join('');
+        const finalTranscript = copies
+            .filter(function (result) { return result.isFinal; })
+            .map(function (result) { return result.alternatives[0].transcript; })
+            .join("");
+        const interimTranscript = copies
+            .filter(function (result) { return !result.isFinal; })
+            .map(function (result) { return result.alternatives[0].transcript; })
+            .join("");
+
         return {
             config: configuration.getSnapshot(),
             supported: supported,
             status: status,
-            session: active ? {...active.settings} : null,
+            session: active ? { ...active.settings } : null,
             audioActive: audioActive,
             speechActive: speechActive,
             results: copies,
             finalTranscript: finalTranscript,
             interimTranscript: interimTranscript,
-            transcript: copies.map(function (result) {return result.alternatives[0].transcript;}).join(''),
+            transcript: copies
+                .map(function (result) { return result.alternatives[0].transcript; })
+                .join(""),
             destroyed: destroyed,
         };
     }
@@ -326,11 +414,14 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
     const configuration = createEngineConfig<SpeechToTextConfigFields, SpeechToTextReactiveConfig>({
         layout: configurationLayout,
-        excludeSnapshot: ['document', 'source', 'src', 'sources'],
+        excludeSnapshot: ["document", "source", "src", "sources"],
         values: configValues,
         validate: validateConfig,
-        canApply: function () {return !destroyed && !hostLost;},
-        isOpaque: function () {return destroyed || hostLost;},
+
+        canApply: function () { return !destroyed && !hostLost; },
+
+        isOpaque: function () { return destroyed || hostLost; },
+
         apply: {
             lang: setLang,
             continuous: setContinuous,
@@ -340,15 +431,20 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             onError: setOnError,
         },
         notify: notify,
+
         reportFailure: function (update) {
             if (destroyed || hostLost) return;
-            reportError('config-update-failed', 'A recognition setting could not be updated.', {key: update.key});
+
+            reportError("config-update-failed", "A recognition setting could not be updated.", {
+                key: update.key,
+            });
         },
+
         cleanups: cleanups,
     });
     const reactiveConfig = configuration.config;
 
-    function setLang(value: SpeechToTextConfigFields['lang']): void {
+    function setLang(value: SpeechToTextConfigFields["lang"]): void {
         lang = value;
         configValues.lang = value;
     }
@@ -368,12 +464,12 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         configValues.maxAlternatives = value;
     }
 
-    function setOnChange(value: SpeechToTextConfigFields['onChange']): void {
+    function setOnChange(value: SpeechToTextConfigFields["onChange"]): void {
         onChange = value;
         configValues.onChange = value;
     }
 
-    function setOnError(value: SpeechToTextConfigFields['onError']): void {
+    function setOnError(value: SpeechToTextConfigFields["onError"]): void {
         onError = value;
         configValues.onError = value;
         reportError = createErrorReporter(value);
@@ -393,44 +489,66 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     function reportFailure(id: SpeechToTextFailureId, metadata?: unknown): void {
         if (destroyed) return;
+
         const messages: Record<SpeechToTextFailureId, string> = {
-            'recognition-unavailable': 'Speech recognition is unavailable in this document.',
-            'recognition-start-failed': 'The browser could not start speech recognition.',
-            'recognition-failed': 'The browser could not complete speech recognition.',
-            'recognition-control-failed': 'The browser could not apply the recognition control.',
-            'recognition-result-invalid': 'The browser returned an invalid recognition result.',
+            'recognition-unavailable': "Speech recognition is unavailable in this document.",
+            'recognition-start-failed': "The browser could not start speech recognition.",
+            'recognition-failed': "The browser could not complete speech recognition.",
+            'recognition-control-failed': "The browser could not apply the recognition control.",
+            'recognition-result-invalid': "The browser returned an invalid recognition result.",
         };
-        pendingFailures.push({id: id, message: messages[id], metadata: metadata ?? null});
+
+        pendingFailures.push({
+            id: id,
+            message: messages[id],
+            metadata: metadata ?? null,
+        });
         notify();
     }
 
     function handleRecognitionError(session: SpeechToTextSession, event: SpeechToTextNativeErrorEvent): void {
         if (!isSessionCurrent(session)) return;
+
         mutationDepth++;
         try {
             let nativeCode: string | undefined;
             let nativeMessage: string | undefined;
+
             try {
                 const code = event.error;
+
                 if (!isSessionCurrent(session)) return;
-                if (typeof code === 'string') nativeCode = code;
+
+                if (typeof code === "string") {
+                    nativeCode = code;
+                }
+
                 const message = event.message;
+
                 if (!isSessionCurrent(session)) return;
-                if (typeof message === 'string') nativeMessage = message;
+
+                if (typeof message === "string") {
+                    nativeMessage = message;
+                }
             } catch {
 
                 // Malformed error fields do not strand ownership; only safe strings are copied into metadata.
             }
             if (!isSessionCurrent(session)) return;
-            const expectedAbort = session.abortRequested && nativeCode === 'aborted';
+
+            const expectedAbort = session.abortRequested && nativeCode === "aborted";
+
             settleRecognition(session);
 
             if (!expectedAbort && !destroyed && !hostLost) {
-                reportFailure('recognition-failed', {...(nativeCode === undefined ? {} : {nativeCode: nativeCode}),
-                    ...(nativeMessage === undefined ? {} : {nativeMessage: nativeMessage})});
+                reportFailure("recognition-failed", {
+                    ...(nativeCode === undefined ? {} : { nativeCode: nativeCode }),
+                    ...(nativeMessage === undefined ? {} : { nativeMessage: nativeMessage }),
+                });
             }
         } finally {
             mutationDepth--;
+
             notify();
         }
     }
@@ -460,6 +578,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     function isHostCurrent(): boolean {
         if (destroyed || hostLost) return false;
+
         try {
             return element.ownerDocument === ownerDocument && isOriginalRealmCurrent() && !destroyed && !hostLost;
         } catch {
@@ -469,41 +588,68 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     function getNativeConstructor(): SpeechToTextNativeConstructor | null {
         if (destroyed || hostLost) return null;
-        if (!isHostCurrent()) {handleHostLoss(); return null;}
+
+        if (!isHostCurrent()) {
+            handleHostLoss();
+
+            return null;
+        }
+
         if (nativeConstructor) return nativeConstructor;
+
         try {
             const standard = (defaultView as SpeechToTextNativeWindow).SpeechRecognition;
-            if (!isHostCurrent()) {handleHostLoss(); return null;}
-            let candidate = standard;
 
-            if (typeof candidate !== 'function') {
-                candidate = (defaultView as SpeechToTextNativeWindow).webkitSpeechRecognition;
-                if (!isHostCurrent()) {handleHostLoss(); return null;}
+            if (!isHostCurrent()) {
+                handleHostLoss();
+
+                return null;
             }
 
-            if (typeof candidate !== 'function') return null;
+            let candidate = standard;
+
+            if (typeof candidate !== "function") {
+                candidate = (defaultView as SpeechToTextNativeWindow).webkitSpeechRecognition;
+
+                if (!isHostCurrent()) {
+                    handleHostLoss();
+
+                    return null;
+                }
+            }
+
+            if (typeof candidate !== "function") {
+                return null;
+            }
+
             nativeConstructor = candidate;
             supported = true;
             return candidate;
         } catch {
             if (!isHostCurrent()) handleHostLoss();
+
             return null;
         }
     }
 
     function handleHostLoss(): void {
         if (destroyed || hostLost) return;
+
         hostLost = true;
         supported = false;
         mutationDepth++;
         try {
             clearOwnedRecognition();
+
             for (const cleanup of Array.from(listenerCleanups)) cleanup();
+
             nativeConstructor = null;
-            reportFailure('recognition-unavailable');
+
+            reportFailure("recognition-unavailable");
         } finally {
             mutationDepth--;
         }
+
         notify();
     }
 
@@ -511,7 +657,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // region ----- Recognition --------------------------------------------------------------------------------------------
     let supported = false;
-    let status: SpeechToTextStatus = 'idle';
+    let status: SpeechToTextStatus = "idle";
     let audioActive = false;
     let speechActive = false;
     let active: SpeechToTextSession | null = null;
@@ -543,51 +689,114 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         admitting = true;
         mutationDepth++;
         const previousResults = results;
-        const settings = {lang: lang, continuous: continuous, interimResults: interimResults, maxAlternatives: maxAlternatives};
+        const settings = {
+            lang: lang,
+            continuous: continuous,
+            interimResults: interimResults,
+            maxAlternatives: maxAlternatives,
+        };
         let session: SpeechToTextSession | null = null;
         let accepted = false;
+
         try {
-            if (!isHostCurrent()) {handleHostLoss(); return false;}
+            if (!isHostCurrent()) {
+                handleHostLoss();
+
+                return false;
+            }
+
             if (active) return false;
+
             const Constructor = getNativeConstructor();
 
             if (!Constructor) {
                 if (!destroyed && !hostLost) {
-                    reportFailure('recognition-unavailable');
+                    reportFailure("recognition-unavailable");
                 }
 
                 return false;
             }
 
             const native = new Constructor();
-            session = {native: native, settings: settings, cleanups: [], submitted: false, settled: false,
-                abortRequested: false, abortSubmitted: false, results: [], resetIndex: 0};
-            if (!isHostCurrent()) {handleHostLoss(); return false;}
-            if (settings.lang !== null) native.lang = settings.lang;
-            if (!isHostCurrent()) {handleHostLoss(); return false;}
+
+            session = {
+                native: native,
+                settings: settings,
+                cleanups: [],
+                submitted: false,
+                settled: false,
+                abortRequested: false,
+                abortSubmitted: false,
+                results: [],
+                resetIndex: 0,
+            };
+
+            if (!isHostCurrent()) {
+                handleHostLoss();
+
+                return false;
+            }
+
+            if (settings.lang !== null) {
+                native.lang = settings.lang;
+            }
+
+            if (!isHostCurrent()) {
+                handleHostLoss();
+
+                return false;
+            }
+
             native.continuous = settings.continuous;
-            if (!isHostCurrent()) {handleHostLoss(); return false;}
+
+            if (!isHostCurrent()) {
+                handleHostLoss();
+
+                return false;
+            }
+
             native.interimResults = settings.interimResults;
-            if (!isHostCurrent()) {handleHostLoss(); return false;}
+
+            if (!isHostCurrent()) {
+                handleHostLoss();
+
+                return false;
+            }
+
             native.maxAlternatives = settings.maxAlternatives;
-            if (!isHostCurrent()) {handleHostLoss(); return false;}
+
+            if (!isHostCurrent()) {
+                handleHostLoss();
+
+                return false;
+            }
+
             registerRecognitionEventListeners(session);
-            if (!isHostCurrent()) {handleHostLoss(); return false;}
+
+            if (!isHostCurrent()) {
+                handleHostLoss();
+
+                return false;
+            }
+
             active = session;
-            status = 'starting';
+            status = "starting";
             audioActive = false;
             speechActive = false;
             const start = native.start;
+
             if (!isSessionCurrent(session)) return false;
 
-            if (typeof start !== 'function') {
+            if (typeof start !== "function") {
                 throw new TypeError(`The native recognizer must provide start().`);
             }
 
             // Install ownership before dispatch for synchronous events. Do not call consumers before native start.
             session.submitted = true;
             results = [];
+
             Reflect.apply(start, native, []);
+
             accepted = true;
 
             if (!destroyed && !hostLost && !isHostCurrent()) {
@@ -604,7 +813,8 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
             if (!destroyed && !hostLost) {
                 results = previousResults;
-                reportFailure('recognition-start-failed');
+
+                reportFailure("recognition-start-failed");
             }
 
             return false;
@@ -615,68 +825,84 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
             admitting = false;
             mutationDepth--;
+
             notify();
         }
     }
 
     function handleRecognitionStart(session: SpeechToTextSession): void {
-        if (!isSessionCurrent(session) || session.abortRequested || status !== 'starting') {
+        if (!isSessionCurrent(session) || session.abortRequested || status !== "starting") {
             return;
         }
 
-        status = 'listening';
+        status = "listening";
+
         notify();
     }
 
-    function handleActivity(session: SpeechToTextSession, kind: 'audio' | 'speech', value: boolean): void {
+    function handleActivity(session: SpeechToTextSession, kind: "audio" | "speech", value: boolean): void {
         if (!isSessionCurrent(session) || session.abortRequested && value) {
             return;
         }
 
-        if (kind === 'audio') audioActive = value;
-        else speechActive = value;
+        if (kind === "audio") {
+            audioActive = value;
+        } else {
+            speechActive = value;
+        }
 
         notify();
     }
 
     function settleRecognition(session: SpeechToTextSession): void {
         if (session.settled) return;
+
         session.settled = true;
         mutationDepth++;
         try {
             if (active === session) {
                 active = null;
-                status = 'idle';
+                status = "idle";
                 audioActive = false;
                 speechActive = false;
-                results = results.filter(function (result) {return result.isFinal;});
+                results = results.filter(function (result) { return result.isFinal; });
             }
 
             session.native = null;
             session.submitted = false;
             session.results = [];
+
             for (const cleanup of session.cleanups.splice(0)) cleanup();
         } finally {
             mutationDepth--;
         }
+
         notify();
     }
 
     function stop(): boolean {
         if (destroyed || hostLost) return false;
-        if (!isHostCurrent()) {handleHostLoss(); return false;}
 
-        if (!active || !active.submitted || (status !== 'starting' && status !== 'listening')) {
+        if (!isHostCurrent()) {
+            handleHostLoss();
+
+            return false;
+        }
+
+        if (!active || !active.submitted || (status !== "starting" && status !== "listening")) {
             return false;
         }
 
         const session = active;
+
         mutationDepth++;
         const previousStatus = status;
         const revision = ++controlRevision;
+
         try {
             if (!isSessionCurrent(session)) return false;
-            status = 'stopping';
+
+            status = "stopping";
             const native = session.native!;
             const stop = native.stop;
 
@@ -684,7 +910,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
                 return false;
             }
 
-            if (typeof stop !== 'function') {
+            if (typeof stop !== "function") {
                 throw new TypeError(`The native recognizer must provide stop().`);
             }
 
@@ -701,42 +927,53 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             }
 
             if (!destroyed && !hostLost) {
-                if (active === session && !session.settled && controlRevision === revision && !session.abortRequested && status === 'stopping') {
+                if (active === session && !session.settled && controlRevision === revision && !session.abortRequested && status === "stopping") {
                     status = previousStatus;
                 }
 
-                reportFailure('recognition-control-failed', {control: 'stop'});
+                reportFailure("recognition-control-failed", {
+                    control: "stop",
+                });
             }
 
             return false;
         } finally {
             mutationDepth--;
+
             notify();
         }
     }
 
     function applyAbort(): boolean {
         if (destroyed || hostLost) return false;
-        if (!isHostCurrent()) {handleHostLoss(); return false;}
+
+        if (!isHostCurrent()) {
+            handleHostLoss();
+
+            return false;
+        }
 
         if (!active || !active.submitted || active.abortSubmitted) {
             return false;
         }
 
         const session = active;
+
         mutationDepth++;
         controlRevision++;
         try {
             if (!isSessionCurrent(session)) return false;
+
             session.abortRequested = true;
             session.abortSubmitted = true;
-            status = 'aborting';
-            results = results.filter(function (result) {return result.isFinal;});
+            status = "aborting";
+            results = results.filter(function (result) { return result.isFinal; });
             const native = session.native!;
             const abort = native.abort;
+
             if (!isSessionCurrent(session)) return false;
 
-            if (typeof abort !== 'function') {
+            if (typeof abort !== "function") {
                 throw new TypeError(`The native recognizer must provide abort().`);
             }
 
@@ -757,19 +994,28 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
                     session.abortSubmitted = false;
                 }
 
-                reportFailure('recognition-control-failed', {control: 'abort'});
+                reportFailure("recognition-control-failed", {
+                    control: "abort",
+                });
             }
 
             return false;
         } finally {
             mutationDepth--;
+
             notify();
         }
     }
 
     function isSessionCurrent(session: SpeechToTextSession): boolean {
         if (destroyed || hostLost) return false;
-        if (!isHostCurrent()) {handleHostLoss(); return false;}
+
+        if (!isHostCurrent()) {
+            handleHostLoss();
+
+            return false;
+        }
+
         return active === session && !session.settled && session.native !== null && !destroyed && !hostLost;
     }
 
@@ -777,12 +1023,14 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         const session = active;
         const native = session?.native;
         const submitted = session?.submitted === true;
+
         if (session) settleRecognition(session);
+
         try {
             if (native && submitted && isOriginalRealmCurrent()) {
                 const abort = native.abort;
 
-                if (typeof abort === 'function' && isOriginalRealmCurrent()) {
+                if (typeof abort === "function" && isOriginalRealmCurrent()) {
                     Reflect.apply(abort, native, []);
                 }
             }
@@ -839,6 +1087,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             }
 
             const next = session.results.slice(0, resultIndex);
+
             for (let index = resultIndex; index < length; index++) {
                 const result = nativeResults[index];
 
@@ -858,11 +1107,12 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
                     return;
                 }
 
-                if (typeof isFinal !== 'boolean' || !Number.isInteger(alternativeCount) || alternativeCount < 1 || alternativeCount > 4294967295) {
+                if (typeof isFinal !== "boolean" || !Number.isInteger(alternativeCount) || alternativeCount < 1 || alternativeCount > 4294967295) {
                     throw new TypeError(`Native results must provide finality and at least one alternative.`);
                 }
 
-                const alternatives: SpeechToTextResult['alternatives'] = [];
+                const alternatives: SpeechToTextResult["alternatives"] = [];
+
                 for (let alternativeIndex = 0; alternativeIndex < alternativeCount; alternativeIndex++) {
                     const alternative = result[alternativeIndex];
 
@@ -882,13 +1132,21 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
                         return;
                     }
 
-                    if (typeof transcript !== 'string' || typeof confidence !== 'number' || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
+                    if (typeof transcript !== "string" || typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) {
                         throw new TypeError(`Native alternatives must provide text and finite confidence from 0 through 1.`);
                     }
 
-                    alternatives.push({transcript: transcript, confidence: confidence});
+                    alternatives.push({
+                        transcript: transcript,
+                        confidence: confidence,
+                    });
                 }
-                next.push({index: index, isFinal: isFinal, alternatives: alternatives});
+
+                next.push({
+                    index: index,
+                    isFinal: isFinal,
+                    alternatives: alternatives,
+                });
             }
 
             if (!isSessionCurrent(session) || session.abortRequested) {
@@ -896,30 +1154,40 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             }
 
             session.results = next;
-            results = next.filter(function (result) {return result.index >= session.resetIndex;});
+            results = next.filter(function (result) { return result.index >= session.resetIndex; });
         } catch {
             if (isSessionCurrent(session) && !session.abortRequested) {
-                reportFailure('recognition-result-invalid');
+                reportFailure("recognition-result-invalid");
             }
         } finally {
             mutationDepth--;
+
             notify();
         }
     }
 
     function resetTranscript(): boolean {
         if (destroyed || hostLost) return false;
-        if (!isHostCurrent()) {handleHostLoss(); return false;}
+
+        if (!isHostCurrent()) {
+            handleHostLoss();
+
+            return false;
+        }
 
         if (active) {
             let prefixLength = 0;
+
             while (active.results[prefixLength]?.isFinal) prefixLength++;
             active.resetIndex = prefixLength;
         }
 
         const changed = results.length > 0;
+
         results = [];
+
         notify();
+
         return changed;
     }
 
@@ -932,20 +1200,27 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     function destroy(): void {
         if (destroyed) return;
+
         destroyed = true;
         supported = false;
         results = [];
+
         clearConsumerResources();
+
         mutationDepth++;
         try {
             clearOwnedRecognition();
-            status = 'idle';
+
+            status = "idle";
             audioActive = false;
             speechActive = false;
+
             for (const cleanup of cleanups.splice(0)) {
-                try {cleanup();} catch { /* Continue releasing independent local resources. */ }
+                try { cleanup(); } catch { /* Continue releasing independent local resources. */ }
             }
+
             listenerCleanups.clear();
+
             nativeConstructor = null;
         } finally {
             mutationDepth--;
@@ -955,6 +1230,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     function clearConsumerResources(): void {
         notifier.destroy();
         subscribers.clear();
+
         lastEmittedState = null;
         pendingFailures.length = 0;
         onChange = undefined;
@@ -964,10 +1240,15 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         lang = null;
         configValues.lang = null;
         reportError = createErrorReporter(undefined);
-        options = {element: element, config: {}};
+        options = {
+            element: element,
+            config: {},
+        };
+
         for (const cleanup of cleanups.splice(0)) {
-            try {cleanup();} catch { /* Release every remaining callback even if native removal fails. */ }
+            try { cleanup(); } catch { /* Release every remaining callback even if native removal fails. */ }
         }
+
         listenerCleanups.clear();
     }
 
@@ -989,13 +1270,21 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
 function getResultCopies(results: SpeechToTextResult[]): SpeechToTextResult[] {
     return results.map(function (result) {
-        return {...result, alternatives: result.alternatives.map(function (alternative) {return {...alternative};})};
+        return {
+            ...result,
+            alternatives: result.alternatives.map(function (alternative) {
+                return {
+                    ...alternative,
+                };
+            }),
+        };
     });
 }
 
 function isSameResults(left: SpeechToTextResult[], right: SpeechToTextResult[]): boolean {
     return left.length === right.length && left.every(function (result, index) {
         const previous = right[index];
+
         return result.index === previous.index && result.isFinal === previous.isFinal
             && result.alternatives.length === previous.alternatives.length
             && result.alternatives.every(function (alternative, alternativeIndex) {
@@ -1006,15 +1295,15 @@ function isSameResults(left: SpeechToTextResult[], right: SpeechToTextResult[]):
 }
 
 function validateSpeechSettings(settings: SpeechToTextConfigFields): void {
-    if (settings.lang !== null && (typeof settings.lang !== 'string' || settings.lang.length === 0 || /\s/u.test(settings.lang))) {
+    if (settings.lang !== null && (typeof settings.lang !== "string" || settings.lang.length === 0 || /\s/u.test(settings.lang))) {
         throw new TypeError(`recognition.lang must be null or a nonempty language tag without whitespace.`);
     }
 
-    if (typeof settings.continuous !== 'boolean') {
+    if (typeof settings.continuous !== "boolean") {
         throw new TypeError(`recognition.continuous.enabled must be a boolean.`);
     }
 
-    if (typeof settings.interimResults !== 'boolean') {
+    if (typeof settings.interimResults !== "boolean") {
         throw new TypeError(`recognition.interimResults.enabled must be a boolean.`);
     }
 
@@ -1024,10 +1313,24 @@ function validateSpeechSettings(settings: SpeechToTextConfigFields): void {
 }
 
 const configurationLayout = {
-    lang: {path: ["recognition","lang"]},
-    continuous: {path: ["recognition","continuous","enabled"]},
-    interimResults: {path: ["recognition","interimResults","enabled"]},
-    maxAlternatives: {path: ["recognition","maxAlternatives"]},
-    onChange: {path: ["events","onChange"], optional: true},
-    onError: {path: ["events","onError"], optional: true},
+    lang: {
+        path: ["recognition", "lang"],
+    },
+    continuous: {
+        path: ["recognition", "continuous", "enabled"],
+    },
+    interimResults: {
+        path: ["recognition", "interimResults", "enabled"],
+    },
+    maxAlternatives: {
+        path: ["recognition", "maxAlternatives"],
+    },
+    onChange: {
+        path: ["events", "onChange"],
+        optional: true,
+    },
+    onError: {
+        path: ["events", "onError"],
+        optional: true,
+    },
 } as const;

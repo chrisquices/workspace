@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
-import { cn } from "../../utils.js"
-import { useMessageScrollerContext } from "./useMessageScroller.js"
+import type { HTMLAttributes } from "vue";
+import { cn } from "../../utils.js";
+import { useMessageScrollerContext } from "./useMessageScroller.js";
 
 const props = defineProps<{
-  class?: HTMLAttributes["class"]
-}>()
+    class?: HTMLAttributes["class"]
+}>();
 
-const { setRootElement } = useMessageScrollerContext()
+const { setRootElement } = useMessageScrollerContext();
 </script>
 
 <template>
-  <div
-    :ref="(el) => setRootElement(el as HTMLElement | null)"
-    data-slot="message-scroller"
-    :class="cn(
-      'group/message-scroller relative flex size-full min-h-0 flex-col overflow-hidden',
-      props.class,
-    )"
-  >
-    <slot />
-  </div>
+    <div
+        :ref="(el) => setRootElement(el as HTMLElement | null)"
+        data-slot="message-scroller"
+        :class="cn(
+            'group/message-scroller relative flex size-full min-h-0 flex-col overflow-hidden',
+            props.class,
+        )"
+    >
+        <slot />
+    </div>
 </template>

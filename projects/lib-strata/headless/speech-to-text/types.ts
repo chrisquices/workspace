@@ -1,79 +1,79 @@
 
 /** Native microphone recognition only; no recording, file transcription, command matching, models, or cloud adapters. */
-export type SpeechToTextStatus = 'idle' | 'starting' | 'listening' | 'stopping' | 'aborting';
+export type SpeechToTextStatus = "idle" | "starting" | "listening" | "stopping" | "aborting";
 
 export type SpeechToTextSettings = {
 
     /** Null (default) leaves the native language unset. Otherwise a nonempty whitespace-free language tag. */
-    lang: string | null;
+    lang: string | null
 
     /** Default false. Allows multiple final results in one native session; never automatically restarts a session. */
-    continuous: boolean;
+    continuous: boolean
 
     /** Default true. Ask for provisional hypotheses, which may change or disappear. */
-    interimResults: boolean;
+    interimResults: boolean
 
     /** Integer 1..4294967295, default 1. Browser may return fewer alternatives. */
-    maxAlternatives: number;
+    maxAlternatives: number
 };
 
 export type SpeechToTextAlternative = {
 
     /** Original service text, preserved exactly including whitespace/punctuation. */
-    transcript: string;
+    transcript: string
 
     /** Native confidence, 0..1; zero can also mean the service does not supply confidence. */
-    confidence: number;
+    confidence: number
 };
 
 export type SpeechToTextResult = {
 
     /** Native index within this session; retained across reset(), so exposed indices need not begin at zero. */
-    index: number;
-    isFinal: boolean;
+    index: number
+    isFinal: boolean
 
     /** Browser order, best hypothesis first. Deep copied for each delivery. */
-    alternatives: SpeechToTextAlternative[];
+    alternatives: SpeechToTextAlternative[]
 };
 
 export type SpeechToTextState = {
-    config: SpeechToTextConfigSnapshot;
+    config: SpeechToTextConfigSnapshot
 
     /** API presence, never a promise of microphone permission, language support, connectivity, or offline processing. */
-    supported: boolean;
-    status: SpeechToTextStatus;
+    supported: boolean
+    status: SpeechToTextStatus
 
     /** Settings captured for the active native session, null when idle. Changes to config affect only the next start. */
-    session: SpeechToTextSettings | null;
+    session: SpeechToTextSettings | null
 
     /** Native activity flags; end events remain observable during abort. Both reset at terminal events, not permission indicators. */
-    audioActive: boolean;
-    speechActive: boolean;
+    audioActive: boolean
+    speechActive: boolean
 
     /** Current session results since reset; completed final results remain until the next accepted start or reset. */
-    results: SpeechToTextResult[];
+    results: SpeechToTextResult[]
 
     /** Concatenated best alternatives verbatim, without inserting spaces or trimming. */
-    finalTranscript: string;
-    interimTranscript: string;
-    transcript: string;
-    destroyed: boolean;
+    finalTranscript: string
+    interimTranscript: string
+    transcript: string
+    destroyed: boolean
 };
 
-export type SpeechToTextError = {id: string; message: string; metadata: unknown};
+export type SpeechToTextError = { id: string, message: string, metadata: unknown };
 
 export type SpeechToTextConfigInputFields = Partial<SpeechToTextSettings> & {
 
     /** Initial construction snapshot, then meaningful state changes; independent copies for every recipient. */
-    onChange?: (state: SpeechToTextState) => void;
+    onChange?: (state: SpeechToTextState) => void
 
     /** Transient runtime failure through the shared reporter. Never retains native event/error in state. */
-    onError?: (error: SpeechToTextError) => void;
+    onError?: (error: SpeechToTextError) => void
 };
 
 export type SpeechToTextConfigFields = SpeechToTextSettings & {
-    onChange: SpeechToTextConfigInputFields['onChange'];
-    onError: SpeechToTextConfigInputFields['onError'];
+    onChange: SpeechToTextConfigInputFields["onChange"]
+    onError: SpeechToTextConfigInputFields["onError"]
 };
 
 export type SpeechToTextOptions = {
@@ -84,8 +84,8 @@ export type SpeechToTextOptions = {
      * invalidate this instance's host. getState is pure; there is no polling or adoption observer.
      * Never use ambient window/document/navigator. No DOM mutation or keyboard handlers.
      */
-    element: HTMLElement;
-    config: SpeechToTextConfig;
+    element: HTMLElement
+    config: SpeechToTextConfig
 };
 
 /**
@@ -97,11 +97,11 @@ export type SpeechToTextOptions = {
  * No automatic retries, getUserMedia preflight, permission probe, UA sniffing, or automatic language-pack install.
  */
 export type SpeechToTextEngine = {
-    readonly config: SpeechToTextReactiveConfig;
-    getState: () => SpeechToTextState;
+    readonly config: SpeechToTextReactiveConfig
+    getState: () => SpeechToTextState
 
     /** Change-only; duplicate function identity shares one idempotent unsubscribe. No callbacks after destroy. */
-    subscribe: (listener: (state: SpeechToTextState) => void) => () => void;
+    subscribe: (listener: (state: SpeechToTextState) => void) => () => void
 
     /**
      * From idle only. Invoke native start synchronously in this turn, preserving user activation.
@@ -111,7 +111,7 @@ export type SpeechToTextEngine = {
      * No implicit restart. A missing terminal event leaves the session pending, even after a successful abort request;
      * destroy is the unconditional local release. A private admission guard rejects nested starts during native setup.
      */
-    start: () => boolean;
+    start: () => boolean
 
     /**
      * Request graceful stop from starting/listening; retain listeners and accept final results until native end/error.
@@ -119,7 +119,7 @@ export type SpeechToTextEngine = {
      * On thrown native failure restore previous status only if this stopping transition still owns the same session
      * and no newer abort intent exists; keep ownership and allow explicit retry without undoing reentrant controls.
      */
-    stop: () => boolean;
+    stop: () => boolean
 
     /**
      * Request cancellation from starting/listening/stopping; suppress later results immediately and discard interim text.
@@ -127,14 +127,14 @@ export type SpeechToTextEngine = {
      * Native throw keeps ownership and cancellation intent, reports recognition-control-failed, permits abort retry.
      * Successful repeated abort or idle returns false. No invented timeout releasing a still-live microphone.
      */
-    abort: () => boolean;
+    abort: () => boolean
 
     /**
      * Clear displayed results without stopping the session. Suppress the native finalized prefix already observed.
      * In-progress interim slots may reappear or finalize on a subsequent native result event. No old final duplication.
      * Return whether visible results changed. Allowed when idle; after host loss/destroy returns false.
      */
-    reset: () => boolean;
+    reset: () => boolean
 
     /**
      * Idempotent and silent. Invalidate first, detach all listeners, best-effort abort only the owned recognizer.
@@ -143,118 +143,118 @@ export type SpeechToTextEngine = {
      * Later actions return false, subscribe returns a no-op before validation; config writes ignored without inspecting values.
      * getState stays usable with terminal idle/unsupported/empty state. No final notification or error callback.
      */
-    destroy: () => void;
+    destroy: () => void
 };
 
 /** Private structural native interfaces: Web Speech recognition is not consistently present in lib.dom. */
-export type SpeechToTextNativeAlternative = {transcript: string; confidence: number};
+export type SpeechToTextNativeAlternative = { transcript: string, confidence: number };
 
-export type SpeechToTextNativeResult = {readonly length: number; readonly isFinal: boolean; readonly [index: number]: SpeechToTextNativeAlternative};
+export type SpeechToTextNativeResult = { readonly length: number, readonly isFinal: boolean, readonly [index: number]: SpeechToTextNativeAlternative };
 
 export type SpeechToTextNativeResultEvent = Event & {
-    readonly resultIndex: number;
-    readonly results: {readonly length: number; readonly [index: number]: SpeechToTextNativeResult};
+    readonly resultIndex: number
+    readonly results: { readonly length: number, readonly [index: number]: SpeechToTextNativeResult }
 };
 
-export type SpeechToTextNativeErrorEvent = Event & {readonly error: string; readonly message?: string};
+export type SpeechToTextNativeErrorEvent = Event & { readonly error: string, readonly message?: string };
 
 export type SpeechToTextNativeRecognition = EventTarget & {
-    lang: string;
-    continuous: boolean;
-    interimResults: boolean;
-    maxAlternatives: number;
-    start: () => void;
-    stop: () => void;
-    abort: () => void;
+    lang: string
+    continuous: boolean
+    interimResults: boolean
+    maxAlternatives: number
+    start: () => void
+    stop: () => void
+    abort: () => void
 };
 
 export type SpeechToTextNativeConstructor = new () => SpeechToTextNativeRecognition;
 
-export type SpeechToTextHostOptions = SpeechToTextOptions & {hostDocument: Document; hostWindow: Window};
+export type SpeechToTextHostOptions = SpeechToTextOptions & { hostDocument: Document, hostWindow: Window };
 
 export type SpeechToTextNativeWindow = Window & {
-    SpeechRecognition?: SpeechToTextNativeConstructor;
-    webkitSpeechRecognition?: SpeechToTextNativeConstructor;
+    SpeechRecognition?: SpeechToTextNativeConstructor
+    webkitSpeechRecognition?: SpeechToTextNativeConstructor
 };
 
 export type SpeechToTextSession = {
-    native: SpeechToTextNativeRecognition | null;
-    settings: SpeechToTextSettings;
-    cleanups: Array<() => void>;
-    submitted: boolean;
-    settled: boolean;
-    abortRequested: boolean;
-    abortSubmitted: boolean;
+    native: SpeechToTextNativeRecognition | null
+    settings: SpeechToTextSettings
+    cleanups: Array<() => void>
+    submitted: boolean
+    settled: boolean
+    abortRequested: boolean
+    abortSubmitted: boolean
 
     /** Full indexed native cache, including hidden finalized prefix, with independent owned records. */
-    results: SpeechToTextResult[];
-    resetIndex: number;
+    results: SpeechToTextResult[]
+    resetIndex: number
 };
 
-export type SpeechToTextFailureId = 'recognition-unavailable' | 'recognition-start-failed' | 'recognition-failed' | 'recognition-control-failed' | 'recognition-result-invalid';
+export type SpeechToTextFailureId = "recognition-unavailable" | "recognition-start-failed" | "recognition-failed" | "recognition-control-failed" | "recognition-result-invalid";
 
-export type SpeechToTextFailure = {id: SpeechToTextFailureId; message: string; metadata: unknown};
+export type SpeechToTextFailure = { id: SpeechToTextFailureId, message: string, metadata: unknown };
 
 export type SpeechToTextConfig = {
     recognition?: {
-        lang?: SpeechToTextConfigInputFields['lang'];
+        lang?: SpeechToTextConfigInputFields["lang"]
         continuous?: {
-            enabled?: SpeechToTextConfigInputFields['continuous'];
-        };
+            enabled?: SpeechToTextConfigInputFields["continuous"]
+        }
         interimResults?: {
-            enabled?: SpeechToTextConfigInputFields['interimResults'];
-        };
-        maxAlternatives?: SpeechToTextConfigInputFields['maxAlternatives'];
-    };
+            enabled?: SpeechToTextConfigInputFields["interimResults"]
+        }
+        maxAlternatives?: SpeechToTextConfigInputFields["maxAlternatives"]
+    }
     events?: {
-        onChange?: SpeechToTextConfigInputFields['onChange'];
-        onError?: SpeechToTextConfigInputFields['onError'];
-    };
+        onChange?: SpeechToTextConfigInputFields["onChange"]
+        onError?: SpeechToTextConfigInputFields["onError"]
+    }
 };
 
 export interface SpeechToTextReactiveConfigRecognitionContinuous {
-    enabled: SpeechToTextConfigFields['continuous'];
+    enabled: SpeechToTextConfigFields["continuous"]
 }
 
 export interface SpeechToTextReactiveConfigRecognitionInterimResults {
-    enabled: SpeechToTextConfigFields['interimResults'];
+    enabled: SpeechToTextConfigFields["interimResults"]
 }
 
 export interface SpeechToTextReactiveConfigRecognition {
-    lang: SpeechToTextConfigFields['lang'];
-    get continuous(): SpeechToTextReactiveConfigRecognitionContinuous;
+    lang: SpeechToTextConfigFields["lang"]
+    get continuous(): SpeechToTextReactiveConfigRecognitionContinuous
     set continuous(value: {
-        enabled?: SpeechToTextConfigInputFields['continuous'];
-    });
-    get interimResults(): SpeechToTextReactiveConfigRecognitionInterimResults;
+        enabled?: SpeechToTextConfigInputFields["continuous"]
+    })
+    get interimResults(): SpeechToTextReactiveConfigRecognitionInterimResults
     set interimResults(value: {
-        enabled?: SpeechToTextConfigInputFields['interimResults'];
-    });
-    maxAlternatives: SpeechToTextConfigFields['maxAlternatives'];
+        enabled?: SpeechToTextConfigInputFields["interimResults"]
+    })
+    maxAlternatives: SpeechToTextConfigFields["maxAlternatives"]
 }
 
 export interface SpeechToTextReactiveConfigEvents {
-    onChange?: SpeechToTextConfigFields['onChange'];
-    onError?: SpeechToTextConfigFields['onError'];
+    onChange?: SpeechToTextConfigFields["onChange"]
+    onError?: SpeechToTextConfigFields["onError"]
 }
 
 export interface SpeechToTextReactiveConfig {
-    get recognition(): SpeechToTextReactiveConfigRecognition;
+    get recognition(): SpeechToTextReactiveConfigRecognition
     set recognition(value: {
-        lang?: SpeechToTextConfigInputFields['lang'];
+        lang?: SpeechToTextConfigInputFields["lang"]
         continuous?: {
-            enabled?: SpeechToTextConfigInputFields['continuous'];
-        };
+            enabled?: SpeechToTextConfigInputFields["continuous"]
+        }
         interimResults?: {
-            enabled?: SpeechToTextConfigInputFields['interimResults'];
-        };
-        maxAlternatives?: SpeechToTextConfigInputFields['maxAlternatives'];
-    });
-    get events(): SpeechToTextReactiveConfigEvents;
+            enabled?: SpeechToTextConfigInputFields["interimResults"]
+        }
+        maxAlternatives?: SpeechToTextConfigInputFields["maxAlternatives"]
+    })
+    get events(): SpeechToTextReactiveConfigEvents
     set events(value: {
-        onChange?: SpeechToTextConfigInputFields['onChange'];
-        onError?: SpeechToTextConfigInputFields['onError'];
-    });
+        onChange?: SpeechToTextConfigInputFields["onChange"]
+        onError?: SpeechToTextConfigInputFields["onError"]
+    })
 }
 
-export type SpeechToTextConfigSnapshot = Readonly<Omit<SpeechToTextReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;
+export type SpeechToTextConfigSnapshot = Readonly<Omit<SpeechToTextReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

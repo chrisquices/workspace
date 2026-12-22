@@ -1,4 +1,4 @@
-import type {ConfigUpdate, ConfigUpdaterOptions} from './types.js';
+import type { ConfigUpdate, ConfigUpdaterOptions } from "./types.js";
 
 export function createConfigUpdater<TKey extends string>(options: ConfigUpdaterOptions<TKey>) {
     const protectedGroups = new Map<string, number>();
@@ -9,8 +9,11 @@ export function createConfigUpdater<TKey extends string>(options: ConfigUpdaterO
 
     function apply(update: ConfigUpdate<TKey>) {
         if (destroyed) return;
+
         const request = ++revision;
+
         requests.set(update.key, request);
+
         const valid = options.validate(update);
 
         if (valid === false || destroyed || requests.get(update.key) !== request) {
@@ -21,6 +24,7 @@ export function createConfigUpdater<TKey extends string>(options: ConfigUpdaterO
 
         if (group !== undefined && protectedGroups.has(group)) {
             pending.set(update.key, update);
+
             return;
         }
 
@@ -30,25 +34,36 @@ export function createConfigUpdater<TKey extends string>(options: ConfigUpdaterO
 
     function protect(group: string) {
         if (destroyed) return function release() {};
+
         protectedGroups.set(group, (protectedGroups.get(group) ?? 0) + 1);
+
         let released = false;
 
         return function release() {
             if (released || destroyed) return;
+
             released = true;
             const remaining = protectedGroups.get(group)! - 1;
 
             if (remaining > 0) {
                 protectedGroups.set(group, remaining);
+
                 return;
             }
 
             protectedGroups.delete(group);
 
             for (const [key, update] of Array.from(pending)) {
-                if (destroyed || protectedGroups.has(group)) return;
+                if (destroyed || protectedGroups.has(group)) {
+                    return;
+                }
+
                 if (pending.get(key) !== update) continue;
-                if (options.getGroup?.(key) !== group) continue;
+
+                if (options.getGroup?.(key) !== group) {
+                    continue;
+                }
+
                 pending.delete(key);
 
                 try {
@@ -71,6 +86,7 @@ export function createConfigUpdater<TKey extends string>(options: ConfigUpdaterO
     function destroy() {
         destroyed = true;
         revision++;
+
         pending.clear();
         protectedGroups.clear();
         requests.clear();

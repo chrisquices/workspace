@@ -5,14 +5,16 @@ export interface DropzoneFile {
 }
 
 export interface DropzoneState {
-    config: DropzoneConfigSnapshot;
+    config: DropzoneConfigSnapshot
     files: DropzoneFile[]
     folderPaths?: string[][]
     count: number
     totalSize: number
     draggingOver: boolean
+
     /** True from drop/picker intake start through completion, cancellation, or failure. */
     collecting: boolean
+
     /** Element under the file drag, or the element that received the drop during intake. */
     dropTarget?: Element
     disabled: boolean
@@ -50,15 +52,15 @@ export interface DropzoneConfigInputFields {
     onError?: (error: DropzoneError) => void
 }
 
-export interface DropzoneConfigFields extends Required<Omit<DropzoneConfigInputFields, 'accept' | 'exclude' | 'minSize' | 'maxSize' | 'maxFiles' | 'maxTotalSize' | 'onChange' | 'onError'>> {
-    accept: DropzoneConfigInputFields['accept']
-    exclude: DropzoneConfigInputFields['exclude']
-    minSize: DropzoneConfigInputFields['minSize']
-    maxSize: DropzoneConfigInputFields['maxSize']
-    maxFiles: DropzoneConfigInputFields['maxFiles']
-    maxTotalSize: DropzoneConfigInputFields['maxTotalSize']
-    onChange: DropzoneConfigInputFields['onChange']
-    onError: DropzoneConfigInputFields['onError']
+export interface DropzoneConfigFields extends Required<Omit<DropzoneConfigInputFields, "accept" | "exclude" | "minSize" | "maxSize" | "maxFiles" | "maxTotalSize" | "onChange" | "onError">> {
+    accept: DropzoneConfigInputFields["accept"]
+    exclude: DropzoneConfigInputFields["exclude"]
+    minSize: DropzoneConfigInputFields["minSize"]
+    maxSize: DropzoneConfigInputFields["maxSize"]
+    maxFiles: DropzoneConfigInputFields["maxFiles"]
+    maxTotalSize: DropzoneConfigInputFields["maxTotalSize"]
+    onChange: DropzoneConfigInputFields["onChange"]
+    onError: DropzoneConfigInputFields["onError"]
 }
 
 export interface DropzoneOptions {
@@ -74,7 +76,7 @@ export interface DropzoneEngine {
     removeFile(file: File): boolean
     clearFiles(): void
     replaceFile(oldFile: File, newFile: File): boolean
-    getFileSize(file: File): {size: number; sizeFormatted: string}
+    getFileSize(file: File): { size: number, sizeFormatted: string }
     getFolderPath(file: File): string[]
     openFilePicker(): void
     openFolderPicker(): void
@@ -85,186 +87,186 @@ export interface DropzoneEngine {
 
 export type DropzoneConfig = {
     files?: {
-        accept?: DropzoneConfigInputFields['accept'];
-        exclude?: DropzoneConfigInputFields['exclude'];
+        accept?: DropzoneConfigInputFields["accept"]
+        exclude?: DropzoneConfigInputFields["exclude"]
         limits?: {
-            minSize?: DropzoneConfigInputFields['minSize'];
-            maxSize?: DropzoneConfigInputFields['maxSize'];
-            maxFiles?: DropzoneConfigInputFields['maxFiles'];
-            maxTotalSize?: DropzoneConfigInputFields['maxTotalSize'];
-        };
+            minSize?: DropzoneConfigInputFields["minSize"]
+            maxSize?: DropzoneConfigInputFields["maxSize"]
+            maxFiles?: DropzoneConfigInputFields["maxFiles"]
+            maxTotalSize?: DropzoneConfigInputFields["maxTotalSize"]
+        }
         multiple?: {
-            enabled?: DropzoneConfigInputFields['multipleEnabled'];
-        };
+            enabled?: DropzoneConfigInputFields["multipleEnabled"]
+        }
         dedupe?: {
-            enabled?: DropzoneConfigInputFields['dedupeEnabled'];
-        };
-    };
+            enabled?: DropzoneConfigInputFields["dedupeEnabled"]
+        }
+    }
     picker?: {
         openOnClick?: {
-            enabled?: DropzoneConfigInputFields['openOnClickEnabled'];
-        };
-    };
-    enabled?: DropzoneConfigInputFields['disabled'];
+            enabled?: DropzoneConfigInputFields["openOnClickEnabled"]
+        }
+    }
+    enabled?: DropzoneConfigInputFields["disabled"]
     previews?: {
         video?: {
-            enabled?: DropzoneConfigInputFields['videoPreviewEnabled'];
-        };
-    };
+            enabled?: DropzoneConfigInputFields["videoPreviewEnabled"]
+        }
+    }
     thumbnails?: {
         image?: {
-            enabled?: DropzoneConfigInputFields['imageThumbnailsEnabled'];
-        };
+            enabled?: DropzoneConfigInputFields["imageThumbnailsEnabled"]
+        }
         video?: {
-            enabled?: DropzoneConfigInputFields['videoThumbnailsEnabled'];
-        };
+            enabled?: DropzoneConfigInputFields["videoThumbnailsEnabled"]
+        }
         audio?: {
-            enabled?: DropzoneConfigInputFields['audioThumbnailsEnabled'];
-        };
-    };
+            enabled?: DropzoneConfigInputFields["audioThumbnailsEnabled"]
+        }
+    }
     events?: {
-        onChange?: DropzoneConfigInputFields['onChange'];
-        onError?: DropzoneConfigInputFields['onError'];
-    };
+        onChange?: DropzoneConfigInputFields["onChange"]
+        onError?: DropzoneConfigInputFields["onError"]
+    }
 };
 
 export interface DropzoneReactiveConfigFilesLimits {
-    minSize?: DropzoneConfigFields['minSize'];
-    maxSize?: DropzoneConfigFields['maxSize'];
-    maxFiles?: DropzoneConfigFields['maxFiles'];
-    maxTotalSize?: DropzoneConfigFields['maxTotalSize'];
+    minSize?: DropzoneConfigFields["minSize"]
+    maxSize?: DropzoneConfigFields["maxSize"]
+    maxFiles?: DropzoneConfigFields["maxFiles"]
+    maxTotalSize?: DropzoneConfigFields["maxTotalSize"]
 }
 
 export interface DropzoneReactiveConfigFilesMultiple {
-    enabled: DropzoneConfigFields['multipleEnabled'];
+    enabled: DropzoneConfigFields["multipleEnabled"]
 }
 
 export interface DropzoneReactiveConfigFilesDedupe {
-    enabled: DropzoneConfigFields['dedupeEnabled'];
+    enabled: DropzoneConfigFields["dedupeEnabled"]
 }
 
 export interface DropzoneReactiveConfigFiles {
-    accept?: DropzoneConfigFields['accept'];
-    exclude?: DropzoneConfigFields['exclude'];
-    get limits(): DropzoneReactiveConfigFilesLimits;
+    accept?: DropzoneConfigFields["accept"]
+    exclude?: DropzoneConfigFields["exclude"]
+    get limits(): DropzoneReactiveConfigFilesLimits
     set limits(value: {
-        minSize?: DropzoneConfigInputFields['minSize'];
-        maxSize?: DropzoneConfigInputFields['maxSize'];
-        maxFiles?: DropzoneConfigInputFields['maxFiles'];
-        maxTotalSize?: DropzoneConfigInputFields['maxTotalSize'];
-    });
-    get multiple(): DropzoneReactiveConfigFilesMultiple;
+        minSize?: DropzoneConfigInputFields["minSize"]
+        maxSize?: DropzoneConfigInputFields["maxSize"]
+        maxFiles?: DropzoneConfigInputFields["maxFiles"]
+        maxTotalSize?: DropzoneConfigInputFields["maxTotalSize"]
+    })
+    get multiple(): DropzoneReactiveConfigFilesMultiple
     set multiple(value: {
-        enabled?: DropzoneConfigInputFields['multipleEnabled'];
-    });
-    get dedupe(): DropzoneReactiveConfigFilesDedupe;
+        enabled?: DropzoneConfigInputFields["multipleEnabled"]
+    })
+    get dedupe(): DropzoneReactiveConfigFilesDedupe
     set dedupe(value: {
-        enabled?: DropzoneConfigInputFields['dedupeEnabled'];
-    });
+        enabled?: DropzoneConfigInputFields["dedupeEnabled"]
+    })
 }
 
 export interface DropzoneReactiveConfigPickerOpenOnClick {
-    enabled: DropzoneConfigFields['openOnClickEnabled'];
+    enabled: DropzoneConfigFields["openOnClickEnabled"]
 }
 
 export interface DropzoneReactiveConfigPicker {
-    get openOnClick(): DropzoneReactiveConfigPickerOpenOnClick;
+    get openOnClick(): DropzoneReactiveConfigPickerOpenOnClick
     set openOnClick(value: {
-        enabled?: DropzoneConfigInputFields['openOnClickEnabled'];
-    });
+        enabled?: DropzoneConfigInputFields["openOnClickEnabled"]
+    })
 }
 
 export interface DropzoneReactiveConfigPreviewsVideo {
-    enabled: DropzoneConfigFields['videoPreviewEnabled'];
+    enabled: DropzoneConfigFields["videoPreviewEnabled"]
 }
 
 export interface DropzoneReactiveConfigPreviews {
-    get video(): DropzoneReactiveConfigPreviewsVideo;
+    get video(): DropzoneReactiveConfigPreviewsVideo
     set video(value: {
-        enabled?: DropzoneConfigInputFields['videoPreviewEnabled'];
-    });
+        enabled?: DropzoneConfigInputFields["videoPreviewEnabled"]
+    })
 }
 
 export interface DropzoneReactiveConfigThumbnailsImage {
-    enabled: DropzoneConfigFields['imageThumbnailsEnabled'];
+    enabled: DropzoneConfigFields["imageThumbnailsEnabled"]
 }
 
 export interface DropzoneReactiveConfigThumbnailsVideo {
-    enabled: DropzoneConfigFields['videoThumbnailsEnabled'];
+    enabled: DropzoneConfigFields["videoThumbnailsEnabled"]
 }
 
 export interface DropzoneReactiveConfigThumbnailsAudio {
-    enabled: DropzoneConfigFields['audioThumbnailsEnabled'];
+    enabled: DropzoneConfigFields["audioThumbnailsEnabled"]
 }
 
 export interface DropzoneReactiveConfigThumbnails {
-    get image(): DropzoneReactiveConfigThumbnailsImage;
+    get image(): DropzoneReactiveConfigThumbnailsImage
     set image(value: {
-        enabled?: DropzoneConfigInputFields['imageThumbnailsEnabled'];
-    });
-    get video(): DropzoneReactiveConfigThumbnailsVideo;
+        enabled?: DropzoneConfigInputFields["imageThumbnailsEnabled"]
+    })
+    get video(): DropzoneReactiveConfigThumbnailsVideo
     set video(value: {
-        enabled?: DropzoneConfigInputFields['videoThumbnailsEnabled'];
-    });
-    get audio(): DropzoneReactiveConfigThumbnailsAudio;
+        enabled?: DropzoneConfigInputFields["videoThumbnailsEnabled"]
+    })
+    get audio(): DropzoneReactiveConfigThumbnailsAudio
     set audio(value: {
-        enabled?: DropzoneConfigInputFields['audioThumbnailsEnabled'];
-    });
+        enabled?: DropzoneConfigInputFields["audioThumbnailsEnabled"]
+    })
 }
 
 export interface DropzoneReactiveConfigEvents {
-    onChange?: DropzoneConfigFields['onChange'];
-    onError?: DropzoneConfigFields['onError'];
+    onChange?: DropzoneConfigFields["onChange"]
+    onError?: DropzoneConfigFields["onError"]
 }
 
 export interface DropzoneReactiveConfig {
-    get files(): DropzoneReactiveConfigFiles;
+    get files(): DropzoneReactiveConfigFiles
     set files(value: {
-        accept?: DropzoneConfigInputFields['accept'];
-        exclude?: DropzoneConfigInputFields['exclude'];
+        accept?: DropzoneConfigInputFields["accept"]
+        exclude?: DropzoneConfigInputFields["exclude"]
         limits?: {
-            minSize?: DropzoneConfigInputFields['minSize'];
-            maxSize?: DropzoneConfigInputFields['maxSize'];
-            maxFiles?: DropzoneConfigInputFields['maxFiles'];
-            maxTotalSize?: DropzoneConfigInputFields['maxTotalSize'];
-        };
+            minSize?: DropzoneConfigInputFields["minSize"]
+            maxSize?: DropzoneConfigInputFields["maxSize"]
+            maxFiles?: DropzoneConfigInputFields["maxFiles"]
+            maxTotalSize?: DropzoneConfigInputFields["maxTotalSize"]
+        }
         multiple?: {
-            enabled?: DropzoneConfigInputFields['multipleEnabled'];
-        };
+            enabled?: DropzoneConfigInputFields["multipleEnabled"]
+        }
         dedupe?: {
-            enabled?: DropzoneConfigInputFields['dedupeEnabled'];
-        };
-    });
-    get picker(): DropzoneReactiveConfigPicker;
+            enabled?: DropzoneConfigInputFields["dedupeEnabled"]
+        }
+    })
+    get picker(): DropzoneReactiveConfigPicker
     set picker(value: {
         openOnClick?: {
-            enabled?: DropzoneConfigInputFields['openOnClickEnabled'];
-        };
-    });
-    enabled: DropzoneConfigFields['disabled'];
-    get previews(): DropzoneReactiveConfigPreviews;
+            enabled?: DropzoneConfigInputFields["openOnClickEnabled"]
+        }
+    })
+    enabled: DropzoneConfigFields["disabled"]
+    get previews(): DropzoneReactiveConfigPreviews
     set previews(value: {
         video?: {
-            enabled?: DropzoneConfigInputFields['videoPreviewEnabled'];
-        };
-    });
-    get thumbnails(): DropzoneReactiveConfigThumbnails;
+            enabled?: DropzoneConfigInputFields["videoPreviewEnabled"]
+        }
+    })
+    get thumbnails(): DropzoneReactiveConfigThumbnails
     set thumbnails(value: {
         image?: {
-            enabled?: DropzoneConfigInputFields['imageThumbnailsEnabled'];
-        };
+            enabled?: DropzoneConfigInputFields["imageThumbnailsEnabled"]
+        }
         video?: {
-            enabled?: DropzoneConfigInputFields['videoThumbnailsEnabled'];
-        };
+            enabled?: DropzoneConfigInputFields["videoThumbnailsEnabled"]
+        }
         audio?: {
-            enabled?: DropzoneConfigInputFields['audioThumbnailsEnabled'];
-        };
-    });
-    get events(): DropzoneReactiveConfigEvents;
+            enabled?: DropzoneConfigInputFields["audioThumbnailsEnabled"]
+        }
+    })
+    get events(): DropzoneReactiveConfigEvents
     set events(value: {
-        onChange?: DropzoneConfigInputFields['onChange'];
-        onError?: DropzoneConfigInputFields['onError'];
-    });
+        onChange?: DropzoneConfigInputFields["onChange"]
+        onError?: DropzoneConfigInputFields["onError"]
+    })
 }
 
-export type DropzoneConfigSnapshot = Readonly<Omit<DropzoneReactiveConfig, 'events' | 'document' | 'source' | 'src' | 'sources'>>;
+export type DropzoneConfigSnapshot = Readonly<Omit<DropzoneReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

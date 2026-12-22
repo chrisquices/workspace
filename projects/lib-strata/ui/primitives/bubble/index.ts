@@ -1,15 +1,15 @@
-import {cva, type VariantProps} from "../../utils.js"
+import { cva, type VariantProps } from "../../utils.js";
 
-export {default as Bubble} from "./Bubble.vue"
+export { default as Bubble } from "./Bubble.vue";
 
-export {default as BubbleContent} from "./BubbleContent.vue"
+export { default as BubbleContent } from "./BubbleContent.vue";
 
-export {default as BubbleGroup} from "./BubbleGroup.vue"
+export { default as BubbleGroup } from "./BubbleGroup.vue";
 
-export {default as BubbleReactions} from "./BubbleReactions.vue"
+export { default as BubbleReactions } from "./BubbleReactions.vue";
 
-const filledBubbleContentClasses = "*:data-[slot=bubble-content]:border *:data-[slot=bubble-content]:bg-(image:--noise-texture) *:data-[slot=bubble-content]:bg-size-[180px_180px] [&>[data-slot=bubble-content]:is(button,a):hover]:brightness-90"
-const reactionTextureClasses = "bg-(image:--noise-texture) bg-size-[180px_180px]"
+const filledBubbleContentClasses = "*:data-[slot=bubble-content]:border *:data-[slot=bubble-content]:bg-(image:--noise-texture) *:data-[slot=bubble-content]:bg-size-[180px_180px] [&>[data-slot=bubble-content]:is(button,a):hover]:brightness-90";
+const reactionTextureClasses = "bg-(image:--noise-texture) bg-size-[180px_180px]";
 
 export const bubbleVariants = cva(
     "gap-1 data-[align=end]:self-end max-w-[80%] data-[variant=ghost]:max-w-full group-data-[align=end]/message:self-end group/bubble relative flex w-fit min-w-0 flex-col",
@@ -23,15 +23,15 @@ export const bubbleVariants = cva(
                 warning: [filledBubbleContentClasses, "*:data-[slot=bubble-content]:bg-warning *:data-[slot=bubble-content]:border-warning-foreground/7 *:data-[slot=bubble-content]:text-warning-foreground"],
                 destructive: [filledBubbleContentClasses, "*:data-[slot=bubble-content]:bg-destructive *:data-[slot=bubble-content]:border-destructive-foreground/7 *:data-[slot=bubble-content]:text-destructive-foreground"],
                 link: "*:data-[slot=bubble-content]:bg-transparent *:data-[slot=bubble-content]:border-transparent *:data-[slot=bubble-content]:text-foreground *:data-[slot=bubble-content]:underline-offset-4 [&>[data-slot=bubble-content]:is(button,a):hover]:underline",
-            }
+            },
         },
         defaultVariants: {
             variant: "primary",
         },
     },
-)
+);
 
-export type BubbleVariants = VariantProps<typeof bubbleVariants>
+export type BubbleVariants = VariantProps<typeof bubbleVariants>;
 
 export const bubbleReactionsVariants = cva(
     "rounded-full shadow-surface! ring-1 shrink-0 gap-1 px-1.5 py-0.5 has-[button]:p-0 text-sm absolute z-10 flex w-fit items-center justify-center",
@@ -61,6 +61,6 @@ export const bubbleReactionsVariants = cva(
             align: "end",
         },
     },
-)
+);
 
-export type BubbleReactionsVariants = VariantProps<typeof bubbleReactionsVariants>
+export type BubbleReactionsVariants = VariantProps<typeof bubbleReactionsVariants>;

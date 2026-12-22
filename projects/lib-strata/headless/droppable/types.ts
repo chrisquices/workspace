@@ -4,7 +4,7 @@ export interface DroppablePoint {
 }
 
 export interface DroppableState<TPayload = unknown, TTarget = unknown> {
-    config: DroppableConfigSnapshot<TPayload, TTarget>;
+    config: DroppableConfigSnapshot<TPayload, TTarget>
     dragging: boolean
     payload: TPayload | null
     point: DroppablePoint | null
@@ -30,10 +30,10 @@ export interface DroppableConfigInputFields<TPayload = unknown, TTarget = unknow
     onError?: (error: DroppableError) => void
 }
 
-export interface DroppableConfigFields<TPayload = unknown, TTarget = unknown> extends Required<Omit<DroppableConfigInputFields<TPayload, TTarget>, 'onDrop' | 'onChange' | 'onError'>> {
-    onDrop: DroppableConfigInputFields<TPayload, TTarget>['onDrop']
-    onChange: DroppableConfigInputFields<TPayload, TTarget>['onChange']
-    onError: DroppableConfigInputFields<TPayload, TTarget>['onError']
+export interface DroppableConfigFields<TPayload = unknown, TTarget = unknown> extends Required<Omit<DroppableConfigInputFields<TPayload, TTarget>, "onDrop" | "onChange" | "onError">> {
+    onDrop: DroppableConfigInputFields<TPayload, TTarget>["onDrop"]
+    onChange: DroppableConfigInputFields<TPayload, TTarget>["onChange"]
+    onError: DroppableConfigInputFields<TPayload, TTarget>["onError"]
 }
 
 export interface DroppableOptions<TPayload = unknown, TTarget = unknown> {
@@ -42,10 +42,10 @@ export interface DroppableOptions<TPayload = unknown, TTarget = unknown> {
 }
 
 export interface DroppableTargetBinding<TTarget> {
-    selector: string;
-    getData: (element: HTMLElement) => TTarget | undefined;
-    attributes?: readonly string[];
-    activeAttribute?: string;
+    selector: string
+    getData: (element: HTMLElement) => TTarget | undefined
+    attributes?: readonly string[]
+    activeAttribute?: string
 }
 
 export interface DroppableEngine<TPayload = unknown, TTarget = unknown> {
@@ -58,47 +58,47 @@ export interface DroppableEngine<TPayload = unknown, TTarget = unknown> {
 }
 
 export type DroppableConfig<TPayload = unknown, TTarget = unknown> = {
-    getPayload?: DroppableConfigInputFields<TPayload, TTarget>['getPayload'];
-    canDrop?: DroppableConfigInputFields<TPayload, TTarget>['canDrop'];
+    getPayload?: DroppableConfigInputFields<TPayload, TTarget>["getPayload"]
+    canDrop?: DroppableConfigInputFields<TPayload, TTarget>["canDrop"]
     drag?: {
-        threshold?: DroppableConfigInputFields<TPayload, TTarget>['dragThreshold'];
-        suppressClick?: DroppableConfigInputFields<TPayload, TTarget>['suppressClick'];
-        autoScroll?: DroppableConfigInputFields<TPayload, TTarget>['autoScroll'];
-    };
+        threshold?: DroppableConfigInputFields<TPayload, TTarget>["dragThreshold"]
+        suppressClick?: DroppableConfigInputFields<TPayload, TTarget>["suppressClick"]
+        autoScroll?: DroppableConfigInputFields<TPayload, TTarget>["autoScroll"]
+    }
     events?: {
-        onDrop?: DroppableConfigInputFields<TPayload, TTarget>['onDrop'];
-        onChange?: DroppableConfigInputFields<TPayload, TTarget>['onChange'];
-        onError?: DroppableConfigInputFields<TPayload, TTarget>['onError'];
-    };
+        onDrop?: DroppableConfigInputFields<TPayload, TTarget>["onDrop"]
+        onChange?: DroppableConfigInputFields<TPayload, TTarget>["onChange"]
+        onError?: DroppableConfigInputFields<TPayload, TTarget>["onError"]
+    }
 };
 
 export interface DroppableReactiveConfigDrag<TPayload = unknown, TTarget = unknown> {
-    threshold: DroppableConfigFields<TPayload, TTarget>['dragThreshold'];
-    suppressClick: DroppableConfigFields<TPayload, TTarget>['suppressClick'];
-    autoScroll: DroppableConfigFields<TPayload, TTarget>['autoScroll'];
+    threshold: DroppableConfigFields<TPayload, TTarget>["dragThreshold"]
+    suppressClick: DroppableConfigFields<TPayload, TTarget>["suppressClick"]
+    autoScroll: DroppableConfigFields<TPayload, TTarget>["autoScroll"]
 }
 
 export interface DroppableReactiveConfigEvents<TPayload = unknown, TTarget = unknown> {
-    onDrop?: DroppableConfigFields<TPayload, TTarget>['onDrop'];
-    onChange?: DroppableConfigFields<TPayload, TTarget>['onChange'];
-    onError?: DroppableConfigFields<TPayload, TTarget>['onError'];
+    onDrop?: DroppableConfigFields<TPayload, TTarget>["onDrop"]
+    onChange?: DroppableConfigFields<TPayload, TTarget>["onChange"]
+    onError?: DroppableConfigFields<TPayload, TTarget>["onError"]
 }
 
 export interface DroppableReactiveConfig<TPayload = unknown, TTarget = unknown> {
-    getPayload: DroppableConfigFields<TPayload, TTarget>['getPayload'];
-    canDrop: DroppableConfigFields<TPayload, TTarget>['canDrop'];
-    get drag(): DroppableReactiveConfigDrag<TPayload, TTarget>;
+    getPayload: DroppableConfigFields<TPayload, TTarget>["getPayload"]
+    canDrop: DroppableConfigFields<TPayload, TTarget>["canDrop"]
+    get drag(): DroppableReactiveConfigDrag<TPayload, TTarget>
     set drag(value: {
-        threshold?: DroppableConfigInputFields<TPayload, TTarget>['dragThreshold'];
-        suppressClick?: DroppableConfigInputFields<TPayload, TTarget>['suppressClick'];
-        autoScroll?: DroppableConfigInputFields<TPayload, TTarget>['autoScroll'];
-    });
-    get events(): DroppableReactiveConfigEvents<TPayload, TTarget>;
+        threshold?: DroppableConfigInputFields<TPayload, TTarget>["dragThreshold"]
+        suppressClick?: DroppableConfigInputFields<TPayload, TTarget>["suppressClick"]
+        autoScroll?: DroppableConfigInputFields<TPayload, TTarget>["autoScroll"]
+    })
+    get events(): DroppableReactiveConfigEvents<TPayload, TTarget>
     set events(value: {
-        onDrop?: DroppableConfigInputFields<TPayload, TTarget>['onDrop'];
-        onChange?: DroppableConfigInputFields<TPayload, TTarget>['onChange'];
-        onError?: DroppableConfigInputFields<TPayload, TTarget>['onError'];
-    });
+        onDrop?: DroppableConfigInputFields<TPayload, TTarget>["onDrop"]
+        onChange?: DroppableConfigInputFields<TPayload, TTarget>["onChange"]
+        onError?: DroppableConfigInputFields<TPayload, TTarget>["onError"]
+    })
 }
 
-export type DroppableConfigSnapshot<TPayload = unknown, TTarget = unknown> = Readonly<Omit<DroppableReactiveConfig<TPayload, TTarget>, 'events' | 'document' | 'source' | 'src' | 'sources'>>;
+export type DroppableConfigSnapshot<TPayload = unknown, TTarget = unknown> = Readonly<Omit<DroppableReactiveConfig<TPayload, TTarget>, "events" | "document" | "source" | "src" | "sources">>;

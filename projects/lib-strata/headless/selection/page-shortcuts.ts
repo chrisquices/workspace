@@ -1,9 +1,9 @@
-import type {SelectionShortcutCoordinator, SelectionShortcutTarget} from './types.js';
+import type { SelectionShortcutCoordinator, SelectionShortcutTarget } from "./types.js";
 
 const coordinators = new WeakMap<Document, SelectionShortcutCoordinator>();
-const editableSelector = 'input, textarea, select, [role="textbox"], [role="searchbox"], [role="combobox"]';
-const arrowControlSelector = 'audio, video, [role="slider"], [role="spinbutton"], [role="radio"], [role="radiogroup"], [role="tab"], [role="tablist"], [role="listbox"], [role="tree"], [role="treeitem"], [role="grid"]';
-const overlaySelector = 'dialog[open], [role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"]';
+const editableSelector = "input, textarea, select, [role=\"textbox\"], [role=\"searchbox\"], [role=\"combobox\"]";
+const arrowControlSelector = "audio, video, [role=\"slider\"], [role=\"spinbutton\"], [role=\"radio\"], [role=\"radiogroup\"], [role=\"tab\"], [role=\"tablist\"], [role=\"listbox\"], [role=\"tree\"], [role=\"treeitem\"], [role=\"grid\"]";
+const overlaySelector = "dialog[open], [role=\"dialog\"][data-state=\"open\"], [role=\"alertdialog\"][data-state=\"open\"], [role=\"menu\"][data-state=\"open\"]";
 
 export function registerSelectionShortcuts(target: SelectionShortcutTarget): () => void {
     const document = target.element.ownerDocument;
@@ -11,17 +11,24 @@ export function registerSelectionShortcuts(target: SelectionShortcutTarget): () 
 
     if (!coordinator) {
         coordinator = createCoordinator(document);
+
         coordinators.set(document, coordinator);
     }
 
     const registered = coordinator;
+
     registered.targets.add(target);
+
     const focused = findTarget(registered, document.activeElement);
+
     if (focused) registered.active = focused;
 
     return function unregister() {
         registered.targets.delete(target);
-        if (registered.active === target) registered.active = null;
+
+        if (registered.active === target) {
+            registered.active = null;
+        }
 
         if (!registered.targets.size) {
             registered.destroy();
@@ -77,6 +84,7 @@ function createCoordinator(document: Document): SelectionShortcutCoordinator {
 
     function activate(event: Event) {
         const target = findTarget(coordinator, event.target as Node | null);
+
         if (target) coordinator.active = target;
     }
 
@@ -92,9 +100,12 @@ function createCoordinator(document: Document): SelectionShortcutCoordinator {
             return;
         }
 
-        const selectAll = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a';
-        const arrow = !event.metaKey && !event.ctrlKey && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key);
-        if (event.key !== 'Escape' && !selectAll && !arrow) return;
+        const selectAll = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "a";
+        const arrow = !event.metaKey && !event.ctrlKey && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key);
+
+        if (event.key !== "Escape" && !selectAll && !arrow) {
+            return;
+        }
 
         const node = event.target as HTMLElement | null;
 
@@ -102,7 +113,9 @@ function createCoordinator(document: Document): SelectionShortcutCoordinator {
             return;
         }
 
-        if (arrow && node?.closest?.(arrowControlSelector)) return;
+        if (arrow && node?.closest?.(arrowControlSelector)) {
+            return;
+        }
 
         // Container keyboard handlers already own events originating in any manager.
         if (findTarget(coordinator, node)) return;
@@ -111,16 +124,16 @@ function createCoordinator(document: Document): SelectionShortcutCoordinator {
     }
 
     function destroy() {
-        document.removeEventListener('pointerdown', activate, true);
-        document.removeEventListener('focusin', activate, true);
-        document.removeEventListener('keydown', captureKeydown, true);
-        document.removeEventListener('keydown', handleKeydown);
+        document.removeEventListener("pointerdown", activate, true);
+        document.removeEventListener("focusin", activate, true);
+        document.removeEventListener("keydown", captureKeydown, true);
+        document.removeEventListener("keydown", handleKeydown);
     }
 
-    document.addEventListener('pointerdown', activate, true);
-    document.addEventListener('focusin', activate, true);
-    document.addEventListener('keydown', captureKeydown, true);
-    document.addEventListener('keydown', handleKeydown);
+    document.addEventListener("pointerdown", activate, true);
+    document.addEventListener("focusin", activate, true);
+    document.addEventListener("keydown", captureKeydown, true);
+    document.addEventListener("keydown", handleKeydown);
 
     return coordinator;
 }

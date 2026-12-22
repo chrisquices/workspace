@@ -1,9 +1,9 @@
-import SignalsmithStretchModule from '../../vendor/signalsmith-stretch/signalsmith-stretch.js';
-import {callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig} from '../core/index.js';
-import type {ConfigUpdate} from '../core/index.js';
-import type {AudioConfigFields, AudioConfigValues, AudioReactiveConfig, AudioSource, AudioMediaSession, AudioState, AudioOptions, AudioEngine, StretchNode, SignalsmithStretchFactory, AudioWindow} from './types.js';
+import SignalsmithStretchModule from "../../vendor/signalsmith-stretch/signalsmith-stretch.js";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
+import type { ConfigUpdate } from "../core/index.js";
+import type { AudioConfigFields, AudioConfigValues, AudioReactiveConfig, AudioSource, AudioMediaSession, AudioState, AudioOptions, AudioEngine, StretchNode, SignalsmithStretchFactory, AudioWindow } from "./types.js";
 
-export type {AudioConfigSnapshot, AudioReactiveConfig, AudioSource, AudioArtwork, AudioMediaSession, AudioError, AudioState, AudioConfig, AudioOptions, AudioEngine} from './types.js';
+export type { AudioConfigSnapshot, AudioReactiveConfig, AudioSource, AudioArtwork, AudioMediaSession, AudioError, AudioState, AudioConfig, AudioOptions, AudioEngine } from "./types.js";
 
 const SignalsmithStretch = SignalsmithStretchModule as SignalsmithStretchFactory;
 export const AUDIO_WAVEFORM_SIZE = 2048;
@@ -13,7 +13,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // region ----- Configuration ------------------------------------------------------------------------------------------
     validateOptions();
 
-    const {element: audio, config: config} = options;
+    const { element: audio, config: config } = options;
     const {
         audioId: audioId,
         playerContainer: playerContainer = audio,
@@ -58,24 +58,28 @@ export function createAudio(options: AudioOptions): AudioEngine {
     validateConfig();
 
     function validateOptions() {
-        if (!options || typeof options !== 'object' || Array.isArray(options)) {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
             throw new TypeError(`createAudio: 'options' must be an object.`);
         }
 
-        if (!options.element || typeof options.element.addEventListener !== 'function' || typeof options.element.removeEventListener !== 'function' || typeof options.element.play !== 'function' || typeof options.element.pause !== 'function' || typeof options.element.ownerDocument?.createElement !== 'function') {
+        if (!options.element || typeof options.element.addEventListener !== "function" || typeof options.element.removeEventListener !== "function" || typeof options.element.play !== "function" || typeof options.element.pause !== "function" || typeof options.element.ownerDocument?.createElement !== "function") {
             throw new TypeError(`createAudio: 'element' must be a media element with an owner document.`);
         }
 
-        if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createAudio: 'config' must be an options object.`);
         }
 
-        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
+        options = {
+            ...options,
+            config: captureEngineConfig(options.config, configurationLayout),
+        };
     }
 
     function validateConfig(update?: ConfigUpdate<keyof AudioConfigFields>) {
         if (update) {
             if (destroyed) return false;
+
             const values = {
                 ...configValues,
                 sources: getSources(),
@@ -88,59 +92,59 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 [update.key]: update.value,
             };
 
-            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+            if (values.onChange !== undefined && typeof values.onChange !== "function") {
                 throw new TypeError(`events.onChange must be a function when provided.`);
             }
 
-            if (values.onError !== undefined && typeof values.onError !== 'function') {
+            if (values.onError !== undefined && typeof values.onError !== "function") {
                 throw new TypeError(`events.onError must be a function when provided.`);
             }
 
-            if (values.audioId !== undefined && typeof values.audioId !== 'string') {
+            if (values.audioId !== undefined && typeof values.audioId !== "string") {
                 throw new TypeError(`audioId must be a string when provided.`);
             }
 
-            if (!values.playerContainer || typeof values.playerContainer.addEventListener !== 'function' || typeof values.playerContainer.removeEventListener !== 'function') {
+            if (!values.playerContainer || typeof values.playerContainer.addEventListener !== "function" || typeof values.playerContainer.removeEventListener !== "function") {
                 throw new TypeError(`playerContainer must be a DOM element.`);
             }
 
-            for (const key of ['autoplayEnabled', 'loopEnabled', 'keyboardShortcutsEnabled', 'pitchShiftEnabled', 'waveformEnabled', 'watchProgressEnabled', 'persistSettingsEnabled', 'muted'] as const) {
-                if (typeof values[key] !== 'boolean') {
+            for (const key of ["autoplayEnabled", "loopEnabled", "keyboardShortcutsEnabled", "pitchShiftEnabled", "waveformEnabled", "watchProgressEnabled", "persistSettingsEnabled", "muted"] as const) {
+                if (typeof values[key] !== "boolean") {
                     throw new TypeError(`${key} must be a boolean.`);
                 }
             }
 
-            if (typeof values.volume !== 'number' || !Number.isFinite(values.volume) || values.volume < 0 || values.volume > 1) {
+            if (typeof values.volume !== "number" || !Number.isFinite(values.volume) || values.volume < 0 || values.volume > 1) {
                 throw new TypeError(`playback.volume must be a number from 0 to 1.`);
             }
 
-            if (typeof values.playbackRate !== 'number' || !Number.isFinite(values.playbackRate) || values.playbackRate < 0.5 || values.playbackRate > 2) {
+            if (typeof values.playbackRate !== "number" || !Number.isFinite(values.playbackRate) || values.playbackRate < 0.5 || values.playbackRate > 2) {
                 throw new TypeError(`playback.rate must be a number from 0.5 to 2.`);
             }
 
-            if (typeof values.pitchSemitones !== 'number' || !Number.isFinite(values.pitchSemitones)) {
+            if (typeof values.pitchSemitones !== "number" || !Number.isFinite(values.pitchSemitones)) {
                 throw new TypeError(`pitch.semitones must be a finite number.`);
             }
 
-            if (typeof values.keyboardSeekStep !== 'number' || !Number.isFinite(values.keyboardSeekStep) || values.keyboardSeekStep <= 0) {
+            if (typeof values.keyboardSeekStep !== "number" || !Number.isFinite(values.keyboardSeekStep) || values.keyboardSeekStep <= 0) {
                 throw new TypeError(`shortcuts.seekStep must be a positive number.`);
             }
 
-            if (typeof values.keyboardVolumeStep !== 'number' || !Number.isFinite(values.keyboardVolumeStep) || values.keyboardVolumeStep <= 0 || values.keyboardVolumeStep > 1) {
+            if (typeof values.keyboardVolumeStep !== "number" || !Number.isFinite(values.keyboardVolumeStep) || values.keyboardVolumeStep <= 0 || values.keyboardVolumeStep > 1) {
                 throw new TypeError(`shortcuts.volumeStep must be greater than 0 and at most 1.`);
             }
 
-            if (typeof values.watchProgressSaveInterval !== 'number' || !Number.isFinite(values.watchProgressSaveInterval) || values.watchProgressSaveInterval < 0) {
+            if (typeof values.watchProgressSaveInterval !== "number" || !Number.isFinite(values.watchProgressSaveInterval) || values.watchProgressSaveInterval < 0) {
                 throw new TypeError(`watchProgress.saveInterval must be a non-negative number.`);
             }
 
-            if (values.watchProgressEnabled && (typeof values.audioId !== 'string' || !values.audioId.trim())) {
+            if (values.watchProgressEnabled && (typeof values.audioId !== "string" || !values.audioId.trim())) {
                 throw new TypeError(`createAudio: 'audioId' must be a non-empty string when 'watchProgress.enabled' is true.`);
             }
 
             validateSources(values.sources);
 
-            if (values.mediaSession !== null && (!values.mediaSession || typeof values.mediaSession !== 'object' || Array.isArray(values.mediaSession))) {
+            if (values.mediaSession !== null && (!values.mediaSession || typeof values.mediaSession !== "object" || Array.isArray(values.mediaSession))) {
                 throw new TypeError(`createAudio: mediaSession must be a metadata object or null.`);
             }
 
@@ -149,19 +153,19 @@ export function createAudio(options: AudioOptions): AudioEngine {
             return !destroyed;
         }
 
-        if (onChange !== undefined && typeof onChange !== 'function') {
+        if (onChange !== undefined && typeof onChange !== "function") {
             throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
-        if (onError !== undefined && typeof onError !== 'function') {
+        if (onError !== undefined && typeof onError !== "function") {
             throw new TypeError(`events.onError must be a function when provided.`);
         }
 
-        if (audioId !== undefined && typeof audioId !== 'string') {
+        if (audioId !== undefined && typeof audioId !== "string") {
             throw new TypeError(`audioId must be a string when provided.`);
         }
 
-        if (!playerContainer || typeof playerContainer.addEventListener !== 'function' || typeof playerContainer.removeEventListener !== 'function') {
+        if (!playerContainer || typeof playerContainer.addEventListener !== "function" || typeof playerContainer.removeEventListener !== "function") {
             throw new TypeError(`playerContainer must be a DOM element.`);
         }
 
@@ -169,67 +173,67 @@ export function createAudio(options: AudioOptions): AudioEngine {
             throw new TypeError(`sources must be an array.`);
         }
 
-        if (typeof initialVolume !== 'number' || !Number.isFinite(initialVolume) || initialVolume < 0 || initialVolume > 1) {
+        if (typeof initialVolume !== "number" || !Number.isFinite(initialVolume) || initialVolume < 0 || initialVolume > 1) {
             throw new TypeError(`playback.volume must be a number from 0 to 1.`);
         }
 
-        if (typeof initialMuted !== 'boolean') {
+        if (typeof initialMuted !== "boolean") {
             throw new TypeError(`playback.muted must be a boolean.`);
         }
 
-        if (typeof initialPlaybackRate !== 'number' || !Number.isFinite(initialPlaybackRate) || initialPlaybackRate < 0.5 || initialPlaybackRate > 2) {
+        if (typeof initialPlaybackRate !== "number" || !Number.isFinite(initialPlaybackRate) || initialPlaybackRate < 0.5 || initialPlaybackRate > 2) {
             throw new TypeError(`playback.rate must be a number from 0.5 to 2.`);
         }
 
-        if (typeof autoplayEnabled !== 'boolean') {
+        if (typeof autoplayEnabled !== "boolean") {
             throw new TypeError(`playback.autoplay.enabled must be a boolean.`);
         }
 
-        if (typeof initialLoop !== 'boolean') {
+        if (typeof initialLoop !== "boolean") {
             throw new TypeError(`playback.loop.enabled must be a boolean.`);
         }
 
-        if (typeof keyboardShortcutsEnabled !== 'boolean') {
+        if (typeof keyboardShortcutsEnabled !== "boolean") {
             throw new TypeError(`shortcuts.enabled must be a boolean.`);
         }
 
-        if (typeof pitchShiftEnabled !== 'boolean') {
+        if (typeof pitchShiftEnabled !== "boolean") {
             throw new TypeError(`pitch.enabled must be a boolean.`);
         }
 
-        if (typeof waveformEnabled !== 'boolean') {
+        if (typeof waveformEnabled !== "boolean") {
             throw new TypeError(`waveform.enabled must be a boolean.`);
         }
 
-        if (typeof watchProgressEnabled !== 'boolean') {
+        if (typeof watchProgressEnabled !== "boolean") {
             throw new TypeError(`watchProgress.enabled must be a boolean.`);
         }
 
-        if (typeof persistSettingsEnabled !== 'boolean') {
+        if (typeof persistSettingsEnabled !== "boolean") {
             throw new TypeError(`persistSettings.enabled must be a boolean.`);
         }
 
-        if (typeof keyboardSeekStep !== 'number' || !Number.isFinite(keyboardSeekStep) || keyboardSeekStep <= 0) {
+        if (typeof keyboardSeekStep !== "number" || !Number.isFinite(keyboardSeekStep) || keyboardSeekStep <= 0) {
             throw new TypeError(`shortcuts.seekStep must be a positive number.`);
         }
 
-        if (typeof keyboardVolumeStep !== 'number' || !Number.isFinite(keyboardVolumeStep) || keyboardVolumeStep <= 0 || keyboardVolumeStep > 1) {
+        if (typeof keyboardVolumeStep !== "number" || !Number.isFinite(keyboardVolumeStep) || keyboardVolumeStep <= 0 || keyboardVolumeStep > 1) {
             throw new TypeError(`shortcuts.volumeStep must be greater than 0 and at most 1.`);
         }
 
-        if (mediaSession !== null && (typeof mediaSession !== 'object' || Array.isArray(mediaSession))) {
+        if (mediaSession !== null && (typeof mediaSession !== "object" || Array.isArray(mediaSession))) {
             throw new TypeError(`mediaSession must be a metadata object.`);
         }
 
-        if (typeof initialPitchSemitones !== 'number' || !Number.isFinite(initialPitchSemitones)) {
+        if (typeof initialPitchSemitones !== "number" || !Number.isFinite(initialPitchSemitones)) {
             throw new TypeError(`pitch.semitones must be a finite number.`);
         }
 
-        if (typeof watchProgressSaveInterval !== 'number' || !Number.isFinite(watchProgressSaveInterval) || watchProgressSaveInterval < 0) {
+        if (typeof watchProgressSaveInterval !== "number" || !Number.isFinite(watchProgressSaveInterval) || watchProgressSaveInterval < 0) {
             throw new TypeError(`watchProgress.saveInterval must be a non-negative number.`);
         }
 
-        if (watchProgressEnabled && (typeof audioId !== 'string' || !audioId.trim())) {
+        if (watchProgressEnabled && (typeof audioId !== "string" || !audioId.trim())) {
             throw new TypeError(`createAudio: 'audioId' must be a non-empty string when 'watchProgress.enabled' is true.`);
         }
 
@@ -250,10 +254,16 @@ export function createAudio(options: AudioOptions): AudioEngine {
         keyboardShortcutsEnabled: keyboardShortcutsEnabled,
         keyboardSeekStep: keyboardSeekStep,
         keyboardVolumeStep: keyboardVolumeStep,
-        mediaSession: mediaSession ? {
-            ...mediaSession,
-            artwork: mediaSession.artwork?.map(function (item) {return {...item};}),
-        } : null,
+        mediaSession: mediaSession
+            ? {
+                    ...mediaSession,
+                    artwork: mediaSession.artwork?.map(function (item) {
+                        return {
+                            ...item,
+                        };
+                    }),
+                }
+            : null,
         pitchShiftEnabled: pitchShiftEnabled,
         waveformEnabled: waveformEnabled,
         watchProgressEnabled: watchProgressEnabled,
@@ -265,6 +275,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function init() {
         observedMedia = getMediaObservation();
+
         subscribe(function (state) {
             if (configValues.onChange) {
                 callConsumer(configValues.onChange, state);
@@ -272,7 +283,10 @@ export function createAudio(options: AudioOptions): AudioEngine {
         });
         registerAllEventListeners();
 
-        if (initialSources.length) applySources(initialSources);
+        if (initialSources.length) {
+            applySources(initialSources);
+        }
+
         if (destroyed) return;
 
         audio.volume = initialVolume;
@@ -280,7 +294,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
         audio.playbackRate = initialPlaybackRate;
         audio.loop = initialLoop;
 
-        if (configValues.pitchShiftEnabled) applyPreservesPitch();
+        if (configValues.pitchShiftEnabled) {
+            applyPreservesPitch();
+        }
 
         if (initialPitchSemitones) {
             void setPitch(initialPitchSemitones);
@@ -289,11 +305,17 @@ export function createAudio(options: AudioOptions): AudioEngine {
         applyPersistedSettings();
         applyMediaSession();
 
-        if (configValues.waveformEnabled && isPlaying()) preparePlaybackAudio();
-        if (configValues.autoplayEnabled) void startAutoplay();
+        if (configValues.waveformEnabled && isPlaying()) {
+            preparePlaybackAudio();
+        }
+
+        if (configValues.autoplayEnabled) {
+            void startAutoplay();
+        }
 
         if (!hasNotified) {
             observedMedia = getMediaObservation();
+
             configuration.hasChanges();
         }
     }
@@ -307,7 +329,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void) {
         function handleEvent(event: Event) {
-            if (!destroyed) handler(event as HTMLElementEventMap[K]);
+            if (!destroyed) {
+                handler(event as HTMLElementEventMap[K]);
+            }
         }
 
         target.addEventListener(type, handleEvent);
@@ -323,107 +347,177 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function registerAllEventListeners() {
 
         // Playback State
-        registerEventListener(audio, "play", function () {
-            preparePlaybackAudio();
-            notify();
-        });
+        registerEventListener(
+            audio,
+            "play",
+            function () {
+                preparePlaybackAudio();
+                notify();
+            },
+        );
 
         // AB Loop Controls / Watch Progress
-        registerEventListener(audio, "timeupdate", function () {
-            syncAbLoop();
-            if (destroyed) return;
-            saveWatchProgress(false);
-            notify();
-        });
+        registerEventListener(
+            audio,
+            "timeupdate",
+            function () {
+                syncAbLoop();
+
+                if (destroyed) return;
+
+                saveWatchProgress(false);
+                notify();
+            },
+        );
 
         // Playback Controls
-        registerEventListener(audio, "progress", function () {
-            notify();
-        });
-        registerEventListener(audio, "durationchange", function () {
-            notify();
-        });
-        registerEventListener(audio, "seeking", function () {
-            disconnectWaveform();
-            notify();
-        });
+        registerEventListener(
+            audio,
+            "progress",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "durationchange",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "seeking",
+            function () {
+                disconnectWaveform();
+                notify();
+            },
+        );
 
         // Watch Progress / State
-        registerEventListener(audio, "seeked", function () {
-            syncPlaybackAudio();
-            saveWatchProgress(true);
-            notify();
-        });
-        registerEventListener(audio, "pause", function () {
-            disconnectWaveform();
-            setBuffering(false);
-            saveWatchProgress(true);
-            notify();
-        });
-        registerEventListener(audio, "ended", function () {
-            disconnectWaveform();
-            setBuffering(false);
-            saveWatchProgress(true);
-            notify();
-        });
-        registerEventListener(audio, "loadedmetadata", function () {
-            syncPlaybackAudio();
-            notify();
-        });
+        registerEventListener(
+            audio,
+            "seeked",
+            function () {
+                syncPlaybackAudio();
+                saveWatchProgress(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "pause",
+            function () {
+                disconnectWaveform();
+                setBuffering(false);
+                saveWatchProgress(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "ended",
+            function () {
+                disconnectWaveform();
+                setBuffering(false);
+                saveWatchProgress(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "loadedmetadata",
+            function () {
+                syncPlaybackAudio();
+                notify();
+            },
+        );
 
         // State
-        registerEventListener(audio, "waiting", function () {
-            disconnectWaveform();
-            setBuffering(true);
-            notify();
-        });
-        registerEventListener(audio, "stalled", function () {
-            disconnectWaveform();
-            setBuffering(true);
-            notify();
-        });
-        registerEventListener(audio, "playing", function () {
-            setBuffering(false);
-            syncPlaybackAudio();
-            notify();
-        });
-        registerEventListener(audio, "canplay", function () {
-            setBuffering(false);
-            syncPlaybackAudio();
-            notify();
-        });
+        registerEventListener(
+            audio,
+            "waiting",
+            function () {
+                disconnectWaveform();
+                setBuffering(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "stalled",
+            function () {
+                disconnectWaveform();
+                setBuffering(true);
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "playing",
+            function () {
+                setBuffering(false);
+                syncPlaybackAudio();
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "canplay",
+            function () {
+                setBuffering(false);
+                syncPlaybackAudio();
+                notify();
+            },
+        );
         registerEventListener(audio, "emptied", resetWaveformSource);
 
         // Persisted Settings — no saves here: persistence rides the setters, so engine/browser-caused
 
         // changes (a native load() rate reset) never masquerade as user preference.
-        registerEventListener(audio, "volumechange", function () {
-            notify();
-        });
-        registerEventListener(audio, "ratechange", function () {
-            notify();
-        });
+        registerEventListener(
+            audio,
+            "volumechange",
+            function () {
+                notify();
+            },
+        );
+        registerEventListener(
+            audio,
+            "ratechange",
+            function () {
+                notify();
+            },
+        );
 
         // Keyboard Shortcuts
         registerPlayerEventListeners();
 
         // Error Handling
-        registerEventListener(audio, "error", function () {
-            disconnectWaveform();
-            reportMediaError();
-        });
+        registerEventListener(
+            audio,
+            "error",
+            function () {
+                disconnectWaveform();
+                reportMediaError();
+            },
+        );
     }
 
     function registerPlayerEventListeners() {
         if (playerCleanup) {
             playerCleanup();
+
             const index = cleanups.indexOf(playerCleanup);
+
             if (index !== -1) cleanups.splice(index, 1);
+
             playerCleanup = null;
         }
 
         // Keyboard Shortcuts
-        const detach = registerEventListener(configValues.playerContainer, 'keydown', handleKeyboardShortcut);
+        const detach = registerEventListener(configValues.playerContainer, "keydown", handleKeyboardShortcut);
+
         playerCleanup = detach;
     }
 
@@ -438,7 +532,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
     const subscriptions = new WeakMap<(state: AudioState) => void, (state: AudioState) => void>();
     const notifier = createNotifier(function () {
         const state = getState();
+
         syncMediaSessionState(state);
+
         return state;
     });
 
@@ -456,14 +552,27 @@ export function createAudio(options: AudioOptions): AudioEngine {
             function callListener(state: AudioState) {
                 listener({
                     ...state,
-                    sources: state.sources.map(function (source) { return {...source}; }),
-                    bufferedRanges: state.bufferedRanges.map(function (range) { return {...range}; }),
-                    pitchShift: {...state.pitchShift},
-                    watchProgress: {...state.watchProgress}
+                    sources: state.sources.map(function (source) {
+                        return {
+                            ...source,
+                        };
+                    }),
+                    bufferedRanges: state.bufferedRanges.map(function (range) {
+                        return {
+                            ...range,
+                        };
+                    }),
+                    pitchShift: {
+                        ...state.pitchShift,
+                    },
+                    watchProgress: {
+                        ...state.watchProgress,
+                    },
                 });
             }
 
             wrapped = callListener;
+
             subscriptions.set(listener, wrapped);
         }
 
@@ -473,9 +582,13 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function notify() {
         if (configuration.isApplying()) return;
         if (destroyed) return;
+
         configuration.sync();
+
         const configChanged = configuration.hasChanges();
+
         if (destroyed) return;
+
         const next = getMediaObservation();
         const previous = observedMedia;
         const pitchActive = isPitchShiftActive();
@@ -495,6 +608,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 return range.startPercent !== previous.bufferedRanges[index].startPercent
                     || range.endPercent !== previous.bufferedRanges[index].endPercent;
             });
+
         observedMedia = next;
         notifiedPitchSemitones = pitchSemitones;
         notifiedPitchActive = pitchActive;
@@ -502,6 +616,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         if (changed) {
             hasNotified = true;
+
             notifier.notify();
         }
     }
@@ -576,7 +691,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             keyboardShortcuts: keyboardShortcuts,
             persistSettings: persistSettings,
             pitchShift: pitchShift,
-            watchProgress: watchProgress
+            watchProgress: watchProgress,
         };
     }
 
@@ -585,10 +700,12 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
     const configuration = createEngineConfig<AudioConfigFields, AudioReactiveConfig>({
         layout: configurationLayout,
-        excludeSnapshot: ['document', 'source', 'src', 'sources'],
+        excludeSnapshot: ["document", "source", "src", "sources"],
         values: configValues,
         validate: validateConfig,
-        canApply: function () {return !destroyed;},
+
+        canApply: function () { return !destroyed; },
+
         read: {
             sources: getSources,
             volume: getVolume,
@@ -604,26 +721,38 @@ export function createAudio(options: AudioOptions): AudioEngine {
             volume: setVolume,
             muted: setMuted,
             playbackRate: setPlaybackRate,
-            autoplayEnabled: function (value) {void setAutoplay(value);},
+
+            autoplayEnabled: function (value) { void setAutoplay(value); },
+
             loopEnabled: setLoop,
             keyboardShortcutsEnabled: setKeyboardShortcuts,
             mediaSession: setMediaSession,
             pitchShiftEnabled: setPitchShiftEnabled,
-            pitchSemitones: function (value) {void setPitch(value);},
+
+            pitchSemitones: function (value) { void setPitch(value); },
+
             waveformEnabled: setWaveformEnabled,
             watchProgressEnabled: setWatchProgressEnabled,
             persistSettingsEnabled: setPersistSettingsEnabled,
-            onChange: function (value) {configValues.onChange = value;},
+
+            onChange: function (value) { configValues.onChange = value; },
+
             onError: function (value) {
                 configValues.onError = value;
                 reportError = createErrorReporter(value);
             },
         },
         notify: notify,
+
         reportFailure: function (update, error) {
             if (destroyed) return;
-            reportError('config-update-failed', 'An audio setting could not be updated.', {key: update.key, error: error});
+
+            reportError("config-update-failed", "An audio setting could not be updated.", {
+                key: update.key,
+                error: error,
+            });
         },
+
         cleanups: cleanups,
     });
     const reactiveConfig = configuration.config;
@@ -656,7 +785,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             return reportError("media-error", "The audio could not be loaded.");
         }
 
-        if (playbackError && (playbackError as {name?: unknown}).name === "NotAllowedError") {
+        if (playbackError && (playbackError as { name?: unknown }).name === "NotAllowedError") {
             return reportError("playback-blocked", "Playback was blocked by the browser.");
         }
 
@@ -675,11 +804,21 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // primitives without formatting or serializing the full state; public reads always remain live.
     function getMediaObservation() {
         return {
-            source: getSource(), sources: getSources(), paused: isPaused(), ended: hasEnded(),
-            seeking: isSeeking(), live: isLive(), currentTime: getCurrentTime(), duration: getDuration(),
-            bufferedRanges: getBufferedRanges(getDuration()), volume: getVolume(), muted: isMuted(),
-            playbackRate: getPlaybackRate(), loop: isLoopEnabled(),
-            pitchSupported: isPitchShiftSupported(), savedTime: getSavedWatchTime()
+            source: getSource(),
+            sources: getSources(),
+            paused: isPaused(),
+            ended: hasEnded(),
+            seeking: isSeeking(),
+            live: isLive(),
+            currentTime: getCurrentTime(),
+            duration: getDuration(),
+            bufferedRanges: getBufferedRanges(getDuration()),
+            volume: getVolume(),
+            muted: isMuted(),
+            playbackRate: getPlaybackRate(),
+            loop: isLoopEnabled(),
+            pitchSupported: isPitchShiftSupported(),
+            savedTime: getSavedWatchTime(),
         };
     }
 
@@ -691,15 +830,20 @@ export function createAudio(options: AudioOptions): AudioEngine {
         const sources = [];
 
         if (audio.src) {
-            sources.push({src: audio.src, type: ""});
+            sources.push({
+                src: audio.src,
+                type: "",
+            });
         }
 
-        audio.querySelectorAll("source").forEach(function (source) {
-            sources.push({
-                src: source.src,
-                type: source.type || ""
+        audio
+            .querySelectorAll("source")
+            .forEach(function (source) {
+                sources.push({
+                    src: source.src,
+                    type: source.type || "",
+                });
             });
-        });
 
         return sources;
     }
@@ -721,7 +865,8 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function getBufferedRanges(duration: number) {
-        const ranges: {startPercent: number; endPercent: number;}[] = [];
+        const ranges: { startPercent: number, endPercent: number }[] = [];
+
         if (!duration || !audio.buffered) return ranges;
 
         for (let index = 0; index < audio.buffered.length; index++) {
@@ -730,7 +875,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
             ranges.push({
                 startPercent: start / duration * 100,
-                endPercent: end / duration * 100
+                endPercent: end / duration * 100,
             });
         }
 
@@ -850,7 +995,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             restored: watchProgressRestored,
             savedTime: safeSavedTime,
             savedTimeFormatted: formatTime(safeSavedTime),
-            watchedPercent: duration ? Math.max(0, Math.min(currentTime / duration * 100, 100)) : 0
+            watchedPercent: duration ? Math.max(0, Math.min(currentTime / duration * 100, 100)) : 0,
         };
     }
 
@@ -859,35 +1004,46 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // region ----- Settings -----------------------------------------------------------------------------------------------
     function setAudioId(value: string | undefined) {
         if (configValues.audioId === value) return;
+
         saveWatchProgress(true);
+
         configValues.audioId = value;
         watchProgressRestored = false;
         lastWatchProgressSaveTime = 0;
         stateChanged = true;
+
         notify();
     }
 
     function setPlayerContainer(value: HTMLElement) {
         if (configValues.playerContainer === value) return;
+
         const previous = configValues.playerContainer;
+
         configValues.playerContainer = value;
 
         try {
             registerPlayerEventListeners();
         } catch (error) {
             configValues.playerContainer = previous;
+
             registerPlayerEventListeners();
+
             throw error;
         }
     }
 
     function setPitchShiftEnabled(value: boolean) {
-        if (configValues.pitchShiftEnabled === value) return;
+        if (configValues.pitchShiftEnabled === value) {
+            return;
+        }
+
         configValues.pitchShiftEnabled = value;
         stateChanged = true;
 
         if (value) {
             applyPreservesPitch();
+
             void setPitch(pitchSemitones);
         } else {
             applyPitchSemitones();
@@ -897,20 +1053,29 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function setWatchProgressEnabled(value: boolean) {
-        if (configValues.watchProgressEnabled === value) return;
+        if (configValues.watchProgressEnabled === value) {
+            return;
+        }
+
         if (!value) saveWatchProgress(true);
+
         configValues.watchProgressEnabled = value;
         watchProgressRestored = false;
         lastWatchProgressSaveTime = 0;
         stateChanged = true;
+
         notify();
     }
 
     function setPersistSettingsEnabled(value: boolean) {
-        if (configValues.persistSettingsEnabled === value) return;
+        if (configValues.persistSettingsEnabled === value) {
+            return;
+        }
+
         configValues.persistSettingsEnabled = value;
         stateChanged = true;
         if (value) applyPersistedSettings();
+
         notify();
     }
 
@@ -921,7 +1086,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function load(revision = ++sourceRevision): boolean {
         if (destroyed) return false;
+
         autoplayAttempt++;
+
         resetWaveformSource();
 
         // Clear transient media state
@@ -933,23 +1100,34 @@ export function createAudio(options: AudioOptions): AudioEngine {
         lastWatchProgressSaveTime = 0;
 
         audio.load();
-        if (destroyed || revision !== sourceRevision) return false;
+
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
 
         notify();
+
         return true;
     }
 
     function applySources(sources: AudioSource[], revision = ++sourceRevision) {
         audio.pause();
-        if (destroyed || revision !== sourceRevision) return false;
+
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
+
         audio.removeAttribute("src");
 
-        audio.querySelectorAll("source").forEach(function (source) {
-            source.remove();
-        });
+        audio
+            .querySelectorAll("source")
+            .forEach(function (source) {
+                source.remove();
+            });
 
         sources.forEach(function (source: AudioSource) {
             const sourceElement = ownerDocument.createElement("source");
+
             sourceElement.src = source.src;
 
             if (source.type) {
@@ -969,16 +1147,22 @@ export function createAudio(options: AudioOptions): AudioEngine {
         const playbackRate = getPlaybackRate();
         const rateRevision = playbackRateRevision;
         const loaded = applySources(nextSources, revision);
-        if (destroyed || revision !== sourceRevision) return false;
+
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
 
         if (rateRevision === playbackRateRevision && getPlaybackRate() !== playbackRate) {
             audio.playbackRate = playbackRate;
         }
 
-        if (configValues.pitchShiftEnabled) applyPreservesPitch();
+        if (configValues.pitchShiftEnabled) {
+            applyPreservesPitch();
+        }
 
         applyMediaSession();
         notify();
+
         return loaded;
     }
 
@@ -989,12 +1173,14 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function setBuffering(enabled: boolean) {
         if (buffering === enabled) return;
+
         buffering = enabled;
         stateChanged = true;
     }
 
     function setCurrentTime(time: number) {
         const nextTime = clampSeekTime(time);
+
         if (getCurrentTime() === nextTime) return false;
 
         audio.currentTime = nextTime;
@@ -1004,28 +1190,40 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     async function play(): Promise<boolean> {
         if (destroyed) return false;
+
         const revision = sourceRevision;
+
         preparePlaybackAudio();
-        if (destroyed || revision !== sourceRevision) return false;
+
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
+
         if (isPlaying()) return true;
 
         try {
             await audio.play();
         } catch (error) {
-            if (destroyed || revision !== sourceRevision) return false;
+            if (destroyed || revision !== sourceRevision) {
+                return false;
+            }
 
-            if (error && (error as {name?: unknown}).name === "AbortError") {
+            if (error && (error as { name?: unknown }).name === "AbortError") {
                 return false;
             } // superseded by a competing load — not a failure worth reporting
 
             reportMediaError(error);
+
             return false;
         }
 
-        if (destroyed || revision !== sourceRevision) return false;
+        if (destroyed || revision !== sourceRevision) {
+            return false;
+        }
 
         syncPlaybackAudio();
         notify();
+
         return true;
     }
 
@@ -1035,6 +1233,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         audio.pause();
         notify();
+
         return true;
     }
 
@@ -1054,6 +1253,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (destroyed) return false;
 
         audio.load();
+
         return play();
     }
 
@@ -1131,17 +1331,18 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function getSeekTimeAtPercent(value: number): number {
         const percent = parseSeekPercent(value);
+
         if (isLive()) return getCurrentTime(); // live has no fixed length, so percent maps to no move
 
         return getDuration() * percent / 100;
     }
 
     function getSeekPreviewAtPercent(value: number): {
-        percent: number;
-        time: number;
-        timeFormatted: string;
-        remainingTime: number;
-        remainingTimeFormatted: string;
+        percent: number
+        time: number
+        timeFormatted: string
+        remainingTime: number
+        remainingTimeFormatted: string
     } {
         const percent = parseSeekPercent(value);
         const time = getSeekTimeAtPercent(percent);
@@ -1153,16 +1354,16 @@ export function createAudio(options: AudioOptions): AudioEngine {
             time: time,
             timeFormatted: formatTime(time),
             remainingTime: remainingTime,
-            remainingTimeFormatted: `-${formatTime(remainingTime)}`
+            remainingTimeFormatted: `-${formatTime(remainingTime)}`,
         };
     }
 
     function getSeekPreviewAtPosition(position: number, width: number): {
-        percent: number;
-        time: number;
-        timeFormatted: string;
-        remainingTime: number;
-        remainingTimeFormatted: string;
+        percent: number
+        time: number
+        timeFormatted: string
+        remainingTime: number
+        remainingTimeFormatted: string
     } {
         const seekPosition = Number(position);
         const seekWidth = Number(width);
@@ -1180,6 +1381,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function clampSeekTime(time: number) {
         const duration = getDuration();
+
         if (!duration) return Math.max(0, time); // duration unknown — only the lower bound is knowable
 
         return Math.max(0, Math.min(time, duration)); // relative seeks can overshoot either end; hold the target inside [0, duration]
@@ -1213,8 +1415,10 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (getPlaybackRate() === rate) return false;
 
         audio.playbackRate = rate;
+
         savePersistedSettings();
         notify();
+
         return true;
     }
 
@@ -1261,8 +1465,10 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (isLoopEnabled() === enabled) return true;
 
         audio.loop = enabled;
+
         savePersistedSettings();
         notify();
+
         return true;
     }
 
@@ -1304,6 +1510,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
 
         notify();
+
         return true;
     }
 
@@ -1311,23 +1518,31 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (destroyed) return false;
 
         const time = parseAbLoopTime(value);
+
         if (time <= getAbLoopStart()) return false;
         if (getAbLoopEnd() === time) return true;
 
         abLoopEnd = time;
         stateChanged = true;
+
         notify();
+
         return true;
     }
 
     function clearAbLoop(): boolean {
         if (destroyed) return false;
-        if (abLoopStart === null && !getAbLoopEnd()) return true;
+
+        if (abLoopStart === null && !getAbLoopEnd()) {
+            return true;
+        }
 
         abLoopStart = null;
         abLoopEnd = 0;
         stateChanged = true;
+
         notify();
+
         return true;
     }
 
@@ -1337,6 +1552,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         setCurrentTime(getAbLoopStart());
         notify();
+
         return true;
     }
 
@@ -1379,6 +1595,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (destroyed) return false;
 
         const volumeStep = parseVolume(step);
+
         if (volumeStep === 0) return false;
 
         return setVolume(Math.min(getVolume() + volumeStep, 1));
@@ -1388,6 +1605,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (destroyed) return false;
 
         const volumeStep = parseVolume(step);
+
         if (volumeStep === 0) return false;
 
         return setVolume(Math.max(getVolume() - volumeStep, 0));
@@ -1403,8 +1621,10 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (isMuted() === enabled) return true;
 
         audio.muted = enabled;
+
         savePersistedSettings();
         notify();
+
         return true;
     }
 
@@ -1452,11 +1672,16 @@ export function createAudio(options: AudioOptions): AudioEngine {
             configValues.autoplayEnabled = false;
             autoplayBlocked = false;
             stateChanged = true;
+
             notify();
+
             return true;
         }
 
-        if (!configValues.autoplayEnabled) stateChanged = true;
+        if (!configValues.autoplayEnabled) {
+            stateChanged = true;
+        }
+
         configValues.autoplayEnabled = true;
         return startAutoplay();
     }
@@ -1465,33 +1690,50 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (destroyed) return false;
 
         const attempt = ++autoplayAttempt;
+
         stateChanged ||= !autoplayAttempted || autoplayBlocked;
         autoplayAttempted = true;
         autoplayBlocked = false;
+
         notify();
-        if (destroyed || attempt !== autoplayAttempt) return false;
+
+        if (destroyed || attempt !== autoplayAttempt) {
+            return false;
+        }
 
         preparePlaybackAudio();
-        if (destroyed || attempt !== autoplayAttempt) return false;
+
+        if (destroyed || attempt !== autoplayAttempt) {
+            return false;
+        }
+
         try {
             await audio.play();
         } catch (error) {
-            if (destroyed || attempt !== autoplayAttempt) return false;
+            if (destroyed || attempt !== autoplayAttempt) {
+                return false;
+            }
 
-            if (error && (error as {name?: unknown}).name === "AbortError") {
+            if (error && (error as { name?: unknown }).name === "AbortError") {
                 return false;
             } // superseded by a competing load — not an autoplay policy block
 
             if (!autoplayBlocked) stateChanged = true;
+
             autoplayBlocked = true;
+
             notify();
+
             return false;
         }
 
-        if (destroyed || attempt !== autoplayAttempt) return false;
+        if (destroyed || attempt !== autoplayAttempt) {
+            return false;
+        }
 
         syncPlaybackAudio();
         notify();
+
         return true;
     }
 
@@ -1505,81 +1747,128 @@ export function createAudio(options: AudioOptions): AudioEngine {
             throw new TypeError(`createAudio: keyboard shortcuts must be a boolean.`);
         }
 
-        if (isKeyboardShortcutsEnabled() === enabled) return true;
+        if (isKeyboardShortcutsEnabled() === enabled) {
+            return true;
+        }
 
         configValues.keyboardShortcutsEnabled = enabled;
         stateChanged = true;
+
         notify();
+
         return true;
     }
 
-    function listKeyboardShortcuts(): Array<{id: string; keys: string[]; message: string}> {
+    function listKeyboardShortcuts(): Array<{ id: string, keys: string[], message: string }> {
         return [
-            {id: "toggle-play", keys: ["Space"], message: "Play or pause"},
-            {id: "seek-backward", keys: ["ArrowLeft"], message: `Seek backward ${configValues.keyboardSeekStep} seconds`},
-            {id: "seek-forward", keys: ["ArrowRight"], message: `Seek forward ${configValues.keyboardSeekStep} seconds`},
-            {id: "increase-volume", keys: ["ArrowUp"], message: "Increase volume"},
-            {id: "decrease-volume", keys: ["ArrowDown"], message: "Decrease volume"},
-            {id: "toggle-mute", keys: ["M"], message: "Mute or unmute"},
-            {id: "seek-to-start", keys: ["0", "Home"], message: "Jump to the start"},
+            {
+                id: "toggle-play",
+                keys: ["Space"],
+                message: "Play or pause",
+            },
+            {
+                id: "seek-backward",
+                keys: ["ArrowLeft"],
+                message: `Seek backward ${configValues.keyboardSeekStep} seconds`,
+            },
+            {
+                id: "seek-forward",
+                keys: ["ArrowRight"],
+                message: `Seek forward ${configValues.keyboardSeekStep} seconds`,
+            },
+            {
+                id: "increase-volume",
+                keys: ["ArrowUp"],
+                message: "Increase volume",
+            },
+            {
+                id: "decrease-volume",
+                keys: ["ArrowDown"],
+                message: "Decrease volume",
+            },
+            {
+                id: "toggle-mute",
+                keys: ["M"],
+                message: "Mute or unmute",
+            },
+            {
+                id: "seek-to-start",
+                keys: ["0", "Home"],
+                message: "Jump to the start",
+            },
             {
                 id: "seek-to-percent",
                 keys: ["1", "2", "3", "4", "5", "6", "7", "8", "9"],
-                message: "Jump to 10%–90% of the audio"
+                message: "Jump to 10%–90% of the audio",
             },
-            {id: "seek-to-end", keys: ["End"], message: "Jump to the end"}
+            {
+                id: "seek-to-end",
+                keys: ["End"],
+                message: "Jump to the end",
+            },
         ];
     }
 
     function handleKeyboardShortcut(event: KeyboardEvent) {
-        if (destroyed || !isKeyboardShortcutsEnabled()) return;
+        if (destroyed || !isKeyboardShortcutsEnabled()) {
+            return;
+        }
+
         if (shouldIgnoreKeyboardShortcut(event)) return;
 
         if (event.key === " " || event.key === "Spacebar") {
             togglePlayback();
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "ArrowLeft") {
             seekBackward(configValues.keyboardSeekStep);
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "ArrowRight") {
             seekForward(configValues.keyboardSeekStep);
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "ArrowUp") {
             increaseVolume(configValues.keyboardVolumeStep);
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "ArrowDown") {
             decreaseVolume(configValues.keyboardVolumeStep);
             event.preventDefault();
+
             return;
         }
 
         if (event.key.toLowerCase() === "m") {
             toggleMuted();
             event.preventDefault();
+
             return;
         }
 
         if (event.key === "0" || event.key === "Home") {
             seek(0);
             event.preventDefault();
+
             return;
         }
 
         if (event.key >= "1" && event.key <= "9") {
             seekToPercent(Number(event.key) * 10);
             event.preventDefault();
+
             return;
         }
 
@@ -1617,7 +1906,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             title: configValues.mediaSession && configValues.mediaSession.title ? configValues.mediaSession.title : "",
             artist: configValues.mediaSession && configValues.mediaSession.artist ? configValues.mediaSession.artist : "",
             album: configValues.mediaSession && configValues.mediaSession.album ? configValues.mediaSession.album : "",
-            artwork: configValues.mediaSession && configValues.mediaSession.artwork ? configValues.mediaSession.artwork : []
+            artwork: configValues.mediaSession && configValues.mediaSession.artwork ? configValues.mediaSession.artwork : [],
         };
     }
 
@@ -1635,6 +1924,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         applyMediaSessionMetadata();
         applyMediaSessionActionHandlers();
         syncMediaSessionState(getState());
+
         return true;
     }
 
@@ -1645,10 +1935,12 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         if (!getMediaSessionState().enabled) {
             clearMediaSessionState();
+
             return true;
         }
 
         applyMediaSession();
+
         return true;
     }
 
@@ -1660,7 +1952,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             title: mediaSessionState.title,
             artist: mediaSessionState.artist,
             album: mediaSessionState.album,
-            artwork: mediaSessionState.artwork
+            artwork: mediaSessionState.artwork,
         };
 
         try {
@@ -1685,18 +1977,23 @@ export function createAudio(options: AudioOptions): AudioEngine {
             play: function () {
                 void play();
             },
+
             pause: function () {
                 pause();
             },
+
             stop: function () {
                 stop();
             },
+
             seekbackward: function (details: MediaSessionActionDetails) {
                 seekBackward(details && details.seekOffset ? details.seekOffset : 10);
             },
+
             seekforward: function (details: MediaSessionActionDetails) {
                 seekForward(details && details.seekOffset ? details.seekOffset : 10);
             },
+
             seekto: function (details) {
                 if (destroyed) return;
 
@@ -1707,19 +2004,22 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 if (details.fastSeek && typeof audio.fastSeek === "function") {
                     audio.fastSeek(Number(details.seekTime));
                     notify();
+
                     return;
                 }
 
                 seek(details.seekTime!);
-            }
+            },
         };
 
-        (Object.keys(handlers) as MediaSessionAction[]).forEach(function (action) {
-            try {
-                browserNavigator!.mediaSession.setActionHandler(action, handlers[action]!);
-            } catch {
-            }
-        });
+        (Object
+            .keys(handlers) as MediaSessionAction[])
+            .forEach(function (action) {
+                try {
+                    browserNavigator!.mediaSession.setActionHandler(action, handlers[action]!);
+                } catch {
+                }
+            });
 
         return true;
     }
@@ -1750,7 +2050,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             browserNavigator!.mediaSession.setPositionState({
                 duration: state.duration,
                 playbackRate: state.playbackRate,
-                position: Math.min(state.currentTime, state.duration)
+                position: Math.min(state.currentTime, state.duration),
             });
         } catch {
         }
@@ -1787,14 +2087,19 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (!isPersistSettingsEnabled()) return null;
 
         const storage = getLocalStorage(audio);
+
         if (!storage) return null;
 
         try {
             const storedSettings = storage.getItem(persistSettingsKey);
+
             if (!storedSettings) return null;
 
             const settings = JSON.parse(storedSettings);
-            if (!settings || typeof settings !== "object") return null;
+
+            if (!settings || typeof settings !== "object") {
+                return null;
+            }
 
             return settings;
         } catch {
@@ -1806,6 +2111,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (!isPersistSettingsEnabled()) return false;
 
         const storage = getLocalStorage(audio);
+
         if (!storage) return false;
 
         try {
@@ -1814,7 +2120,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 muted: isMuted(),
                 playbackRate: getPlaybackRate(),
                 loop: isLoopEnabled(),
-                pitchSemitones: getPitchSemitones()
+                pitchSemitones: getPitchSemitones(),
             }));
         } catch {
             return false;
@@ -1825,6 +2131,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function applyPersistedSettings() {
         const settings = getPersistedSettings();
+
         if (!settings) return false;
 
         // Apply persisted volume.
@@ -1872,6 +2179,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (!isPersistSettingsEnabled()) return false;
 
         const storage = getLocalStorage(audio);
+
         if (!storage) return false;
 
         try {
@@ -1897,14 +2205,19 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (!configValues.watchProgressEnabled) return null;
 
         const storage = getLocalStorage(audio);
+
         if (!storage) return null;
 
         try {
             const storedProgress = storage.getItem(getWatchProgressKey());
+
             if (!storedProgress) return null;
 
             const progress = JSON.parse(storedProgress);
-            if (!progress || typeof progress !== "object") return null;
+
+            if (!progress || typeof progress !== "object") {
+                return null;
+            }
 
             return progress;
         } catch {
@@ -1915,11 +2228,14 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function getSavedWatchTime() {
         const progress = getSavedWatchProgress();
         const time = progress ? Number(progress.currentTime) : 0;
+
         return Number.isFinite(time) && time >= 0 ? time : 0;
     }
 
     function saveWatchProgress(force = true) {
-        if (!configValues.watchProgressEnabled) return false;
+        if (!configValues.watchProgressEnabled) {
+            return false;
+        }
 
         // A snapshot without a source or duration is meaningless — refusing it also stops the browser's
 
@@ -1933,6 +2249,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
 
         const storage = getLocalStorage(audio);
+
         if (!storage) return false;
 
         lastWatchProgressSaveTime = now;
@@ -1946,7 +2263,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 watchedPercent: Math.max(0, Math.min(currentTime / duration * 100, 100)),
                 source: getSource(),
                 ended: audio.ended,
-                updatedAt: now
+                updatedAt: now,
             }));
         } catch {
             return false;
@@ -1966,6 +2283,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         if (!progress || progress.ended) {
             notify();
+
             return false;
         }
 
@@ -1973,6 +2291,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         if (progress.source && source && progress.source !== source) {
             notify();
+
             return false;
         }
 
@@ -1981,11 +2300,13 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         if (!Number.isFinite(time) || time <= 0) {
             notify();
+
             return false;
         }
 
         if (duration && time >= duration - 2) {
             notify();
+
             return false;
         }
 
@@ -2008,6 +2329,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         const view = ownerDocument.defaultView as AudioWindow;
         const Context = view?.AudioContext || view?.webkitAudioContext;
+
         if (!Context) return null;
 
         try {
@@ -2021,15 +2343,19 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function resumeAudioContext() {
-        if (audioContext?.state === 'suspended' || audioContext?.state === 'interrupted') {
+        if (audioContext?.state === "suspended" || audioContext?.state === "interrupted") {
+
             // Browsers can defer this until the next play gesture.
-            void audioContext.resume().catch(function () {});
+            void audioContext
+                .resume()
+                .catch(function () {});
         }
     }
 
     function preparePlaybackAudio() {
         if (configValues.waveformEnabled && !createAudioContext()) {
-            reportWaveformError('waveform-unavailable', 'Waveform analysis is unavailable in this browser.');
+            reportWaveformError("waveform-unavailable", "Waveform analysis is unavailable in this browser.");
+
             return;
         }
 
@@ -2039,20 +2365,28 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function syncPlaybackAudio() {
-        if (destroyed || audioContext?.state !== 'running') return;
+        if (destroyed || audioContext?.state !== "running") {
+            return;
+        }
+
         syncPitchOutput();
         connectWaveform();
     }
 
     function isSourceCrossOrigin() {
         const source = getSource();
+
         if (!source) return false;
 
         try {
             const sourceUrl = new URL(source, ownerDocument.baseURI);
-            if (sourceUrl.protocol === 'data:') return false;
+
+            if (sourceUrl.protocol === "data:") {
+                return false;
+            }
 
             const documentOrigin = ownerDocument.defaultView?.location?.origin ?? new URL(ownerDocument.baseURI).origin;
+
             return sourceUrl.origin !== documentOrigin;
         } catch {
             return true;
@@ -2060,7 +2394,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function canRouteSource() {
-        return Boolean(audio.crossOrigin || audio.hasAttribute?.('crossorigin')) || !isSourceCrossOrigin();
+        return Boolean(audio.crossOrigin || audio.hasAttribute?.("crossorigin")) || !isSourceCrossOrigin();
     }
 
     // A browser allows one source node for the lifetime of the element. Install an audible route immediately.
@@ -2069,7 +2403,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         try {
             mediaElementSource ??= context.createMediaElementSource(audio);
+
             mediaElementSource.connect(context.destination);
+
             playbackOutput = mediaElementSource;
         } catch {
             return null;
@@ -2081,16 +2417,27 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function routePitchOutput(node: StretchNode | null) {
         const source = mediaElementSource;
         const context = audioContext;
-        if (!source || !context || playbackOutput === (node ?? source)) return true;
+
+        if (!source || !context || playbackOutput === (node ?? source)) {
+            return true;
+        }
 
         source.disconnect();
-        if (playbackOutput !== source) playbackOutput?.disconnect();
+
+        if (playbackOutput !== source) {
+            playbackOutput?.disconnect();
+        }
 
         if (node) {
             try {
                 node.connect(context.destination);
-                if (waveformAnalyser) node.connect(waveformAnalyser);
+
+                if (waveformAnalyser) {
+                    node.connect(waveformAnalyser);
+                }
+
                 source.connect(node);
+
                 playbackOutput = node;
                 return true;
             } catch {
@@ -2099,20 +2446,38 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
 
         source.connect(context.destination);
-        if (waveformAnalyser) source.connect(waveformAnalyser);
+
+        if (waveformAnalyser) {
+            source.connect(waveformAnalyser);
+        }
+
         playbackOutput = source;
         return node === null;
     }
 
     function clearAudioGraph() {
         disconnectWaveform();
-        if (mediaElementSource) mediaElementSource.disconnect();
-        if (pendingPitchShiftNode) disposePitchNode(pendingPitchShiftNode);
-        if (pitchShiftNode) disposePitchNode(pitchShiftNode);
+
+        if (mediaElementSource) {
+            mediaElementSource.disconnect();
+        }
+
+        if (pendingPitchShiftNode) {
+            disposePitchNode(pendingPitchShiftNode);
+        }
+
+        if (pitchShiftNode) {
+            disposePitchNode(pitchShiftNode);
+        }
 
         if (audioContext) {
             audioContext.onstatechange = null;
-            if (audioContext.state !== 'closed') void audioContext.close().catch(function () {});
+
+            if (audioContext.state !== "closed") {
+                void audioContext
+                    .close()
+                    .catch(function () {});
+            }
         }
 
         audioContext = null;
@@ -2132,7 +2497,10 @@ export function createAudio(options: AudioOptions): AudioEngine {
     let bassSpectrum: Float32Array<ArrayBuffer> | null = null;
 
     function setWaveformEnabled(enabled: boolean) {
-        if (configValues.waveformEnabled === enabled) return;
+        if (configValues.waveformEnabled === enabled) {
+            return;
+        }
+
         configValues.waveformEnabled = enabled;
         if (enabled && isPlaying()) preparePlaybackAudio();
         if (!enabled) resetWaveformSource();
@@ -2140,77 +2508,102 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function reportWaveformError(id: string, message: string) {
         if (waveformError === id) return;
+
         waveformError = id;
+
         reportError(id, message);
     }
 
     function resetWaveformSource() {
         disconnectWaveform();
+
         waveformError = null;
     }
 
     function disconnectWaveform() {
         if (!waveformAnalyser) return;
+
         playbackOutput?.disconnect(waveformAnalyser);
+
         waveformAnalyser = null;
     }
 
     function canReadWaveform() {
-        if (audio.readyState < audio.HAVE_CURRENT_DATA) return false;
-        return !destroyed && configValues.waveformEnabled && audioContext?.state === 'running'
+        if (audio.readyState < audio.HAVE_CURRENT_DATA) {
+            return false;
+        }
+
+        return !destroyed && configValues.waveformEnabled && audioContext?.state === "running"
             && isPlaying() && !isSeeking() && !isBuffering() && !audio.error;
     }
 
     function connectWaveform() {
         const context = audioContext;
-        if (!context || waveformAnalyser || !canReadWaveform() || (!getSource() && !audio.srcObject)) return;
+
+        if (!context || waveformAnalyser || !canReadWaveform() || (!getSource() && !audio.srcObject)) {
+            return;
+        }
 
         if (!canRouteSource()) {
-            reportWaveformError('waveform-cross-origin', 'Waveform analysis requires CORS access to this audio source.');
+            reportWaveformError("waveform-cross-origin", "Waveform analysis requires CORS access to this audio source.");
+
             return;
         }
 
         try {
+
             // Check analyser support before committing the element to Web Audio.
             const analyser = context.createAnalyser();
-            if (typeof analyser.getFloatTimeDomainData !== 'function') {
-                reportWaveformError('waveform-unavailable', 'The browser cannot read waveform samples.');
+
+            if (typeof analyser.getFloatTimeDomainData !== "function") {
+                reportWaveformError("waveform-unavailable", "The browser cannot read waveform samples.");
+
                 return;
             }
+
             analyser.fftSize = AUDIO_WAVEFORM_SIZE;
             analyser.smoothingTimeConstant = 0;
             const output = ensurePlaybackOutput(context);
+
             if (!output) {
-                reportWaveformError('waveform-source-tap-failed', 'The audio could not be connected to the waveform analyser.');
+                reportWaveformError("waveform-source-tap-failed", "The audio could not be connected to the waveform analyser.");
+
                 return;
             }
 
             // A terminal analyser reads the same output as the speakers without adding a second audible route.
             output.connect(analyser);
+
             waveformAnalyser = analyser;
             waveformError = null;
         } catch {
-            reportWaveformError('waveform-unavailable', 'The waveform analyser could not be started.');
+            reportWaveformError("waveform-unavailable", "The waveform analyser could not be started.");
         }
     }
 
     function readWaveform(samples: Float32Array<ArrayBuffer>): boolean {
-        if (!ArrayBuffer.isView(samples) || samples[Symbol.toStringTag] !== 'Float32Array') {
-            throw new TypeError('createAudio: waveform samples must be a Float32Array.');
+        if (!ArrayBuffer.isView(samples) || samples[Symbol.toStringTag] !== "Float32Array") {
+            throw new TypeError(`createAudio: waveform samples must be a Float32Array.`);
         }
 
         if (!waveformAnalyser || !canReadWaveform() || samples.length === 0) {
             samples.fill(0);
+
             return false;
         }
 
         waveformAnalyser.getFloatTimeDomainData(samples);
-        if (samples.length > AUDIO_WAVEFORM_SIZE) samples.fill(0, AUDIO_WAVEFORM_SIZE);
+
+        if (samples.length > AUDIO_WAVEFORM_SIZE) {
+            samples.fill(0, AUDIO_WAVEFORM_SIZE);
+        }
+
         return true;
     }
 
     function readBassLevel(): number {
         const analyser = waveformAnalyser;
+
         if (!analyser || !audioContext || !canReadWaveform() || typeof analyser.getFloatFrequencyData !== "function") {
             return 0;
         }
@@ -2220,13 +2613,16 @@ export function createAudio(options: AudioOptions): AudioEngine {
         const upperBin = 160 * binsPerHz;
         const firstBin = Math.max(1, Math.round(lowerBin));
         const binCount = Math.min(analyser.frequencyBinCount, Math.round(upperBin) + 1);
+
         bassSpectrum ??= new Float32Array(binCount);
+
         analyser.getFloatFrequencyData(bassSpectrum);
 
         let power = 0;
 
         for (let bin = firstBin; bin < binCount; bin++) {
             const overlap = Math.min(upperBin, bin + 0.5) - Math.max(lowerBin, bin - 0.5);
+
             power += overlap * 10 ** (bassSpectrum[bin] / 10);
         }
 
@@ -2251,17 +2647,20 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (destroyed) return false;
 
         const nextSemitones = parsePitchSemitones(semitones);
+
         pitchSemitones = nextSemitones;
 
         if (!isPitchShiftEnabled()) {
             savePersistedSettings();
             notify();
+
             return true;
         }
 
         if (!isPitchShiftSupported()) {
             reportError("pitch-shift-unavailable", "Pitch shifting is not available in this browser.");
             notify();
+
             return false;
         }
 
@@ -2269,6 +2668,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (!pitchShiftNode && nextSemitones === 0) {
             savePersistedSettings();
             notify();
+
             return true;
         }
 
@@ -2278,7 +2678,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             if (!graphBuild) {
                 graphBuild = createPitchShiftGraph().catch(function () {
                     if (!destroyed && configValues.pitchShiftEnabled) {
-                        reportError('pitch-shift-worklet-failed', 'The pitch shifter could not be started.');
+                        reportError("pitch-shift-worklet-failed", "The pitch shifter could not be started.");
                     }
 
                     return false;
@@ -2291,6 +2691,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             }
 
             const graphReady = await graphBuild;
+
             if (destroyed) return false;
 
             if (!configValues.pitchShiftEnabled) {
@@ -2308,6 +2709,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 // sibling call's failure) may have replaced it, and clobbering that newer build would strand it.
                 if (pitchShiftGraphPromise === graphBuild) {
                     pitchShiftGraphPromise = null; // a failed build (say, a cross-origin source) can succeed later, so let the next call retry
+
                     notify();
                 }
 
@@ -2320,6 +2722,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         applyPitchSemitones();
         savePersistedSettings();
         notify();
+
         return true;
     }
 
@@ -2342,7 +2745,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             supported: isPitchShiftSupported(),
             enabled: isPitchShiftEnabled(),
             active: isPitchShiftActive(),
-            semitones: getPitchSemitones()
+            semitones: getPitchSemitones(),
         };
     }
 
@@ -2380,6 +2783,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // An omitted schedule time applies the requested shift immediately.
     function applyPitchSemitones() {
         if (!pitchShiftNode) return false;
+
         const node = pitchShiftNode;
         const requested = getPitchSemitones();
         const enabled = isPitchShiftEnabled();
@@ -2390,14 +2794,19 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 return;
             }
 
-            failPitchNode(node, 'pitch-shift-update-failed', 'The pitch shift could not be applied.');
+            failPitchNode(node, "pitch-shift-update-failed", "The pitch shift could not be applied.");
         }
 
         try {
-            node.schedule({semitones: semitones}).catch(reportScheduleFailure);
+            node
+                .schedule({
+                    semitones: semitones,
+                })
+                .catch(reportScheduleFailure);
             syncPitchOutput();
         } catch {
             reportScheduleFailure();
+
             return false;
         }
 
@@ -2406,17 +2815,22 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     function disposePitchNode(node: StretchNode) {
         node.onprocessorerror = null;
+
         node.disconnect();
         node.port.close?.();
     }
 
     function failPitchNode(node: StretchNode, id: string, message: string) {
-        if (destroyed || (node !== pitchShiftNode && node !== pendingPitchShiftNode)) return;
+        if (destroyed || (node !== pitchShiftNode && node !== pendingPitchShiftNode)) {
+            return;
+        }
 
         routePitchOutput(null);
+
         pitchShiftNode = null;
         pendingPitchShiftNode = null;
         pitchShiftGraphPromise = null;
+
         disposePitchNode(node);
         reportError(id, message);
         notify();
@@ -2425,66 +2839,90 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function syncPitchOutput() {
         const context = audioContext;
         const node = pitchShiftNode;
-        if (!node || !context || context.state !== 'running') return;
+
+        if (!node || !context || context.state !== "running") {
+            return;
+        }
 
         if (!isPitchShiftEnabled() || getPitchSemitones() === 0) {
             routePitchOutput(null);
+
             return;
         }
 
         if (!getSource() && !audio.srcObject) return;
+
         if (!canRouteSource()) {
-            failPitchNode(node, 'pitch-shift-cross-origin', 'This audio cannot be pitch shifted because its source comes from another site.');
+            failPitchNode(node, "pitch-shift-cross-origin", "This audio cannot be pitch shifted because its source comes from another site.");
         } else if (!ensurePlaybackOutput(context) || !routePitchOutput(node)) {
-            failPitchNode(node, 'pitch-shift-source-tap-failed', 'The audio could not be routed through the pitch shifter.');
+            failPitchNode(node, "pitch-shift-source-tap-failed", "The audio could not be routed through the pitch shifter.");
         }
     }
 
     async function createPitchShiftGraph() {
         const context = createAudioContext();
+
         if (!context) {
-            reportError('pitch-shift-unavailable', 'Pitch shifting is not available in this browser.');
+            reportError("pitch-shift-unavailable", "Pitch shifting is not available in this browser.");
+
             return false;
         }
 
         if (!canRouteSource()) {
-            reportError('pitch-shift-cross-origin', 'This audio cannot be pitch shifted because its source comes from another site.');
+            reportError("pitch-shift-cross-origin", "This audio cannot be pitch shifted because its source comes from another site.");
+
             return false;
         }
 
         resumeAudioContext();
-        if (context.state === 'running' && (getSource() || audio.srcObject) && !ensurePlaybackOutput(context)) {
-            reportError('pitch-shift-source-tap-failed', 'The audio could not be routed through the pitch shifter.');
+
+        if (context.state === "running" && (getSource() || audio.srcObject) && !ensurePlaybackOutput(context)) {
+            reportError("pitch-shift-source-tap-failed", "The audio could not be routed through the pitch shifter.");
+
             return false;
         }
 
         const node = await SignalsmithStretch(context);
+
         if (destroyed) {
             disposePitchNode(node);
+
             return false;
         }
 
         pendingPitchShiftNode = node;
         node.onprocessorerror = function () {
-            failPitchNode(node, 'pitch-shift-worklet-failed', 'The pitch processor stopped.');
+            failPitchNode(node, "pitch-shift-worklet-failed", "The pitch processor stopped.");
         };
 
         try {
-            await node.schedule({active: true, semitones: isPitchShiftEnabled() ? getPitchSemitones() : 0});
+            await node.schedule({
+                active: true,
+                semitones: isPitchShiftEnabled() ? getPitchSemitones() : 0,
+            });
         } catch {
             if (pendingPitchShiftNode === node) {
                 pendingPitchShiftNode = null;
+
                 disposePitchNode(node);
-                if (!destroyed && isPitchShiftEnabled()) reportError('pitch-shift-worklet-failed', 'The pitch shifter could not be started.');
+
+                if (!destroyed && isPitchShiftEnabled()) {
+                    reportError("pitch-shift-worklet-failed", "The pitch shifter could not be started.");
+                }
             }
 
             return false;
         }
 
-        if (destroyed || pendingPitchShiftNode !== node) return false;
+        if (destroyed || pendingPitchShiftNode !== node) {
+            return false;
+        }
+
         pendingPitchShiftNode = null;
         pitchShiftNode = node;
+
         syncPitchOutput();
+
         return pitchShiftNode === node;
     }
 
@@ -2493,7 +2931,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
     // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
+
         destroyed = true; // external cleanup cannot re-enter a live engine
+
         notifier.destroy();
 
         saveWatchProgress(true);
@@ -2546,14 +2986,17 @@ export function createAudio(options: AudioOptions): AudioEngine {
         resetPlaybackRate: resetPlaybackRate,
         listKeyboardShortcuts: listKeyboardShortcuts,
         resumeWatchProgress: resumeWatchProgress,
-        destroy: destroy
+        destroy: destroy,
     };
 }
 
 export function formatTime(seconds: number): string {
     const safeSeconds = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
     const minutes = Math.floor(safeSeconds / 60);
-    const remainingSeconds = Math.floor(safeSeconds % 60).toString().padStart(2, "0");
+    const remainingSeconds = Math
+        .floor(safeSeconds % 60)
+        .toString()
+        .padStart(2, "0");
 
     return `${minutes}:${remainingSeconds}`;
 }
@@ -2623,24 +3066,69 @@ function validateMediaSession(value: AudioMediaSession | undefined) {
 }
 
 const configurationLayout = {
-    audioId: {path: ["audioId"], optional: true},
-    playerContainer: {path: ["playerContainer"]},
-    sources: {path: ["sources"]},
-    volume: {path: ["playback","volume"]},
-    muted: {path: ["playback","muted"]},
-    playbackRate: {path: ["playback","rate"]},
-    autoplayEnabled: {path: ["playback","autoplay","enabled"]},
-    loopEnabled: {path: ["playback","loop","enabled"]},
-    keyboardShortcutsEnabled: {path: ["shortcuts","enabled"]},
-    keyboardSeekStep: {path: ["shortcuts","seekStep"]},
-    keyboardVolumeStep: {path: ["shortcuts","volumeStep"]},
-    mediaSession: {path: ["mediaSession"], keys: ["title", "artist", "album", "artwork"], optionalKeys: ["title", "artist", "album", "artwork"]},
-    pitchShiftEnabled: {path: ["pitch","enabled"]},
-    pitchSemitones: {path: ["pitch","semitones"]},
-    waveformEnabled: {path: ["waveform","enabled"]},
-    watchProgressEnabled: {path: ["watchProgress","enabled"]},
-    watchProgressSaveInterval: {path: ["watchProgress","saveInterval"]},
-    persistSettingsEnabled: {path: ["persistSettings","enabled"]},
-    onChange: {path: ["events","onChange"], optional: true},
-    onError: {path: ["events","onError"], optional: true},
+    audioId: {
+        path: ["audioId"],
+        optional: true,
+    },
+    playerContainer: {
+        path: ["playerContainer"],
+    },
+    sources: {
+        path: ["sources"],
+    },
+    volume: {
+        path: ["playback", "volume"],
+    },
+    muted: {
+        path: ["playback", "muted"],
+    },
+    playbackRate: {
+        path: ["playback", "rate"],
+    },
+    autoplayEnabled: {
+        path: ["playback", "autoplay", "enabled"],
+    },
+    loopEnabled: {
+        path: ["playback", "loop", "enabled"],
+    },
+    keyboardShortcutsEnabled: {
+        path: ["shortcuts", "enabled"],
+    },
+    keyboardSeekStep: {
+        path: ["shortcuts", "seekStep"],
+    },
+    keyboardVolumeStep: {
+        path: ["shortcuts", "volumeStep"],
+    },
+    mediaSession: {
+        path: ["mediaSession"],
+        keys: ["title", "artist", "album", "artwork"],
+        optionalKeys: ["title", "artist", "album", "artwork"],
+    },
+    pitchShiftEnabled: {
+        path: ["pitch", "enabled"],
+    },
+    pitchSemitones: {
+        path: ["pitch", "semitones"],
+    },
+    waveformEnabled: {
+        path: ["waveform", "enabled"],
+    },
+    watchProgressEnabled: {
+        path: ["watchProgress", "enabled"],
+    },
+    watchProgressSaveInterval: {
+        path: ["watchProgress", "saveInterval"],
+    },
+    persistSettingsEnabled: {
+        path: ["persistSettings", "enabled"],
+    },
+    onChange: {
+        path: ["events", "onChange"],
+        optional: true,
+    },
+    onError: {
+        path: ["events", "onError"],
+        optional: true,
+    },
 } as const;

@@ -1,1 +1,1 @@
-export { default as CardFan } from "./CardFan.vue"
+export { default as CardFan } from "./CardFan.vue";

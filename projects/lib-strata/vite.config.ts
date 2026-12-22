@@ -14,7 +14,10 @@ const entries = globSync([
     "ui/blocks/*/index.ts",
     "ui/utils.ts",
 ]);
-const external = Object.keys({ ...dependencies, ...peerDependencies });
+const external = Object.keys({
+    ...dependencies,
+    ...peerDependencies,
+});
 
 export default defineConfig({
     base: "./",
@@ -23,8 +26,12 @@ export default defineConfig({
         tailwindcss(),
         {
             name: "strata-assets",
+
             writeBundle() {
-                cpSync("ui/fonts", "dist/ui/fonts", { recursive: true });
+                cpSync("ui/fonts", "dist/ui/fonts", {
+                    recursive: true,
+                });
+
                 for (const file of globSync("vendor/*/license.txt")) {
                     cpSync(file, `dist/${file}`);
                 }
@@ -34,12 +41,12 @@ export default defineConfig({
     build: {
         target: "es2022",
         lib: {
-            entry: Object.fromEntries(entries.map(file => [file.replace(/\.ts$/, ""), file])),
+            entry: Object.fromEntries(entries.map(function (file) { return ([file.replace(/\.ts$/, ""), file]); })),
             formats: ["es"],
             cssFileName: "ui/css/base",
         },
         rolldownOptions: {
-            external: id => external.some(name => id === name || id.startsWith(name + "/")),
+            external: function (id) { return (external.some(function (name) { return (id === name || id.startsWith(name + "/")); })); },
         },
     },
 });

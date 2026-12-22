@@ -1,10 +1,10 @@
-import type {PartigenPoint, PartigenPreparedShape, PartigenShapeTransition, PartigenTriangle} from './types.js';
+import type { PartigenPoint, PartigenPreparedShape, PartigenShapeTransition, PartigenTriangle } from "./types.js";
 
 /** Parse the data contract without touching an engine or renderer. */
 export function parsePartigenShape(input: unknown): PartigenPreparedShape {
     let value = input;
 
-    if (typeof value === 'string') {
+    if (typeof value === "string") {
         if (value.length > 32768) {
             throw new TypeError(`Shape JSON must contain at most 32,768 characters.`);
         }
@@ -16,34 +16,39 @@ export function parsePartigenShape(input: unknown): PartigenPreparedShape {
         }
     }
 
-    const record = getRecord(value, 'Shape instruction');
+    const record = getRecord(value, "Shape instruction");
 
-    if (record.schema !== 'partigen-shape/1') {
+    if (record.schema !== "partigen-shape/1") {
         throw new TypeError(`schema must be "partigen-shape/1".`);
     }
 
-    if (record.action === 'unsupported' || record.action === 'needs-input') {
-        const field = record.action === 'unsupported' ? 'reason' : 'question';
-        validateKeys(record, ['schema', 'action', field], 'Shape instruction');
+    if (record.action === "unsupported" || record.action === "needs-input") {
+        const field = record.action === "unsupported" ? "reason" : "question";
 
-        if (typeof record[field] !== 'string' || !record[field].trim() || record[field].length > 2000) {
+        validateKeys(record, ["schema", "action", field], "Shape instruction");
+
+        if (typeof record[field] !== "string" || !record[field].trim() || record[field].length > 2000) {
             throw new TypeError(`${field} must be nonempty text of at most 2,000 characters.`);
         }
 
-        throw new TypeError(`Shape author: ${record[field].replace(/[.!?]+$/, '')}.`);
+        throw new TypeError(`Shape author: ${record[field].replace(/[.!?]+$/, "")}.`);
     }
 
-    validateKeys(record, ['schema', 'action', 'target', 'transition'], 'Shape instruction');
+    validateKeys(record, ["schema", "action", "target", "transition"], "Shape instruction");
 
-    if (record.action !== 'morph') {
+    if (record.action !== "morph") {
         throw new TypeError(`action must be "morph", "unsupported", or "needs-input".`);
     }
 
-    const target = getRecord(record.target, 'target');
-    validateKeys(target, ['commands'], 'target');
+    const target = getRecord(record.target, "target");
+
+    validateKeys(target, ["commands"], "target");
+
     const transition = parseTransition(record.transition);
     const points = parseOutline(target.commands);
+
     validateOutline(points);
+
     const outline: number[] = [];
 
     for (const point of points) {
@@ -51,10 +56,15 @@ export function parsePartigenShape(input: unknown): PartigenPreparedShape {
         // The authored square maps to a 144-unit local body frame, preserving aspect ratio.
         point.x = (point.x - 50) * 1.44;
         point.y = (point.y - 50) * 1.44;
+
         outline.push(point.x, point.y);
     }
 
-    return {outline: outline, points: points, transition: transition};
+    return {
+        outline: outline,
+        points: points,
+        transition: transition,
+    };
 }
 
 /** Sample by triangle area so thin and concave shapes do not depend on rejection sampling. */
@@ -71,13 +81,17 @@ export function getPartigenShapeParticles(points: readonly PartigenPoint[], coun
         while (low < high) {
             const middle = (low + high) >>> 1;
 
-            if (triangles[middle].cumulativeArea < area) low = middle + 1;
-            else high = middle;
+            if (triangles[middle].cumulativeArea < area) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
         }
 
         const triangle = triangles[low];
         const first = Math.sqrt(Math.random());
         const second = Math.random();
+
         particles.push({
             x: (1 - first) * triangle.a.x + first * (1 - second) * triangle.b.x + first * second * triangle.c.x,
             y: (1 - first) * triangle.a.y + first * (1 - second) * triangle.b.y + first * second * triangle.c.y,
@@ -89,9 +103,11 @@ export function getPartigenShapeParticles(points: readonly PartigenPoint[], coun
 
 /** Match spatial partitions while retaining source particle identities. */
 export function getPartigenParticleDestinations(source: readonly PartigenPoint[], target: PartigenPoint[]): PartigenPoint[] {
-    const order = source.map(function (_, index) {return index;});
+    const order = source.map(function (_, index) { return index; });
     const result: PartigenPoint[] = new Array(source.length);
+
     setPartition(order, target, 0);
+
     return result;
 
     function setPartition(indices: number[], destinations: PartigenPoint[], depth: number): void {
@@ -100,17 +116,20 @@ export function getPartigenParticleDestinations(source: readonly PartigenPoint[]
             return;
         }
 
-        const axis = depth % 2 === 0 ? 'x' : 'y';
-        indices.sort(function (a, b) {return source[a][axis] - source[b][axis];});
-        destinations.sort(function (a, b) {return a[axis] - b[axis];});
+        const axis = depth % 2 === 0 ? "x" : "y";
+
+        indices.sort(function (a, b) { return source[a][axis] - source[b][axis]; });
+        destinations.sort(function (a, b) { return a[axis] - b[axis]; });
+
         const middle = Math.floor(indices.length / 2);
+
         setPartition(indices.slice(0, middle), destinations.slice(0, middle), depth + 1);
         setPartition(indices.slice(middle), destinations.slice(middle), depth + 1);
     }
 }
 
 export function getRecord(value: unknown, name: string): Record<string, unknown> {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
         throw new TypeError(`${name} must be an object.`);
     }
 
@@ -120,35 +139,37 @@ export function getRecord(value: unknown, name: string): Record<string, unknown>
 export function validateKeys(value: Record<string, unknown>, keys: string[], name: string): void {
     const actual = Object.keys(value);
 
-    if (actual.length !== keys.length || keys.some(function (key) {return !Object.hasOwn(value, key);})) {
-        throw new TypeError(`${name} must contain exactly these keys: ${keys.join(', ')}.`);
+    if (actual.length !== keys.length || keys.some(function (key) { return !Object.hasOwn(value, key); })) {
+        throw new TypeError(`${name} must contain exactly these keys: ${keys.join(", ")}.`);
     }
 }
 
 export function parseTransition(input: unknown): PartigenShapeTransition {
-    const value = getRecord(input, 'transition');
-    validateKeys(value, ['durationMs', 'easing', 'dispersion', 'dissolveEnd', 'assembleEnd'], 'transition');
-    const durationMs = getNumber(value.durationMs, 200, 5000, 'transition.durationMs');
+    const value = getRecord(input, "transition");
+
+    validateKeys(value, ["durationMs", "easing", "dispersion", "dissolveEnd", "assembleEnd"], "transition");
+
+    const durationMs = getNumber(value.durationMs, 200, 5000, "transition.durationMs");
 
     if (!Number.isInteger(durationMs)) {
         throw new TypeError(`transition.durationMs must be an integer from 200 to 5000.`);
     }
 
-    if (value.easing !== 'linear' && value.easing !== 'smoothstep') {
+    if (value.easing !== "linear" && value.easing !== "smoothstep") {
         throw new TypeError(`transition.easing must be "linear" or "smoothstep".`);
     }
 
     return {
         durationMs: durationMs,
         easing: value.easing,
-        dispersion: getNumber(value.dispersion, 0, 0.5, 'transition.dispersion'),
-        dissolveEnd: getNumber(value.dissolveEnd, 0.1, 0.4, 'transition.dissolveEnd'),
-        assembleEnd: getNumber(value.assembleEnd, 0.6, 0.9, 'transition.assembleEnd'),
+        dispersion: getNumber(value.dispersion, 0, 0.5, "transition.dispersion"),
+        dissolveEnd: getNumber(value.dissolveEnd, 0.1, 0.4, "transition.dissolveEnd"),
+        assembleEnd: getNumber(value.assembleEnd, 0.6, 0.9, "transition.assembleEnd"),
     };
 }
 
 export function getNumber(value: unknown, minimum: number, maximum: number, name: string): number {
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < minimum || value > maximum
+    if (typeof value !== "number" || !Number.isFinite(value) || value < minimum || value > maximum
         || Math.abs(value * 1000 - Math.round(value * 1000)) > 0.0000001) {
         throw new TypeError(`${name} must be a finite number from ${minimum} to ${maximum}, with at most three decimal places.`);
     }
@@ -172,13 +193,13 @@ export function parseOutline(input: unknown): PartigenPoint[] {
         }
 
         const operation: unknown = command[0];
-        const expected = index === 0 ? ['M'] : index === input.length - 1 ? ['Z'] : ['L', 'C'];
+        const expected = index === 0 ? ["M"] : index === input.length - 1 ? ["Z"] : ["L", "C"];
 
-        if (typeof operation !== 'string' || !expected.includes(operation)) {
-            throw new TypeError(`${name} must use ${expected.join(' or ')}.`);
+        if (typeof operation !== "string" || !expected.includes(operation)) {
+            throw new TypeError(`${name} must use ${expected.join(" or ")}.`);
         }
 
-        const length = operation === 'Z' ? 1 : operation === 'C' ? 7 : 3;
+        const length = operation === "Z" ? 1 : operation === "C" ? 7 : 3;
 
         if (command.length !== length) {
             throw new TypeError(`${name} must contain exactly ${length} entries.`);
@@ -190,12 +211,24 @@ export function parseOutline(input: unknown): PartigenPoint[] {
             coordinates.push(getNumber(command[offset], 0, 100, `${name}[${offset}]`));
         }
 
-        if (operation === 'C') {
+        if (operation === "C") {
             addCurve(points, points[points.length - 1],
-                {x: coordinates[0], y: coordinates[1]}, {x: coordinates[2], y: coordinates[3]},
-                {x: coordinates[4], y: coordinates[5]}, 0);
-        } else if (operation !== 'Z') {
-            points.push({x: coordinates[0], y: coordinates[1]});
+                {
+                    x: coordinates[0],
+                    y: coordinates[1],
+                }, {
+                    x: coordinates[2],
+                    y: coordinates[3],
+                },
+                {
+                    x: coordinates[4],
+                    y: coordinates[5],
+                }, 0);
+        } else if (operation !== "Z") {
+            points.push({
+                x: coordinates[0],
+                y: coordinates[1],
+            });
         }
     }
 
@@ -216,7 +249,11 @@ function addCurve(points: PartigenPoint[], a: PartigenPoint, b: PartigenPoint, c
     const distance = chord < 0.00000001 ? length : Math.max(Math.abs(getCross(a, d, b)), Math.abs(getCross(a, d, c))) / chord;
 
     if (distance <= 0.025 && length - chord <= 0.025) {
-        points.push({x: d.x, y: d.y});
+        points.push({
+            x: d.x,
+            y: d.y,
+        });
+
         return;
     }
 
@@ -230,12 +267,16 @@ function addCurve(points: PartigenPoint[], a: PartigenPoint, b: PartigenPoint, c
     const abc = getMidpoint(ab, bc);
     const bcd = getMidpoint(bc, cd);
     const middle = getMidpoint(abc, bcd);
+
     addCurve(points, a, ab, abc, middle, depth + 1);
     addCurve(points, middle, bcd, cd, d, depth + 1);
 }
 
 function getMidpoint(a: PartigenPoint, b: PartigenPoint): PartigenPoint {
-    return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
+    return {
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+    };
 }
 
 function getDistance(a: PartigenPoint, b: PartigenPoint): number {
@@ -252,6 +293,7 @@ function getArea(points: readonly PartigenPoint[]): number {
     for (let index = 0; index < points.length; index++) {
         const a = points[index];
         const b = points[(index + 1) % points.length];
+
         area += a.x * b.y - b.x * a.y;
     }
 
@@ -274,7 +316,9 @@ export function validateOutline(points: PartigenPoint[]): void {
         }
 
         for (let other = index + 2; other < points.length; other++) {
-            if (index === 0 && other === points.length - 1) continue;
+            if (index === 0 && other === points.length - 1) {
+                continue;
+            }
 
             if (hasIntersection(a, b, points[other], points[(other + 1) % points.length])) {
                 throw new TypeError(`The outline must not cross, overlap, or touch itself.`);
@@ -287,19 +331,24 @@ function hasIntersection(a: PartigenPoint, b: PartigenPoint, c: PartigenPoint, d
     if (Math.max(a.x, b.x) < Math.min(c.x, d.x) - 0.00000001
         || Math.max(c.x, d.x) < Math.min(a.x, b.x) - 0.00000001
         || Math.max(a.y, b.y) < Math.min(c.y, d.y) - 0.00000001
-        || Math.max(c.y, d.y) < Math.min(a.y, b.y) - 0.00000001) return false;
+        || Math.max(c.y, d.y) < Math.min(a.y, b.y) - 0.00000001) {
+        return false;
+    }
 
     const abC = getCross(a, b, c);
     const abD = getCross(a, b, d);
     const cdA = getCross(c, d, a);
     const cdB = getCross(c, d, b);
+
     return Math.min(abC, abD) <= 0.00000001 && Math.max(abC, abD) >= -0.00000001
         && Math.min(cdA, cdB) <= 0.00000001 && Math.max(cdA, cdB) >= -0.00000001;
 }
 
 export function getTriangles(input: readonly PartigenPoint[]): PartigenTriangle[] {
     const points = [...input];
+
     if (getArea(points) < 0) points.reverse();
+
     const triangles: PartigenTriangle[] = [];
     let cumulativeArea = 0;
     let checks = 0;
@@ -317,11 +366,13 @@ export function getTriangles(input: readonly PartigenPoint[]): PartigenTriangle[
 
             if (Math.abs(area) < 0.00000001) {
                 points.splice(index, 1);
+
                 removed = true;
                 break;
             }
 
             if (area < 0) continue;
+
             let occupied = false;
 
             for (let candidate = 0; candidate < points.length; candidate++) {
@@ -345,9 +396,17 @@ export function getTriangles(input: readonly PartigenPoint[]): PartigenTriangle[
             }
 
             if (occupied) continue;
+
             cumulativeArea += area;
-            triangles.push({a: a, b: b, c: c, cumulativeArea: cumulativeArea});
+
+            triangles.push({
+                a: a,
+                b: b,
+                c: c,
+                cumulativeArea: cumulativeArea,
+            });
             points.splice(index, 1);
+
             removed = true;
             break;
         }

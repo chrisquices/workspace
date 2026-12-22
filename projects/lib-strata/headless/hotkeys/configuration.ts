@@ -46,7 +46,7 @@ export function validateHotkeysConfig(values: Partial<Record<keyof HotkeysConfig
         || ![1, 9, 11].includes(target.nodeType ?? 0)
         || typeof target.addEventListener !== "function" || typeof target.removeEventListener !== "function"
         || (target.nodeType === 11 && !("host" in target)))) {
-        throw new TypeError("input.target must be a Document, HTMLElement, ShadowRoot, or null.");
+        throw new TypeError(`input.target must be a Document, HTMLElement, ShadowRoot, or null.`);
     }
 
     for (const key of ["enabled", "capture"] as const) {
@@ -56,7 +56,7 @@ export function validateHotkeysConfig(values: Partial<Record<keyof HotkeysConfig
     }
 
     if (values.platform !== undefined && !["auto", "mac", "standard"].includes(values.platform as string)) {
-        throw new TypeError("input.platform must be 'auto', 'mac', or 'standard'.");
+        throw new TypeError(`input.platform must be 'auto', 'mac', or 'standard'.`);
     }
 
     for (const key of ["onChange", "onError"] as const) {

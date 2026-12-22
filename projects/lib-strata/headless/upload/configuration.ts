@@ -62,11 +62,11 @@ export function captureUploadConfig<TResult>(input: UploadConfig<TResult>): Uplo
 
 export function validateUploadConfigFields(values: Partial<Record<keyof UploadConfigFields, unknown>>): void {
     if (values.enabled !== undefined && typeof values.enabled !== "boolean") {
-        throw new TypeError("queue.enabled must be a boolean.");
+        throw new TypeError(`queue.enabled must be a boolean.`);
     }
 
     if (values.concurrency !== undefined && (typeof values.concurrency !== "number" || !Number.isSafeInteger(values.concurrency) || values.concurrency <= 0)) {
-        throw new TypeError("queue.concurrency must be a positive safe integer.");
+        throw new TypeError(`queue.concurrency must be a positive safe integer.`);
     }
 
     for (const key of ["accept", "exclude"] as const) {
@@ -86,15 +86,15 @@ export function validateUploadConfigFields(values: Partial<Record<keyof UploadCo
     }
 
     if (typeof values.minSize === "number" && typeof values.maxSize === "number" && values.minSize > values.maxSize) {
-        throw new TypeError("files.minSize cannot exceed files.maxSize.");
+        throw new TypeError(`files.minSize cannot exceed files.maxSize.`);
     }
 
     if (values.onChange !== undefined && typeof values.onChange !== "function") {
-        throw new TypeError("events.onChange must be a function when provided.");
+        throw new TypeError(`events.onChange must be a function when provided.`);
     }
 
     if (values.onError !== undefined && typeof values.onError !== "function") {
-        throw new TypeError("events.onError must be a function when provided.");
+        throw new TypeError(`events.onError must be a function when provided.`);
     }
 }
 

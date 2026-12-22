@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
-import { cn } from "../../utils.js"
+import type { HTMLAttributes } from "vue";
+import { cn } from "../../utils.js";
 
 interface Props {
-  side: "left" | "right"
-  class?: HTMLAttributes["class"]
+    side: "left" | "right"
+    class?: HTMLAttributes["class"]
 }
 
-const props = defineProps<Props>()
+const props = defineProps<Props>();
 </script>
 
 <template>
-  <div
-    data-slot="spacer"
-    aria-hidden="true"
-    :class="cn({ 'ml-auto': props.side === 'left', 'mr-auto': props.side === 'right' }, props.class)"
-  />
+    <div
+        data-slot="spacer"
+        aria-hidden="true"
+        :class="cn({ 'ml-auto': props.side === 'left', 'mr-auto': props.side === 'right' }, props.class)"
+    />
 </template>

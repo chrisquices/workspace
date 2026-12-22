@@ -1,20 +1,21 @@
-import {computed, nextTick, onScopeDispose, shallowReadonly, shallowRef, toValue, watch, watchPostEffect} from 'vue';
-import type {MaybeRefOrGetter} from 'vue';
-import {createSelection} from './index.js';
-import type {SelectionConfig, SelectionEngine, SelectionState} from './index.js';
+import { computed, nextTick, onScopeDispose, shallowReadonly, shallowRef, toValue, watch, watchPostEffect } from "vue";
+import type { MaybeRefOrGetter } from "vue";
+import { createSelection } from "./index.js";
+import type { SelectionConfig, SelectionEngine, SelectionState } from "./index.js";
 
 export interface UseSelectionOptions<TKey> {
-    element: MaybeRefOrGetter<HTMLElement | null | undefined>;
-    config: MaybeRefOrGetter<SelectionConfig<TKey>>;
+    element: MaybeRefOrGetter<HTMLElement | null | undefined>
+    config: MaybeRefOrGetter<SelectionConfig<TKey>>
 }
 
 /** Synchronize native selection configuration and preserve the engine when its element changes. */
 export function useSelection<TKey = string | number>(options: UseSelectionOptions<TKey>) {
-    const element = computed(function () {return toValue(options.element) ?? null;});
+    const element = computed(function () { return toValue(options.element) ?? null; });
     const engine = shallowRef<SelectionEngine<TKey> | null>(null);
     const state = shallowRef<SelectionState<TKey> | null>(null);
     const config = computed(function (): SelectionConfig<TKey> {
         const value = toValue(options.config);
+
         return {
             items: value.items && {
                 count: value.items.count,
@@ -55,8 +56,10 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
 
     onScopeDispose(function () {
         disposed = true;
+
         unsubscribe?.();
         engine.value?.destroy();
+
         engine.value = null;
         state.value = null;
     });
@@ -64,28 +67,45 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
     watchPostEffect(async function (onCleanup) {
         const root = element.value;
         let cancelled = false;
-        onCleanup(function () {cancelled = true;});
+
+        onCleanup(function () { cancelled = true; });
         await nextTick();
+
         if (cancelled || disposed) return;
 
         if (engine.value) {
             engine.value.setElement(root);
+
             return;
         }
 
-        const instance = createSelection<TKey>({element: root, config: config.value});
+        const instance = createSelection<TKey>({
+            element: root,
+            config: config.value,
+        });
+
         if (cancelled || disposed) {
             instance.destroy();
+
             return;
         }
-        unsubscribe = instance.subscribe(function (value) {state.value = value;});
+
+        unsubscribe = instance.subscribe(function (value) { state.value = value; });
         engine.value = instance;
         state.value = instance.getState();
     });
 
-    watch(function () {return engine.value ? config.value : null;}, function (value) {
-        if (value && engine.value) Object.assign(engine.value.config, value);
-    }, {flush: 'post'});
+    watch(
+        function () { return engine.value ? config.value : null; },
+        function (value) {
+            if (value && engine.value) {
+                Object.assign(engine.value.config, value);
+            }
+        },
+        {
+            flush: "post",
+        },
+    );
 
     const selected = computed(() => state.value?.selected ?? []);
     const selectedCount = computed(() => state.value?.selectedCount ?? 0);
@@ -99,32 +119,44 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         element: element,
         engine: shallowReadonly(engine),
         state: shallowReadonly(state),
-        selected,
-        selectedKeys,
-        selectedCount,
-        includesMultiple,
+        selected: selected,
+        selectedKeys: selectedKeys,
+        selectedCount: selectedCount,
+        includesMultiple: includesMultiple,
+
         clear() {
             return engine.value?.clear();
         },
+
         selectAll() {
             return engine.value?.selectAll();
         },
-        selectFromClick(index: number, event: MouseEvent): void {
-            if (event.detail > 1 || event.altKey || event.ctrlKey || (event.shiftKey && event.metaKey)) return;
 
-            engine.value?.select(index, { shift: event.shiftKey, meta: event.metaKey });
+        selectFromClick(index: number, event: MouseEvent): void {
+            if (event.detail > 1 || event.altKey || event.ctrlKey || (event.shiftKey && event.metaKey)) {
+                return;
+            }
+
+            engine.value?.select(index, {
+                shift: event.shiftKey,
+                meta: event.metaKey,
+            });
         },
+
         toggle(index: number) {
             return engine.value?.toggle(index);
         },
+
         extendRange(fromIndex: number, toIndex: number): void {
             engine.value?.extendRange(fromIndex, toIndex);
         },
+
         targets(key: TKey): TKey[] {
             return includesMultiple(key) ? selected.value : [key];
         },
+
         focusedIndex: computed(() => state.value?.focused ?? null),
         marqueeing: computed(() => state.value?.marqueeing ?? false),
-        marquee: computed(function () {return state.value?.marquee ?? null; }),
+        marquee: computed(function () { return state.value?.marquee ?? null; }),
     };
 }

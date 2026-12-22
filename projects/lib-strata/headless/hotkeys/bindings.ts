@@ -55,35 +55,35 @@ const keyNames: Readonly<Record<string, string>> = {
 };
 
 const keyLabels: Readonly<Record<string, string>> = {
-    "escape": "Escape",
-    "enter": "Enter",
-    "space": "Space",
-    "tab": "Tab",
-    "backspace": "Backspace",
-    "delete": "Delete",
-    "insert": "Insert",
-    "home": "Home",
-    "end": "End",
-    "pageup": "PageUp",
-    "pagedown": "PageDown",
-    "arrowup": "ArrowUp",
-    "arrowdown": "ArrowDown",
-    "arrowleft": "ArrowLeft",
-    "arrowright": "ArrowRight",
-    "pause": "Pause",
-    "printscreen": "PrintScreen",
-    "contextmenu": "ContextMenu",
-    "capslock": "CapsLock",
-    "numlock": "NumLock",
-    "scrolllock": "ScrollLock",
-    "+": "Plus",
+    'escape': "Escape",
+    'enter': "Enter",
+    'space': "Space",
+    'tab': "Tab",
+    'backspace': "Backspace",
+    'delete': "Delete",
+    'insert': "Insert",
+    'home': "Home",
+    'end': "End",
+    'pageup': "PageUp",
+    'pagedown': "PageDown",
+    'arrowup': "ArrowUp",
+    'arrowdown': "ArrowDown",
+    'arrowleft': "ArrowLeft",
+    'arrowright': "ArrowRight",
+    'pause': "Pause",
+    'printscreen': "PrintScreen",
+    'contextmenu': "ContextMenu",
+    'capslock': "CapsLock",
+    'numlock': "NumLock",
+    'scrolllock': "ScrollLock",
+    '+': "Plus",
 };
 
 const bindingKeys = ["id", "keys", "handler", "label", "description", "scope", "enabled", "when", "allowInEditable", "allowInControls", "repeat", "preventDefault", "stopPropagation"] as const;
 
 export function validateBindingShape(input: unknown, patch = false): asserts input is HotkeyBinding {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
-        throw new TypeError("A hotkey binding must be an object.");
+        throw new TypeError(`A hotkey binding must be an object.`);
     }
 
     for (const key of Reflect.ownKeys(input)) {
@@ -99,19 +99,19 @@ export function captureBinding(input: HotkeyBinding): CapturedBinding {
     const value = Object.assign({}, input);
 
     if (typeof value.id !== "string" || !value.id.trim()) {
-        throw new TypeError("A binding requires a nonempty id.");
+        throw new TypeError(`A binding requires a nonempty id.`);
     }
 
     if (typeof value.handler !== "function") {
-        throw new TypeError("A binding requires a handler function.");
+        throw new TypeError(`A binding requires a handler function.`);
     }
 
     if (value.scope !== undefined && (typeof value.scope !== "string" || !value.scope.trim())) {
-        throw new TypeError("scope must be a nonempty string.");
+        throw new TypeError(`scope must be a nonempty string.`);
     }
 
     if (value.when !== undefined && typeof value.when !== "function") {
-        throw new TypeError("when must be a function.");
+        throw new TypeError(`when must be a function.`);
     }
 
     for (const key of ["label", "description"] as const) {
@@ -129,7 +129,7 @@ export function captureBinding(input: HotkeyBinding): CapturedBinding {
     const keys = typeof value.keys === "string" ? [value.keys] : value.keys;
 
     if (!Array.isArray(keys)) {
-        throw new TypeError("keys must be a shortcut string or an array of shortcut strings.");
+        throw new TypeError(`keys must be a shortcut string or an array of shortcut strings.`);
     }
 
     const shortcuts = new Map<string, ParsedShortcut>();
@@ -162,7 +162,7 @@ export function captureBinding(input: HotkeyBinding): CapturedBinding {
 
 function parseShortcut(input: unknown): ParsedShortcut {
     if (typeof input !== "string" || !input.trim()) {
-        throw new TypeError("A shortcut must be a nonempty string.");
+        throw new TypeError(`A shortcut must be a nonempty string.`);
     }
 
     const parts = input
@@ -191,7 +191,7 @@ function parseShortcut(input: unknown): ParsedShortcut {
     }
 
     if (modifiers.has("mod") && (modifiers.has("ctrl") || modifiers.has("meta"))) {
-        throw new TypeError("Use mod or explicit ctrl/meta modifiers, not both.");
+        throw new TypeError(`Use mod or explicit ctrl/meta modifiers, not both.`);
     }
 
     const ordered = (["ctrl", "alt", "shift", "meta", "mod"] as const).filter(function (modifier) { return modifiers.has(modifier); });

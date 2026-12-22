@@ -17,7 +17,7 @@ export function callConsumer<T>(callback: (argument: T) => unknown, argument: T)
 }
 
 // Per-instance state delivery, immediate or coalesced into one animation frame. Callers signal changes.
-export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: (callback: () => void) => F, cancelFrame?: (frame: F) => void} = {}) {
+export function createNotifier<T, F>(getState: () => T, config: { requestFrame?: (callback: () => void) => F, cancelFrame?: (frame: F) => void } = {}) {
     if (typeof getState !== "function") {
         throw new TypeError(`createNotifier: 'getState' must be a function.`);
     }
@@ -26,7 +26,7 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
         throw new TypeError(`createNotifier: 'config' must be an options object.`);
     }
 
-    const {requestFrame: requestFrame, cancelFrame: cancelFrame} = config;
+    const { requestFrame: requestFrame, cancelFrame: cancelFrame } = config;
 
     if (requestFrame !== undefined && typeof requestFrame !== "function") {
         throw new TypeError(`createNotifier: the 'requestFrame' option must be a function when provided.`);
@@ -64,6 +64,7 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
 
         if (frame !== null && cancelFrame) {
             cancelFrame(frame);
+
             frame = null;
         }
 
@@ -79,27 +80,35 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
 
         if (!requestFrame) {
             flush();
+
             return;
         }
 
         frame = requestFrame(function () {
             frame = null;
+
             flush();
         });
     }
 
     function flush() {
-        if (destroyed || revision === emittedRevision) return;
+        if (destroyed || revision === emittedRevision) {
+            return;
+        }
 
         const currentRevision = revision;
         const state = getState();
 
-        if (destroyed || revision !== currentRevision) return;
+        if (destroyed || revision !== currentRevision) {
+            return;
+        }
 
         emittedRevision = currentRevision;
 
         for (const listener of listeners) {
-            if (destroyed || revision !== currentRevision) return;
+            if (destroyed || revision !== currentRevision) {
+                return;
+            }
 
             callConsumer(listener, state);
         }
@@ -115,6 +124,7 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
         }
 
         frame = null;
+
         listeners.clear();
     }
 
@@ -122,17 +132,21 @@ export function createNotifier<T, F>(getState: () => T, config: {requestFrame?: 
         subscribe: subscribe,
         notify: notify,
         notifyFrame: notifyFrame,
-        destroy: destroy
+        destroy: destroy,
     };
 }
 
 // Per-instance fire-and-forget error reporter, shared by every engine: fires {id, message, metadata} at the consumer's onError.
 
 // The engine stores nothing — keeping, toasting, or ignoring an error is entirely the consumer's job.
-export function createErrorReporter<TMetadata = unknown>(onError: ((error: {id: string, message: string, metadata: TMetadata | null}) => void) | null | undefined) {
+export function createErrorReporter<TMetadata = unknown>(onError: ((error: { id: string, message: string, metadata: TMetadata | null }) => void) | null | undefined) {
     return function reportError(id: string, text: string, metadata: TMetadata | null = null) {
         if (onError) {
-            callConsumer(onError, {id: id, message: text, metadata: metadata});
+            callConsumer(onError, {
+                id: id,
+                message: text,
+                metadata: metadata,
+            });
         }
     };
 }

@@ -1,3 +1,3 @@
-import type { InjectionKey, Ref } from "vue"
+import type { InjectionKey, Ref } from "vue";
 
-export const gridVirtualizedKey = Symbol("gridVirtualized") as InjectionKey<Ref<boolean>>
+export const gridVirtualizedKey = Symbol("gridVirtualized") as InjectionKey<Ref<boolean>>;

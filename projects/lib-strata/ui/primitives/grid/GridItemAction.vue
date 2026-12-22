@@ -1,19 +1,19 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from "vue"
-import { cn } from "../../utils.js"
+import type { HTMLAttributes } from "vue";
+import { cn } from "../../utils.js";
 
 interface Props {
-  class?: HTMLAttributes["class"]
+    class?: HTMLAttributes["class"]
 }
 
-const props = defineProps<Props>()
+const props = defineProps<Props>();
 </script>
 
 <template>
-  <div
-      data-slot="grid-item-action"
-      :class="cn('absolute top-2 right-2 flex items-center gap-1', props.class)"
-  >
-    <slot />
-  </div>
+    <div
+        data-slot="grid-item-action"
+        :class="cn('absolute top-2 right-2 flex items-center gap-1', props.class)"
+    >
+        <slot />
+    </div>
 </template>

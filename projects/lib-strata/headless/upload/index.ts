@@ -37,12 +37,12 @@ const itemStatusLabels: Record<UploadItem["status"], string> = {
 };
 
 const queueStatusLabels: Record<UploadQueueStatus, string> = {
-    "idle": "Idle",
-    "processing": "Processing…",
-    "finishing": "Finishing…",
-    "paused": "Paused",
-    "needs-attention": "Needs attention",
-    "completed": "Completed",
+    'idle': "Idle",
+    'processing': "Processing…",
+    'finishing': "Finishing…",
+    'paused': "Paused",
+    'needs-attention': "Needs attention",
+    'completed': "Completed",
 };
 
 /** Own file and directory intake, scheduling, and upload state. */
@@ -50,13 +50,13 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
     // region --- Configuration ----------------------------------------------------------------------------------------
     if (!options || typeof options !== "object" || Array.isArray(options)) {
-        throw new TypeError("createUpload: 'options' must be an object.");
+        throw new TypeError(`createUpload: 'options' must be an object.`);
     }
 
     let transport: UploadOptions<TResult>["transport"] | undefined = options.transport;
 
     if (typeof transport !== "function") {
-        throw new TypeError("createUpload: 'transport' must be a function.");
+        throw new TypeError(`createUpload: 'transport' must be a function.`);
     }
 
     const input = captureUploadConfig(options.config);
@@ -262,7 +262,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
     function requireDestination(destination: string): void {
         if (typeof destination !== "string" || !destination.trim()) {
-            throw new TypeError("Upload destination must be a nonempty string.");
+            throw new TypeError(`Upload destination must be a nonempty string.`);
         }
     }
 
@@ -277,11 +277,11 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         } else if (Array.isArray(files) || (typeof FileList !== "undefined" && files instanceof FileList)) {
             candidates = Array.from(files as FileList | readonly File[]);
         } else {
-            throw new TypeError("addFiles requires a File, FileList, or array of Files.");
+            throw new TypeError(`addFiles requires a File, FileList, or array of Files.`);
         }
 
         if (candidates.some(function (file) { return typeof File === "undefined" || !(file instanceof File); })) {
-            throw new TypeError("Every upload item must be a File.");
+            throw new TypeError(`Every upload item must be a File.`);
         }
 
         return destroyed || generation !== intakeGeneration ? addResult() : addEntries(candidates, destination);
@@ -289,6 +289,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
     function addEntries(entries: UploadInput | readonly UploadInput[], destination: string): UploadAddResult {
         if (destroyed) return addResult();
+
         requireDestination(destination);
 
         const generation = intakeGeneration;
@@ -300,6 +301,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
     async function addHandles(handles: UploadHandle | readonly UploadHandle[], destination: string): Promise<UploadAddResult> {
         if (destroyed) return addResult();
+
         requireDestination(destination);
 
         const generation = intakeGeneration;
@@ -370,6 +372,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
             for (const path of parentPaths(entry.path)) {
                 const pathKey = prefix + path;
+
                 parentId = paths.get(pathKey) ?? enqueue(Object.freeze({
                     kind: "directory",
                     path: path,
@@ -377,6 +380,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             }
 
             const pathKey = prefix + entry.path;
+
             accepted.push(paths.get(pathKey) ?? enqueue(entry, parentId, pathKey, candidate.size));
         }
 
@@ -495,8 +499,11 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
     function subtree(root: UploadItem<TResult>): UploadItem<TResult>[] {
         const prefix = tracking.get(root.id)!.pathKey + "/";
+
         return [...items.values()].filter(function (item) {
-            return item.id === root.id || (root.entry.kind === "directory" && tracking.get(item.id)!.pathKey.startsWith(prefix));
+            return item.id === root.id || (root.entry.kind === "directory" && tracking
+                .get(item.id)!.pathKey
+                .startsWith(prefix));
         });
     }
 
@@ -1081,6 +1088,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         for (const cleanup of cleanups) cleanup();
 
         cleanups.length = 0;
+
         for (const attempt of attempts) attempt.controller.abort();
     }
     // endregion

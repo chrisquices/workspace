@@ -1,13 +1,16 @@
-import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { test } from 'node:test';
-test('releases original options and callbacks after destruction while its handle remains reachable', function () {
-    const child = spawnSync(process.execPath, ['--expose-gc', '--input-type=module'], {
-        encoding: 'utf8',
-        input: `
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { test } from "node:test";
+
+test(
+    "releases original options and callbacks after destruction while its handle remains reachable",
+    function () {
+        const child = spawnSync(process.execPath, ["--expose-gc", "--input-type=module"], {
+            encoding: "utf8",
+            input: `
             import {setImmediate} from 'node:timers/promises';
-            import {createClipboard} from ${JSON.stringify(new URL('../index.ts', import.meta.url).href)};
-            import {createHost} from ${JSON.stringify(new URL('./helpers.ts', import.meta.url).href)};
+            import {createClipboard} from ${JSON.stringify(new URL("../index.ts", import.meta.url).href)};
+            import {createHost} from ${JSON.stringify(new URL("./helpers.ts", import.meta.url).href)};
 
             function createDestroyedEngine() {
                 function initialOnChange() {}
@@ -39,10 +42,14 @@ test('releases original options and callbacks after destruction while its handle
             const retained = references.filter(({reference}) => reference.deref() !== undefined).map(({name}) => name);
             console.log(JSON.stringify({destroyed: engine.getState().destroyed, retained}));
         `,
-    });
-    assert.equal(child.error, undefined);
-    assert.equal(child.status, 0, child.stderr);
-    const result = JSON.parse(child.stdout);
-    assert.equal(result.destroyed, true);
-    assert.deepEqual(result.retained, []);
-});
+        });
+
+        assert.equal(child.error, undefined);
+        assert.equal(child.status, 0, child.stderr);
+
+        const result = JSON.parse(child.stdout);
+
+        assert.equal(result.destroyed, true);
+        assert.deepEqual(result.retained, []);
+    },
+);

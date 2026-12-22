@@ -1,9 +1,9 @@
-import {callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig} from '../core/index.js';
-import type {ToastReactiveConfig} from './types.js';
-import type {ConfigUpdate} from '../core/index.js';
-import type {ToastOptions, ToastEngine, ToastConfigFields, ToastState, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastReference, ToastTarget, ToastId, ToastEntry, ToastTimerKind, ToastPromiseOptions, ToastPromiseHandle} from './types.js';
+import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "../core/index.js";
+import type { ToastReactiveConfig } from "./types.js";
+import type { ConfigUpdate } from "../core/index.js";
+import type { ToastOptions, ToastEngine, ToastConfigFields, ToastState, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastReference, ToastTarget, ToastId, ToastEntry, ToastTimerKind, ToastPromiseOptions, ToastPromiseHandle } from "./types.js";
 
-export type {ToastConfigSnapshot, ToastId, ToastVariant, ToastStatus, ToastReference, ToastTarget, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastState, ToastError, ToastConfig, ToastReactiveConfig, ToastOptions, ToastPromiseOptions, ToastPromiseHandle, ToastEngine} from './types.js';
+export type { ToastConfigSnapshot, ToastId, ToastVariant, ToastStatus, ToastReference, ToastTarget, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastState, ToastError, ToastConfig, ToastReactiveConfig, ToastOptions, ToastPromiseOptions, ToastPromiseHandle, ToastEngine } from "./types.js";
 
 // The engine owns admission, expiry and automatic removal independently of rendering.
 // References identify a lifetime within this engine; delayed callers must retain both.
@@ -12,7 +12,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     // region ----- Configuration ------------------------------------------------------------------------------------------
     validateOptions();
 
-    const {element: hostElement, config: config} = options;
+    const { element: hostElement, config: config } = options;
     const {
         limits: {
             maxVisible: maxVisible = 3,
@@ -30,7 +30,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     validateConfig();
 
     function validateOptions() {
-        if (!options || typeof options !== 'object' || Array.isArray(options)) {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
             throw new TypeError(`createToaster: 'options' must be an object.`);
         }
 
@@ -38,35 +38,43 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
             throw new TypeError(`createToaster: 'element' must be a DOM element or null.`);
         }
 
-        if (!options.config || typeof options.config !== 'object' || Array.isArray(options.config)) {
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
             throw new TypeError(`createToaster: 'config' must be an options object.`);
         }
 
-        options = {...options, config: captureEngineConfig(options.config, configurationLayout)};
+        options = {
+            ...options,
+            config: captureEngineConfig(options.config, configurationLayout),
+        };
     }
 
     function validateConfig(update?: ConfigUpdate<keyof ToastConfigFields<T>>) {
         if (update) {
             if (destroyed) return false;
-            const values = {...configValues, ...(update.values as Partial<ToastConfigFields<T>>), [update.key]: update.value};
+
+            const values = {
+                ...configValues,
+                ...(update.values as Partial<ToastConfigFields<T>>),
+                [update.key]: update.value,
+            };
 
             if (!Number.isSafeInteger(values.maxVisible) || values.maxVisible < 1) {
                 throw new TypeError(`limits.maxVisible must be a positive safe integer.`);
             }
 
-            if (typeof values.durationMs !== 'number' || !Number.isFinite(values.durationMs) || values.durationMs < 0 || values.durationMs > 2147483647) {
+            if (typeof values.durationMs !== "number" || !Number.isFinite(values.durationMs) || values.durationMs < 0 || values.durationMs > 2147483647) {
                 throw new TypeError(`timing.durationMs must be finite milliseconds from 0 through 2147483647.`);
             }
 
-            if (typeof values.removalDelayMs !== 'number' || !Number.isFinite(values.removalDelayMs) || values.removalDelayMs < 0 || values.removalDelayMs > 2147483647) {
+            if (typeof values.removalDelayMs !== "number" || !Number.isFinite(values.removalDelayMs) || values.removalDelayMs < 0 || values.removalDelayMs > 2147483647) {
                 throw new TypeError(`timing.removalDelayMs must be finite milliseconds from 0 through 2147483647.`);
             }
 
-            if (values.onChange !== undefined && typeof values.onChange !== 'function') {
+            if (values.onChange !== undefined && typeof values.onChange !== "function") {
                 throw new TypeError(`events.onChange must be a function when provided.`);
             }
 
-            if (values.onError !== undefined && typeof values.onError !== 'function') {
+            if (values.onError !== undefined && typeof values.onError !== "function") {
                 throw new TypeError(`events.onError must be a function when provided.`);
             }
 
@@ -77,19 +85,19 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
             throw new TypeError(`limits.maxVisible must be a positive safe integer.`);
         }
 
-        if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs < 0 || durationMs > 2147483647) {
+        if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs < 0 || durationMs > 2147483647) {
             throw new TypeError(`timing.durationMs must be finite milliseconds from 0 through 2147483647.`);
         }
 
-        if (typeof removalDelayMs !== 'number' || !Number.isFinite(removalDelayMs) || removalDelayMs < 0 || removalDelayMs > 2147483647) {
+        if (typeof removalDelayMs !== "number" || !Number.isFinite(removalDelayMs) || removalDelayMs < 0 || removalDelayMs > 2147483647) {
             throw new TypeError(`timing.removalDelayMs must be finite milliseconds from 0 through 2147483647.`);
         }
 
-        if (onChange !== undefined && typeof onChange !== 'function') {
+        if (onChange !== undefined && typeof onChange !== "function") {
             throw new TypeError(`events.onChange must be a function when provided.`);
         }
 
-        if (onError !== undefined && typeof onError !== 'function') {
+        if (onError !== undefined && typeof onError !== "function") {
             throw new TypeError(`events.onError must be a function when provided.`);
         }
     }
@@ -117,6 +125,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
             notify();
         } catch (error) {
             destroy();
+
             throw error;
         }
     }
@@ -146,15 +155,19 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     function subscribe(listener: (state: ToastState<T>) => void): () => void {
         if (destroyed) return function unsubscribe() {};
 
-        if (typeof listener !== 'function') {
+        if (typeof listener !== "function") {
             throw new TypeError(`createToaster: 'listener' must be a function.`);
         }
 
         const existing = subscribers.get(listener);
+
         if (existing) return existing;
+
         const unsubscribeNotifier = notifier.subscribe(callListener);
         let subscribed = true;
+
         subscribers.set(listener, unsubscribe);
+
         return unsubscribe;
 
         function callListener() {
@@ -163,7 +176,9 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
         function unsubscribe() {
             if (!subscribed) return;
+
             subscribed = false;
+
             unsubscribeNotifier();
             subscribers.delete(listener);
         }
@@ -172,28 +187,33 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     function notify(): void {
         if (configuration.isApplying()) return;
         if (destroyed) return;
+
         configuration.sync();
+
         const configChanged = configuration.hasChanges();
+
         if (destroyed) return;
+
         const state = getState();
         const previous = lastEmittedState;
 
         if (!configChanged && previous && state.maxVisible === previous.maxVisible && state.paused === previous.paused
             && state.visible.length === previous.visible.length && state.queued.length === previous.queued.length
-            && state.visible.every(function (snapshot, index) {return isSameToast(snapshot, previous.visible[index]);})
-            && state.queued.every(function (snapshot, index) {return isSameToast(snapshot, previous.queued[index]);})) {
+            && state.visible.every(function (snapshot, index) { return isSameToast(snapshot, previous.visible[index]); })
+            && state.queued.every(function (snapshot, index) { return isSameToast(snapshot, previous.queued[index]); })) {
             return;
         }
 
         lastEmittedState = state;
+
         notifier.notify();
     }
 
     function getState(): ToastState<T> {
         return {
             config: configuration.getSnapshot(),
-            visible: visibleIds.map(function (id) {return getToastCopy(entries.get(id)!.snapshot);}),
-            queued: queuedIds.map(function (id) {return getToastCopy(entries.get(id)!.snapshot);}),
+            visible: visibleIds.map(function (id) { return getToastCopy(entries.get(id)!.snapshot); }),
+            queued: queuedIds.map(function (id) { return getToastCopy(entries.get(id)!.snapshot); }),
             maxVisible: configValues.maxVisible,
             paused: pauseReasons.size > 0,
             destroyed: destroyed,
@@ -205,22 +225,35 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     // region ----- Reactive Configuration ---------------------------------------------------------------------------------
     const configuration = createEngineConfig<ToastConfigFields<T>, ToastReactiveConfig<T>>({
         layout: configurationLayout,
-        excludeSnapshot: ['document', 'source', 'src', 'sources'],
+        excludeSnapshot: ["document", "source", "src", "sources"],
         values: configValues,
         validate: validateConfig,
-        canApply: function () {return !destroyed;},
+
+        canApply: function () { return !destroyed; },
+
         apply: {
             maxVisible: setMaxVisible,
             durationMs: setDefaultDuration,
             removalDelayMs: setDefaultRemovalDelay,
-            onChange: function (value) {configValues.onChange = value;},
-            onError: function (value) {configValues.onError = value; reportError = createErrorReporter(value);},
+
+            onChange: function (value) { configValues.onChange = value; },
+
+            onError: function (value) {
+                configValues.onError = value;
+                reportError = createErrorReporter(value);
+            },
         },
         notify: notify,
+
         reportFailure: function (update, error) {
             if (destroyed) return;
-            reportError('config-update-failed', 'A toast setting could not be updated.', {key: update.key, error: error});
+
+            reportError("config-update-failed", "A toast setting could not be updated.", {
+                key: update.key,
+                error: error,
+            });
         },
+
         cleanups: cleanups,
     });
     const reactiveConfig = configuration.config;
@@ -248,6 +281,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     function createToast(input: ToastInput<T>): ToastReference | null {
         if (destroyed) return null;
+
         const id = getInputId(input);
         const previous = id === undefined ? undefined : entries.get(id);
         const patch = getToastInput(input, true);
@@ -261,16 +295,19 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         }
 
         const reference = getReference(entry);
+
         syncQueue();
         notify();
+
         return reference;
     }
 
     function setToast(target: ToastTarget, patch: ToastPatch<T>): boolean {
         if (destroyed) return false;
+
         const entry = getEntry(target);
 
-        if (!entry || entry.snapshot.status === 'dismissing') {
+        if (!entry || entry.snapshot.status === "dismissing") {
             return false;
         }
 
@@ -281,28 +318,35 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         }
 
         const changed = applyToastPatch(entry, captured);
+
         syncQueue();
         notify();
+
         return changed;
     }
 
     function getToast(target: ToastTarget): ToastSnapshot<T> | null {
         if (destroyed) return null;
+
         const entry = getEntry(target);
+
         return entry ? getToastCopy(entry.snapshot) : null;
     }
 
     function hasToast(target: ToastTarget): boolean {
         if (destroyed) return false;
+
         return getEntry(target) !== undefined;
     }
 
     function getInputId(input: ToastInput<T>): ToastId | undefined {
         validateToastRecord(input);
-        if (!('id' in input)) return undefined;
+
+        if (!("id" in input)) return undefined;
+
         const id = input.id;
 
-        if (typeof id !== 'string' || id.length === 0) {
+        if (typeof id !== "string" || id.length === 0) {
             throw new TypeError(`id must be a non-empty string when provided.`);
         }
 
@@ -312,48 +356,49 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     function getToastInput(input: ToastPatch<T>, allowId = false): ToastPatch<T> {
         validateToastRecord(input);
 
-        for (const key of ['id', 'generation', 'status', 'removalDelayMs', 'paused']) {
-            if ((key !== 'id' || !allowId) && key in input) {
+        for (const key of ["id", "generation", "status", "removalDelayMs", "paused"]) {
+            if ((key !== "id" || !allowId) && key in input) {
                 throw new TypeError(`Toast content cannot write '${key}'.`);
             }
         }
 
         const captured: ToastPatch<T> = {};
 
-        for (const key of ['title', 'description', 'variant', 'durationMs', 'priority', 'data'] as const) {
+        for (const key of ["title", "description", "variant", "durationMs", "priority", "data"] as const) {
             if (key in input) {
                 Reflect.set(captured, key, input[key]);
             }
         }
 
         validateToast(captured);
+
         return captured;
     }
 
     function validateToastRecord(input: unknown): void {
-        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        if (!input || typeof input !== "object" || Array.isArray(input)) {
             throw new TypeError(`Toast content must be an object.`);
         }
     }
 
     function validateToast(input: ToastPatch<T>): void {
-        if ('title' in input && typeof input.title !== 'string') {
+        if ("title" in input && typeof input.title !== "string") {
             throw new TypeError(`title must be a string when provided.`);
         }
 
-        if ('description' in input && typeof input.description !== 'string') {
+        if ("description" in input && typeof input.description !== "string") {
             throw new TypeError(`description must be a string when provided.`);
         }
 
-        if ('variant' in input && !['info', 'success', 'warning', 'error', 'loading'].includes(input.variant!)) {
+        if ("variant" in input && !["info", "success", "warning", "error", "loading"].includes(input.variant!)) {
             throw new TypeError(`variant must be info, success, warning, error, or loading.`);
         }
 
-        if ('durationMs' in input && (typeof input.durationMs !== 'number' || !Number.isFinite(input.durationMs) || input.durationMs < 0 || input.durationMs > 2147483647)) {
+        if ("durationMs" in input && (typeof input.durationMs !== "number" || !Number.isFinite(input.durationMs) || input.durationMs < 0 || input.durationMs > 2147483647)) {
             throw new TypeError(`timing.durationMs must be finite milliseconds from 0 through 2147483647.`);
         }
 
-        if ('priority' in input && (typeof input.priority !== 'number' || !Number.isFinite(input.priority))) {
+        if ("priority" in input && (typeof input.priority !== "number" || !Number.isFinite(input.priority))) {
             throw new TypeError(`priority must be a finite number when provided.`);
         }
     }
@@ -362,10 +407,10 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         let id: string;
         let generation: number | undefined;
 
-        if (typeof target === 'string') {
+        if (typeof target === "string") {
             id = target;
         } else {
-            if (!target || typeof target !== 'object' || Array.isArray(target)) {
+            if (!target || typeof target !== "object" || Array.isArray(target)) {
                 throw new TypeError(`Toast target must be an ID or generation-qualified reference.`);
             }
 
@@ -377,17 +422,19 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
             }
         }
 
-        if (typeof id !== 'string' || id.length === 0) {
+        if (typeof id !== "string" || id.length === 0) {
             throw new TypeError(`Toast target ID must be a non-empty string.`);
         }
 
         if (destroyed) return undefined;
+
         const entry = entries.get(id);
+
         return generation === undefined || entry?.snapshot.generation === generation ? entry : undefined;
     }
 
     function isCurrentAdmission(id: ToastId | undefined, previous: ToastEntry<T> | undefined): boolean {
-        return !destroyed && (id === undefined || entries.get(id) === previous) && previous?.snapshot.status !== 'dismissing';
+        return !destroyed && (id === undefined || entries.get(id) === previous) && previous?.snapshot.status !== "dismissing";
     }
 
     function createEntry(id: ToastId | undefined, input: ToastPatch<T>): ToastEntry<T> {
@@ -398,15 +445,15 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         }
 
         const ordinaryDurationMs = input.durationMs ?? configValues.durationMs;
-        const variant = input.variant ?? 'info';
-        const effectiveDurationMs = variant === 'loading' ? 0 : ordinaryDurationMs;
+        const variant = input.variant ?? "info";
+        const effectiveDurationMs = variant === "loading" ? 0 : ordinaryDurationMs;
         const entry: ToastEntry<T> = {
             snapshot: {
                 id: id,
                 generation: ++nextGeneration,
-                status: 'queued',
-                title: input.title ?? '',
-                description: input.description ?? '',
+                status: "queued",
+                title: input.title ?? "",
+                description: input.description ?? "",
                 variant: variant,
                 durationMs: effectiveDurationMs,
                 removalDelayMs: configValues.removalDelayMs,
@@ -417,12 +464,19 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
             ordinaryDurationMs: ordinaryDurationMs,
             remainingMs: effectiveDurationMs,
             pauseReasons: new Set<string>(),
-            timer: {handle: null, kind: null, revision: 0, deadline: null},
+            timer: {
+                handle: null,
+                kind: null,
+                revision: 0,
+                deadline: null,
+            },
             sequence: ++nextSequence,
             promiseToken: null,
         };
+
         entries.set(id, entry);
         queuedIds.push(id);
+
         return entry;
     }
 
@@ -435,25 +489,33 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
             title: patch.title ?? previous.title,
             description: patch.description ?? previous.description,
             variant: variant,
-            durationMs: variant === 'loading' ? 0 : ordinaryDurationMs,
+            durationMs: variant === "loading" ? 0 : ordinaryDurationMs,
             priority: patch.priority ?? previous.priority,
-            data: Object.hasOwn(patch, 'data') ? patch.data : previous.data,
+            data: Object.hasOwn(patch, "data") ? patch.data : previous.data,
         };
-        const reset = Object.hasOwn(patch, 'durationMs') || (previous.durationMs === 0) !== (snapshot.durationMs === 0);
+        const reset = Object.hasOwn(patch, "durationMs") || (previous.durationMs === 0) !== (snapshot.durationMs === 0);
         const changed = !isSameToast(previous, snapshot) || reset || entry.promiseToken !== null;
+
         entry.snapshot = snapshot;
         entry.ordinaryDurationMs = ordinaryDurationMs;
         entry.promiseToken = null;
+
         syncExpiry(entry, reset);
+
         return changed;
     }
 
     function getReference(entry: ToastEntry<T>): ToastReference {
-        return {id: entry.snapshot.id, generation: entry.snapshot.generation};
+        return {
+            id: entry.snapshot.id,
+            generation: entry.snapshot.generation,
+        };
     }
 
     function getToastCopy(snapshot: ToastSnapshot<T>): ToastSnapshot<T> {
-        return {...snapshot};
+        return {
+            ...snapshot,
+        };
     }
 
     function isSameToast(left: ToastSnapshot<T>, right: ToastSnapshot<T>): boolean {
@@ -473,13 +535,16 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         queuedIds.sort(function (left, right) {
             const first = entries.get(left)!;
             const second = entries.get(right)!;
+
             return first.snapshot.priority - second.snapshot.priority || first.sequence - second.sequence;
         });
 
         while (visibleIds.length < configValues.maxVisible && queuedIds.length > 0) {
             const id = queuedIds.shift()!;
             const entry = entries.get(id)!;
-            entry.snapshot.status = 'visible';
+
+            entry.snapshot.status = "visible";
+
             visibleIds.push(id);
             syncExpiry(entry, true);
         }
@@ -487,12 +552,14 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     function setMaxVisible(value: number): void {
         configValues.maxVisible = value;
+
         syncQueue();
         notify();
     }
 
     function clearQueue(): number {
         if (destroyed) return 0;
+
         const count = queuedIds.length;
 
         for (const id of [...queuedIds]) {
@@ -500,6 +567,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         }
 
         notify();
+
         return count;
     }
 
@@ -507,39 +575,50 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // region ----- Timing -------------------------------------------------------------------------------------------------
     function syncExpiry(entry: ToastEntry<T>, reset: boolean): void {
-        if (entry.snapshot.status === 'dismissing') return;
+        if (entry.snapshot.status === "dismissing") return;
+
         entry.remainingMs = reset ? entry.snapshot.durationMs : getRemainingDuration(entry);
 
-        if (entry.snapshot.status !== 'visible' || entry.snapshot.durationMs === 0 || isPaused(entry)) {
+        if (entry.snapshot.status !== "visible" || entry.snapshot.durationMs === 0 || isPaused(entry)) {
             clearTimer(entry);
+
             return;
         }
 
         if (entry.remainingMs === 0) {
             hideEntry(entry);
+
             return;
         }
 
-        if (!reset && entry.timer.kind === 'expiry') return;
-        startTimer(getReference(entry), 'expiry', entry.remainingMs);
+        if (!reset && entry.timer.kind === "expiry") return;
+
+        startTimer(getReference(entry), "expiry", entry.remainingMs);
     }
 
     function getRemainingDuration(entry: ToastEntry<T>): number {
-        return entry.timer.kind === 'expiry' && entry.timer.deadline !== null
+        return entry.timer.kind === "expiry" && entry.timer.deadline !== null
             ? Math.max(0, entry.timer.deadline - globalThis.performance.now())
             : entry.remainingMs;
     }
 
     function startTimer(reference: ToastReference, kind: ToastTimerKind, delayMs: number, deadline?: number): void {
         const entry = entries.get(reference.id)!;
+
         clearTimer(entry);
+
         const now = globalThis.performance.now();
+
         entry.timer.kind = kind;
         entry.timer.deadline = deadline ?? now + delayMs;
         const revision = entry.timer.revision;
-        entry.timer.handle = globalThis.setTimeout(function () {
-            handleTimer(reference, revision, kind);
-        }, Math.max(0, entry.timer.deadline - now));
+
+        entry.timer.handle = globalThis.setTimeout(
+            function () {
+                handleTimer(reference, revision, kind);
+            },
+            Math.max(0, entry.timer.deadline - now),
+        );
     }
 
     function clearTimer(entry: ToastEntry<T>): void {
@@ -555,11 +634,12 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     function handleTimer(reference: ToastReference, revision: number, kind: ToastTimerKind): void {
         if (destroyed) return;
+
         const entry = entries.get(reference.id);
 
         if (!entry || entry.snapshot.generation !== reference.generation || entry.timer.revision !== revision
             || entry.timer.kind !== kind || entry.timer.deadline === null
-            || (kind === 'expiry' ? entry.snapshot.status !== 'visible' || isPaused(entry) : entry.snapshot.status !== 'dismissing')) {
+            || (kind === "expiry" ? entry.snapshot.status !== "visible" || isPaused(entry) : entry.snapshot.status !== "dismissing")) {
             return;
         }
 
@@ -567,11 +647,15 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
         if (remaining > 0) {
             startTimer(reference, kind, remaining, entry.timer.deadline);
+
             return;
         }
 
-        if (kind === 'expiry') hideEntry(entry);
-        else removeEntry(entry);
+        if (kind === "expiry") {
+            hideEntry(entry);
+        } else {
+            removeEntry(entry);
+        }
 
         syncQueue();
         notify();
@@ -587,70 +671,88 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     }
 
     function validatePauseReason(reason: string): void {
-        if (typeof reason !== 'string' || reason.length === 0) {
+        if (typeof reason !== "string" || reason.length === 0) {
             throw new TypeError(`Pause reason must be a non-empty string.`);
         }
     }
 
-    function setToastPaused(target: ToastTarget, reason: string = 'manual'): boolean {
+    function setToastPaused(target: ToastTarget, reason: string = "manual"): boolean {
         if (destroyed) return false;
+
         validatePauseReason(reason);
+
         const entry = getEntry(target);
 
-        if (!entry || entry.snapshot.status === 'dismissing' || entry.pauseReasons.has(reason)) {
+        if (!entry || entry.snapshot.status === "dismissing" || entry.pauseReasons.has(reason)) {
             return false;
         }
 
         entry.pauseReasons.add(reason);
+
         entry.snapshot.paused = isPaused(entry);
+
         syncExpiry(entry, false);
         notify();
+
         return true;
     }
 
-    function resumeToast(target: ToastTarget, reason: string = 'manual'): boolean {
+    function resumeToast(target: ToastTarget, reason: string = "manual"): boolean {
         if (destroyed) return false;
+
         validatePauseReason(reason);
+
         const entry = getEntry(target);
 
-        if (!entry || entry.snapshot.status === 'dismissing' || !entry.pauseReasons.delete(reason)) {
+        if (!entry || entry.snapshot.status === "dismissing" || !entry.pauseReasons.delete(reason)) {
             return false;
         }
 
         entry.snapshot.paused = isPaused(entry);
+
         syncExpiry(entry, false);
         syncQueue();
         notify();
+
         return true;
     }
 
-    function pause(reason: string = 'manual'): boolean {
+    function pause(reason: string = "manual"): boolean {
         if (destroyed) return false;
+
         validatePauseReason(reason);
+
         if (pauseReasons.has(reason)) return false;
+
         pauseReasons.add(reason);
 
         for (const entry of entries.values()) {
             entry.snapshot.paused = isPaused(entry);
+
             syncExpiry(entry, false);
         }
 
         notify();
+
         return true;
     }
 
-    function resume(reason: string = 'manual'): boolean {
+    function resume(reason: string = "manual"): boolean {
         if (destroyed) return false;
+
         validatePauseReason(reason);
+
         if (!pauseReasons.delete(reason)) return false;
 
         for (const entry of Array.from(entries.values())) {
             entry.snapshot.paused = isPaused(entry);
+
             syncExpiry(entry, false);
         }
 
         syncQueue();
         notify();
+
         return true;
     }
 
@@ -659,46 +761,58 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     // region ----- Dismissal ----------------------------------------------------------------------------------------------
     function hideToast(target: ToastTarget): boolean {
         if (destroyed) return false;
+
         const entry = getEntry(target);
 
-        if (!entry || entry.snapshot.status === 'dismissing') {
+        if (!entry || entry.snapshot.status === "dismissing") {
             return false;
         }
 
         hideEntry(entry);
         syncQueue();
         notify();
+
         return true;
     }
 
     function hideEntry(entry: ToastEntry<T>): void {
         entry.promiseToken = null;
+
         clearTimer(entry);
 
-        if (entry.snapshot.status === 'queued' || entry.snapshot.removalDelayMs === 0) {
+        if (entry.snapshot.status === "queued" || entry.snapshot.removalDelayMs === 0) {
             removeEntry(entry);
+
             return;
         }
 
-        entry.snapshot.status = 'dismissing';
-        startTimer(getReference(entry), 'removal', entry.snapshot.removalDelayMs);
+        entry.snapshot.status = "dismissing";
+
+        startTimer(getReference(entry), "removal", entry.snapshot.removalDelayMs);
     }
 
     function removeToast(target: ToastTarget): boolean {
         if (destroyed) return false;
+
         const entry = getEntry(target);
+
         if (!entry) return false;
+
         removeEntry(entry);
         syncQueue();
         notify();
+
         return true;
     }
 
     function removeEntry(entry: ToastEntry<T>): void {
         clearTimer(entry);
+
         entry.promiseToken = null;
         const id = entry.snapshot.id;
+
         entries.delete(id);
+
         const visibleIndex = visibleIds.indexOf(id);
         const queuedIndex = queuedIds.indexOf(id);
 
@@ -713,17 +827,22 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     function clearToasts(): number {
         if (destroyed) return 0;
+
         const count = entries.size;
 
         for (const entry of entries.values()) {
             clearTimer(entry);
+
             entry.promiseToken = null;
         }
 
         entries.clear();
+
         visibleIds.length = 0;
         queuedIds.length = 0;
+
         notify();
+
         return count;
     }
 
@@ -732,23 +851,25 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     // region ----- Promises -----------------------------------------------------------------------------------------------
     function createPromiseToast<TResult>(operation: PromiseLike<TResult> | (() => PromiseLike<TResult>), messages: ToastPromiseOptions<TResult, T>): ToastPromiseHandle<TResult> | null {
         if (destroyed) return null;
+
         validateToastRecord(messages);
+
         const loading = messages.loading;
         const id = getInputId(loading);
         const previous = id === undefined ? undefined : entries.get(id);
         const capturedLoading = getToastInput(loading, true);
         const success = getPromiseBranch(messages.success);
         const error = getPromiseBranch(messages.error);
-        const factory = typeof operation === 'function' ? operation : null;
-        const operationThen = typeof operation === 'function' ? null : operation?.then;
+        const factory = typeof operation === "function" ? operation : null;
+        const operationThen = typeof operation === "function" ? null : operation?.then;
 
-        if (!factory && typeof operationThen !== 'function') {
+        if (!factory && typeof operationThen !== "function") {
             throw new TypeError(`operation must be a promise-like value or a function returning one.`);
         }
 
         if (!isCurrentAdmission(id, previous)) return null;
 
-        capturedLoading.variant = 'loading';
+        capturedLoading.variant = "loading";
         const entry = previous ?? createEntry(id, capturedLoading);
 
         if (previous) {
@@ -762,64 +883,90 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
         // Admission commits ownership before callbacks; accepted factories always run.
         entry.promiseToken = token;
+
         syncQueue();
         notify();
+
         let promise: Promise<TResult>;
 
         try {
-            promise = factory ? Promise.resolve(factory()) : new Promise<TResult>(function (resolve, reject) {
-                Promise.resolve().then(function () {
-                    Reflect.apply(operationThen!, operation, [resolve, reject]);
-                }).catch(reject);
-            });
+            promise = factory
+                ? Promise.resolve(factory())
+                : new Promise<TResult>(function (resolve, reject) {
+                        Promise
+                            .resolve()
+                            .then(function () {
+                                Reflect.apply(operationThen!, operation, [resolve, reject]);
+                            })
+                            .catch(reject);
+                    });
         } catch (error) {
             promise = Promise.reject(error);
         }
 
         return {
-            toast: {...reference},
-            promise: promise.then(function (value) {
-                settlePromise(reference, token, success, value, 'success', durationMs, priority);
-                return value;
-            }, function (reason: unknown) {
-                settlePromise(reference, token, error, reason, 'error', durationMs, priority);
-                throw reason;
-            }),
+            toast: {
+                ...reference,
+            },
+            promise: promise.then(
+                function (value) {
+                    settlePromise(reference, token, success, value, "success", durationMs, priority);
+
+                    return value;
+                },
+                function (reason: unknown) {
+                    settlePromise(reference, token, error, reason, "error", durationMs, priority);
+
+                    throw reason;
+                },
+            ),
         };
     }
 
     function getPromiseBranch<TResult>(branch: ToastContent<T> | ((value: TResult) => ToastContent<T>)): ToastContent<T> | ((value: TResult) => ToastContent<T>) {
-        return typeof branch === 'function' ? branch : getToastInput(branch);
+        return typeof branch === "function" ? branch : getToastInput(branch);
     }
 
-    function settlePromise<TResult>(reference: ToastReference, token: symbol, branch: ToastContent<T> | ((value: TResult) => ToastContent<T>), value: TResult, variant: 'success' | 'error', durationMs: number, priority: number): void {
+    function settlePromise<TResult>(reference: ToastReference, token: symbol, branch: ToastContent<T> | ((value: TResult) => ToastContent<T>), value: TResult, variant: "success" | "error", durationMs: number, priority: number): void {
         if (!isCurrentPromise(reference, token)) return;
 
         try {
-            const content = typeof branch === 'function' ? branch(value) : branch;
+            const content = typeof branch === "function" ? branch(value) : branch;
+
             if (!isCurrentPromise(reference, token)) return;
+
             const captured = getToastInput(content);
+
             if (!isCurrentPromise(reference, token)) return;
+
             const entry = entries.get(reference.id)!;
             const ordinaryDurationMs = captured.durationMs ?? durationMs;
             const nextVariant = captured.variant ?? variant;
+
             entry.snapshot = {
                 ...entry.snapshot,
-                title: captured.title ?? '',
-                description: captured.description ?? '',
+                title: captured.title ?? "",
+                description: captured.description ?? "",
                 data: captured.data,
                 variant: nextVariant,
-                durationMs: nextVariant === 'loading' ? 0 : ordinaryDurationMs,
+                durationMs: nextVariant === "loading" ? 0 : ordinaryDurationMs,
                 priority: captured.priority ?? priority,
             };
             entry.ordinaryDurationMs = ordinaryDurationMs;
             entry.promiseToken = null;
+
             syncExpiry(entry, true);
             syncQueue();
             notify();
         } catch (error) {
             if (!isCurrentPromise(reference, token)) return;
-            reportError('promise-content-failed', 'A toast message could not be prepared.', {toast: {...reference}, error: error});
+
+            reportError("promise-content-failed", "A toast message could not be prepared.", {
+                toast: {
+                    ...reference,
+                },
+                error: error,
+            });
 
             if (isCurrentPromise(reference, token)) {
                 removeToast(reference);
@@ -829,9 +976,11 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     function isCurrentPromise(reference: ToastReference, token: symbol): boolean {
         if (destroyed) return false;
+
         const entry = entries.get(reference.id);
+
         return entry !== undefined && entry.snapshot.generation === reference.generation
-            && entry.promiseToken === token && entry.snapshot.status !== 'dismissing';
+            && entry.promiseToken === token && entry.snapshot.status !== "dismissing";
     }
 
     // endregion
@@ -839,21 +988,28 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     // region ----- Destroy ------------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
+
         destroyed = true;
+
         notifier.destroy();
-        cleanups.forEach(function (cleanup) {callConsumer(cleanup, undefined);});
+        cleanups.forEach(function (cleanup) { callConsumer(cleanup, undefined); });
+
         cleanups.length = 0;
 
         for (const entry of entries.values()) {
             clearTimer(entry);
+
             entry.promiseToken = null;
         }
 
         entries.clear();
+
         visibleIds.length = 0;
         queuedIds.length = 0;
+
         pauseReasons.clear();
         subscribers.clear();
+
         lastEmittedState = null;
     }
 
@@ -883,9 +1039,21 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 }
 
 const configurationLayout = {
-    maxVisible: {path: ["limits","maxVisible"]},
-    durationMs: {path: ["timing","durationMs"]},
-    removalDelayMs: {path: ["timing","removalDelayMs"]},
-    onChange: {path: ["events","onChange"], optional: true},
-    onError: {path: ["events","onError"], optional: true},
+    maxVisible: {
+        path: ["limits", "maxVisible"],
+    },
+    durationMs: {
+        path: ["timing", "durationMs"],
+    },
+    removalDelayMs: {
+        path: ["timing", "removalDelayMs"],
+    },
+    onChange: {
+        path: ["events", "onChange"],
+        optional: true,
+    },
+    onError: {
+        path: ["events", "onError"],
+        optional: true,
+    },
 } as const;
