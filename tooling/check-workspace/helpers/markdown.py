@@ -14,6 +14,10 @@ LINK = re.compile(
 )
 
 
+def has_heading_one(lines):
+    return bool(lines and lines[0].startswith("# ") and lines[0][2:].strip())
+
+
 def links(line):
     # Ignore demos in code spans but preserve links that use code as the label.
     spans = [m.span() for m in re.finditer(r"(`+).*?\1", line)]
