@@ -77,7 +77,9 @@ def sources(workspace):
                 facts[path]["links"] = list(runner_links(path))
     helpers = Path(__file__).parent
     facts.update(inspect_files(["node", helpers / "javascript-references.js"], javascript))
-    facts.update(inspect_files(["php", "-n", helpers / "php-references.php"], php))
+    # Linux loads the tokenizer and PHAR extensions from the PHP configuration.
+    facts.update(inspect_files(["php", "-d", "auto_prepend_file=", "-d", "auto_append_file=",
+                                helpers / "php-references.php"], php))
     return facts
 
 

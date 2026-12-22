@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Validate each outgoing workspace tip without modifying the developer's checkout."""
+
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+def check_tip(root, oid):
+    with TemporaryDirectory(prefix="workspace-push-") as directory:
+        checkout = Path(directory)
+        subprocess.run(["git", "clone", "--quiet", "--shared", "--no-checkout", str(root), directory],
+                       check=True, stdin=subprocess.DEVNULL)
+        subprocess.run(["git", "checkout", "--quiet", "--detach", oid], cwd=checkout, check=True)
+        # Reuse installed dependencies without exposing them to the snapshot's fixes.
+        for name in ("vendor", "node_modules"):
+            if (root / name).is_dir():
+                shutil.copytree(root / name, checkout / name, symlinks=True)
+        subprocess.run(["composer", "--no-plugins", "check:workspace"], cwd=checkout,
+                       stdin=subprocess.DEVNULL, check=True)
+        changes = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], cwd=checkout)
+        if changes:
+            sys.stderr.buffer.write(changes)
+            sys.exit("Push blocked. Run composer check:workspace and commit the repairs before pushing.")
+
+
+def main():
+    root = Path.cwd()
+    # Publishing a standalone project uses a different remote and a project-only tree.
+    if sys.argv[1] != "origin" and sys.argv[2] != subprocess.check_output(
+            ["git", "remote", "get-url", "--push", "origin"], text=True).strip():
+        return
+    tips = {line.split()[1] for line in sys.stdin}
+    for name in subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True).splitlines():
+        os.environ.pop(name, None)
+    for oid in sorted(tips):
+        if oid.strip("0"):  # A deleted ref has no tree to check.
+            check_tip(root, oid)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError) as error:
+        sys.exit(f"Push blocked. Workspace validation failed. {error}")
