@@ -2,8 +2,8 @@ from helpers.paths import Finding
 from helpers.skills import DOCS, INSTRUCTIONS, routers
 
 
-def check(shared):
-    for router in routers(shared):
+def check(workspace):
+    for router in routers(workspace):
         for heading in (DOCS, INSTRUCTIONS):
             first = router.heading(heading)
             if first is None:

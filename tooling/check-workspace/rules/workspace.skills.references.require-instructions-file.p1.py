@@ -1,8 +1,8 @@
 from helpers.paths import Finding, folders, has_file, has_folder
 
 
-def check(shared):
-    for skill in folders(shared / "skills"):
+def check(workspace):
+    for skill in folders(workspace / "skills"):
         folder = skill / "references"
         if has_folder(skill, "references") and not has_file(folder, "instructions.md"):
             yield Finding(folder / "instructions.md", "Give this skill a regular references/instructions.md file. "

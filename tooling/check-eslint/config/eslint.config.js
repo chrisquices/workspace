@@ -6,7 +6,7 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 import vueParser from 'vue-eslint-parser';
 
-const workspaceDirectory = fileURLToPath(new URL('../../../../', import.meta.url));
+const workspaceDirectory = fileURLToPath(new URL('../../../', import.meta.url));
 const rulesDirectory = fileURLToPath(new URL('../rules/', import.meta.url));
 const engineDirectory = resolve(workspaceDirectory, 'projects/lib-strata/headless');
 const engineProject = fileURLToPath(new URL('./tsconfig.json', import.meta.url));
@@ -22,7 +22,7 @@ function filesFor(name, app) {
         if (name.startsWith('consumer.ui.') || name.startsWith('consumer.vue.')) return [`apps/${app}/**/*.vue`];
         throw new Error(`No app file scope is configured for ESLint rule ${name}.`);
     }
-    if (name.startsWith('rules.eslint.')) return ['shared/tooling/check-eslint/rules/*.js'];
+    if (name.startsWith('rules.eslint.')) return ['tooling/check-eslint/rules/*.js'];
     if (name.startsWith('provider.ui-engines.')) return ['projects/lib-strata/headless/**/*.{js,mjs,cjs,ts,mts,cts}'];
     if (name.startsWith('general.html.')) return ['**/*.html'];
     if (name.startsWith('general.vue.')) return ['**/*.vue'];

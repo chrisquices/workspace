@@ -6,7 +6,7 @@ import {basename, dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const libraryRequire = createRequire(import.meta.url);
-const defaultConfig = fileURLToPath(new URL('../../../../projects/lib-strata/tsconfig.json', import.meta.url));
+const defaultConfig = fileURLToPath(new URL('../../../projects/lib-strata/tsconfig.json', import.meta.url));
 const projects = new Map();
 const sources = new WeakMap();
 const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();

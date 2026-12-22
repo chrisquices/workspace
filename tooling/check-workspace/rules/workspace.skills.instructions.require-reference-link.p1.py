@@ -3,8 +3,8 @@ from helpers.paths import Finding
 from helpers.skills import INSTRUCTIONS, bullet, routers
 
 
-def check(shared):
-    for router in routers(shared):
+def check(workspace):
+    for router in routers(workspace):
         for number, text in router.body(INSTRUCTIONS):
             content = bullet(text)
             if not content:

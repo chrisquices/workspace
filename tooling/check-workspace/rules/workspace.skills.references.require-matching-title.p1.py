@@ -2,8 +2,8 @@ from helpers.documents import reference_lines
 from helpers.paths import Finding
 
 
-def check(shared):
-    for path, line in reference_lines(shared, 1):
+def check(workspace):
+    for path, line in reference_lines(workspace, 1):
         if line and line.startswith("# "):
             title = " ".join(word.capitalize() for word in path.stem.split("-"))
             if line[2:] != title:

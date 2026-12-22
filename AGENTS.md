@@ -1,1 +1,1 @@
-Read and follow: [Load Agent Protocol.md](./shared/skills/load-agent-protocol/SKILL.md)
+Read and follow: [Load Agent Protocol.md](./skills/load-agent-protocol/SKILL.md)

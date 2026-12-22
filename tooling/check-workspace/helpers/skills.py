@@ -62,20 +62,20 @@ def bullet(text):
     return (match.group(1) or "").strip()
 
 
-def skill_files(shared):
-    for folder in folders(shared / "skills"):
+def skill_files(workspace):
+    for folder in folders(workspace / "skills"):
         if has_file(folder, "SKILL.md"):
             yield folder / "SKILL.md"
 
 
-def agent_folders(shared):
-    for skill in folders(shared / "skills"):
+def agent_folders(workspace):
+    for skill in folders(workspace / "skills"):
         if has_folder(skill, "agents"):
             yield skill / "agents"
 
 
-def agent_files(shared):
-    for folder in agent_folders(shared):
+def agent_files(workspace):
+    for folder in agent_folders(workspace):
         if has_file(folder, "openai.yaml"):
             yield folder / "openai.yaml"
 
@@ -95,17 +95,17 @@ def readable_documents(paths):
             yield result
 
 
-def routers(shared):
-    return readable_documents(skill_files(shared))
+def routers(workspace):
+    return readable_documents(skill_files(workspace))
 
 
-def interfaces(shared):
-    return readable_documents(agent_files(shared))
+def interfaces(workspace):
+    return readable_documents(agent_files(workspace))
 
 
-def interface_fields(shared, number, key):
+def interface_fields(workspace, number, key):
     """Check indentation independently from the field name and its inline value."""
-    for document in interfaces(shared):
+    for document in interfaces(workspace):
         line = document.line(number) or ""
         indent = line[:len(line) - len(line.lstrip(" \t"))]
         yield document.path, document.field(number, indent + key)
@@ -113,8 +113,8 @@ def interface_fields(shared, number, key):
 
 def expect_line(number, expected, instruction):
     """Build one fixed-position check. An absent line differs from an empty one."""
-    def check(shared):
-        for router in routers(shared):
+    def check(workspace):
+        for router in routers(workspace):
             actual = router.line(number)
             if actual != expected:
                 found = "the end of the file" if actual is None else repr(actual[:80])

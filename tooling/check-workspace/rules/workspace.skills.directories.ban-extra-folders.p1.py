@@ -1,8 +1,8 @@
 from helpers.paths import Finding, entries, folders
 
 
-def check(shared):
-    for skill in folders(shared / "skills"):
+def check(workspace):
+    for skill in folders(workspace / "skills"):
         for item in entries(skill):
             if item.name not in {"references", "agents"} and item.is_dir():
                 yield Finding(item, "Only references/ and optional agents/ can sit beside SKILL.md. "

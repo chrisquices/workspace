@@ -1,6 +1,6 @@
 from helpers.paths import Finding, has_file
 
 
-def check(shared):
-    if not has_file(shared, "package.json"):
-        yield Finding(shared / "package.json", "Restore Shared's npm manifest so the ESLint packages and import aliases resolve.")
+def check(workspace):
+    if not has_file(workspace, "package.json"):
+        yield Finding(workspace / "package.json", "Restore the workspace's npm manifest so the ESLint packages and import aliases resolve.")

@@ -3,9 +3,9 @@ from helpers.markdown import local_path, target_exists
 from helpers.paths import Finding
 
 
-def check(shared):
-    for root, path in documents(shared):
-        links = read_links(path, skill=root != shared)
+def check(workspace):
+    for root, path in documents(workspace):
+        links = read_links(path, skill=root != workspace)
         if isinstance(links, Finding):
             continue
         for number, link in links:

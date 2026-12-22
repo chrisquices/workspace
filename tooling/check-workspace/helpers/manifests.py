@@ -1,4 +1,4 @@
-"""Shared manifest facts for independent JSON and command checks."""
+"""Workspace manifest facts for independent JSON and command checks."""
 
 from dataclasses import dataclass
 from functools import lru_cache
@@ -45,22 +45,22 @@ def read_manifest(path):
         return Manifest(path, error=issue)
 
 
-def manifests(shared):
+def manifests(workspace):
     for name in FILES:
-        if has_file(shared, name):
-            yield read_manifest(shared / name)
+        if has_file(workspace, name):
+            yield read_manifest(workspace / name)
 
 
-def manifest(shared, name):
-    if has_file(shared, name):
-        data = read_manifest(shared / name).data
+def manifest(workspace, name):
+    if has_file(workspace, name):
+        data = read_manifest(workspace / name).data
         if isinstance(data, dict):
             return data
     return None
 
 
-def scripts(shared):
-    value = (manifest(shared, "composer.json") or {}).get("scripts")
+def scripts(workspace):
+    value = (manifest(workspace, "composer.json") or {}).get("scripts")
     return value if isinstance(value, dict) else None
 
 
@@ -71,17 +71,17 @@ def tool_command(folder_name):
     return None
 
 
-def tools(shared):
-    return {name: folder for folder in folders(shared / "tooling")
+def tools(workspace):
+    return {name: folder for folder in folders(workspace / "tooling")
             if (name := tool_command(folder.name)) is not None}
 
 
-def checkers(shared):
-    return {name: folder for name, folder in tools(shared).items() if name.startswith("check:")}
+def checkers(workspace):
+    return {name: folder for name, folder in tools(workspace).items() if name.startswith("check:")}
 
 
-def all_steps(shared):
-    commands = (scripts(shared) or {}).get("check:all")
+def all_steps(workspace):
+    commands = (scripts(workspace) or {}).get("check:all")
     if isinstance(commands, list):
         for index, command in enumerate(commands, 1):
             words = command.split() if isinstance(command, str) else []

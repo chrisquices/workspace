@@ -6,8 +6,8 @@ from helpers.skills import INSTRUCTIONS, routers
 fix = beside_heading(INSTRUCTIONS)
 
 
-def check(shared):
-    for router in routers(shared):
+def check(workspace):
+    for router in routers(workspace):
         heading = router.heading(INSTRUCTIONS)
         if heading and router.line(heading + 1) != "":
             yield Finding(router.path, f"Leave line {heading + 1} empty after ## Instructions. "

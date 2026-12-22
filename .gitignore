@@ -9,7 +9,9 @@ vendor/
 !.env.*.example
 /auth.json
 /apps/*/auth.json
-/shared/**/auth.json
+/docs/**/auth.json
+/skills/**/auth.json
+/tooling/**/auth.json
 
 # JavaScript build output and caches
 dist/

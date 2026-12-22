@@ -1,8 +1,8 @@
 from helpers.paths import Finding, entries, folders, has_file
 
 
-def check(shared):
-    for skill in folders(shared / "skills"):
+def check(workspace):
+    for skill in folders(workspace / "skills"):
         if not has_file(skill, "SKILL.md"):
             continue
         for item in entries(skill):

@@ -4,8 +4,8 @@ from helpers.paths import Finding
 from helpers.skills import DOCS, INSTRUCTIONS, is_heading, routers
 
 
-def check(shared):
-    for router in routers(shared):
+def check(workspace):
+    for router in routers(workspace):
         for number, text in enumerate(router.lines, 1):
             if text in (DOCS, INSTRUCTIONS):
                 continue

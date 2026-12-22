@@ -3,8 +3,8 @@ from helpers.paths import Finding
 from helpers.skills import DOCS, bullet, routers
 
 
-def check(shared):
-    for router in routers(shared):
+def check(workspace):
+    for router in routers(workspace):
         for number, text in router.body(DOCS):
             item = bullet(text)
             if not item or item.casefold() == "none":

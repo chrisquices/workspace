@@ -1,8 +1,8 @@
 from helpers.paths import Finding, entries, folders, is_file, is_folder
 
 
-def check(shared):
-    for tool in folders(shared / "tooling"):
+def check(workspace):
+    for tool in folders(workspace / "tooling"):
         for entry in entries(tool):
             if not is_file(entry) and not is_folder(entry):
                 yield Finding(entry, "Remove the link or special entry from the tool root. "

@@ -2,7 +2,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveImportOrigin } from '#eslint/helpers/resolve-import-origin.js';
 
-const sharedCore = fileURLToPath(new URL('../../../../projects/lib-strata/headless/core', import.meta.url));
+const sharedCore = fileURLToPath(new URL('../../../projects/lib-strata/headless/core', import.meta.url));
 
 export function isSharedErrorReporterFactory(expression, context) {
     const origin = resolveImportOrigin(expression, context.sourceCode);

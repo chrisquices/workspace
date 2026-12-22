@@ -1,6 +1,6 @@
 // Replace relative module specifiers with aliases or package imports across all
 // source audiences. For Node-based ESLint tooling, use the imports map in
-// shared/package.json. Node import maps are scoped to the nearest package.json.
+// the workspace root package.json. Node import maps are scoped to the nearest package.json.
 
 function getPath(node) {
     if (node?.type === 'Literal' && typeof node.value === 'string') {

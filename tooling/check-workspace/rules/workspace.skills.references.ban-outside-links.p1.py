@@ -3,8 +3,8 @@ from helpers.markdown import local_path
 from helpers.paths import Finding
 
 
-def check(shared):
-    for root, path in reference_documents(shared):
+def check(workspace):
+    for root, path in reference_documents(workspace):
         links = read_links(path, skill=True)
         if isinstance(links, Finding):
             continue

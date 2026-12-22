@@ -2,8 +2,8 @@ from helpers.paths import Finding
 from helpers.skills import interfaces
 
 
-def check(shared):
-    for document in interfaces(shared):
+def check(workspace):
+    for document in interfaces(workspace):
         for number in (2, 3):
             line = document.line(number)
             if line and line.strip() and line != "  " + line.lstrip():

@@ -5,8 +5,8 @@ from helpers.paths import Finding
 from helpers.skills import INSTRUCTIONS, routers
 
 
-def check(shared):
-    for router in routers(shared):
+def check(workspace):
+    for router in routers(workspace):
         first = next(router.body(INSTRUCTIONS), None)
         if first is None:
             continue

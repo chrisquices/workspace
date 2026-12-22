@@ -1,8 +1,8 @@
 from helpers.paths import Finding, entries, is_folder
 
 
-def check(shared):
-    for entry in entries(shared / "skills"):
+def check(workspace):
+    for entry in entries(workspace / "skills"):
         if not is_folder(entry):
-            yield Finding(entry, "Only real skill directories belong directly under shared/skills/. "
+            yield Finding(entry, "Only real skill directories belong directly under skills/. "
                           "Move this entry into its owning skill or outside this directory. Replace symlinks with folders.")

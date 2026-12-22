@@ -13,7 +13,7 @@ import { resolveVueTemplateBinding } from '#eslint/helpers/resolve-vue-template-
 // Resolution belongs to one linted SourceCode, so another fix pass reads fresh files.
 // Imported ASTs are used only to identify roots, never to report or fix caller text.
 const sources = new WeakMap();
-const appsDirectory = fileURLToPath(new URL('../../../../apps/', import.meta.url));
+const appsDirectory = fileURLToPath(new URL('../../../apps/', import.meta.url));
 
 export function registerUiComponentRoots(context) {
     if (sources.has(context.sourceCode)) return;

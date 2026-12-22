@@ -2,8 +2,8 @@ from helpers.paths import Finding
 from helpers.skills import DOCS, INSTRUCTIONS, routers
 
 
-def check(shared):
-    for router in routers(shared):
+def check(workspace):
+    for router in routers(workspace):
         if router.heading(INSTRUCTIONS) is None:
             last_item = max((n for n, _ in router.body(DOCS)), default=8)
             yield Finding(router.path, "Add the exact level-two heading ## Instructions after the Required Docs list "

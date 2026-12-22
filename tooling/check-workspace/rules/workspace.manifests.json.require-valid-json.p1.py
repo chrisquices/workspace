@@ -1,7 +1,7 @@
 from helpers.manifests import manifests
 
 
-def check(shared):
-    for document in manifests(shared):
+def check(workspace):
+    for document in manifests(workspace):
         if document.error:
             yield document.error

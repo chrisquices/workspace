@@ -2,8 +2,8 @@ from helpers.paths import Finding
 from helpers.skills import routers
 
 
-def check(shared):
-    for router in routers(shared):
+def check(workspace):
+    for router in routers(workspace):
         value = router.field(2, "name")
         expected = router.path.parent.name
         if value and value != expected:

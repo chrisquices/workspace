@@ -1,8 +1,8 @@
 from helpers.paths import Finding, entries, folders, is_file
 
 
-def check(shared):
-    for tool in folders(shared / "tooling"):
+def check(workspace):
+    for tool in folders(workspace / "tooling"):
         for entry in entries(tool):
             if is_file(entry) and entry.name != "run.sh":
                 yield Finding(entry, "Only run.sh can be a file at the tool root, including hidden files. "

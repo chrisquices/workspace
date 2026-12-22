@@ -94,7 +94,7 @@ class UserSeeder extends Seeder
 
 ## Workspace Setup
 
-Use the [shared Composer commands](../composer.json) for code checks. Keep the checkers and their configuration in Shared. Follow the [installation and check steps](#final-quality-fix) after setting up the application.
+Use the [workspace Composer commands](../composer.json) for code checks. Keep the checkers and their configuration in the root `tooling/` directory. Follow the [installation and check steps](#final-quality-fix) after setting up the application.
 
 ## Vite SSR with Shared UI Packages
 
@@ -145,22 +145,21 @@ For other selected agents, reference the same workspace root instructions from t
 
 Remove `vp check` and `vp check --fix` from the application's `package.json` scripts and quality aggregates. Keep Vite Plus build and development scripts when the application uses them.
 
-Install the shared tools once in `shared`. Each app only needs its own dependencies.
+Install the tools once at the workspace root. Each app only needs its own dependencies.
 
 ```sh
-cd shared
 composer install
 npm ci
-composer check:rector ../apps/paragon
-composer check:pint ../apps/paragon
-composer check:php-cs-fixer ../apps/paragon
-composer check:eslint ../apps/paragon
-composer check:phpstan ../apps/paragon
-composer check:deptrac ../apps/paragon
+composer check:rector apps/paragon
+composer check:pint apps/paragon
+composer check:php-cs-fixer apps/paragon
+composer check:eslint apps/paragon
+composer check:phpstan apps/paragon
+composer check:deptrac apps/paragon
 ```
 
-Pass the project directory relative to `shared`. Each check applies available fixes and reports remaining violations. The PHP tools run for Laravel projects and ESLint runs for projects with a `package.json`.
+Pass the project directory relative to the workspace root. Each check applies available fixes and reports remaining violations. The PHP tools run for Laravel projects and ESLint runs for projects with a `package.json`.
 
-Run `composer check:workspace` to validate Shared. It creates missing tool directories with `.gitkeep`, adds owner execute permission to existing runners, and fixes blank lines in skill routers and reference headers. It reports each change and any remaining violations.
+Run `composer check:workspace` to validate the workspace. It creates missing tool directories with `.gitkeep`, adds owner execute permission to existing runners, and fixes blank lines in skill routers and reference headers. It reports each change and any remaining violations.
 
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.
