@@ -33,12 +33,12 @@ enum Folder {
         try requireFolder(spaces)
     }
 
-    static func databaseURL(_ name: String = "database.sqlite") throws -> URL {
+    static func databaseURL() throws -> URL {
         try requireFolder(root)
         let folder = root.appending(path: "Database", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try requireFolder(folder)
-        let url = folder.appending(path: name, directoryHint: .notDirectory)
+        let url = folder.appending(path: "database.sqlite", directoryHint: .notDirectory)
         do {
             let info = try url.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
             guard info.isRegularFile == true, info.isSymbolicLink != true else {
@@ -103,7 +103,7 @@ enum Folder {
 
     static func contents(at path: [String], metadata: LibraryMetadata) throws -> [[String: String]] {
         let directory = try directory(at: path)
-        let keys: Set<URLResourceKey> = [.volumeUUIDStringKey, .fileIdentifierKey]
+        let keys: Set<URLResourceKey> = path.count < 2 ? [.volumeUUIDStringKey, .fileIdentifierKey] : []
         return try entries(in: directory, depth: path.count, extraKeys: keys)
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             .map { entry in
@@ -111,9 +111,6 @@ enum Folder {
                 if path.count < 2, let volume = entry.info.volumeUUIDString, let id = entry.info.fileIdentifier,
                    let settings = metadata["\(entry.kind):\(volume):\(id)"] {
                     row.merge(settings) { original, _ in original }
-                }
-                if path.count >= 2, let volume = entry.info.volumeUUIDString, let id = entry.info.fileIdentifier {
-                    row["identity"] = "\(volume):\(id)"
                 }
                 if entry.kind == "file", let size = entry.info.fileSize { row["size"] = String(size) }
                 if let date = entry.info.creationDate { row["createdAt"] = String(date.timeIntervalSince1970) }

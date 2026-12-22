@@ -5,8 +5,6 @@ import WebKit
 final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
     private weak var browser: WKWebView?
     private let index: URL
-    private let fileIndex: FileIndex
-    private let tags: TagBridge
     private var window: NSWindow?
     private var web: WKWebView? { window?.contentView as? WKWebView }
     private var loaded = false
@@ -15,9 +13,7 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
     private var keyMonitor: Any?
     private let transition = PreviewTransition()
 
-    init(browser: WKWebView, index: URL, fileIndex: FileIndex, tags: TagBridge) {
-        self.tags = tags
-        self.fileIndex = fileIndex
+    init(browser: WKWebView, index: URL) {
         self.browser = browser
         self.index = index
     }
@@ -63,7 +59,7 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
         } else if sender === web, message.name == "previewAction",
                   session == state?["session"] as? Int, let action = body["action"] as? String {
             switch action {
-            case "close", "next", "previous", "rename", "download", "deleteFile": notifyBrowser(body)
+            case "close", "next", "previous", "rename", "deleteFile": notifyBrowser(body)
             default: break
             }
         }
@@ -82,7 +78,7 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
     }
 
     private func createWindow() {
-        let config = Paragon.webConfiguration(fileIndex: fileIndex, tags: tags)
+        let config = Paragon.webConfiguration()
         config.userContentController.add(self, name: "previewAction")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = browser?.navigationDelegate

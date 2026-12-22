@@ -9,10 +9,6 @@ const sortLabels = {
     type: "Type",
     extension: "Extension",
     size: "Size",
-    width: "Width",
-    height: "Height",
-    duration: "Duration",
-    artist: "Artist",
     createdAt: "Created",
 };
 
@@ -29,8 +25,8 @@ export function useFileFilters(source: () => readonly SpaceItem[]) {
     // null includes all types. An empty selection matches nothing.
     const types = ref<string[] | null>(null);
     const isFiltered = computed(() => types.value !== null);
-    const sortDirection = ref<SortDirection>("desc");
-    const sortBy = ref<keyof typeof sortLabels>("createdAt");
+    const sortDirection = ref<SortDirection>("asc");
+    const sortBy = ref<keyof typeof sortLabels>("name");
 
     const items = computed(() => {
         const selected = types.value === null ? null : new Set(types.value);
@@ -61,14 +57,13 @@ export function useFileFilters(source: () => readonly SpaceItem[]) {
 
         const order = sortDirection.value === "asc" ? 1 : -1;
         const byName = (a: SpaceItem, b: SpaceItem) => collator.compare(a.name, b.name);
-        function compare(a: SpaceItem, b: SpaceItem) {
+        folders.sort((a, b) => byName(a, b) * (field === "name" ? order : 1));
+        present.sort((a, b) => {
             const left = a[field];
             const right = b[field];
             return order * (typeof left === "number" && typeof right === "number"
-                ? left - right : collator.compare(String(left), String(right))) || byName(a, b);
-        }
-        folders.sort(field === "name" || field === "createdAt" || field === "size" ? compare : byName);
-        present.sort(compare);
+                ? left - right : collator.compare(String(left), String(right)));
+        });
         return folders.concat(present, missing.sort(byName));
     });
 

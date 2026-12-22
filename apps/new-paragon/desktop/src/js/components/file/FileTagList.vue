@@ -2,7 +2,7 @@
 import { computed } from "vue";
 import { Badge, type BadgeVariants } from "@/components/primitives/badge";
 import { useLocalPreference } from "@/lib/local-preferences";
-import type { FileTag } from "../../../bridge";
+import type { FileTag } from "@/types/space";
 
 const props = defineProps<{
     tags: readonly FileTag[]

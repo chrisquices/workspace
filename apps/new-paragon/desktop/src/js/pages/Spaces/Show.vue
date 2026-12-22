@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, toRef, useTemplateRef } from "vue";
+import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { usePreview } from "@/components/blocks/preview";
-import { useSpaceBrowser, type SpaceItem } from "./space-browser";
+import { useSpaceBrowser, type SpaceItem, type FileTypeGroup } from "./space-browser";
 import SpaceItems from "./partials/SpaceItems.vue";
-import DownloadProgressBar from "./partials/DownloadProgressBar.vue";
 import SpaceSelectionBar from "./partials/SpaceSelectionBar.vue";
 import { useDeleteFocus } from "./space-selection";
 import { useSpaceNavigation } from "./space-navigation";
@@ -21,7 +20,6 @@ import { Button } from "@/components/primitives/button";
 import { ContextMenu, ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
 import { Page, PageAside, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/blocks/page";
-import SpaceSidebarDetails from "./partials/SpaceSidebarDetails.vue";
 import SpaceSidebar from "@/pages/Spaces/partials/SpaceSidebar.vue";
 import EmptyNotSupported from "@/pages/Spaces/partials/EmptyNotSupported.vue";
 import EmptySpace from "@/pages/Spaces/partials/EmptySpace.vue";
@@ -30,6 +28,7 @@ import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
+import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/blocks/actions/ActionToggleSortDirection.vue";
 import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
 import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
@@ -53,17 +52,9 @@ import { Dropzone } from "@/components/primitives/dropzone";
 
 const props = defineProps<{ space: FolderEntry; isTrash?: boolean }>();
 const emit = defineEmits<{ settings: [space: FolderEntry] }>();
-const location = defineModel<string>("location", { required: true });
-const browser = useSpaceBrowser(() => props.space, location);
+const browser = useSpaceBrowser(() => props.space);
 const actions = provideSpaceActions(props.space.name, () => browser.location);
-const details = reactive({
-    open: useLocalPreference("spaces.sidebar-details.is-open"),
-
-    toggle(): void {
-        details.open = !details.open;
-    },
-});
-const space = reactive(useSpaceNavigation(browser, actions, props, details.toggle));
+const space = reactive(useSpaceNavigation(browser, actions, props));
 const drag = useSpaceDrag(browser, actions, space);
 const spaceUploads = useTemplateRef<InstanceType<typeof SpaceUploads>>("spaceUploads");
 
@@ -80,15 +71,43 @@ useEventListener(window, "keydown", event => {
 // endregion
 
 // region --- Directory search and filters
-const query = toRef(browser, "query");
-const { fileFilters, clearSearch } = browser;
+const query = ref("");
+
+const fileFilters = useFileFilters(() => {
+    const term = query.value.trim().toLocaleLowerCase();
+    return term ? browser.items.filter(item => item.name.toLocaleLowerCase().includes(term)) : browser.items;
+});
+
 useDeleteFocus(fileFilters, browser);
+
+watch(() => browser.location, () => {
+    query.value = "";
+    fileFilters.types = null;
+});
+
+const fileTypeGroups = computed(() => {
+    const groups = new Map<string, FileTypeGroup>();
+    const seen = new Set<string>();
+    const labels = { image: "Images", audio: "Audio", video: "Videos", file: "Files" };
+    for (const { type, extension } of browser.items) {
+        if (type === "folder" || seen.has(extension)) continue;
+        seen.add(extension);
+        if (!groups.has(type)) groups.set(type, { type, label: labels[type], formats: [] });
+        groups.get(type)!.formats.push({ key: "extension:" + extension, label: extension.toUpperCase() || "No extension" });
+    }
+    return [...groups.values()];
+});
 
 const emptyState = computed(() => {
     if (fileFilters.items.length) return null;
     if (fileFilters.isFiltered) return "filters";
     return query.value.trim() ? "search" : "location";
 });
+
+function clearSearch() {
+    if (fileFilters.isFiltered) fileFilters.types = null;
+    else query.value = "";
+}
 // endregion
 
 // region --- Item presentation and opening
@@ -113,8 +132,7 @@ const view = reactive({
             item.uid,
             {
                 get isTrash() { return !!props.isTrash; },
-                rename(file) { actions.rename(file.uid, file.type); },
-                download(file) { void actions.download([file.uid]); },
+                rename(file) { actions.rename(file.uid); },
                 deleteFile(file) { actions.remove([file.uid]); },
             },
             space.navigation.focusCard,
@@ -287,7 +305,7 @@ const view = reactive({
                         enter-from-class="w-0! -ms-2 opacity-0"
                         leave-active-class="pointer-events-none transition-[width,margin,opacity] duration-250 ease-in motion-reduce:transition-none"
                         leave-to-class="w-0! -ms-2 opacity-0">
-                        <div v-if="!details.open" class="flex w-control-height shrink-0 justify-end">
+                        <div class="flex w-control-height shrink-0 justify-end">
 
                             <!-- Details -->
                             <ActionToggleDetails
@@ -299,8 +317,8 @@ const view = reactive({
                                 title="Details"
                                 :tooltip="false"
                                 aria-controls="space-details-sidebar"
-                                :aria-expanded="details.open"
-                                @trigger="details.toggle" />
+                                :aria-expanded="false"
+                                disabled />
                         </div>
                     </Transition>
                 </PageSectionHeading>
@@ -398,17 +416,18 @@ const view = reactive({
                                     :sort-direction="fileFilters.sortDirection"
                                     @sort="fileFilters.sortByColumn"
                                     @open="view.open"
-                                    @rename="actions.rename($event.uid, $event.type)"
                                     @delete-file="actions.remove([$event.uid])"
                                     @delete-files="actions.remove($event.uids)" />
                             </PageSectionContent>
 
                             <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
+                                <!--
                                 <DownloadProgressBar
-                                    v-if="files.downloading"
+                                    v-if="pendingDownloads"
                                     ref="downloadProgressBar"
                                     key="download-progress-bar" />
 
+                                -->
                                 <SpaceUploads
                                     ref="spaceUploads"
                                     key="space-uploads"
@@ -438,7 +457,6 @@ const view = reactive({
                                     @select-all="space.cards?.selectAll()"
                                     @clear="space.cards?.clear()"
                                     @copy="space.navigation.copySelection"
-                                    @download="actions.download(space.cards?.selectedUids ?? [])"
                                     :is-trash="!!props.isTrash"
                                     @delete="space.cards?.requestDelete()" />
                                 <SpaceClipboardBar v-if="actions.count" key="clipboard" :clipboard="actions" :shortcuts="space.clipboardShortcuts" />
@@ -475,7 +493,7 @@ const view = reactive({
                                     <DropdownMenuFileTypes
                                         ref="dropdownMenuFileTypes"
                                         key="dropdown-menu-file-types"
-                                        :file-type-groups="browser.fileTypeGroups"
+                                        :file-type-groups="fileTypeGroups"
                                         v-model:types="fileFilters.types" />
                                 </BottomBarSideLeft>
 
@@ -645,6 +663,7 @@ const view = reactive({
             </PageSection>
         </PageMain>
 
+        <!--
         <Transition
             enter-active-class="transition-[width,opacity] duration-250 ease-out motion-reduce:transition-none"
             enter-from-class="w-0! opacity-0"
@@ -653,17 +672,18 @@ const view = reactive({
             <PageAside v-if="details.open" class="w-sidebar-width max-w-full overflow-hidden">
                 <SpaceSidebarDetails
                     ref="spaceSidebarDetails"
-                    :key="`space-sidebar-details-${browser.selectedSpace.uid}`"
+                    :key="`space-sidebar-details-${props.selectedSpace.uid}`"
                     :selected-files="space.cards?.selectedFiles ?? []"
                     :selection-summary="space.cards?.selectionSummary"
                     @open="view.open"
                     @close="details.toggle"
-                    :is-trash="!!props.isTrash"
-                    @rename="actions.rename($event.uid, $event.type)"
-                    @download="actions.download([$event.uid])"
+                    :is-trash="props.isTrash"
+                    @rename="dialogRenameFile?.show($event)"
+                    @download="download"
                     @delete="space.cards?.requestDelete()" />
             </PageAside>
         </Transition>
+        -->
     </Page>
 
     <!--

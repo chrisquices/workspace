@@ -7,20 +7,6 @@
 @source "../../../../../projects/lib-strata/ui/blocks/icon-picker";
 @source "../../../../../projects/lib-strata/ui/blocks/video-player";
 
-@font-face {
-  font-family: "Geist";
-  src: url("../../../../../projects/lib-strata/ui/fonts/geist/Geist-Variable.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Space Grotesk";
-  src: url("../../../../../projects/lib-strata/ui/fonts/space-grotesk/SpaceGrotesk-500.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-
 @layer base {
   *,
   ::before,

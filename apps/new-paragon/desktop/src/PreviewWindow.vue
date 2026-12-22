@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { nextTick, shallowRef } from "vue";
-import { Toast } from "@/components/primitives/toast";
 import Preview from "@/components/blocks/preview/Preview.vue";
 import type { PreviewActions } from "@/components/blocks/preview/types";
 import type { PreviewAction, PreviewState } from "./bridge";
@@ -39,13 +38,11 @@ function send(action: PreviewAction["action"]) {
 const actions: PreviewActions = {
     get isTrash() { return !!current.value?.isTrash; },
     rename() { send("rename"); },
-    download() { send("download"); },
     deleteFile() { send("deleteFile"); },
 };
 </script>
 
 <template>
-    <Toast position="top-center" />
     <Preview
         v-if="current"
         :open="true"

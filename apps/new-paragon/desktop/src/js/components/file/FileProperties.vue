@@ -12,11 +12,8 @@ const props = defineProps<{
     <!-- File properties -->
     <KeyValueList class="[&_dt]:first-letter:uppercase" :entries="{
             Name: props.selectedFile.name,
-            Type: props.selectedFile.type,
-            ...(props.selectedFile.extension && { Format: props.selectedFile.extension.toUpperCase() }),
+            Type: props.selectedFile.extension.toUpperCase() || props.selectedFile.type,
             Size: props.selectedFile.sizeFormatted ?? '—',
-            ...(props.selectedFile.dimensions && { Dimensions: props.selectedFile.dimensions }),
-            ...(props.selectedFile.durationFormatted && { Duration: props.selectedFile.durationFormatted }),
             Created: props.selectedFile.createdAtFormatted ?? '—',
         }" />
 </template>

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { Check, Plus } from "@lucide/vue";
 import { computed, reactive, useTemplateRef, watch } from "vue";
+import { toastFirstValidationError, useInertiaHelperForm } from "@/lib/inertia-helper";
 import { Badge } from "@/components/primitives/badge";
 import { Button } from "@/components/primitives/button";
 import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxItemIndicator, ComboboxList, ComboboxViewport } from "@/components/primitives/combobox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
 import { toast } from "@/components/primitives/toast";
+import { addTags, tagOptions } from "@/actions/App/Http/Controllers/FileController";
 import FileTagList from "@/components/blocks/file/FileTagList.vue";
-import type { FileTagOption } from "../../../bridge";
+import type { FileTagOption } from "@/types/space";
 
 const props = defineProps<{
     uid: string
@@ -15,37 +17,43 @@ const props = defineProps<{
 
 const addTagBadge = useTemplateRef<InstanceType<typeof Badge>>("addTagBadge");
 const searchPanel = useTemplateRef<HTMLElement>("searchPanel");
-// region --- Tag assignment
-const newFileTagsDialog = reactive({
-    isOpen: false,
-    processing: false,
-    error: "",
-
-    setOpen(open: boolean) {
-        if (newFileTagsDialog.processing) return;
-        newFileTagsDialog.isOpen = open;
-        newFileTagsDialog.error = "";
+const newFileTagsDialog = useInertiaHelperForm({
+    config: {
+        openable: true,
+        minimumLoading: false,
     },
+    form: {
+        tagIds: [] as number[],
 
-    async handleSubmit() {
-        if (this.processing || !tagPicker.selected.length) return;
-        this.processing = true;
-        this.error = "";
-        try {
-            const ids = tagPicker.selected.map(tag => tag.id);
-            await window.webkit.messageHandlers.fileTags.postMessage({ action: "add", uid: props.uid, ids });
-            this.isOpen = false;
-            toast.success("Tags added");
-        } catch (error) {
-            this.error = error instanceof Error ? error.message : String(error);
-        } finally {
-            this.processing = false;
-        }
+        handleSubmit(): void {
+            if (this.processing) return;
+
+            this.tagIds = tagPicker.selected.map(function (tag) {
+                return tag.id;
+            });
+            if (!this.tagIds.length) return;
+
+            this.submit();
+        },
+
+        submit(): void {
+            this.post(addTags.url(props.uid), {
+                only: ["items"],
+                preserveScroll: true,
+                preserveState: true,
+
+                onSuccess: function () {
+                    newFileTagsDialog.hide();
+                    toast.success("Tags added");
+                },
+
+                onError: function (errors) {
+                    toastFirstValidationError(errors);
+                },
+            });
+        },
     },
 });
-// endregion
-
-// region --- Tag search and selection
 const tagPicker = reactive({
     search: "",
     selected: [] as FileTagOption[],
@@ -59,7 +67,7 @@ const tagPicker = reactive({
         tagPicker.selected = [];
         tagPicker.listOpen = false;
 
-        newFileTagsDialog.setOpen(true);
+        newFileTagsDialog.show();
     },
 
     openOptions(): void {
@@ -77,8 +85,27 @@ const tagPicker = reactive({
 
     async load(search: string, signal: AbortSignal): Promise<void> {
         try {
-            const tags = await window.webkit.messageHandlers.fileTags.postMessage({ action: "options", uid: props.uid, search });
-            if (!signal.aborted) tagPicker.options = tags;
+            const url = tagOptions.url(props.uid, {
+                query: {
+                    search: search,
+                },
+            });
+            const response = await fetch(url, {
+                headers: {
+                    Accept: "application/json",
+                },
+                signal: signal,
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not load tags.");
+            }
+
+            const data = await response.json() as { tags: FileTagOption[] };
+
+            if (!signal.aborted) {
+                tagPicker.options = data.tags;
+            }
         } catch {
             if (!signal.aborted) {
                 tagPicker.failed = true;
@@ -122,7 +149,6 @@ watch(
         });
     },
 );
-// endregion
 </script>
 
 <template>
@@ -153,7 +179,7 @@ watch(
                         v-model="tagPicker.selected"
                         v-model:open="tagPicker.listOpen"
                         multiple
-                        :disabled="newFileTagsDialog.processing" by="id">
+                        :disabled="newFileTagsDialog.processing">
                         <ComboboxAnchor class="rounded-md border border-border bg-input">
                             <ComboboxInput v-model="tagPicker.search" placeholder="Search tags…" maxlength="255" aria-label="Search tags" @click.exact="tagPicker.openOptions" @focus="tagPicker.openOptions" />
                         </ComboboxAnchor>
@@ -183,11 +209,10 @@ watch(
                     :tags="tagPicker.selected" />
             </div>
 
-            <p v-if="newFileTagsDialog.error" role="alert" class="text-sm text-destructive">{{ newFileTagsDialog.error }}</p>
             <DialogFooter>
 
                 <!-- Add Tag -->
-                <Button type="button" variant="primary" size="default" :loading="newFileTagsDialog.processing" :disabled="!tagPicker.selected.length || newFileTagsDialog.processing" @click.exact="newFileTagsDialog.handleSubmit()">
+                <Button type="button" variant="primary" size="default" :loading="newFileTagsDialog.processing" :disabled="!tagPicker.selected.length || newFileTagsDialog.processing" @click.exact="newFileTagsDialog.handleSubmit">
                     <span>Add Tag</span>
                 </Button>
             </DialogFooter>

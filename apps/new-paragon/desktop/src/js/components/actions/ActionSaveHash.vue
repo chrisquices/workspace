@@ -18,7 +18,7 @@ const emit = defineEmits<{ trigger: [] }>();
         v-bind="props"
         @trigger="emit('trigger')">
         <Hash aria-hidden="true" />
-        <span>Save Hash</span>
+        <span>Save Hash (DELETE LATER)</span>
     </ActionControl>
 </template>
 

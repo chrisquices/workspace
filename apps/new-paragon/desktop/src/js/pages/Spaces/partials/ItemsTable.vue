@@ -113,7 +113,6 @@ const table = reactive({
                 <ContextMenuTrigger as-child :disabled="!props.clipboard" @contextmenu.stop>
                     <TableRow
                         class="relative cursor-pointer data-[state=selected]:bg-accent/10"
-                        :class="{ 'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 duration-300 ease-out': props.clipboard?.wasTransferred(item.uid) }"
                         v-bind="props.view.cards.itemAttrs(item, index)"
                         :data-state="props.view.selection.selectedKeys.has(item.uid) ? 'selected' : undefined"
                         @dblclick.exact="props.view.cards.open(item)">
@@ -133,7 +132,6 @@ const table = reactive({
                                     ref="filePreview"
                                     :key="`file-preview-${item.uid}`"
                                     play-on-hover
-                                    lazy
                                     class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]"
                                     icon-class="size-[calc(50%+0.1875rem)]"
                                     :item="item" />

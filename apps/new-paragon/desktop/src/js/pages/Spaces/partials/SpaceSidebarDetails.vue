@@ -6,12 +6,10 @@ import { Grid, GridItem, GridItemContent, GridItemOverlay } from "@/components/p
 import { Sidebar, SidebarContent, SidebarHeader, SidebarHeaderAction, SidebarHeaderTitle } from "@/components/primitives/sidebar";
 import { transparentSurface } from "@/lib/ui";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
-import FileDetails from "@/components/blocks/file/FileDetails.vue";
-import FilePreview from "@/components/blocks/file/FilePreview.vue";
+import { FileDetails, FilePreview } from "@/components/blocks/file";
 import ActionCloseDetails from "@/components/blocks/actions/ActionCloseDetails.vue";
 import EmptySelection from "@/pages/Spaces/partials/EmptySelection.vue";
-import type { SpaceItem } from "../space-browser";
-import type { SpaceSelectionSummary } from "../space-grid";
+import type { SpaceItem, SpaceSelectionSummary } from "@/types/space";
 
 const props = defineProps<{
     selectedFiles: SpaceItem[]

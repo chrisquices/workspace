@@ -5,9 +5,6 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogT
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/primitives/field";
 import { Form } from "@/components/primitives/form";
 import { Input } from "@/components/primitives/input";
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/primitives/input-group";
-
-const emit = defineEmits<{ save: [] }>();
 </script>
 
 <template>
@@ -24,28 +21,14 @@ const emit = defineEmits<{ save: [] }>();
                 <DialogTitle>{{ files.prompt.title }}</DialogTitle>
             </DialogHeader>
 
-            <Form id="new-folder-dialog-form" @submit.prevent="emit('save')">
+            <Form id="new-folder-dialog-form" @submit.prevent="files.save()">
                 <FieldGroup>
 
                     <!-- Folder Name -->
                     <Field orientation="vertical" :data-invalid="Boolean(files.error)">
-                        <FieldLabel for="new-folder-dialog-form-name">{{ files.prompt.title === 'Rename Collection' ? 'Collection Name' : 'Name' }}</FieldLabel>
+                        <FieldLabel for="new-folder-dialog-form-name">Name</FieldLabel>
                         <FieldContent>
-                            <InputGroup v-if="files.prompt.suffix">
-                                <InputGroupInput
-                                    id="new-folder-dialog-form-name"
-                                    type="text"
-                                    v-model="files.prompt.name"
-                                    required
-                                    :maxlength="255 - files.prompt.suffix.length"
-                                    :disabled="files.processing" />
-
-                                <InputGroupAddon align="inline-end">
-                                    <InputGroupText>{{ files.prompt.suffix }}</InputGroupText>
-                                </InputGroupAddon>
-                            </InputGroup>
                             <Input
-                                v-else
                                 id="new-folder-dialog-form-name"
                                 type="text"
                                 v-model="files.prompt.name"
@@ -69,7 +52,7 @@ const emit = defineEmits<{ save: [] }>();
                 </DialogClose>
 
                 <!-- Save -->
-                <Button type="submit" form="new-folder-dialog-form" variant="primary" size="default" :loading="files.processing" :disabled="files.processing || !files.prompt.name.trim()" title="Save" aria-label="Save">
+                <Button type="submit" form="new-folder-dialog-form" variant="primary" size="default" :loading="files.processing" :disabled="files.processing" title="Save" aria-label="Save">
                     <span>Save</span>
                 </Button>
             </DialogFooter>

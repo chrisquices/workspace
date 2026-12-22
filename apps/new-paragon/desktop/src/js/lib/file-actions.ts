@@ -1,6 +1,4 @@
 import { inject, provide, reactive, type InjectionKey } from "vue";
-import { toast } from "@/components/primitives/toast";
-import type { SpaceItem } from "@/pages/Spaces/space-browser";
 import { editFolder, type FolderCommand } from "../../bridge";
 
 function parts(path: string) {
@@ -13,54 +11,29 @@ function reason(error: unknown) {
 
 export const files = reactive({
     processing: false,
-    downloading: false,
-    generating: new Set<string>(),
-    hashing: new Set<string>(),
     error: "",
     clipboard: [] as string[],
-    transferred: new Set<string>(),
-    prompt: null as null | { action: "create" | "rename"; path: string; title: string; name: string; suffix: string },
+    prompt: null as null | { action: "create" | "rename"; path: string; title: string; name: string },
     trash: [] as string[],
 
     create(parent: string) {
         if (files.processing) return;
         const title = !parent ? "New Space" : parent.includes("/") ? "New Folder" : "New Collection";
         files.error = "";
-        files.prompt = { action: "create", path: parent, title, name: "", suffix: "" };
+        files.prompt = { action: "create", path: parent, title, name: "" };
     },
 
-    rename(path: string, type: SpaceItem["type"] = "folder") {
+    rename(path: string) {
         if (files.processing) return;
         files.error = "";
-        const components = parts(path);
-        const name = components.at(-1)!;
-        const extensionStart = type === "folder" ? -1 : name.lastIndexOf(".");
-        const suffix = extensionStart === -1 ? "" : name.slice(extensionStart);
-        const title = components.length === 2 ? "Rename Collection" : "Rename";
-        files.prompt = { action: "rename", path, title, name: name.slice(0, name.length - suffix.length), suffix };
+        files.prompt = { action: "rename", path, title: "Rename", name: parts(path).at(-1)! };
     },
 
     async save() {
-        if (!files.prompt?.name.trim() || files.processing) return;
-        const { action, path, name, suffix } = files.prompt;
-        const command = { action, path: parts(path), name: action === "create" ? name.trim() : name + suffix };
-        if (await perform([command])) {
+        if (!files.prompt || files.processing) return;
+        const { action, path, name } = files.prompt;
+        if (await perform([{ action, path: parts(path), name }])) {
             files.prompt = null;
-            return command;
-        }
-    },
-
-    async analyze(action: "generate" | "hash", uid?: string) {
-        const pending = action === "hash" ? files.hashing : files.generating;
-        if (!uid || pending.has(uid)) return;
-        pending.add(uid);
-        try {
-            await window.webkit.messageHandlers.fileTags.postMessage({ action, uid });
-            toast.success(action === "hash" ? "Hash saved" : "Tags generated");
-        } catch (error) {
-            toast.error(reason(error));
-        } finally {
-            pending.delete(uid);
         }
     },
 
@@ -101,19 +74,13 @@ export const files = reactive({
     },
 });
 
-let transferTimer: number | undefined;
-
 async function perform(commands: FolderCommand[]): Promise<boolean> {
     files.processing = true;
     files.error = "";
     let completed = 0;
-    const transferred = new Set<string>();
     try {
         for (const command of commands) {
-            const result = await editFolder(command);
-            if ((command.action === "move" || command.action === "copy") && typeof result === "string") {
-                transferred.add([...command.destination, result].join("/"));
-            }
+            await editFolder(command);
             completed++;
             if (command.action !== "create") {
                 const source = command.path.join("/");
@@ -129,11 +96,6 @@ async function perform(commands: FolderCommand[]): Promise<boolean> {
         return false;
     } finally {
         files.processing = false;
-        if (transferred.size) {
-            files.transferred = transferred;
-            window.clearTimeout(transferTimer);
-            transferTimer = window.setTimeout(() => files.transferred.clear(), 350);
-        }
         window.dispatchEvent(new Event("paragon-folder-change"));
     }
 }
@@ -157,7 +119,6 @@ function spaceActions(space: string, location: () => string) {
 
     const actions = reactive({
         get count() { return files.clipboard.length; },
-        wasTransferred(uid: string) { return files.transferred.has(absolute(uid)); },
         get processing() { return files.processing; },
         get restriction() { return restriction(location(), true); },
         get canPasteHere() { return !!files.clipboard.length && !files.processing && !restriction(location(), false); },
@@ -174,20 +135,8 @@ function spaceActions(space: string, location: () => string) {
                 action: "move", path: parts(absolute(uid)), destination: parts(absolute(destination)),
             })));
         },
-        async download(uids: string[]) {
-            if (files.downloading || !uids.length) return;
-            files.error = "";
-            files.downloading = true;
-            try {
-                await window.webkit.messageHandlers.download.postMessage(uids.map(uid => parts(absolute(uid))));
-            } catch (error) {
-                files.error = reason(error);
-            } finally {
-                files.downloading = false;
-            }
-        },
         create(uid = location()) { files.create(absolute(uid)); },
-        rename(uid: string, type?: SpaceItem["type"]) { files.rename(absolute(uid), type); },
+        rename(uid: string) { files.rename(absolute(uid)); },
         remove(uids: string[]) { files.confirmTrash(uids.map(absolute)); },
         copy(uids: string[]) { files.copy(uids.map(absolute)); },
         clear() { files.copy([]); },

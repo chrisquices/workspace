@@ -15,7 +15,7 @@ type PreviewMessage = ((PreviewState & { open: boolean }) | { session: number; f
 export interface PreviewAction {
     session: number;
     uid?: string;
-    action: "previous" | "next" | "rename" | "download" | "deleteFile" | "close";
+    action: "previous" | "next" | "rename" | "deleteFile" | "close";
 }
 
 export type LibraryEdit =
@@ -31,41 +31,7 @@ export interface FolderTreeEntry {
     itemCount: string;
 }
 
-export interface FileTag {
-    name: string;
-    category: string;
-}
-
-export interface FileTagOption extends FileTag {
-    id: number;
-}
-
-interface FileTagHandler {
-    postMessage(command: { action: "list"; uid: string }): Promise<{ tags: FileTag[]; generating: boolean }>;
-    postMessage(command: { action: "options"; uid: string; search: string }): Promise<FileTagOption[]>;
-    postMessage(command: { action: "add"; uid: string; ids: number[] }): Promise<boolean>;
-    postMessage(command: { action: "hash" | "generate"; uid: string }): Promise<boolean>;
-}
-
-export interface MediaProperties {
-    width?: string;
-    height?: string;
-    duration?: string;
-    dimensions?: string;
-    durationFormatted?: string;
-    artist?: string;
-}
-
-export interface IndexedEntry {
-    name: string;
-    identity: string;
-    recordId: string;
-    revision?: string;
-    previews?: string;
-}
-
 export interface FolderEntry {
-    identity?: string;
     name: string;
     recordId?: string;
     icon?: string;
@@ -90,8 +56,6 @@ export type FolderCommand =
 
 declare global {
     interface WindowEventMap {
-        "paragon-tags-changed": CustomEvent<string>;
-        "paragon-media-info": CustomEvent<{ uid: string; revision: string; properties: MediaProperties }>;
         "paragon-preview-action": CustomEvent<PreviewAction>;
     }
 
@@ -104,12 +68,8 @@ declare global {
                 seekPreview: { postMessage(request: { session: number; uid: string; key: "ArrowLeft" | "ArrowRight" }): void };
                 previewAction?: { postMessage(action: PreviewAction): void };
                 editLibrary: { postMessage(edit: LibraryEdit): Promise<boolean> };
-                fileTags: FileTagHandler;
-                download: { postMessage(paths: string[][]): Promise<boolean> };
                 openTrash: { postMessage(message: null): Promise<boolean> };
-                editFolder: { postMessage(command: FolderCommand): Promise<true | string> };
-                mediaProperties: { postMessage(uids: string[]): Promise<Record<string, MediaProperties>> };
-                directoryInfo: { postMessage(path: string[]): Promise<IndexedEntry[]> };
+                editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
                 folderTree: { postMessage(spaceUid: string): Promise<FolderTreeEntry[]> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };
             };
@@ -130,7 +90,7 @@ export function listFolder(path: string[]) {
 }
 
 export async function editFolder(command: FolderCommand) {
-    return window.webkit.messageHandlers.editFolder.postMessage(command);
+    await window.webkit.messageHandlers.editFolder.postMessage(command);
 }
 
 export async function uploadFile(path: string[], file: File, id: string, signal: AbortSignal, progress: (loaded: number) => void) {

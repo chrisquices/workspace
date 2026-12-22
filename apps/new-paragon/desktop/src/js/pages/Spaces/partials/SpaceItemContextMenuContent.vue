@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { files, useSpaceActions } from "@/lib/file-actions";
+import { useSpaceActions } from "@/lib/file-actions";
 import { computed } from "vue";
 import { Files } from "@lucide/vue";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
@@ -89,7 +89,7 @@ const actions = useSpaceActions();
                 aria-label="Rename"
                 :tooltip="true"
                 :disabled="actions.processing"
-                @trigger="actions.rename(props.item.uid, props.item.type)" />
+                @trigger="actions.rename(props.item.uid)" />
 
             <!-- Copy -->
             <ActionCopy
@@ -123,8 +123,7 @@ const actions = useSpaceActions();
                 title="Download"
                 aria-label="Download"
                 :tooltip="true"
-                :disabled="files.downloading"
-                @trigger="actions.download(props.targets)" />
+                disabled />
         </ContextMenuIconRow>
 
         <!-- Separator -->
@@ -139,8 +138,7 @@ const actions = useSpaceActions();
             title="Generate Tags"
             aria-label="Generate Tags"
             :tooltip="false"
-            :disabled="!props.item.recordId || files.generating.has(props.item.recordId)"
-            @trigger="files.analyze('generate', props.item.recordId)" />
+            disabled />
 
         <!-- Save Hash -->
         <ActionSaveHash
@@ -151,8 +149,7 @@ const actions = useSpaceActions();
             title="Save Hash"
             aria-label="Save Hash"
             :tooltip="false"
-            :disabled="!props.item.recordId || files.hashing.has(props.item.recordId)"
-            @trigger="files.analyze('hash', props.item.recordId)" />
+            disabled />
 
         <!-- Delete -->
         <ActionDelete

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
-import { useIntersectionObserver, useMediaQuery } from "@vueuse/core";
+import { computed, nextTick, reactive, useTemplateRef, watch } from "vue";
+import { useMediaQuery } from "@vueuse/core";
 import { DotLoader } from "@/components/primitives/dot-loader";
 import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
@@ -10,21 +10,8 @@ const props = defineProps<{
     item: SpaceItem
     iconClass?: string
     playOnHover?: boolean
-    lazy?: boolean
 }>();
 
-// region --- Thumbnail
-const container = useTemplateRef<HTMLElement>("container");
-// Table rows are all mounted at once. The grid already virtualizes its cards.
-const requested = ref(!props.lazy);
-if (props.lazy) {
-    const { stop } = useIntersectionObserver(container, entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
-        requested.value = true;
-        stop();
-    });
-}
-const requestedUrl = computed(() => requested.value ? props.item.thumbnailUrl : null);
 const thumbnail = reactive({
     image: useTemplateRef<HTMLImageElement>("image"),
 
@@ -42,12 +29,10 @@ const thumbnail = reactive({
 });
 
 const thumbnailSrc = computed(function () {
-    return thumbnail.failed ? null : requestedUrl.value;
+    return thumbnail.failed ? null : props.item.thumbnailUrl;
 });
-const failedPreviews = reactive(new Set<string>());
 const previewFiles = computed(function () {
-    if (!requested.value) return [];
-    return props.item.previewFiles?.filter(url => !failedPreviews.has(url)).slice(0, 4) ?? [];
+    return props.item.previewFiles?.slice(0, 4) ?? [];
 });
 const placeholderStyle = computed(function () {
     if (thumbnailSrc.value || previewFiles.value.length) {
@@ -58,9 +43,6 @@ const placeholderStyle = computed(function () {
 
     return swatch ? { backgroundColor: swatch.bg, color: swatch.accent } : undefined;
 });
-// endregion
-
-// region --- Animated Preview
 const animation = reactive({
     hovered: false,
     enabled: useMediaQuery("(prefers-reduced-motion: no-preference)"),
@@ -80,12 +62,11 @@ watch(
     },
 );
 
-// endregion
-
-// region --- Thumbnail Decoding
 watch(
     [
-        requestedUrl,
+        function () {
+            return props.item.thumbnailUrl;
+        },
         function () {
             return !props.item.thumbnailUrl && props.item.supportsThumbnail && props.item.thumbnailPending;
         },
@@ -129,12 +110,10 @@ watch(
         immediate: true,
     },
 );
-// endregion
 </script>
 
 <template>
     <div
-        ref="container"
         data-slot="file-preview"
         class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted"
         :aria-busy="!thumbnail.settled"
@@ -142,7 +121,7 @@ watch(
         @pointerleave="animation.hovered = false">
 
         <!-- Loading indicator -->
-        <DotLoader v-if="props.item.thumbnailPending || (thumbnailSrc && !thumbnail.ready)" label="Generating thumbnail" />
+        <DotLoader v-if="props.item.thumbnailPending" label="Generating thumbnail" />
 
         <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                     @after-enter="thumbnail.finish">
@@ -172,8 +151,6 @@ watch(
                         v-for="(url, index) in previewFiles"
                         :key="url"
                         :src="url"
-                        @error="failedPreviews.add(url)"
-                        loading="lazy"
                         alt=""
                         decoding="async"
                         class="size-full object-cover"

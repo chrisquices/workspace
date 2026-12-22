@@ -60,20 +60,6 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(nil, "Invalid folder request.")
             return
         }
-        if message.name == "download" {
-            guard let paths = message.body as? [[String]], let window = message.webView?.window else {
-                replyHandler(nil, "Invalid download request.")
-                return
-            }
-            Task {
-                do {
-                    replyHandler(try await FileDownload.save(paths, in: window), nil)
-                } catch {
-                    replyHandler(nil, error.localizedDescription)
-                }
-            }
-            return
-        }
         if message.name == "openTrash" {
             do {
                 let trash = try FileManager.default.url(for: .trashDirectory, in: .userDomainMask,
@@ -104,36 +90,6 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
         }
         guard monitor != nil else {
             replyHandler(nil, "Could not start live folder monitoring.")
-            return
-        }
-        if message.name == "directoryInfo", let path = message.body as? [String] {
-            Task {
-                do {
-                    replyHandler(try await fileIndex.directoryInfo(path), nil)
-                } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
-                    replyHandler([], nil)
-                } catch {
-                    replyHandler(nil, error.localizedDescription)
-                }
-            }
-            return
-        }
-        if message.name == "mediaProperties" {
-            guard let uids = message.body as? [String], uids.count <= 32,
-                  uids.allSatisfy({ UUID(uuidString: $0) != nil }) else {
-                replyHandler(nil, "Invalid media request.")
-                return
-            }
-            Task {
-                var result = [String: [String: String]]()
-                for uid in uids {
-                    // A bad file or a concurrent move should not prevent sorting the rest.
-                    guard let file = try? await fileIndex.file(uid),
-                          let properties = try? await ThumbnailCache.shared.properties(file) else { continue }
-                    result[uid + "?v=" + file.revision] = properties
-                }
-                replyHandler(result, nil)
-            }
             return
         }
         if message.name == "folderTree" {
@@ -179,11 +135,8 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             }
             Task {
                 do {
-                    if let transferredName = try await editor.perform(command, metadata: metadata) {
-                        replyHandler(transferredName, nil)
-                    } else {
-                        replyHandler(true, nil)
-                    }
+                    try await editor.perform(command, metadata: metadata)
+                    replyHandler(true, nil)
                 } catch let error as CocoaError where error.code == .fileWriteFileExists {
                     replyHandler(nil, "An item with that name already exists.")
                 } catch {

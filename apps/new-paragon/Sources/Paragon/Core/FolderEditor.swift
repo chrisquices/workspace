@@ -85,7 +85,7 @@ actor FolderEditor {
     }
 
 
-    func perform(_ command: FolderCommand, metadata: LibraryMetadata) throws -> String? {
+    func perform(_ command: FolderCommand, metadata: LibraryMetadata) throws {
         let path = command.path
         switch command.action {
         case .upload:
@@ -105,7 +105,7 @@ actor FolderEditor {
         case .rename:
             let source = try Folder.source(at: path)
             let name = try command.requestedName()
-            if name.utf8.elementsEqual(source.lastPathComponent.utf8) { return nil }
+            if name.utf8.elementsEqual(source.lastPathComponent.utf8) { return }
             try Self.move(source, to: source.deletingLastPathComponent().appendingPathComponent(name))
         case .copy, .move:
             let source = try Folder.source(at: path)
@@ -130,14 +130,11 @@ actor FolderEditor {
             if command.action == .move {
                 guard !sameParent else { throw EditError.sameFolder }
                 try Self.move(source, to: target)
-                return target.lastPathComponent
             } else {
                 let output = sameParent ? try duplicateURL(for: source) : target
                 try manager.copyItem(at: source, to: output)
-                return output.lastPathComponent
             }
         }
-        return nil
     }
 
     static func move(_ source: URL, to target: URL) throws {

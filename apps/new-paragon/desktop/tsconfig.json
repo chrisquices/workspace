@@ -33,7 +33,6 @@
         }
     },
     "files": [
-        "src/main.ts",
-        "src/js/components/file-picker/index.ts"
+        "src/main.ts"
     ]
 }

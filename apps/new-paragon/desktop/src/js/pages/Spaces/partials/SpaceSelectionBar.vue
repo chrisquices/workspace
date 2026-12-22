@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { FloatingActionBar } from "@/components/blocks/floating-action-bar";
-import { files } from "@/lib/file-actions";
 import { formatFileSize } from "@/lib/file-size";
 import ActionSelectAll from "@/components/blocks/actions/ActionSelectAll.vue";
 import ActionCopy from "@/components/blocks/actions/ActionCopy.vue";
@@ -65,8 +64,7 @@ const emit = defineEmits<{
             size="sm"
             title="Download"
             :tooltip="false"
-            :disabled="files.downloading"
-            @trigger="emit('download')" />
+            disabled />
 
         <!-- Delete -->
         <ActionDelete

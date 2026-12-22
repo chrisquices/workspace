@@ -31,20 +31,16 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             return
         }
         let folders = FolderBridge(index: index)
-        let tags = TagBridge(index: index, files: folders.fileIndex)
-        let config = Self.webConfiguration(fileIndex: folders.fileIndex, tags: tags)
+        let config = Self.webConfiguration(artwork: folders.fileIndex)
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editLibrary")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "listFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "folderTree")
-        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "directoryInfo")
-        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "mediaProperties")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "openTrash")
-        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "download")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
-        let preview = PreviewWindow(browser: web, index: index, fileIndex: folders.fileIndex, tags: tags)
+        let preview = PreviewWindow(browser: web, index: index)
         config.userContentController.add(preview, name: "showPreview")
         config.userContentController.add(preview, name: "seekPreview")
         self.preview = preview
@@ -57,10 +53,9 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    static func webConfiguration(fileIndex: FileIndex, tags: TagBridge) -> WKWebViewConfiguration {
+    static func webConfiguration(artwork: FileIndex? = nil) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
-        config.userContentController.addScriptMessageHandler(tags, contentWorld: .page, name: "fileTags")
-        config.setURLSchemeHandler(PreviewHandler(fileIndex: fileIndex), forURLScheme: "paragon-media")
+        config.setURLSchemeHandler(PreviewHandler(artwork: artwork), forURLScheme: "paragon-media")
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         return config

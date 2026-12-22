@@ -88,6 +88,7 @@ const emit = defineEmits<{
             class="w-full"
             title="Download"
             :tooltip="true"
+            disabled
             @trigger="emit('download', props.selectedFile)" />
 
         <!-- Delete -->
