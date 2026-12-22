@@ -5,7 +5,7 @@ import { useFileDialog, useObjectUrl } from "@vueuse/core";
 import { computed, reactive, shallowRef } from "vue";
 import { files } from "@/lib/file-actions";
 import { spaceTypes as types } from "../space-settings";
-import { supportedFileFormats } from "@/lib/upload-constraints";
+import { supportedFileFormats, supportedFileTypeGroups as fileTypeGroups } from "@/lib/upload-constraints";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/primitives/avatar";
 import { Button } from "@/components/primitives/button";
 import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
@@ -169,11 +169,6 @@ imagePicker.dialog.onChange(function (files) {
 // endregion
 
 // region --- Space types and formats ----------------------------------------------------------------------------------
-const fileTypeGroups = Object.entries(supportedFileFormats).map(([type, extensions]) => ({
-    type,
-    label: ({ image: "Images", audio: "Audio", video: "Videos", documents: "Documents" } as Record<string, string>)[type],
-    formats: extensions.map(extension => ({ key: "extension:" + extension, label: extension.toUpperCase() })),
-}));
 const singleFamily = computed(() => types[editSpaceDialog.type]?.singleFamily);
 const formats = computed(() => new Set(editSpaceDialog.allowedExtensions.map(function (extension) { return (`extension:${extension}`); })));
 const fileTypes = reactive({

@@ -9,6 +9,12 @@ struct Thumbnail: Sendable {
     var data: Data?
     var mime = "image/jpeg"
     var properties = [String: String]()
+
+    mutating func setDimensions(width: Int, height: Int) {
+        properties["width"] = String(width)
+        properties["height"] = String(height)
+        properties["dimensions"] = "\(width) × \(height)"
+    }
 }
 
 // This database contains only reproducible previews. A move leaves the key intact.
@@ -64,16 +70,31 @@ actor ThumbnailCache {
         return result
     }
 
-    private func render(_ url: URL, animated: Bool) async throws -> Thumbnail {
+    // Sorting must include offscreen items without decoding their pictures or video frames.
+    func properties(_ file: IndexedFile) async throws -> [String: String] {
+        if let cache = try? database(),
+           let data = try? await cache.read({ db in
+               try Data.fetchOne(db, sql: """
+                   SELECT properties FROM thumbnails WHERE uid = ? AND animated = 0 AND revision = ?
+                   """, arguments: [file.uid, file.revision])
+           }), let cached = try? JSONDecoder().decode([String: String].self, from: data) {
+            return cached
+        }
+        let result = try await render(file.url, animated: false, metadataOnly: true)
+        try file.validate()
+        return result.properties
+    }
+
+    private func render(_ url: URL, animated: Bool, metadataOnly: Bool = false) async throws -> Thumbnail {
         guard let type = UTType(filenameExtension: url.pathExtension) else { throw URLError(.unsupportedURL) }
         if animated {
             guard type.conforms(to: .movie) else { throw URLError(.unsupportedURL) }
             return try await animation(AVURLAsset(url: url))
         }
         if type.conforms(to: .image), let source = CGImageSourceCreateWithURL(url as CFURL, nil) {
-            return try image(source)
+            return try image(source, metadataOnly: metadataOnly)
         }
-        if type.conforms(to: .pdf), let page = PDFDocument(url: url)?.page(at: 0) {
+        if !metadataOnly, type.conforms(to: .pdf), let page = PDFDocument(url: url)?.page(at: 0) {
             let size = page.bounds(for: .cropBox).size
             let scale = 384 / max(1, max(size.width, size.height))
             let pageImage = page.thumbnail(of: CGSize(width: size.width * scale, height: size.height * scale), for: .cropBox)
@@ -85,29 +106,35 @@ actor ThumbnailCache {
         let asset = AVURLAsset(url: url)
         var thumbnail = Thumbnail()
         if type.conforms(to: .movie) {
-            let generator = Self.frames(asset)
-            let frame = try await generator.image(at: .zero).image
-            thumbnail = try encode(frame)
+            if !metadataOnly {
+                let generator = Self.frames(asset)
+                let frame = try await generator.image(at: .zero).image
+                thumbnail = try encode(frame)
+            }
             if let track = try await asset.loadTracks(withMediaType: .video).first {
                 let size = try await track.load(.naturalSize)
                 let transform = try await track.load(.preferredTransform)
                 let display = size.applying(transform)
-                thumbnail.properties["dimensions"] = "\(Int(abs(display.width))) × \(Int(abs(display.height)))"
+                if let width = Int(exactly: abs(display.width).rounded()),
+                   let height = Int(exactly: abs(display.height).rounded()) {
+                    thumbnail.setDimensions(width: width, height: height)
+                }
             }
         } else {
             let metadata = try await asset.load(.commonMetadata)
-            if let cover = metadata.first(where: { $0.commonKey == .commonKeyArtwork }),
+            if !metadataOnly, let cover = metadata.first(where: { $0.commonKey == .commonKeyArtwork }),
                let data = try? await cover.load(.dataValue),
                let source = CGImageSourceCreateWithData(data as CFData, nil) {
-                thumbnail = try image(source)
-                thumbnail.properties.removeValue(forKey: "dimensions")
+                thumbnail = (try? image(source, metadataOnly: false)) ?? Thumbnail()
+                thumbnail.properties.removeAll()
             }
             if let artist = metadata.first(where: { $0.commonKey == .commonKeyArtist }) {
                 thumbnail.properties["artist"] = try? await artist.load(.stringValue)
             }
         }
-        if let seconds = try? await asset.load(.duration).seconds, seconds.isFinite, seconds >= 0 {
-            let value = Int(seconds)
+        if let seconds = try? await asset.load(.duration).seconds, seconds >= 0,
+           let value = Int(exactly: seconds.rounded(.down)) {
+            thumbnail.properties["duration"] = String(seconds)
             thumbnail.properties["durationFormatted"] = value >= 3600
                 ? String(format: "%d:%02d:%02d", value / 3600, value / 60 % 60, value % 60)
                 : String(format: "%02d:%02d", value / 60, value % 60)
@@ -115,19 +142,22 @@ actor ThumbnailCache {
         return thumbnail
     }
 
-    private func image(_ source: CGImageSource) throws -> Thumbnail {
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 384,
-            kCGImageSourceCreateThumbnailWithTransform: true
-        ]
-        guard let frame = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-            throw URLError(.cannotDecodeContentData)
+    private func image(_ source: CGImageSource, metadataOnly: Bool) throws -> Thumbnail {
+        var thumbnail = Thumbnail()
+        if !metadataOnly {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 384,
+                kCGImageSourceCreateThumbnailWithTransform: true
+            ]
+            guard let frame = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+                throw URLError(.cannotDecodeContentData)
+            }
+            thumbnail = try encode(frame)
         }
-        var thumbnail = try encode(frame)
         if let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
            let width = info[kCGImagePropertyPixelWidth] as? Int, let height = info[kCGImagePropertyPixelHeight] as? Int {
             let swapped = (info[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
-            thumbnail.properties["dimensions"] = swapped ? "\(height) × \(width)" : "\(width) × \(height)"
+            thumbnail.setDimensions(width: swapped ? height : width, height: swapped ? width : height)
         }
         return thumbnail
     }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, toRefs, useTemplateRef, watch } from "vue";
+import { ref, toRefs, useTemplateRef } from "vue";
 import { useSpaceBrowser } from "@/pages/Spaces/space-browser";
 import { collectionIcon } from "@/pages/Spaces/space-settings";
 import type { FolderEntry } from "../../../bridge";
@@ -17,7 +17,6 @@ import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/blocks/actions/ActionToggleSortDirection.vue";
 import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
 import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
@@ -44,24 +43,8 @@ const { selectedSpace, selectedCollection, selectedFolder } = toRefs(browser);
 // endregion
 
 // region --- File Filters
-const search = ref("");
-const fileFilters = useFileFilters(() => {
-    const query = search.value.trim().toLowerCase();
-    return query ? browser.items.filter(item => item.name.toLowerCase().includes(query)) : browser.items;
-});
-watch([() => browser.location, () => selectedSpace.value.uid], () => {
-    search.value = "";
-    fileFilters.types = null;
-});
-
-function clearSearch(): void {
-    if (fileFilters.isFiltered) {
-        fileFilters.types = null;
-        return;
-    }
-
-    search.value = "";
-}
+const { query: search } = toRefs(browser);
+const { fileFilters, clearSearch } = browser;
 // endregion
 </script>
 

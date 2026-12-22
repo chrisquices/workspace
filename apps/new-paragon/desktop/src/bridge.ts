@@ -48,6 +48,9 @@ interface FileTagHandler {
 }
 
 export interface MediaProperties {
+    width?: string;
+    height?: string;
+    duration?: string;
     dimensions?: string;
     durationFormatted?: string;
     artist?: string;
@@ -105,6 +108,7 @@ declare global {
                 download: { postMessage(paths: string[][]): Promise<boolean> };
                 openTrash: { postMessage(message: null): Promise<boolean> };
                 editFolder: { postMessage(command: FolderCommand): Promise<true | string> };
+                mediaProperties: { postMessage(uids: string[]): Promise<Record<string, MediaProperties>> };
                 directoryInfo: { postMessage(path: string[]): Promise<IndexedEntry[]> };
                 folderTree: { postMessage(spaceUid: string): Promise<FolderTreeEntry[]> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };

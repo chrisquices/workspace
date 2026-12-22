@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, useTemplateRef, watch } from "vue";
+import { computed, reactive, toRef, useTemplateRef } from "vue";
 import { usePreview } from "@/components/blocks/preview";
 import { useSpaceBrowser, type SpaceItem } from "./space-browser";
 import SpaceItems from "./partials/SpaceItems.vue";
@@ -30,7 +30,6 @@ import EmptyFolder from "@/pages/Spaces/partials/EmptyFolder.vue";
 import EmptyTrash from "@/pages/Spaces/partials/EmptyTrash.vue";
 import EmptySearch from "@/pages/Spaces/partials/EmptySearch.vue";
 import SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
-import { useFileFilters } from "@/lib/file-filters";
 import ActionToggleSortDirection from "@/components/blocks/actions/ActionToggleSortDirection.vue";
 import DropdownMenuFileTypes from "@/pages/Spaces/partials/DropdownMenuFileTypes.vue";
 import DropdownMenuSortBy from "@/pages/Spaces/partials/DropdownMenuSortBy.vue";
@@ -81,30 +80,15 @@ useEventListener(window, "keydown", event => {
 // endregion
 
 // region --- Directory search and filters
-const query = ref("");
-
-const fileFilters = useFileFilters(() => {
-    const term = query.value.trim().toLocaleLowerCase();
-    return term ? browser.items.filter(item => item.name.toLocaleLowerCase().includes(term)) : browser.items;
-});
-
+const query = toRef(browser, "query");
+const { fileFilters, clearSearch } = browser;
 useDeleteFocus(fileFilters, browser);
-
-watch(() => browser.location, () => {
-    query.value = "";
-    fileFilters.types = null;
-});
 
 const emptyState = computed(() => {
     if (fileFilters.items.length) return null;
     if (fileFilters.isFiltered) return "filters";
     return query.value.trim() ? "search" : "location";
 });
-
-function clearSearch() {
-    if (fileFilters.isFiltered) fileFilters.types = null;
-    else query.value = "";
-}
 // endregion
 
 // region --- Item presentation and opening

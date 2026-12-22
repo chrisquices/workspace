@@ -118,6 +118,24 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             }
             return
         }
+        if message.name == "mediaProperties" {
+            guard let uids = message.body as? [String], uids.count <= 32,
+                  uids.allSatisfy({ UUID(uuidString: $0) != nil }) else {
+                replyHandler(nil, "Invalid media request.")
+                return
+            }
+            Task {
+                var result = [String: [String: String]]()
+                for uid in uids {
+                    // A bad file or a concurrent move should not prevent sorting the rest.
+                    guard let file = try? await fileIndex.file(uid),
+                          let properties = try? await ThumbnailCache.shared.properties(file) else { continue }
+                    result[uid + "?v=" + file.revision] = properties
+                }
+                replyHandler(result, nil)
+            }
+            return
+        }
         if message.name == "folderTree" {
             guard let uid = message.body as? String, UUID(uuidString: uid) != nil else {
                 replyHandler(nil, "Invalid space.")

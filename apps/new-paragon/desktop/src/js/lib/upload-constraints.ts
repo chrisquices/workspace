@@ -9,6 +9,14 @@ export const supportedFileFormats = {
     documents: ["pdf"],
 };
 
+const labels = { image: "Images", video: "Videos", audio: "Audio", documents: "Documents" };
+
+export const supportedFileTypeGroups = Object.entries(supportedFileFormats).map(([type, extensions]) => ({
+    type,
+    label: labels[type as keyof typeof labels],
+    formats: extensions.map(extension => ({ key: "extension:" + extension, label: extension.toUpperCase() })),
+}));
+
 const config: UploadConfig = {
     extensions: Object.values(supportedFileFormats).flat(),
     maxSize: 512 * 1024 * 1024,

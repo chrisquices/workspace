@@ -1,5 +1,7 @@
 import { computed, reactive, ref, shallowReactive, shallowRef, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
+import { useFileFilters } from "@/lib/file-filters";
+import { supportedFileTypeGroups } from "@/lib/upload-constraints";
 import { formatFileSize } from "@/lib/file-size";
 import { listFolder, type FolderEntry, type IndexedEntry, type MediaProperties } from "../../../bridge";
 
@@ -16,6 +18,9 @@ export type SpaceItem = {
     sizeFormatted?: string;
     createdAt?: number;
     createdAtFormatted?: string;
+    width?: number;
+    height?: number;
+    duration?: number;
     dimensions?: string;
     durationFormatted?: string;
     thumbnailUrl?: string | null;
@@ -39,6 +44,10 @@ function itemFor(entry: FolderEntry, parent: string, space: string, indexed: Ind
     const record = indexed && indexed.identity === entry.identity ? indexed : undefined;
     const supportsThumbnail = type !== "folder" && (type !== "file" || extension === "pdf");
     const key = record?.revision ? record.recordId + "?v=" + record.revision : undefined;
+    function numericProperty(property: "width" | "height" | "duration") {
+        const value = key ? media.get(key)?.[property] : undefined;
+        return value === undefined ? undefined : Number(value);
+    }
     const size = Number(entry.size ?? 0);
     const createdAt = entry.createdAt ? Number(entry.createdAt) * 1000 : undefined;
     return {
@@ -48,6 +57,9 @@ function itemFor(entry: FolderEntry, parent: string, space: string, indexed: Ind
         thumbnailUrl: supportsThumbnail && key ? "paragon-media://thumbnail/" + key : null,
         thumbnailAnimatedUrl: type === "video" && key ? "paragon-media://animated/" + key : null,
         previewFiles: record?.previews ? record.previews.split(",").map(child => "paragon-media://thumbnail/" + child) : undefined,
+        get width() { return numericProperty("width"); },
+        get height() { return numericProperty("height"); },
+        get duration() { return numericProperty("duration"); },
         get dimensions() { return key ? media.get(key)?.dimensions : undefined; },
         get durationFormatted() { return key ? media.get(key)?.durationFormatted : undefined; },
         get artist() { return key ? media.get(key)?.artist : undefined; },
@@ -152,20 +164,71 @@ export function useSpaceBrowser(space: () => FolderEntry, location = ref("")) {
     }, { immediate: true });
     // endregion
 
-    // region --- Available file types
+    // region --- File Filters
+    const query = ref("");
+    const fileFilters = useFileFilters(() => {
+        const term = query.value.trim().toLocaleLowerCase();
+        return term ? items.value.filter(item => item.name.toLocaleLowerCase().includes(term)) : items.value;
+    });
+
+    watch([location, name], () => {
+        query.value = "";
+        fileFilters.types = null;
+    });
+
+    function clearSearch() {
+        if (fileFilters.isFiltered) fileFilters.types = null;
+        else query.value = "";
+    }
+
     const fileTypeGroups = computed(() => {
-        const groups = new Map<string, FileTypeGroup>();
-        const seen = new Set<string>();
-        const labels = { image: "Images", audio: "Audio", video: "Videos", file: "Files" };
+        // Keep the standard families even in empty folders, plus any other formats on disk.
+        const groups = supportedFileTypeGroups.map(group => ({ ...group, formats: [...group.formats] }));
+        const seen = new Set(groups.flatMap(group => group.formats.map(format => format.key)));
         for (const { type, extension } of items.value) {
-            if (type === "folder" || seen.has(extension)) continue;
-            seen.add(extension);
-            if (!groups.has(type)) groups.set(type, { type, label: labels[type], formats: [] });
-            groups.get(type)!.formats.push({ key: "extension:" + extension, label: extension.toUpperCase() || "No extension" });
+            const key = "extension:" + extension;
+            if (type === "folder" || seen.has(key)) continue;
+            seen.add(key);
+            const family = type === "file" ? "documents" : type;
+            groups.find(group => group.type === family)?.formats.push({ key, label: extension.toUpperCase() || "No extension" });
         }
-        return [...groups.values()];
+        return groups;
     });
     // endregion
 
-    return reactive({ fileTypeGroups, selectedSpace, selectedCollection, selectedFolder, items, location, browse, loading, error });
+    // region --- Media Sorting
+    const mediaSortTypes: Partial<Record<typeof fileFilters.sortBy, SpaceItem["type"][]>> = {
+        width: ["image", "video"],
+        height: ["image", "video"],
+        duration: ["audio", "video"],
+        artist: ["audio"],
+    };
+    watch([items, () => fileFilters.sortBy], async ([entries, field], _, onCleanup) => {
+        const types = mediaSortTypes[field];
+        if (!types) return;
+        const pending: string[] = [];
+        for (const item of entries) {
+            if (!types.includes(item.type)) continue;
+            const record = records.value.get(item.name);
+            if (item.recordId && record?.revision && !media.has(item.recordId + "?v=" + record.revision)) {
+                pending.push(item.recordId);
+            }
+        }
+        let stale = false;
+        onCleanup(() => { stale = true; });
+        for (let index = 0; index < pending.length; index += 32) {
+            try {
+                const batch = await window.webkit.messageHandlers.mediaProperties.postMessage(pending.slice(index, index + 32));
+                if (stale) return;
+                for (const [key, properties] of Object.entries(batch)) media.set(key, properties);
+            } catch (cause) {
+                if (!stale) console.error("Could not read media properties", cause);
+                return;
+            }
+        }
+    });
+    // endregion
+
+    return reactive({ query, clearSearch, fileFilters, fileTypeGroups, selectedSpace, selectedCollection,
+        selectedFolder, items, location, browse, loading, error });
 }
