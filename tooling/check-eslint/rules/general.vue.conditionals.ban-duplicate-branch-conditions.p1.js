@@ -51,7 +51,7 @@ export default {
         * represent expressions in a boolean context, `||` and `&&` can be considered as commutative operators.
         */
         function isEqual(a, b) {
-            return a.type === b.type && (utils.equalTokens(a, b, tokenStore) || a.type === "LogicalExpression" && b.type === "LogicalExpression" && (a.operator === "||" || a.operator === "&&") && a.operator === b.operator && (isEqual(a.left, b.left) && isEqual(a.right, b.right) || isEqual(a.left, b.right) && isEqual(a.right, b.left)));
+            return a.type === b.type && (utils.equalTokens(a, b, tokenStore) || (a.type === "LogicalExpression" && b.type === "LogicalExpression" && (a.operator === "||" || a.operator === "&&") && a.operator === b.operator && ((isEqual(a.left, b.left) && isEqual(a.right, b.right)) || (isEqual(a.left, b.right) && isEqual(a.right, b.left)))));
         }
 
         /**

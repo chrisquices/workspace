@@ -36,8 +36,8 @@ function isDestructuring(statement, name) {
 
 function isFunction(statement, name) {
     const parameters = statement?.params;
-    const validParameters = parameters?.length === 0 || name === "validateConfig"
-        && parameters?.length === 1 && parameters[0].type === "Identifier" && parameters[0].optional === true;
+    const validParameters = parameters?.length === 0 || (name === "validateConfig"
+        && parameters?.length === 1 && parameters[0].type === "Identifier" && parameters[0].optional === true);
 
     return statement?.type === "FunctionDeclaration" && statement.id?.name === name
         && statement.body?.type === "BlockStatement" && validParameters

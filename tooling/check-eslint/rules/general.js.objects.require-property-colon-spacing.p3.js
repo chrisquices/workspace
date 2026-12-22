@@ -1,14 +1,4 @@
 const { A: getStaticPropertyName, K: isSingleLine, g: import_ast_utils, m: AST_NODE_TYPES, n: getStringLength } = await import(new URL("./utils.js", import.meta.resolve("@stylistic/eslint-plugin")));
-const listeningNodes = [
-    "ObjectExpression",
-    "ObjectPattern",
-    "ImportDeclaration",
-    "ExportNamedDeclaration",
-    "ExportAllDeclaration",
-    "TSTypeLiteral",
-    "TSInterfaceBody",
-    "ClassBody",
-];
 
 function initOptionProperty(toOptions, fromOptions) {
     toOptions.mode = fromOptions.mode || "strict";
@@ -171,7 +161,7 @@ export default {
                 return true;
             }
 
-            return !("method" in property && property.method || "shorthand" in property && property.shorthand || "kind" in property && property.kind !== "init" || property.type !== "Property");
+            return !(("method" in property && property.method) || ("shorthand" in property && property.shorthand) || ("kind" in property && property.kind !== "init") || property.type !== "Property");
         }
 
         function getNextColon(node) {
@@ -226,7 +216,7 @@ export default {
         function report(property, side, whitespace, expected, mode) {
             const diff = whitespace.length - expected;
 
-            if ((diff && mode === "strict" || diff < 0 && mode === "minimum" || diff > 0 && !expected && mode === "minimum") && !(expected && containsLineTerminator(whitespace))) {
+            if (((diff && mode === "strict") || (diff < 0 && mode === "minimum") || (diff > 0 && !expected && mode === "minimum")) && !(expected && containsLineTerminator(whitespace))) {
                 const nextColon = getNextColon(property.key);
                 const tokenBeforeColon = sourceCode.getTokenBefore(nextColon, {
                     includeComments: true,
@@ -681,11 +671,10 @@ export default {
             });
         }
 
-        return {
-            ...baseRules,
-            TSTypeLiteral: validateBody,
-            TSInterfaceBody: validateBody,
-            ClassBody: validateBody,
-        };
+        baseRules.TSTypeLiteral = validateBody;
+        baseRules.TSInterfaceBody = validateBody;
+        baseRules.ClassBody = validateBody;
+
+        return baseRules;
     },
 };

@@ -12,7 +12,7 @@ export default {
         schema: [],
         fixable: "whitespace",
         messages: {
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
             opening: "Place this CSS opening brace one space after its selector or at-rule header. Preserve header contents and comments.",
             body: "Start this nonempty CSS block on the next line and place its closing brace on a separate line, without blank padding inside the braces. Preserve declarations, comments, and literal values.",
         },

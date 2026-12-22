@@ -102,7 +102,7 @@ export default {
         function isBeforeClosingParen(token) {
             const nextToken = sourceCode.getTokenAfter(token);
 
-            return nextToken && (0, import_ast_utils.isClosingBraceToken)(nextToken) || (0, import_ast_utils.isClosingParenToken)(nextToken);
+            return (nextToken && (0, import_ast_utils.isClosingBraceToken)(nextToken)) || (0, import_ast_utils.isClosingParenToken)(nextToken);
         }
 
         function checkSemicolonSpacing(token, node) {

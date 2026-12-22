@@ -3,165 +3,6 @@ import require_casing from "eslint-plugin-vue/dist/utils/casing.js";
 import _eslint_community_eslint_utils from "@eslint-community/eslint-utils";
 
 const utils = require_index.default;
-const FIX_EMITS_AFTER_OPTIONS = new Set([
-    "setup",
-    "data",
-    "computed",
-    "watch",
-    "methods",
-    "template",
-    "render",
-    "renderError",
-    "beforeCreate",
-    "created",
-    "beforeMount",
-    "mounted",
-    "beforeUpdate",
-    "updated",
-    "activated",
-    "deactivated",
-    "beforeUnmount",
-    "unmounted",
-    "beforeDestroy",
-    "destroyed",
-    "renderTracked",
-    "renderTriggered",
-    "errorCaptured",
-]);
-
-function buildSuggest(define, emits, nameWithLoc, context) {
-    const emitsKind = define.type === "ObjectExpression" ? "`emits` option" : "`defineEmits`";
-    const lastEmit = emits
-        .filter(function (e) { return (e.type === "array" || e.type === "object"); })
-        .at(-1);
-
-    if (lastEmit) {
-        return [
-            {
-                messageId: "addOneOption",
-                data: {
-                    name: nameWithLoc.name,
-                    emitsKind: emitsKind,
-                },
-
-                fix(fixer) {
-                    if (lastEmit.type === "array") {
-                        return fixer.insertTextAfter(lastEmit.node, `, '${nameWithLoc.name}'`);
-                    }
-
-                    return lastEmit.type === "object" ? fixer.insertTextAfter(lastEmit.node, `, '${nameWithLoc.name}': null`) : null;
-                },
-            },
-        ];
-    }
-
-    if (define.type !== "ObjectExpression") return [];
-
-    const object = define;
-    const propertyNodes = object.properties.filter(utils.isProperty);
-    const emitsOption = propertyNodes.find(function (p) { return (utils.getStaticPropertyName(p) === "emits"); });
-
-    if (emitsOption) {
-        const sourceCode = context.sourceCode;
-        const emitsOptionValue = emitsOption.value;
-
-        if (emitsOptionValue.type === "ArrayExpression") {
-            const leftBracket = sourceCode.getFirstToken(emitsOptionValue, _eslint_community_eslint_utils.isOpeningBracketToken);
-
-            return [
-                {
-                    messageId: "addOneOption",
-                    data: {
-                        name: nameWithLoc.name,
-                        emitsKind: emitsKind,
-                    },
-
-                    fix(fixer) {
-                        return fixer.insertTextAfter(leftBracket, `'${nameWithLoc.name}'${emitsOptionValue.elements.length > 0 ? "," : ""}`);
-                    },
-                },
-            ];
-        }
-
-        if (emitsOptionValue.type === "ObjectExpression") {
-            const leftBrace = sourceCode.getFirstToken(emitsOptionValue, _eslint_community_eslint_utils.isOpeningBraceToken);
-
-            return [
-                {
-                    messageId: "addOneOption",
-                    data: {
-                        name: nameWithLoc.name,
-                        emitsKind: emitsKind,
-                    },
-
-                    fix(fixer) {
-                        return fixer.insertTextAfter(leftBrace, `'${nameWithLoc.name}': null${emitsOptionValue.properties.length > 0 ? "," : ""}`);
-                    },
-                },
-            ];
-        }
-
-        return [];
-    }
-
-    const sourceCode = context.sourceCode;
-    const afterOptionNode = propertyNodes.find(function (p) { return (FIX_EMITS_AFTER_OPTIONS.has(utils.getStaticPropertyName(p) || "")); });
-
-    return [
-        {
-            messageId: "addArrayEmitsOption",
-            data: {
-                name: nameWithLoc.name,
-                emitsKind: emitsKind,
-            },
-
-            fix(fixer) {
-                if (afterOptionNode) {
-                    return fixer.insertTextAfter(sourceCode.getTokenBefore(afterOptionNode), `\nemits: ['${nameWithLoc.name}'],`);
-                }
-
-                const lastPropertyNode = object.properties.at(-1);
-
-                if (lastPropertyNode) {
-                    const before = propertyNodes.at(-1) || lastPropertyNode;
-
-                    return fixer.insertTextAfter(before, `,\nemits: ['${nameWithLoc.name}']`);
-                }
-
-                const objectLeftBrace = sourceCode.getFirstToken(object, _eslint_community_eslint_utils.isOpeningBraceToken);
-                const objectRightBrace = sourceCode.getLastToken(object, _eslint_community_eslint_utils.isClosingBraceToken);
-
-                return fixer.insertTextAfter(objectLeftBrace, `\nemits: ['${nameWithLoc.name}']${objectLeftBrace.loc.end.line < objectRightBrace.loc.start.line ? "" : "\n"}`);
-            },
-        },
-        {
-            messageId: "addObjectEmitsOption",
-            data: {
-                name: nameWithLoc.name,
-                emitsKind: emitsKind,
-            },
-
-            fix(fixer) {
-                if (afterOptionNode) {
-                    return fixer.insertTextAfter(sourceCode.getTokenBefore(afterOptionNode), `\nemits: {'${nameWithLoc.name}': null},`);
-                }
-
-                const lastPropertyNode = object.properties.at(-1);
-
-                if (lastPropertyNode) {
-                    const before = propertyNodes.at(-1) || lastPropertyNode;
-
-                    return fixer.insertTextAfter(before, `,\nemits: {'${nameWithLoc.name}': null}`);
-                }
-
-                const objectLeftBrace = sourceCode.getFirstToken(object, _eslint_community_eslint_utils.isOpeningBraceToken);
-                const objectRightBrace = sourceCode.getLastToken(object, _eslint_community_eslint_utils.isClosingBraceToken);
-
-                return fixer.insertTextAfter(objectLeftBrace, `\nemits: {'${nameWithLoc.name}': null}${objectLeftBrace.loc.end.line < objectRightBrace.loc.start.line ? "" : "\n"}`);
-            },
-        },
-    ];
-}
 
 export default {
     meta: {
@@ -230,56 +71,54 @@ export default {
             };
         }
 
-        const callVisitor = {
-            CallExpression(node, info) {
-                const callee = utils.skipChainExpression(node.callee);
-                const nameWithLoc = utils.getNameParamNode(node);
+        function checkEmitCall(node, info) {
+            const callee = utils.skipChainExpression(node.callee);
+            const nameWithLoc = utils.getNameParamNode(node);
 
-                if (!nameWithLoc) return;
+            if (!nameWithLoc) return;
 
-                const vueDefineNode = info ? info.node : programNode;
-                const emitsDeclarations = vueEmitsDeclarations.get(vueDefineNode);
+            const vueDefineNode = info ? info.node : programNode;
+            const emitsDeclarations = vueEmitsDeclarations.get(vueDefineNode);
 
-                if (!emitsDeclarations) return;
+            if (!emitsDeclarations) return;
 
-                let emit;
+            let emit;
 
-                if (callee.type === "MemberExpression") {
-                    const name = utils.getStaticPropertyName(callee);
+            if (callee.type === "MemberExpression") {
+                const name = utils.getStaticPropertyName(callee);
 
-                    if (name === "emit" || name === "$emit") {
-                        emit = {
-                            name: name,
-                            member: callee,
-                        };
-                    }
+                if (name === "emit" || name === "$emit") {
+                    emit = {
+                        name: name,
+                        member: callee,
+                    };
                 }
+            }
 
-                const setupContext = setupContexts.get(vueDefineNode);
+            const setupContext = setupContexts.get(vueDefineNode);
 
-                if (setupContext) {
-                    const { contextReferenceIds, emitReferenceIds } = setupContext;
+            if (setupContext) {
+                const { contextReferenceIds, emitReferenceIds } = setupContext;
 
-                    if (callee.type === "Identifier" && emitReferenceIds.has(callee)) {
-                        verifyEmit(emitsDeclarations, vuePropsDeclarations.get(vueDefineNode) || [], nameWithLoc, vueDefineNode);
-                    } else if (emit && emit.name === "emit") {
-                        const memObject = utils.skipChainExpression(emit.member.object);
-
-                        if (memObject.type === "Identifier" && contextReferenceIds.has(memObject)) {
-                            verifyEmit(emitsDeclarations, vuePropsDeclarations.get(vueDefineNode) || [], nameWithLoc, vueDefineNode);
-                        }
-                    }
-                }
-
-                if (!emit || emit.name !== "$emit") return;
-
-                const memObject = utils.skipChainExpression(emit.member.object);
-
-                if (utils.isThis(memObject, context)) {
+                if (callee.type === "Identifier" && emitReferenceIds.has(callee)) {
                     verifyEmit(emitsDeclarations, vuePropsDeclarations.get(vueDefineNode) || [], nameWithLoc, vueDefineNode);
+                } else if (emit && emit.name === "emit") {
+                    const memObject = utils.skipChainExpression(emit.member.object);
+
+                    if (memObject.type === "Identifier" && contextReferenceIds.has(memObject)) {
+                        verifyEmit(emitsDeclarations, vuePropsDeclarations.get(vueDefineNode) || [], nameWithLoc, vueDefineNode);
+                    }
                 }
-            },
-        };
+            }
+
+            if (!emit || emit.name !== "$emit") return;
+
+            const memObject = utils.skipChainExpression(emit.member.object);
+
+            if (utils.isThis(memObject, context)) {
+                verifyEmit(emitsDeclarations, vuePropsDeclarations.get(vueDefineNode) || [], nameWithLoc, vueDefineNode);
+            }
+        }
 
         return utils.defineTemplateBodyVisitor(context, {
             CallExpression(node) {
@@ -340,7 +179,7 @@ export default {
                 }
             },
 
-            ...callVisitor,
+            CallExpression: checkEmitCall,
         }), utils.defineVueVisitor(context, {
             onVueObjectEnter(node) {
                 if (shouldIgnoreMixins && utils.findProperty(node, "mixins")) {
@@ -397,12 +236,12 @@ export default {
                 });
             },
 
-            ...callVisitor,
+            CallExpression: checkEmitCall,
 
             onVueObjectExit(node, { type }) {
                 const emits = vueEmitsDeclarations.get(node);
 
-                if (emits && (!vueTemplateDefineData || vueTemplateDefineData.type !== "export" && vueTemplateDefineData.type !== "setup") && (type === "mark" || type === "export" || type === "definition")) {
+                if (emits && (!vueTemplateDefineData || (vueTemplateDefineData.type !== "export" && vueTemplateDefineData.type !== "setup")) && (type === "mark" || type === "export" || type === "definition")) {
                     vueTemplateDefineData = {
                         type: type,
                         define: node,

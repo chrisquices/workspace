@@ -1,7 +1,5 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import { getTableColumnCommentSource } from "#eslint/helpers/get-table-column-comment-source.js";
 
 export const structure = [
@@ -165,22 +163,14 @@ export const structure = [
     },
 ];
 
-const uiRuleOrChecks = combineUiRules(
-    "Require Table family structure, props, comments, spacing, and layout conventions.",
+export default createUiConventionRule(
+    {
+        description: "Follow the tables UI component structure and usage conventions.",
+        docsDescription: "Require Table family structure, props, comments, spacing, and layout conventions.",
+    },
     createComponentRules(structure, {
         commentMatchers: {
             TableHead: getTableColumnCommentSource,
         },
     }),
 );
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the tables UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the tables UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};

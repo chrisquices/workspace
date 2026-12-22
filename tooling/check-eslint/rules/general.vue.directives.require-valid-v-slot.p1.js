@@ -146,7 +146,7 @@ export default {
 
         return utils.defineTemplateBodyVisitor(context, {
             'VAttribute[directive=true][key.name.name=\'slot\']'(node) {
-                const isDefaultSlot = node.key.argument == null || node.key.argument.type === "VIdentifier" && node.key.argument.name === "default";
+                const isDefaultSlot = node.key.argument == null || (node.key.argument.type === "VIdentifier" && node.key.argument.name === "default");
                 const element = node.parent.parent;
                 const parentElement = element.parent;
                 const ownerElement = element.name === "template" ? parentElement : element;

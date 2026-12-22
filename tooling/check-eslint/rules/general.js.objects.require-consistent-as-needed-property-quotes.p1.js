@@ -76,7 +76,7 @@ export default {
                 "Keyword",
                 "Null",
                 "Boolean",
-            ].includes(tokens[0].type) || tokens[0].type === "Numeric" && !skipNumberLiterals && String(+tokens[0].value) === tokens[0].value);
+            ].includes(tokens[0].type) || (tokens[0].type === "Numeric" && !skipNumberLiterals && String(+tokens[0].value) === tokens[0].value));
         }
 
         function getUnquotedKey(key) {
@@ -172,8 +172,12 @@ export default {
             });
         }
 
+        function propertyKey(property) {
+            return property.type === "TSEnumMember" ? property.id : property.key;
+        }
+
         function checkConsistencyForObject(properties, checkQuotesRedundancy) {
-            checkConsistency(properties.filter(function (property) { return (property.type !== "SpreadElement" && property.key && !property.method && !property.computed && !property.shorthand); }), checkQuotesRedundancy);
+            checkConsistency(properties.filter(function (property) { return (property.type !== "SpreadElement" && propertyKey(property) && !property.method && !property.computed && !property.shorthand); }), checkQuotesRedundancy);
         }
 
         function checkImportAttributes(attributes) {
@@ -195,7 +199,7 @@ export default {
             let necessaryQuotes = false;
 
             properties.forEach(function (property) {
-                const key = property.key;
+                const key = propertyKey(property);
 
                 if (key.type === "Literal" && typeof key.value === "string") {
                     quotedProps.push(property);
@@ -209,7 +213,7 @@ export default {
                             necessaryQuotes = true;
                             return;
                         }
-                        necessaryQuotes = necessaryQuotes || !areQuotesRedundant(key.value, tokens) || KEYWORDS && isKeyword(tokens[0].value);
+                        necessaryQuotes = necessaryQuotes || !areQuotesRedundant(key.value, tokens) || (KEYWORDS && isKeyword(tokens[0].value));
                     }
                 } else if (KEYWORDS && checkQuotesRedundancy && key.type === "Identifier" && isKeyword(key.name)) {
                     unquotedProps.push(property);
@@ -223,7 +227,7 @@ export default {
 
             if (checkQuotesRedundancy && quotedProps.length && !necessaryQuotes) {
                 quotedProps.forEach(function (property) {
-                    const key = property.key;
+                    const key = propertyKey(property);
 
                     context.report({
                         node: property,
@@ -233,23 +237,27 @@ export default {
                 });
             } else if (unquotedProps.length && keywordKeyName) {
                 unquotedProps.forEach(function (property) {
+                    const key = propertyKey(property);
+
                     context.report({
                         node: property,
                         data: {
                             property: keywordKeyName,
                         },
-                        fix: safeFix(property, function (fixer) { return (fixer.replaceText(property.key, getQuotedKey(property.key))); }),
+                        fix: safeFix(property, function (fixer) { return (fixer.replaceText(key, getQuotedKey(key))); }),
                         messageId: "requireQuotesDueToReservedWord",
                     });
                 });
             } else if (quotedProps.length && unquotedProps.length) {
                 unquotedProps.forEach(function (property) {
+                    const key = propertyKey(property);
+
                     context.report({
                         node: property,
                         data: {
-                            key: property.key.name || property.key.value,
+                            key: key.name || key.value,
                         },
-                        fix: safeFix(property, function (fixer) { return (fixer.replaceText(property.key, getQuotedKey(property.key))); }),
+                        fix: safeFix(property, function (fixer) { return (fixer.replaceText(key, getQuotedKey(key))); }),
                         messageId: "inconsistentlyQuotedProperty",
                     });
                 });
@@ -407,12 +415,7 @@ export default {
             },
 
             TSEnumDeclaration(node) {
-                const members = (node.body?.members || node.members).map(function (member) {
-                    return (({
-                        ...member,
-                        key: member.id,
-                    }));
-                });
+                const members = node.body?.members || node.members;
 
                 if (MODE === "consistent") {
                     checkConsistencyForObject(members, false);

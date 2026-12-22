@@ -3,7 +3,7 @@ import require_index from "eslint-plugin-vue/dist/utils/index.js";
 const utils = require_index.default;
 
 function getName(attribute) {
-    return attribute.directive ? attribute.key.name.name === "bind" && attribute.key.argument?.type === "VIdentifier" && attribute.key.argument.name || null : attribute.key.name;
+    return attribute.directive ? (attribute.key.name.name === "bind" && attribute.key.argument?.type === "VIdentifier" && attribute.key.argument.name) || null : attribute.key.name;
 }
 
 export default {
@@ -32,7 +32,7 @@ export default {
         const attributeNames = new Set();
 
         function isDuplicate(name, isDirective) {
-            if (shouldAllowCoexistStyle && name === "style" || shouldAllowCoexistClass && name === "class") {
+            if ((shouldAllowCoexistStyle && name === "style") || (shouldAllowCoexistClass && name === "class")) {
                 return isDirective ? directiveNames.has(name) : attributeNames.has(name);
             }
 

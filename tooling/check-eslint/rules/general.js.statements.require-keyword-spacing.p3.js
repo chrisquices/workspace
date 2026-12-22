@@ -219,7 +219,7 @@ export default {
 
             if (!isKeywordToken(firstToken)) {
                 if (node.type === "VariableDeclaration") {
-                    if (node.kind !== "using" && node.kind !== "await using" || firstToken.type !== "Identifier") {
+                    if ((node.kind !== "using" && node.kind !== "await using") || firstToken.type !== "Identifier") {
                         return;
                     }
                 } else {
@@ -249,7 +249,7 @@ export default {
         function checkSpacingForFunction(node) {
             const firstToken = node && sourceCode.getFirstToken(node);
 
-            if (firstToken && (isKeywordToken(firstToken) && firstToken.value === "function" || firstToken.value === "async")) {
+            if (firstToken && ((isKeywordToken(firstToken) && firstToken.value === "function") || firstToken.value === "async")) {
                 checkSpacingBefore(firstToken);
             }
         }
@@ -327,7 +327,7 @@ export default {
                 checkSpacingAroundFirstToken(node);
             }
 
-            if (node.kind === "get" || node.kind === "set" || ("method" in node && node.method || node.type === "MethodDefinition") && "async" in node.value && node.value.async || node.type === AST_NODE_TYPES.AccessorProperty) {
+            if (node.kind === "get" || node.kind === "set" || ((("method" in node && node.method) || node.type === "MethodDefinition") && "async" in node.value && node.value.async) || node.type === AST_NODE_TYPES.AccessorProperty) {
                 const token = sourceCode.getTokenBefore(
                     node.key,
                     function (tok) {

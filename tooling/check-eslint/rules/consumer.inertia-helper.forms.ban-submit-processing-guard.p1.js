@@ -1,10 +1,13 @@
 import { unwrapExpression, propertyName, formDefinition, functionValue } from "#eslint/helpers/inertia-helper.js";
 
+const description = "Keep processing checks in handleSubmit instead of submit.";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "Keep processing checks in handleSubmit instead of submit.",
+            description: description,
         },
         schema: [],
         messages: {

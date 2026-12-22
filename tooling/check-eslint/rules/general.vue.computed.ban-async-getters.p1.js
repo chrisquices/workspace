@@ -27,7 +27,7 @@ const TIMED_FUNCTIONS = new Set([
 function isTimedFunction(node) {
     const callee = utils.skipChainExpression(node.callee);
 
-    return (callee.type === "Identifier" && TIMED_FUNCTIONS.has(callee.name) || callee.type === "MemberExpression" && callee.object.type === "Identifier" && callee.object.name === "window" && TIMED_FUNCTIONS.has(utils.getStaticPropertyName(callee) || "")) && node.arguments.length > 0;
+    return ((callee.type === "Identifier" && TIMED_FUNCTIONS.has(callee.name)) || (callee.type === "MemberExpression" && callee.object.type === "Identifier" && callee.object.name === "window" && TIMED_FUNCTIONS.has(utils.getStaticPropertyName(callee) || ""))) && node.arguments.length > 0;
 }
 
 function skipWrapper(node) {
@@ -81,7 +81,7 @@ function getRootObjectName(memberExpr) {
 }
 
 function isPromiseMethod(name, callee) {
-    return PROMISE_FUNCTIONS.has(name) || callee.object.type === "Identifier" && callee.object.name === "Promise" && PROMISE_METHODS.has(name);
+    return PROMISE_FUNCTIONS.has(name) || (callee.object.type === "Identifier" && callee.object.name === "Promise" && PROMISE_METHODS.has(name));
 }
 
 function isPromise(node, ignoredObjectNames) {
@@ -108,7 +108,7 @@ function isNextTick(node, context) {
     if (callee.type === "MemberExpression") {
         const name = utils.getStaticPropertyName(callee);
 
-        return utils.isThis(callee.object, context) && name === "$nextTick" || callee.object.type === "Identifier" && callee.object.name === "Vue" && name === "nextTick";
+        return (utils.isThis(callee.object, context) && name === "$nextTick") || (callee.object.type === "Identifier" && callee.object.name === "Vue" && name === "nextTick");
     }
 
     return false;
@@ -222,6 +222,14 @@ export default {
             },
         };
 
+        const scriptSetup = utils.isScriptSetup(context);
+
+        if (!scriptSetup) {
+            nodeVisitor.onVueObjectEnter = function (node) {
+                computedPropertiesMap.set(node, utils.getComputedProperties(node));
+            };
+        }
+
         return utils.compositingVisitors({
             Program(program) {
                 const tracker = new _eslint_community_eslint_utils.ReferenceTracker(utils.getScope(context, program));
@@ -243,14 +251,8 @@ export default {
                     }
                 }
             },
-        }, utils.isScriptSetup(context)
+        }, scriptSetup
             ? utils.defineScriptSetupVisitor(context, nodeVisitor)
-            : utils.defineVueVisitor(context, {
-                    onVueObjectEnter(node) {
-                        computedPropertiesMap.set(node, utils.getComputedProperties(node));
-                    },
-
-                    ...nodeVisitor,
-                }));
+            : utils.defineVueVisitor(context, nodeVisitor));
     },
 };

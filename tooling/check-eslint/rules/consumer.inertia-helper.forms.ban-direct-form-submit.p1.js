@@ -2,11 +2,14 @@ import { unwrapExpression, propertyName, formDefinition, functionValue, factoryN
 import { getStaticPropertyName as memberName } from "#eslint/helpers/get-static-property-name.js";
 import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
 
+const description = "Only call a form submit method as the final statement of its handleSubmit method.";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "Only call a form submit method as the final statement of its handleSubmit method.",
+            description: description,
         },
         schema: [],
         messages: {

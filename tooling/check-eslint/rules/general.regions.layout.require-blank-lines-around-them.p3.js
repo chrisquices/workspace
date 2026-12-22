@@ -8,7 +8,7 @@ export default {
         fixable: "whitespace",
         schema: [],
         messages: {
-            ...codeRegionMessages,
+            invalidCss: codeRegionMessages.invalidCss,
             spacing: "Add a blank line {{side}} to separate the code region from surrounding code. Preserve the opening and closing lines, indentation, and enclosed code.",
         },
     },

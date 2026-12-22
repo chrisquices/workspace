@@ -1,11 +1,10 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
 // Keep the Sidebar family definitions and its component-specific parent exception
 // together as one rule. Shared helpers supply structure, props, attributes,
 // comments, spacing, and layout checks for every declared Sidebar root below.
 
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import { matchesVueComponentName } from "#eslint/helpers/matches-vue-component-name.js";
 
 export const structure = [
@@ -233,8 +232,12 @@ export const menuStructure = [
     },
 ];
 
-const uiRuleOrChecks = combineUiRules("Require Sidebar family structure, props, attributes, comments, spacing, and layout conventions.", {
-    ...createComponentRules(structure, {
+export default createUiConventionRule(
+    {
+        description: "Follow the sidebars UI component structure and usage conventions.",
+        docsDescription: "Require Sidebar family structure, props, attributes, comments, spacing, and layout conventions.",
+    },
+    createComponentRules(structure, {
         allowAdditionalChild(context, parent, child) {
 
             // SidebarHeader also accepts custom content through its default slot.
@@ -255,21 +258,10 @@ const uiRuleOrChecks = combineUiRules("Require Sidebar family structure, props, 
             return matchesVueComponentName(parent, "SidebarContent");
         },
     }),
-    ...createComponentRules(providerStructure),
-    ...createComponentRules(insetStructure),
-    ...createComponentRules(triggerStructure),
-    ...createComponentRules(inputStructure),
-    ...createComponentRules(groupStructure),
-    ...createComponentRules(menuStructure),
-});
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the sidebars UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the sidebars UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};
+    createComponentRules(providerStructure),
+    createComponentRules(insetStructure),
+    createComponentRules(triggerStructure),
+    createComponentRules(inputStructure),
+    createComponentRules(groupStructure),
+    createComponentRules(menuStructure),
+);

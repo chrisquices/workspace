@@ -1,10 +1,13 @@
 import { unwrapExpression, propertyName, formDefinition, functionValue } from "#eslint/helpers/inertia-helper.js";
 
+const description = "End handleSubmit with a direct call to the form submit method.";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "End handleSubmit with a direct call to the form submit method.",
+            description: description,
         },
         schema: [],
         messages: {

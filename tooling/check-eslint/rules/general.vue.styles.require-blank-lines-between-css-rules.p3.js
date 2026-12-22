@@ -9,7 +9,7 @@ export default {
         schema: [],
         messages: {
             ruleSpacing: "Separate this CSS rule from the preceding sibling rule with exactly one blank line. Preserve indentation, declarations, and intervening comments.",
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
         },
     },
 

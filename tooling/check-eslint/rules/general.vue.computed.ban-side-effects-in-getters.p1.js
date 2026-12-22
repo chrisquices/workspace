@@ -50,7 +50,7 @@ export default {
 
                     const isThis = utils.isThis(node, context);
                     const isVue = node.type === "Identifier" && node.name === "Vue";
-                    const invalid = mem.parent.type === "CallExpression" && mem.property.type === "Identifier" && (isThis && mem.property.name === "$set" || isVue && mem.property.name === "set")
+                    const invalid = mem.parent.type === "CallExpression" && mem.property.type === "Identifier" && ((isThis && mem.property.name === "$set") || (isVue && mem.property.name === "set"))
                         ? {
                                 node: mem.property,
                             }
@@ -92,7 +92,7 @@ export default {
                     return;
                 }
 
-                if (!setupRanges.some(function ([start, end]) { return (start <= def.node.range[0] && def.node.range[1] <= end); }) || computedFunction.range[0] <= def.node.range[0] && def.node.range[1] <= computedFunction.range[1]) {
+                if (!setupRanges.some(function ([start, end]) { return (start <= def.node.range[0] && def.node.range[1] <= end); }) || (computedFunction.range[0] <= def.node.range[0] && def.node.range[1] <= computedFunction.range[1])) {
                     return;
                 }
 
@@ -110,6 +110,14 @@ export default {
 
         if (scriptSetupNode) {
             setupRanges.push(scriptSetupNode.range);
+        } else {
+            nodeVisitor.onVueObjectEnter = function (node) {
+                computedPropertiesMap.set(node, utils.getComputedProperties(node));
+            };
+
+            nodeVisitor.onSetupFunctionEnter = function (node) {
+                setupRanges.push(node.body.range);
+            };
         }
 
         return utils.compositingVisitors({
@@ -135,16 +143,6 @@ export default {
             },
         }, scriptSetupNode
             ? utils.defineScriptSetupVisitor(context, nodeVisitor)
-            : utils.defineVueVisitor(context, {
-                    onVueObjectEnter(node) {
-                        computedPropertiesMap.set(node, utils.getComputedProperties(node));
-                    },
-
-                    onSetupFunctionEnter(node) {
-                        setupRanges.push(node.body.range);
-                    },
-
-                    ...nodeVisitor,
-                }));
+            : utils.defineVueVisitor(context, nodeVisitor));
     },
 };

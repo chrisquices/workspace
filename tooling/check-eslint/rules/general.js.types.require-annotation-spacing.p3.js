@@ -1,27 +1,24 @@
 const { $: warnDeprecation, g: import_ast_utils } = await import(new URL("./utils.js", import.meta.resolve("@stylistic/eslint-plugin")));
 
+function spacing(defaults, override = {}) {
+    return {
+        before: Object.hasOwn(override, "before") ? override.before : defaults.before,
+        after: Object.hasOwn(override, "after") ? override.after : defaults.after,
+    };
+}
+
 function createRules(options) {
-    const before = options?.before !== void 0 ? { before: options.before } : {};
-    const after = options?.after !== void 0 ? { after: options.after } : {};
-    const globals = {
-        ...before,
-        ...after,
-    };
     const override = options?.overrides ?? {};
-    const colon = {
-        before: false,
-        after: true,
-        ...globals,
-        ...override?.colon,
-    };
+    const colon = spacing({
+        before: options?.before ?? false,
+        after: options?.after ?? true,
+    }, override.colon);
     const arrow = typeof override.arrow === "string"
         ? override.arrow
-        : {
-                before: true,
-                after: true,
-                ...globals,
-                ...override?.arrow,
-            };
+        : spacing({
+                before: options?.before ?? true,
+                after: options?.after ?? true,
+            }, override.arrow);
 
     if (Object.hasOwn(override, "arrow") && override.arrow !== "ignore") {
         warnDeprecation("options(\"overrides.arrow\")", "\"arrow-spacing\"", "type-annotation-spacing");
@@ -30,22 +27,10 @@ function createRules(options) {
     return {
         colon: colon,
         arrow: arrow,
-        variable: {
-            ...colon,
-            ...override?.variable,
-        },
-        property: {
-            ...colon,
-            ...override?.property,
-        },
-        parameter: {
-            ...colon,
-            ...override?.parameter,
-        },
-        returnType: {
-            ...colon,
-            ...override?.returnType,
-        },
+        variable: spacing(colon, override.variable),
+        property: spacing(colon, override.property),
+        parameter: spacing(colon, override.parameter),
+        returnType: spacing(colon, override.returnType),
     };
 }
 

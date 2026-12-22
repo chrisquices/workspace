@@ -15,7 +15,7 @@ function checkChildKey(context, vFor, child) {
     const childFor = utils.getDirective(child, "for");
 
     if (childFor != null) {
-        const childForRefs = childFor.value && childFor.value.references || [];
+        const childForRefs = (childFor.value && childFor.value.references) || [];
         const variables = vFor.parent.parent.variables;
 
         if (childForRefs.some(function (cref) { return (variables.some(function (variable) { return (cref.id.name === variable.id.name && variable.kind === "v-for"); })); })) {

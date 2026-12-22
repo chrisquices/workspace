@@ -1,6 +1,7 @@
 import createUiEngineRegionRule from "#eslint/helpers/create-ui-engine-region-rule.js";
 
-const rule = createUiEngineRegionRule({
+export default createUiEngineRegionRule({
+    description: "Place State after Event Listeners with subscribe, notify, and getState in order.",
     name: "State",
     after: "Event Listeners",
     index: 3,
@@ -8,12 +9,3 @@ const rule = createUiEngineRegionRule({
     orderedMethods: true,
     exclusiveMethods: true,
 });
-
-export default {
-    ...rule,
-    meta: {
-        ...rule.meta,
-        description: "Place State after Event Listeners with subscribe, notify, and getState in order.",
-        includeInReadme: true,
-    },
-};

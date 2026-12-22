@@ -7,7 +7,7 @@ function isFunctionIdentifier(node) {
 }
 
 function hasFunctionType(node) {
-    return isFunctionIdentifier(node) || node.type === "ArrayExpression" && node.elements.some(isFunctionIdentifier);
+    return isFunctionIdentifier(node) || (node.type === "ArrayExpression" && node.elements.some(isFunctionIdentifier));
 }
 
 export default {
@@ -65,7 +65,7 @@ export default {
 
                     const type = utils.findProperty(prop.value, "type");
 
-                    if (type && hasFunctionType(type.value) || def.value.type !== "FunctionExpression") {
+                    if ((type && hasFunctionType(type.value)) || def.value.type !== "FunctionExpression") {
                         continue;
                     }
 

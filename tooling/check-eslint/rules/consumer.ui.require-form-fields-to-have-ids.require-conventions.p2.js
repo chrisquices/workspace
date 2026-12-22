@@ -1,5 +1,3 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 import { matchesVueComponentName } from "#eslint/helpers/matches-vue-component-name.js";
 import { unwrapExpression as unwrapScriptExpression } from "#eslint/helpers/unwrap-expression.js";
 
@@ -70,7 +68,7 @@ function kebab(name) {
         .toLowerCase();
 }
 
-const uiRuleOrChecks = {
+export default {
     meta: {
         type: "problem",
         docs: {
@@ -82,6 +80,8 @@ const uiRuleOrChecks = {
             ambiguous: "Cannot determine the form field ID safely. Use a static Form ID and one unambiguous modelled input and associated FieldLabel.",
             mismatch: "Use \"{{ expected }}\" for the input ID and associated FieldLabel for. Preserve other references to the ID.",
         },
+        description: "Follow the require-form-fields-to-have-ids UI component structure and usage conventions.",
+        includeInReadme: true,
     },
 
     create(context) {
@@ -196,16 +196,5 @@ const uiRuleOrChecks = {
                 });
             },
         });
-    },
-};
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the require-form-fields-to-have-ids UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the require-form-fields-to-have-ids UI component structure and usage conventions.",
-        includeInReadme: true,
     },
 };

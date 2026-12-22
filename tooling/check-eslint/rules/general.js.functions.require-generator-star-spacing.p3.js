@@ -1,29 +1,3 @@
-const OVERRIDE_SCHEMA = {
-    oneOf: [
-        {
-            type: "string",
-            enum: [
-                "before",
-                "after",
-                "both",
-                "neither",
-            ],
-        },
-        {
-            type: "object",
-            properties: {
-                before: {
-                    type: "boolean",
-                },
-                after: {
-                    type: "boolean",
-                },
-            },
-            additionalProperties: false,
-        },
-    ],
-};
-
 export default {
     meta: {
         type: "layout",
@@ -139,7 +113,7 @@ export default {
         }
 
         function getStarToken(node) {
-            return sourceCode.getFirstToken("method" in node.parent && node.parent.method || node.parent.type === "MethodDefinition" ? node.parent : node, isStarToken);
+            return sourceCode.getFirstToken(("method" in node.parent && node.parent.method) || node.parent.type === "MethodDefinition" ? node.parent : node, isStarToken);
         }
 
         function checkSpacing(kind, side, leftToken, rightToken) {

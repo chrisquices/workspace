@@ -10,10 +10,6 @@ function findPropertyValue(node, key) {
     return property?.type === "Property" && utils.isStringLiteral(property.value) ? property.value : void 0;
 }
 
-function replaceLiteral(fixer, node, text) {
-    return fixer.replaceTextRange([node.range[0] + 1, node.range[1] - 1], text);
-}
-
 export default {
     meta: {
         type: "problem",

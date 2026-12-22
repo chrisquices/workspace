@@ -69,7 +69,7 @@ export default {
         const option = ruleOptions[0];
         const optionsPayload = ruleOptions[1];
         const shouldUseHyphenated = option !== "never";
-        const ignoredAttributes = optionsPayload && optionsPayload.ignore || [];
+        const ignoredAttributes = (optionsPayload && optionsPayload.ignore) || [];
         const isIgnoredTag = require_regexp.toRegExpGroupMatcher(optionsPayload?.ignoreTags);
         const shouldAutofix = Boolean(optionsPayload && optionsPayload.autofix);
         const caseConverter = require_casing.getConverter(shouldUseHyphenated ? "kebab-case" : "camelCase");

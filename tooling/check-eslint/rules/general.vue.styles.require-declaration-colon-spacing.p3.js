@@ -12,7 +12,7 @@ export default {
         schema: [],
         fixable: "whitespace",
         messages: {
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
             colon: "Use no whitespace before this declaration's colon and one space before its value begins. Preserve comments and the value's internal whitespace; resolve comment-separated boundaries manually.",
         },
     },

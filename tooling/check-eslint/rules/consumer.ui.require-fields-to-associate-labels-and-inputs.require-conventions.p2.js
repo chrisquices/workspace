@@ -1,5 +1,3 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 import { unwrapExpression as unwrapScriptExpression } from "#eslint/helpers/unwrap-expression.js";
 
 const isElement = function (node, names) { return (node?.type === "VElement" && names.includes(node.rawName)); };
@@ -154,7 +152,7 @@ const getElementAttributeValue = function (sourceCode) {
 };
 
 // Compare authored values/expressions, never execute bindings or rewrite IDs.
-const uiRuleOrChecks = {
+export default {
     meta: {
         type: "problem",
         docs: {
@@ -164,6 +162,8 @@ const uiRuleOrChecks = {
         messages: {
             mismatch: "FieldLabel bindings [{{ labels }}] do not match input bindings [{{ inputs }}] in this <Field>. Pair each for/:for with the intended id/:id using the same value or dynamic expression. Preserve existing references to these IDs.",
         },
+        description: "Follow the require-fields-to-associate-labels-and-inputs UI component structure and usage conventions.",
+        includeInReadme: true,
     },
 
     create(context) {
@@ -218,16 +218,5 @@ const uiRuleOrChecks = {
                 });
             },
         });
-    },
-};
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the require-fields-to-associate-labels-and-inputs UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the require-fields-to-associate-labels-and-inputs UI component structure and usage conventions.",
-        includeInReadme: true,
     },
 };

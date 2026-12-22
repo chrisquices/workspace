@@ -1,5 +1,3 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 const findContainingForm = function (node) {
     for (let parent = node.parent; parent?.type === "VElement"; parent = parent.parent) {
         if (parent.rawName === "form") return parent;
@@ -9,7 +7,7 @@ const findContainingForm = function (node) {
 };
 
 // Report only: choosing and importing a replacement component requires a manual edit.
-const uiRuleOrChecks = {
+export default {
     meta: {
         type: "suggestion",
         docs: {
@@ -19,6 +17,8 @@ const uiRuleOrChecks = {
         messages: {
             forbidden: "{{ instruction }}",
         },
+        description: "Follow the no-native-labels UI component structure and usage conventions.",
+        includeInReadme: true,
     },
 
     create(context) {
@@ -43,16 +43,5 @@ const uiRuleOrChecks = {
                 });
             },
         });
-    },
-};
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the no-native-labels UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the no-native-labels UI component structure and usage conventions.",
-        includeInReadme: true,
     },
 };

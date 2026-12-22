@@ -43,7 +43,7 @@ function getAliasedPropName(node, propReferences) {
 }
 
 function isPropsObject(node, propReferences) {
-    return propReferences.includes(node) || node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "toRefs" && propReferences.includes(node.arguments[0]);
+    return propReferences.includes(node) || (node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "toRefs" && propReferences.includes(node.arguments[0]));
 }
 
 function aliasesOtherProp(node, propName, propReferences) {

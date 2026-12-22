@@ -30,7 +30,7 @@ export default {
 
         function processEmits(emits) {
             for (const emit of emits) {
-                if (emit.type !== "object" || !emit.value || emit.value.type !== "FunctionExpression" && emit.value.type !== "ArrowFunctionExpression") {
+                if (emit.type !== "object" || !emit.value || (emit.value.type !== "FunctionExpression" && emit.value.type !== "ArrowFunctionExpression")) {
                     continue;
                 }
 

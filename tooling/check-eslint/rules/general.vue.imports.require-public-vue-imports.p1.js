@@ -89,7 +89,7 @@ export default {
         * `names` are the named bindings imported or exported from the source.
         */
         function verifySource(source, isFixable, names) {
-            if (!TARGET_AT_VUE_MODULES.has(source.value) || names.length > 0 && names.every(function (name) { return (!vue3ExportNames.has(name)); })) {
+            if (!TARGET_AT_VUE_MODULES.has(source.value) || (names.length > 0 && names.every(function (name) { return (!vue3ExportNames.has(name)); }))) {
                 return;
             }
 

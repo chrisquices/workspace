@@ -1,5 +1,4 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
@@ -64,8 +63,10 @@ export const groupStructure = [
     },
 ];
 
-const uiRule = combineUiChecks(
-    "Follow the messages UI component structure and usage conventions.",
+export default createUiConventionRule(
+    {
+        description: "Follow the messages UI component structure and usage conventions.",
+    },
     createComponentRules(structure, {
         propsScope: "family",
     }),
@@ -73,12 +74,3 @@ const uiRule = combineUiChecks(
         propsScope: "root",
     }),
 );
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the messages UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};

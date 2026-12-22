@@ -4,6 +4,7 @@ import { isSharedErrorReporterFactory } from "#eslint/helpers/is-shared-error-re
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 
 const rule = createUiEngineRegionRule({
+    description: "Place Error Handling after Reactive Configuration and create its shared error reporter.",
     name: "Error Handling",
     after: "Reactive Configuration",
     index: 5,
@@ -31,15 +32,6 @@ const rule = createUiEngineRegionRule({
     },
 });
 
-export default {
-    ...rule,
-    meta: {
-        ...rule.meta,
-        description: "Place Error Handling after Reactive Configuration and create its shared error reporter.",
-        includeInReadme: true,
-        messages: {
-            ...rule.meta.messages,
-            reporter: "Declare reportError inside Error Handling using the shared createErrorReporter factory and the callback from config.events.onError, directly or through a destructured alias. Move a flat config.onError callback into config.events. Use const, or let when the callback can change.",
-        },
-    },
-};
+rule.meta.messages.reporter = "Declare reportError inside Error Handling using the shared createErrorReporter factory and the callback from config.events.onError, directly or through a destructured alias. Move a flat config.onError callback into config.events. Use const, or let when the callback can change.";
+
+export default rule;

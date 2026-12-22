@@ -18,7 +18,7 @@ export default {
         function verify(node, loc) {
             const tsNode = node;
 
-            if (tsNode.exportKind === "type" || tsNode.type === "ExportNamedDeclaration" && tsNode.specifiers.length > 0 && tsNode.specifiers.every(function (spec) { return (spec.exportKind === "type"); })) {
+            if (tsNode.exportKind === "type" || (tsNode.type === "ExportNamedDeclaration" && tsNode.specifiers.length > 0 && tsNode.specifiers.every(function (spec) { return (spec.exportKind === "type"); }))) {
                 return;
             }
 

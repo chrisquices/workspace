@@ -1,6 +1,4 @@
-import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
 import { getStaticPropertyName } from "#eslint/helpers/get-static-property-name.js";
-import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 import require_index from "eslint-plugin-vue/dist/utils/index.js";
 
 const utils = require_index.default;

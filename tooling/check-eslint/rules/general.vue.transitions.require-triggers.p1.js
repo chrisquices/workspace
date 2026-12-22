@@ -37,7 +37,7 @@ export default {
         const allowedDirectives = [
             "if",
             "show",
-            ...ruleOptions[0] && ruleOptions[0].additionalDirectives || [],
+            ...(ruleOptions[0] && ruleOptions[0].additionalDirectives) || [],
         ];
         const allowedDirectivesString = createDirectiveList(allowedDirectives);
 
@@ -50,7 +50,7 @@ export default {
             const parent = element.parent;
             const vBindAppear = utils.getDirective(parent, "bind", "appear");
 
-            if (utils.hasAttribute(parent, "appear") || vBindAppear && isValidBindAppear(vBindAppear)) {
+            if (utils.hasAttribute(parent, "appear") || (vBindAppear && isValidBindAppear(vBindAppear))) {
                 return;
             }
 

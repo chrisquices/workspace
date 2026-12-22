@@ -78,7 +78,7 @@ export default {
 
                     const variable = (0, _eslint_community_eslint_utils.findVariable)(utils.getScope(context, node), node);
 
-                    if (!variable || variable.references.every(function (ref) { return (ref.identifier !== node); }) || variable.defs.length === 0 || variable.defs.some(function (def) { return (def.type === "ImportBinding" || !utils.inRange(scriptSetup.range, def.name) || utils.inRange(defineOptions.range, def.name) || def.type === "Variable" && def.parent.kind === "const" && def.node.init && def.node.init.type === "Literal"); }) || utils.withinTypeNode(node)) {
+                    if (!variable || variable.references.every(function (ref) { return (ref.identifier !== node); }) || variable.defs.length === 0 || variable.defs.some(function (def) { return (def.type === "ImportBinding" || !utils.inRange(scriptSetup.range, def.name) || utils.inRange(defineOptions.range, def.name) || (def.type === "Variable" && def.parent.kind === "const" && def.node.init && def.node.init.type === "Literal")); }) || utils.withinTypeNode(node)) {
                         continue;
                     }
 

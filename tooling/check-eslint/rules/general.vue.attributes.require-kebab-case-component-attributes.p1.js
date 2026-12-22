@@ -115,7 +115,7 @@ export default {
             VAttribute(node) {
                 const element = node.parent.parent;
 
-                if (!utils.isCustomComponent(element) && element.name !== "slot" || isIgnoredTagName(element.rawName)) {
+                if ((!utils.isCustomComponent(element) && element.name !== "slot") || isIgnoredTagName(element.rawName)) {
                     return;
                 }
 

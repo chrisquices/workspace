@@ -7,11 +7,11 @@ function isWhitespaceTextNode(node) {
 }
 
 function comparePositions(pos1, pos2) {
-    if (pos1.line < pos2.line || pos1.line === pos2.line && pos1.column < pos2.column) {
+    if (pos1.line < pos2.line || (pos1.line === pos2.line && pos1.column < pos2.column)) {
         return "less";
     }
 
-    return pos1.line > pos2.line || pos1.line === pos2.line && pos1.column > pos2.column ? "greater" : "equal";
+    return pos1.line > pos2.line || (pos1.line === pos2.line && pos1.column > pos2.column) ? "greater" : "equal";
 }
 
 function getLocationRange(nodes) {

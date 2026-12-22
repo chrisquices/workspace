@@ -146,7 +146,7 @@ export default {
                     const prevToken = tokensAndComments[i - 1];
                     const nextToken = tokensAndComments[i + 1];
                     const before = (0, import_ast_utils.isCommaToken)(prevToken) || ignoredTokens.has(token) ? null : prevToken;
-                    const after = nextToken && (0, import_ast_utils.isCommaToken)(nextToken) || ignoredTokens.has(token) ? null : nextToken;
+                    const after = (nextToken && (0, import_ast_utils.isCommaToken)(nextToken)) || ignoredTokens.has(token) ? null : nextToken;
 
                     validateCommaSpacing(token, before, after);
                 });

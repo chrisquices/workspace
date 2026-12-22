@@ -200,7 +200,7 @@ export default {
             }
 
             const moduleScope = globalScope.childScopes.find(function (scope) { return (scope.type === "module"); });
-            const moduleVariables = moduleScope && moduleScope.variables || [];
+            const moduleVariables = (moduleScope && moduleScope.variables) || [];
 
             for (const variable of moduleVariables) if (variable.defs.length > 0) {
                 yield variable.name;
@@ -211,7 +211,7 @@ export default {
         * Is shallowOnly false or the prop reassigned
         */
         function isShallowOnlyInvalid(invalid, isRootProps) {
-            return !shallowOnly || invalid.pathNodes.length === (isRootProps ? 1 : 0) && ["assignment", "update"].includes(invalid.kind);
+            return !shallowOnly || (invalid.pathNodes.length === (isRootProps ? 1 : 0) && ["assignment", "update"].includes(invalid.kind));
         }
 
         return utils.compositingVisitors({}, utils.defineScriptSetupVisitor(context, {
@@ -263,7 +263,7 @@ export default {
             },
 
             'onVueObjectExit'(node, { type }) {
-                if (type !== "instance" && (!vueObjectData || vueObjectData.type !== "export" && vueObjectData.type !== "setup")) {
+                if (type !== "instance" && (!vueObjectData || (vueObjectData.type !== "export" && vueObjectData.type !== "setup"))) {
                     vueObjectData = {
                         type: type,
                         object: node,
@@ -323,7 +323,7 @@ export default {
                 const propsInfo = propsMap.get(vueObjectData.object);
                 const isRootProps = propsInfo.name === node.name;
                 const parent = node.parent;
-                const name = isRootProps && parent.type === "MemberExpression" && utils.getStaticPropertyName(parent) || node.name;
+                const name = (isRootProps && parent.type === "MemberExpression" && utils.getStaticPropertyName(parent)) || node.name;
 
                 if (name && (isRootProps || propsInfo.set.has(name))) {
                     verifyMutating(node, name, isRootProps);
@@ -352,7 +352,7 @@ export default {
                             return;
                         }
 
-                        name = nodes[1] && getPropertyNameText(nodes[1]) || first.name;
+                        name = (nodes[1] && getPropertyNameText(nodes[1])) || first.name;
                     } else {
                         if (shallowOnly && nodes.length > 1) {
                             return;

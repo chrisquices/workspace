@@ -1,10 +1,13 @@
 import { propertyName, formDefinition, functionValue } from "#eslint/helpers/inertia-helper.js";
 
+const description = "require form methods that support the form this context";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "require form methods that support the form this context",
+            description: description,
         },
         schema: [],
         messages: {

@@ -293,18 +293,6 @@ const OffsetStorage = class {
         return this._getOffsetDescriptor(token).from;
     }
 };
-const ELEMENT_LIST_SCHEMA = {
-    oneOf: [
-        {
-            type: "integer",
-            minimum: 0,
-        },
-        {
-            type: "string",
-            enum: ["first", "off"],
-        },
-    ],
-};
 
 export default {
     meta: {
@@ -542,12 +530,12 @@ export default {
 
             let statement = node.parent && node.parent.parent;
 
-            while (statement.type === "UnaryExpression" && [
+            while ((statement.type === "UnaryExpression" && [
                 "!",
                 "~",
                 "+",
                 "-",
-            ].includes(statement.operator) || statement.type === "AssignmentExpression" || statement.type === "LogicalExpression" || statement.type === "SequenceExpression" || statement.type === "VariableDeclarator") statement = statement.parent;
+            ].includes(statement.operator)) || statement.type === "AssignmentExpression" || statement.type === "LogicalExpression" || statement.type === "SequenceExpression" || statement.type === "VariableDeclarator") statement = statement.parent;
             return (statement.type === "ExpressionStatement" || statement.type === "VariableDeclaration") && statement.parent.type === "Program";
         }
 
@@ -1139,7 +1127,7 @@ export default {
             },
 
             'NewExpression'(node) {
-                if (node.arguments.length > 0 || (0, import_ast_utils.isClosingParenToken)(sourceCode.getLastToken(node)) && (0, import_ast_utils.isOpeningParenToken)(sourceCode.getLastToken(node, 1))) {
+                if (node.arguments.length > 0 || ((0, import_ast_utils.isClosingParenToken)(sourceCode.getLastToken(node)) && (0, import_ast_utils.isOpeningParenToken)(sourceCode.getLastToken(node, 1)))) {
                     addFunctionCallIndent(node);
                 }
             },
@@ -1194,7 +1182,7 @@ export default {
                     const startsOnSameLine = (0, import_ast_utils.isTokenOnSameLine)(previousQuasi, expression);
                     const endsOnSameLine = (0, import_ast_utils.isTokenOnSameLine)(expression, nextQuasi);
 
-                    if (tokenToAlignFrom || endsOnSameLine && !startsOnSameLine) {
+                    if (tokenToAlignFrom || (endsOnSameLine && !startsOnSameLine)) {
                         offsets.setDesiredOffsets([previousQuasi.range[1], nextQuasi.range[0]], tokenToAlignFrom, 1);
                         offsets.setDesiredOffset(sourceCode.getFirstToken(nextQuasi), tokenToAlignFrom, 0);
 
@@ -1503,88 +1491,80 @@ export default {
             ignoredNodeFirstTokens.add(sourceCode.getFirstToken(node));
         }
 
-        const ignoredNodeListeners = options.ignoredNodes.reduce(
-            function (listeners, ignoredSelector) {
-                return (Object.assign(listeners, {
-                    [ignoredSelector]: addToIgnoredNodes,
-                }));
-            },
-            {},
-        );
+        for (const selector of options.ignoredNodes) {
+            offsetListeners[selector] = addToIgnoredNodes;
+        }
 
-        return {
-            ...offsetListeners,
-            ...ignoredNodeListeners,
-
-            '*:exit': function (node) {
-                if (!KNOWN_NODES.has(node.type)) {
-                    addToIgnoredNodes(node);
-                }
-            },
-
-            'Program:exit': function () {
-                if (options.ignoreComments) {
-                    sourceCode
-                        .getAllComments()
-                        .forEach(function (comment) { return (offsets.ignoreToken(comment)); });
-                }
-
-                for (let i = 0; i < listenerCallQueue.length; i++) {
-                    const nodeInfo = listenerCallQueue[i];
-
-                    if (!ignoredNodes.has(nodeInfo.node)) {
-                        nodeInfo.listener?.(nodeInfo.node);
-                    }
-                }
-
-                ignoredNodes.forEach(ignoreNode);
-                addParensIndent(sourceCode.ast.tokens);
-
-                const precedingTokens = new WeakMap();
-
-                for (let i = 0; i < sourceCode.ast.comments.length; i++) {
-                    const comment = sourceCode.ast.comments[i];
-                    const tokenOrCommentBefore = sourceCode.getTokenBefore(comment, {
-                        includeComments: true,
-                    });
-                    const hasToken = precedingTokens.has(tokenOrCommentBefore) ? precedingTokens.get(tokenOrCommentBefore) : tokenOrCommentBefore;
-
-                    precedingTokens.set(comment, hasToken);
-                }
-
-                for (let i = 1; i < sourceCode.lines.length + 1; i++) {
-                    if (!tokenInfo.firstTokensByLineNumber.has(i)) {
-                        continue;
-                    }
-
-                    const firstTokenOfLine = tokenInfo.firstTokensByLineNumber.get(i);
-
-                    if (firstTokenOfLine.loc.start.line !== i) {
-                        continue;
-                    }
-
-                    if ((0, import_ast_utils.isCommentToken)(firstTokenOfLine)) {
-                        const tokenBefore = precedingTokens.get(firstTokenOfLine);
-                        const tokenAfter = tokenBefore ? sourceCode.getTokenAfter(tokenBefore) : sourceCode.ast.tokens[0];
-                        const mayAlignWithBefore = tokenBefore && !hasBlankLinesBetween(tokenBefore, firstTokenOfLine);
-                        const mayAlignWithAfter = tokenAfter && !hasBlankLinesBetween(firstTokenOfLine, tokenAfter);
-
-                        if (tokenAfter && (0, import_ast_utils.isSemicolonToken)(tokenAfter) && !(0, import_ast_utils.isTokenOnSameLine)(firstTokenOfLine, tokenAfter)) {
-                            offsets.setDesiredOffset(firstTokenOfLine, tokenAfter, 0);
-                        }
-
-                        if (mayAlignWithBefore && validateTokenIndent(firstTokenOfLine, offsets.getDesiredIndent(tokenBefore)) || mayAlignWithAfter && validateTokenIndent(firstTokenOfLine, offsets.getDesiredIndent(tokenAfter))) {
-                            continue;
-                        }
-                    }
-
-                    if (validateTokenIndent(firstTokenOfLine, offsets.getDesiredIndent(firstTokenOfLine))) {
-                        continue;
-                    }
-
-                    report(firstTokenOfLine, offsets.getDesiredIndent(firstTokenOfLine));
-                }
-            },
+        offsetListeners["*:exit"] = function (node) {
+            if (!KNOWN_NODES.has(node.type)) {
+                addToIgnoredNodes(node);
+            }
         };
+
+        offsetListeners["Program:exit"] = function () {
+            if (options.ignoreComments) {
+                sourceCode
+                    .getAllComments()
+                    .forEach(function (comment) { return (offsets.ignoreToken(comment)); });
+            }
+
+            for (let i = 0; i < listenerCallQueue.length; i++) {
+                const nodeInfo = listenerCallQueue[i];
+
+                if (!ignoredNodes.has(nodeInfo.node)) {
+                    nodeInfo.listener?.(nodeInfo.node);
+                }
+            }
+
+            ignoredNodes.forEach(ignoreNode);
+            addParensIndent(sourceCode.ast.tokens);
+
+            const precedingTokens = new WeakMap();
+
+            for (let i = 0; i < sourceCode.ast.comments.length; i++) {
+                const comment = sourceCode.ast.comments[i];
+                const tokenOrCommentBefore = sourceCode.getTokenBefore(comment, {
+                    includeComments: true,
+                });
+                const hasToken = precedingTokens.has(tokenOrCommentBefore) ? precedingTokens.get(tokenOrCommentBefore) : tokenOrCommentBefore;
+
+                precedingTokens.set(comment, hasToken);
+            }
+
+            for (let i = 1; i < sourceCode.lines.length + 1; i++) {
+                if (!tokenInfo.firstTokensByLineNumber.has(i)) {
+                    continue;
+                }
+
+                const firstTokenOfLine = tokenInfo.firstTokensByLineNumber.get(i);
+
+                if (firstTokenOfLine.loc.start.line !== i) {
+                    continue;
+                }
+
+                if ((0, import_ast_utils.isCommentToken)(firstTokenOfLine)) {
+                    const tokenBefore = precedingTokens.get(firstTokenOfLine);
+                    const tokenAfter = tokenBefore ? sourceCode.getTokenAfter(tokenBefore) : sourceCode.ast.tokens[0];
+                    const mayAlignWithBefore = tokenBefore && !hasBlankLinesBetween(tokenBefore, firstTokenOfLine);
+                    const mayAlignWithAfter = tokenAfter && !hasBlankLinesBetween(firstTokenOfLine, tokenAfter);
+
+                    if (tokenAfter && (0, import_ast_utils.isSemicolonToken)(tokenAfter) && !(0, import_ast_utils.isTokenOnSameLine)(firstTokenOfLine, tokenAfter)) {
+                        offsets.setDesiredOffset(firstTokenOfLine, tokenAfter, 0);
+                    }
+
+                    if ((mayAlignWithBefore && validateTokenIndent(firstTokenOfLine, offsets.getDesiredIndent(tokenBefore))) || (mayAlignWithAfter && validateTokenIndent(firstTokenOfLine, offsets.getDesiredIndent(tokenAfter)))) {
+                        continue;
+                    }
+                }
+
+                if (validateTokenIndent(firstTokenOfLine, offsets.getDesiredIndent(firstTokenOfLine))) {
+                    continue;
+                }
+
+                report(firstTokenOfLine, offsets.getDesiredIndent(firstTokenOfLine));
+            }
+        };
+
+        return offsetListeners;
     },
 };

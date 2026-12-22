@@ -156,7 +156,7 @@ const NON_FUNCTION_EXPRESSION_TYPES = new Set([
 
 function canBeFunction(context, node) {
     for (const expr of resolvedExpressions(context, node)) {
-        if (NON_FUNCTION_EXPRESSION_TYPES.has(expr.type) || expr.type === "ConditionalExpression" && !canBeFunction(context, expr.consequent) && !canBeFunction(context, expr.alternate)) {
+        if (NON_FUNCTION_EXPRESSION_TYPES.has(expr.type) || (expr.type === "ConditionalExpression" && !canBeFunction(context, expr.consequent) && !canBeFunction(context, expr.alternate))) {
             continue;
         }
 

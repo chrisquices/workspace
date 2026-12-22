@@ -2,12 +2,6 @@
 // Run with final layout so newly expanded literals get trailing commas in the
 // same autofix pass. The rule's public ID and comma policy remain unchanged.
 const { O: getNextLocation, g: import_ast_utils, m: AST_NODE_TYPES } = await import(new URL("./utils.js", import.meta.resolve("@stylistic/eslint-plugin")));
-const OPTION_VALUE_SCHEME = [
-    "always-multiline",
-    "always",
-    "never",
-    "only-multiline",
-];
 
 export default {
     meta: {

@@ -5,7 +5,7 @@ const utils = require_index.default;
 const allowedCaseOptions = ["PascalCase", "kebab-case"];
 
 function canConvert(node) {
-    return node.type === "Literal" || node.type === "TemplateLiteral" && node.expressions.length === 0 && node.quasis.length === 1;
+    return node.type === "Literal" || (node.type === "TemplateLiteral" && node.expressions.length === 0 && node.quasis.length === 1);
 }
 
 export default {

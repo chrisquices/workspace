@@ -6,6 +6,23 @@ const isTypeAssertion = (0, import_ast_utils.isNodeOfTypes)([
     AST_NODE_TYPES.TSTypeAssertion,
 ]);
 
+// Use the precedence of a sequence or function without changing the parser's nodes.
+function withExpressionType(expression, type) {
+    const copy = Object.assign({}, expression);
+
+    copy.type = type;
+
+    return copy;
+}
+
+function withAssertionType(node, key, type = AST_NODE_TYPES.SequenceExpression) {
+    const copy = Object.assign({}, node);
+
+    copy[key] = withExpressionType(node[key], type);
+
+    return copy;
+}
+
 export default {
     meta: {
         type: "layout",
@@ -227,7 +244,7 @@ export default {
         }
 
         function isInReturnStatement(node) {
-            for (let currentNode = node; currentNode; currentNode = currentNode.parent) if (currentNode.type === "ReturnStatement" || currentNode.type === "ArrowFunctionExpression" && currentNode.body.type !== "BlockStatement") {
+            for (let currentNode = node; currentNode; currentNode = currentNode.parent) if (currentNode.type === "ReturnStatement" || (currentNode.type === "ArrowFunctionExpression" && currentNode.body.type !== "BlockStatement")) {
                 return true;
             }
 
@@ -238,7 +255,7 @@ export default {
             const lastToken = sourceCode.getLastToken(newExpression);
             const penultimateToken = sourceCode.getTokenBefore(lastToken);
 
-            return newExpression.arguments.length > 0 || (0, import_ast_utils.isOpeningParenToken)(penultimateToken) && (0, import_ast_utils.isClosingParenToken)(lastToken) && newExpression.callee.range[1] < newExpression.range[1];
+            return newExpression.arguments.length > 0 || ((0, import_ast_utils.isOpeningParenToken)(penultimateToken) && (0, import_ast_utils.isClosingParenToken)(lastToken) && newExpression.callee.range[1] < newExpression.range[1]);
         }
 
         function isMemberExpInNewCallee(node) {
@@ -271,7 +288,7 @@ export default {
                 return true;
             }
 
-            if ("left" in node && (node.left && node.left.type === "AssignmentExpression" || node.right && node.right.type === "AssignmentExpression")) {
+            if ("left" in node && ((node.left && node.left.type === "AssignmentExpression") || (node.right && node.right.type === "AssignmentExpression"))) {
                 return true;
             }
 
@@ -463,36 +480,24 @@ export default {
                 const shouldSkipRight = IGNORE_NESTED_BINARY && (n.right.type === "BinaryExpression" || n.right.type === "LogicalExpression");
 
                 if (!shouldSkipLeft && hasExcessParens(n.left)) {
-                    if (!(["AwaitExpression", "UnaryExpression"].includes(n.left.type) && isExponentiation) && !isMixedLogicalAndCoalesceExpressions(n.left, n) && !(n.parent.type === "ReturnStatement" && n.parent.loc.start.line !== n.left.loc.start.line && !isParenthesised(n)) && (leftPrecedence > prec || leftPrecedence === prec && !isExponentiation) || isParenthesisedTwice(n.left)) {
+                    if ((!(["AwaitExpression", "UnaryExpression"].includes(n.left.type) && isExponentiation) && !isMixedLogicalAndCoalesceExpressions(n.left, n) && !(n.parent.type === "ReturnStatement" && n.parent.loc.start.line !== n.left.loc.start.line && !isParenthesised(n)) && (leftPrecedence > prec || (leftPrecedence === prec && !isExponentiation))) || isParenthesisedTwice(n.left)) {
                         report(n.left);
                     }
                 }
 
                 if (!shouldSkipRight && hasExcessParens(n.right)) {
-                    if (!isMixedLogicalAndCoalesceExpressions(n.right, n) && (rightPrecedence > prec || rightPrecedence === prec && isExponentiation) || isParenthesisedTwice(n.right)) {
+                    if ((!isMixedLogicalAndCoalesceExpressions(n.right, n) && (rightPrecedence > prec || (rightPrecedence === prec && isExponentiation))) || isParenthesisedTwice(n.right)) {
                         report(n.right);
                     }
                 }
             };
 
             if (isLeftTypeAssertion) {
-                return rule({
-                    ...node,
-                    left: {
-                        ...node.left,
-                        type: AST_NODE_TYPES.SequenceExpression,
-                    },
-                });
+                return rule(withAssertionType(node, "left"));
             }
 
             if (isRightTypeAssertion) {
-                return rule({
-                    ...node,
-                    right: {
-                        ...node.right,
-                        type: AST_NODE_TYPES.SequenceExpression,
-                    },
-                });
+                return rule(withAssertionType(node, "right"));
             }
 
             return rule(node);
@@ -503,7 +508,7 @@ export default {
                 const callee = node.callee;
 
                 if (hasExcessParensWithPrecedence(callee, precedence(node))) {
-                    if (hasDoubleExcessParens(callee) || !(isIIFE(node) || callee.type === "NewExpression" && !isNewExpressionWithParens(callee) && !(node.type === "NewExpression" && !isNewExpressionWithParens(node)) || node.type === "NewExpression" && callee.type === "MemberExpression" && doesMemberExpressionContainCallExpression(callee) || (!("optional" in node) || !node.optional) && callee.type === "ChainExpression")) {
+                    if (hasDoubleExcessParens(callee) || !(isIIFE(node) || (callee.type === "NewExpression" && !isNewExpressionWithParens(callee) && !(node.type === "NewExpression" && !isNewExpressionWithParens(node))) || (node.type === "NewExpression" && callee.type === "MemberExpression" && doesMemberExpressionContainCallExpression(callee)) || ((!("optional" in node) || !node.optional) && callee.type === "ChainExpression"))) {
                         report(node.callee);
                     }
                 }
@@ -516,13 +521,7 @@ export default {
             };
 
             if (isTypeAssertion(node.callee)) {
-                return rule({
-                    ...node,
-                    callee: {
-                        ...node.callee,
-                        type: AST_NODE_TYPES.SequenceExpression,
-                    },
-                });
+                return rule(withAssertionType(node, "callee"));
             }
 
             return rule(node);
@@ -530,6 +529,10 @@ export default {
 
         function checkClass(node) {
             if (!node.superClass) return;
+
+            if (node.superClass.type === AST_NODE_TYPES.TSAsExpression) {
+                node = withAssertionType(node, "superClass");
+            }
 
             if (precedence(node.superClass) > PRECEDENCE_OF_UPDATE_EXPR ? hasExcessParens(node.superClass) : hasDoubleExcessParens(node.superClass)) {
                 report(node.superClass);
@@ -542,7 +545,7 @@ export default {
             const thirdToken = secondToken ? sourceCode.getTokenAfter(secondToken) : null;
             const tokenAfterClosingParens = secondToken ? sourceCode.getTokenAfter(secondToken, import_ast_utils.isNotClosingParenToken) : null;
 
-            if ((0, import_ast_utils.isOpeningParenToken)(firstToken) && ((0, import_ast_utils.isOpeningBraceToken)(secondToken) || isKeywordToken(secondToken) && (secondToken.value === "function" || secondToken.value === "class" || secondToken.value === "let" && tokenAfterClosingParens && ((0, import_ast_utils.isOpeningBracketToken)(tokenAfterClosingParens) || tokenAfterClosingParens.type === "Identifier")) || secondToken && secondToken.type === "Identifier" && secondToken.value === "async" && isKeywordToken(thirdToken) && thirdToken.value === "function")) {
+            if ((0, import_ast_utils.isOpeningParenToken)(firstToken) && ((0, import_ast_utils.isOpeningBraceToken)(secondToken) || (isKeywordToken(secondToken) && (secondToken.value === "function" || secondToken.value === "class" || (secondToken.value === "let" && tokenAfterClosingParens && ((0, import_ast_utils.isOpeningBracketToken)(tokenAfterClosingParens) || tokenAfterClosingParens.type === "Identifier")))) || (secondToken && secondToken.type === "Identifier" && secondToken.value === "async" && isKeywordToken(thirdToken) && thirdToken.value === "function"))) {
                 tokensToIgnore.add(secondToken);
             }
 
@@ -551,15 +554,9 @@ export default {
             }
         }
 
-        function checkUnaryUpdate(node) {
+        function checkUnaryArgument(node) {
             if (isTypeAssertion(node.argument)) {
-                return checkArgumentWithPrecedence({
-                    ...node,
-                    argument: {
-                        ...node.argument,
-                        type: AST_NODE_TYPES.SequenceExpression,
-                    },
-                });
+                return checkArgumentWithPrecedence(withAssertionType(node, "argument"));
             }
 
             return checkArgumentWithPrecedence(node);
@@ -587,12 +584,7 @@ export default {
             'ArrayExpression'(node) {
                 node.elements
                     .map(function (element) {
-                        return (isTypeAssertion(element)
-                            ? {
-                                    ...element,
-                                    type: AST_NODE_TYPES.FunctionExpression,
-                                }
-                            : element);
+                        return isTypeAssertion(element) ? withExpressionType(element, AST_NODE_TYPES.FunctionExpression) : element;
                     })
                     .forEach(function (ele) {
                         if (!!ele && hasExcessParensWithPrecedence(ele, PRECEDENCE_OF_ASSIGNMENT_EXPR)) {
@@ -654,19 +646,7 @@ export default {
                 }
             },
 
-            'AwaitExpression'(node) {
-                if (isTypeAssertion(node.argument)) {
-                    return checkArgumentWithPrecedence({
-                        ...node,
-                        argument: {
-                            ...node.argument,
-                            type: AST_NODE_TYPES.SequenceExpression,
-                        },
-                    });
-                }
-
-                return checkArgumentWithPrecedence(node);
-            },
+            'AwaitExpression': checkUnaryArgument,
 
             'BinaryExpression'(node) {
                 if (reportsBuffer && node.operator === "in") {
@@ -678,33 +658,8 @@ export default {
 
             'CallExpression': checkCallNew,
 
-            'ClassDeclaration'(node) {
-                if (node.superClass?.type === AST_NODE_TYPES.TSAsExpression) {
-                    return checkClass({
-                        ...node,
-                        superClass: {
-                            ...node.superClass,
-                            type: AST_NODE_TYPES.SequenceExpression,
-                        },
-                    });
-                }
-
-                return checkClass(node);
-            },
-
-            'ClassExpression'(node) {
-                if (node.superClass?.type === AST_NODE_TYPES.TSAsExpression) {
-                    return checkClass({
-                        ...node,
-                        superClass: {
-                            ...node.superClass,
-                            type: AST_NODE_TYPES.SequenceExpression,
-                        },
-                    });
-                }
-
-                return checkClass(node);
-            },
+            'ClassDeclaration': checkClass,
+            'ClassExpression': checkClass,
 
             'ConditionalExpression'(node) {
                 const rule = function (node) {
@@ -731,33 +686,15 @@ export default {
                 };
 
                 if (isTypeAssertion(node.test)) {
-                    return rule({
-                        ...node,
-                        test: {
-                            ...node.test,
-                            type: AST_NODE_TYPES.SequenceExpression,
-                        },
-                    });
+                    return rule(withAssertionType(node, "test"));
                 }
 
                 if (isTypeAssertion(node.consequent)) {
-                    return rule({
-                        ...node,
-                        consequent: {
-                            ...node.consequent,
-                            type: AST_NODE_TYPES.SequenceExpression,
-                        },
-                    });
+                    return rule(withAssertionType(node, "consequent"));
                 }
 
                 if (isTypeAssertion(node.alternate)) {
-                    return rule({
-                        ...node,
-                        alternate: {
-                            ...node.alternate,
-                            type: AST_NODE_TYPES.SequenceExpression,
-                        },
-                    });
+                    return rule(withAssertionType(node, "alternate"));
                 }
 
                 return rule(node);
@@ -930,23 +867,11 @@ export default {
                 };
 
                 if (isTypeAssertion(node.object)) {
-                    return rule({
-                        ...node,
-                        object: {
-                            ...node.object,
-                            type: AST_NODE_TYPES.SequenceExpression,
-                        },
-                    });
+                    return rule(withAssertionType(node, "object"));
                 }
 
                 if (isTypeAssertion(node.property)) {
-                    return rule({
-                        ...node,
-                        property: {
-                            ...node.property,
-                            type: AST_NODE_TYPES.FunctionExpression,
-                        },
-                    });
+                    return rule(withAssertionType(node, "property", AST_NODE_TYPES.FunctionExpression));
                 }
 
                 return rule(node);
@@ -1067,11 +992,11 @@ export default {
                 }
             },
 
-            'UnaryExpression': checkUnaryUpdate,
+            'UnaryExpression': checkUnaryArgument,
 
             'UpdateExpression'(node) {
                 if (isTypeAssertion(node.argument)) {
-                    return checkUnaryUpdate(node);
+                    return checkUnaryArgument(node);
                 }
 
                 if (node.prefix) {
@@ -1095,14 +1020,7 @@ export default {
                 };
 
                 if (isTypeAssertion(node.init)) {
-                    return rule({
-                        ...node,
-                        type: AST_NODE_TYPES.VariableDeclarator,
-                        init: {
-                            ...node.init,
-                            type: AST_NODE_TYPES.FunctionExpression,
-                        },
-                    });
+                    return rule(withAssertionType(node, "init", AST_NODE_TYPES.FunctionExpression));
                 }
 
                 return rule(node);
@@ -1127,7 +1045,7 @@ export default {
 
                 const yieldToken = sourceCode.getFirstToken(node);
 
-                if (precedence(node.argument) >= precedence(node) && yieldToken && hasExcessParensNoLineTerminator(yieldToken, node.argument) || hasDoubleExcessParens(node.argument)) {
+                if ((precedence(node.argument) >= precedence(node) && yieldToken && hasExcessParensNoLineTerminator(yieldToken, node.argument)) || hasDoubleExcessParens(node.argument)) {
                     report(node.argument);
                 }
             },
@@ -1172,26 +1090,18 @@ export default {
             }));
         };
 
-        return {
-            ...listeners,
-            ...options?.ignoredNodes?.reduce(
-                function (listener, selector) {
-                    return (Object.assign(listener, {
-                        [selector]: function (node) { return (ignoreNodes.add(node)); },
-                    }));
-                },
-                {},
-            ),
+        for (const selector of options?.ignoredNodes ?? []) {
+            listeners[selector] = function (node) { return ignoreNodes.add(node); };
+        }
 
-            'Program:exit': function () {
-                for (let i = 0; i < listenerCallQueue.length; i++) {
-                    const { node, listener } = listenerCallQueue[i];
-
-                    if (!ignoreNodes.has(node)) {
-                        listener(node);
-                    }
+        listeners["Program:exit"] = function () {
+            for (const { node, listener } of listenerCallQueue) {
+                if (!ignoreNodes.has(node)) {
+                    listener(node);
                 }
-            },
+            }
         };
+
+        return listeners;
     },
 };

@@ -75,7 +75,7 @@ export default {
         const never = mode === "never";
         const exceptOneLine = Boolean(options && "omitLastInOneLineBlock" in options && options.omitLastInOneLineBlock);
         const exceptOneLineClassBody = Boolean(options && "omitLastInOneLineClassBody" in options && options.omitLastInOneLineClassBody);
-        const beforeStatementContinuationChars = options && "beforeStatementContinuationChars" in options && options.beforeStatementContinuationChars || "any";
+        const beforeStatementContinuationChars = (options && "beforeStatementContinuationChars" in options && options.beforeStatementContinuationChars) || "any";
         const sourceCode = context.sourceCode;
 
         function report(node, missing = false) {

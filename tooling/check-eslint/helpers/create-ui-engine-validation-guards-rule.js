@@ -44,6 +44,8 @@ export function createUiEngineValidationGuardsRule(objectName, validationName, u
                 rest: `Destructure ${objectName} fields explicitly so each field can have its own validation guard; use static property names and no rest binding.`,
                 prefix: "Start this validation error message with \"{{name}} \" using the config property name, followed by the expected input.",
             },
+            description: `Validate each ${objectName} field in its own throwing guard before cross-field checks.`,
+            includeInReadme: true,
         },
 
         create(context) {

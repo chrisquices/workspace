@@ -518,11 +518,10 @@ export default {
                         && !isAfterLastUsedArg(variable)) {
                         continue;
                     }
-                }
-
-                // skip ignored variables
-                else if (def.name.type === utils_1.AST_NODE_TYPES.Identifier
+                } else if (def.name.type === utils_1.AST_NODE_TYPES.Identifier
                     && options.varsIgnorePattern?.test(def.name.name)) {
+
+                    // skip ignored variables
                     if (options.reportUsedIgnorePattern
                         && used
 

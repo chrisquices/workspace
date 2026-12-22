@@ -155,8 +155,8 @@ export default {
         const styleRules = ["block", "line"].reduce(
             function (rule, type) {
                 const nodeType = type;
-                const markers = parseMarkersOption(config[nodeType] && config[nodeType]?.markers || config.markers || []);
-                const exceptions = config[nodeType] && config[nodeType]?.exceptions || config.exceptions || [];
+                const markers = parseMarkersOption((config[nodeType] && config[nodeType]?.markers) || config.markers || []);
+                const exceptions = (config[nodeType] && config[nodeType]?.exceptions) || config.exceptions || [];
 
                 rule[nodeType] = {
                     beginRegex: requireSpace ? createAlwaysStylePattern(markers, exceptions) : createNeverStylePattern(markers),

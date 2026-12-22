@@ -32,11 +32,8 @@ export default {
                     return;
                 }
 
-                const hasAllowedName = id.type === utils_1.AST_NODE_TYPES.Identifier
-                    ? // https://github.com/typescript-eslint/typescript-eslint/issues/5439
-
-                        allowedNames.includes(id.name)
-                    : false;
+                // https://github.com/typescript-eslint/typescript-eslint/issues/5439
+                const hasAllowedName = id.type === utils_1.AST_NODE_TYPES.Identifier && allowedNames.includes(id.name);
 
                 if (!hasAllowedName) {
                     context.report({

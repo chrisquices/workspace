@@ -1,10 +1,13 @@
 import { formDefinition, propertyName } from "#eslint/helpers/inertia-helper.js";
 
+const description = `Require a blank line above handleSubmit() in Inertia Helper form definitions.`;
+
 export default {
     meta: {
         type: "layout",
+        description: description,
         docs: {
-            description: `Require a blank line above handleSubmit() in Inertia Helper form definitions.`,
+            description: description,
         },
         fixable: "whitespace",
         schema: [],

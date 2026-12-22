@@ -61,7 +61,7 @@ export default {
         const options = ruleOptions[0] === "always" ? "always" : "never";
         let scopeStack = null;
 
-        return utils.defineTemplateBodyVisitor(context, {
+        const visitor = {
             'VElement'(node) {
                 scopeStack = {
                     parent: scopeStack,
@@ -83,54 +83,54 @@ export default {
             'VElement:exit'() {
                 scopeStack &&= scopeStack.parent;
             },
+        };
 
-            ...options === "never"
-                ? {
-                        'VExpressionContainer MemberExpression > ThisExpression'(node) {
-                            if (!scopeStack) return;
+        if (options === "never") {
+            visitor["VExpressionContainer MemberExpression > ThisExpression"] = function (node) {
+                if (!scopeStack) return;
 
-                            const propertyName = utils.getStaticPropertyName(node.parent);
+                const propertyName = utils.getStaticPropertyName(node.parent);
 
-                            if (!propertyName || scopeStack.nodes.some(function (el) { return (el.name === propertyName); }) || RESERVED_NAMES.has(propertyName) || /^\d.*$|[^\w$]/.test(propertyName)) {
-                                return;
-                            }
+                if (!propertyName || scopeStack.nodes.some(function (el) { return (el.name === propertyName); }) || RESERVED_NAMES.has(propertyName) || /^\d.*$|[^\w$]/.test(propertyName)) {
+                    return;
+                }
 
-                            context.report({
-                                node: node,
-                                loc: node.loc,
-                                fix: safeFix(
-                                    node,
-                                    function (fixer) {
-                                        return fixer.replaceText(node.parent, propertyName);
-                                    },
-                                ),
-                                messageId: "unexpected",
-                            });
+                context.report({
+                    node: node,
+                    loc: node.loc,
+                    fix: safeFix(
+                        node,
+                        function (fixer) {
+                            return fixer.replaceText(node.parent, propertyName);
                         },
+                    ),
+                    messageId: "unexpected",
+                });
+            };
+        } else {
+            visitor.VExpressionContainer = function (node) {
+                if (!scopeStack || node.parent.type === "VDirectiveKey") {
+                    return;
+                }
+
+                if (node.references) {
+                    for (const reference of node.references) if (scopeStack.nodes.every(function (el) { return (el.name !== reference.id.name); })) {
+                        context.report({
+                            node: reference.id,
+                            loc: reference.id.loc,
+                            fix: safeFix(
+                                reference.id,
+                                function (fixer) {
+                                    return fixer.insertTextBefore(reference.id, "this.");
+                                },
+                            ),
+                            messageId: "expected",
+                        });
                     }
-                : {
-                        VExpressionContainer(node) {
-                            if (!scopeStack || node.parent.type === "VDirectiveKey") {
-                                return;
-                            }
+                }
+            };
+        }
 
-                            if (node.references) {
-                                for (const reference of node.references) if (scopeStack.nodes.every(function (el) { return (el.name !== reference.id.name); })) {
-                                    context.report({
-                                        node: reference.id,
-                                        loc: reference.id.loc,
-                                        fix: safeFix(
-                                            reference.id,
-                                            function (fixer) {
-                                                return fixer.insertTextBefore(reference.id, "this.");
-                                            },
-                                        ),
-                                        messageId: "expected",
-                                    });
-                                }
-                            }
-                        },
-                    },
-        });
+        return utils.defineTemplateBodyVisitor(context, visitor);
     },
 };

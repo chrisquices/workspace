@@ -33,7 +33,7 @@ export default {
             onVueObjectEnter(node) {
                 const dataProperty = utils.findProperty(node, "data");
 
-                if (!dataProperty || dataProperty.value.type !== "FunctionExpression" && dataProperty.value.type !== "ArrowFunctionExpression") {
+                if (!dataProperty || (dataProperty.value.type !== "FunctionExpression" && dataProperty.value.type !== "ArrowFunctionExpression")) {
                     return;
                 }
 

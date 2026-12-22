@@ -92,7 +92,7 @@ export default {
                     },
                 ];
         const { exceptAfterSingleLine } = secondOption;
-        const exceptAfterOverload = secondOption?.exceptAfterOverload && (firstOption === "always" || typeof firstOption !== "string" && firstOption?.enforce.some(function ({ blankLine, prev, next }) { return (blankLine === "always" && prev !== "field" && next !== "field"); }));
+        const exceptAfterOverload = secondOption?.exceptAfterOverload && (firstOption === "always" || (typeof firstOption !== "string" && firstOption?.enforce.some(function ({ blankLine, prev, next }) { return (blankLine === "always" && prev !== "field" && next !== "field"); })));
         const sourceCode = context.sourceCode;
 
         function getBoundaryTokens(curNode, nextNode) {

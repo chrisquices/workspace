@@ -1,7 +1,5 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 
 export const structure = [
     {
@@ -44,25 +42,15 @@ export const providerStructure = [
 // Both generated check sets share one message catalog in the combined rule.
 const oncePerFileMessage = "Use <{{ element }}> only once per file. Multiple providers create separate tooltip contexts. Consolidate them into one provider, ideally in a top-level shell or layout.";
 
-const uiRuleOrChecks = combineUiRules(
-    "Require Tooltip structure, props, comments, and spacing conventions, and at most one TooltipProvider per file.",
+export default createUiConventionRule(
     {
-        ...createComponentRules(structure, {
-            oncePerFileMessage: oncePerFileMessage,
-        }),
-        ...createComponentRules(providerStructure, {
-            oncePerFileMessage: oncePerFileMessage,
-        }),
-    },
-);
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the tooltips UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
         description: "Follow the tooltips UI component structure and usage conventions.",
-        includeInReadme: true,
+        docsDescription: "Require Tooltip structure, props, comments, and spacing conventions, and at most one TooltipProvider per file.",
     },
-};
+    createComponentRules(structure, {
+        oncePerFileMessage: oncePerFileMessage,
+    }),
+    createComponentRules(providerStructure, {
+        oncePerFileMessage: oncePerFileMessage,
+    }),
+);

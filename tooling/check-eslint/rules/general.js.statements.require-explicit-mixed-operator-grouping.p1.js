@@ -1,21 +1,4 @@
 const { U: isParenthesised, g: import_ast_utils, k: getPrecedence } = await import(new URL("./utils.js", import.meta.resolve("@stylistic/eslint-plugin")));
-const ARITHMETIC_OPERATORS = [
-    "+",
-    "-",
-    "*",
-    "/",
-    "%",
-    "**",
-];
-const BITWISE_OPERATORS = [
-    "&",
-    "|",
-    "^",
-    "~",
-    "<<",
-    ">>",
-    ">>>",
-];
 const COMPARISON_OPERATORS = [
     "==",
     "!=",
@@ -28,14 +11,6 @@ const COMPARISON_OPERATORS = [
 ];
 const LOGICAL_OPERATORS = ["&&", "||"];
 const RELATIONAL_OPERATORS = ["in", "instanceof"];
-const ALL_OPERATORS = [].concat(ARITHMETIC_OPERATORS, BITWISE_OPERATORS, COMPARISON_OPERATORS, LOGICAL_OPERATORS, RELATIONAL_OPERATORS, ["?:"], ["??"]);
-const DEFAULT_GROUPS = [
-    ARITHMETIC_OPERATORS,
-    BITWISE_OPERATORS,
-    COMPARISON_OPERATORS,
-    LOGICAL_OPERATORS,
-    RELATIONAL_OPERATORS,
-];
 const TARGET_NODE_TYPE = /^(?:Binary|Logical|Conditional)Expression$/u;
 
 function includesBothInAGroup(groups, left, right) {
@@ -61,9 +36,9 @@ export default {
         const ruleOptions = [
             {
                 groups: [
-                    ["==", "!=", "===", "!==", ">", ">=", "<", "<="],
-                    ["&&", "||"],
-                    ["in", "instanceof"],
+                    COMPARISON_OPERATORS,
+                    LOGICAL_OPERATORS,
+                    RELATIONAL_OPERATORS,
                 ],
                 allowSamePrecedence: true,
             },
@@ -77,7 +52,7 @@ export default {
             const a = node;
             const b = node.parent;
 
-            return !includesBothInAGroup(groups, a.operator, b.type === "ConditionalExpression" ? "?:" : b.operator) || allowSamePrecedence && getPrecedence(a) === getPrecedence(b);
+            return !includesBothInAGroup(groups, a.operator, b.type === "ConditionalExpression" ? "?:" : b.operator) || (allowSamePrecedence && getPrecedence(a) === getPrecedence(b));
         }
 
         function isMixedWithParent(node) {

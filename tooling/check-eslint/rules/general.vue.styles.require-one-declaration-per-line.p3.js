@@ -12,7 +12,7 @@ export default {
         schema: [],
         fixable: "whitespace",
         messages: {
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
             declaration: "Start this CSS declaration on its own line. Keep consecutive declarations together without blank lines; preserve comments and multiline value contents.",
         },
     },

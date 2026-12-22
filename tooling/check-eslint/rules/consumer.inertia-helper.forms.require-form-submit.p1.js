@@ -1,10 +1,13 @@
 import { propertyName, formDefinition } from "#eslint/helpers/inertia-helper.js";
 
+const description = "require submit in every Inertia Helper form";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "require submit in every Inertia Helper form",
+            description: description,
         },
         schema: [],
         messages: {

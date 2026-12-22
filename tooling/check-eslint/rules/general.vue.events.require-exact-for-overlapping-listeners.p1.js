@@ -78,7 +78,7 @@ function getKeyModifiersString(modifiers) {
 }
 
 function hasConflictedModifiers(baseEvent, event) {
-    if (event.node === baseEvent.node || event.modifiers.includes("exact") || baseEvent.modifiers.includes("exact") && isGlobalOnlyKeyboardStopEvent(event)) {
+    if (event.node === baseEvent.node || event.modifiers.includes("exact") || (baseEvent.modifiers.includes("exact") && isGlobalOnlyKeyboardStopEvent(event))) {
         return false;
     }
 

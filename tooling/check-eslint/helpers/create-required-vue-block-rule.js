@@ -12,6 +12,8 @@ export function createRequiredVueBlockRule(name) {
             messages: {
                 missingBlock: `Missing required top-level <${name}> block. Add it even if empty, keeping script before template before style.`,
             },
+            description: `Include a top-level <${name}> block in every consumer Vue file, even when empty.`,
+            includeInReadme: false,
         },
 
         create(context) {

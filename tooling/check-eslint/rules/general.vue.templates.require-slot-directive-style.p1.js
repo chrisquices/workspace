@@ -27,7 +27,7 @@ function normalizeOptions(options) {
 function getExpectedStyle(options, node) {
     const { argument } = node.key;
 
-    if (argument == null || argument.type === "VIdentifier" && argument.name === "default") {
+    if (argument == null || (argument.type === "VIdentifier" && argument.name === "default")) {
         return node.parent.parent.name === "template" ? options.default : options.atComponent;
     }
 

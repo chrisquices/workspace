@@ -12,7 +12,7 @@ export default {
         fixable: "code",
         schema: [],
         messages: {
-            ...codeRegionMessages,
+            invalidCss: codeRegionMessages.invalidCss,
             format: "Close the region with a standalone {{example}} comment. Use lowercase endregion with the correct comment delimiters and no title or dash padding. Reposition inline or multiline markers manually while preserving neighboring code.",
         },
     },

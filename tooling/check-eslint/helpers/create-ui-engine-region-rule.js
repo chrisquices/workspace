@@ -1,6 +1,7 @@
 import { isEngineFactory } from "#eslint/helpers/is-engine-factory.js";
 
 export default function createUiEngineRegionRule({
+    description,
     name,
     after,
     index,
@@ -50,6 +51,8 @@ export default function createUiEngineRegionRule({
             },
             schema: [],
             messages: messages,
+            description: description,
+            includeInReadme: true,
         },
 
         create(context) {

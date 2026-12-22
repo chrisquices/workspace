@@ -1,10 +1,13 @@
 import { factoryName, consumingDeclarator } from "#eslint/helpers/inertia-helper.js";
 
+const description = "require a named const for Inertia Helper composables";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "require a named const for Inertia Helper composables",
+            description: description,
         },
         schema: [],
         messages: {

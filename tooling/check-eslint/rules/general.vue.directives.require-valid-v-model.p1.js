@@ -10,7 +10,7 @@ const VALID_MODIFIERS = new Set([
 function isValidElement(node) {
     const name = node.name;
 
-    return name === "input" || name === "select" || name === "textarea" || name !== "keep-alive" && name !== "slot" && name !== "transition" && name !== "transition-group" && utils.isCustomComponent(node);
+    return name === "input" || name === "select" || name === "textarea" || (name !== "keep-alive" && name !== "slot" && name !== "transition" && name !== "transition-group" && utils.isCustomComponent(node));
 }
 
 function isOptionalChainingMemberExpression(node) {

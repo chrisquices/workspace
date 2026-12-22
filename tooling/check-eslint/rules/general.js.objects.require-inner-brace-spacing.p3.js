@@ -191,13 +191,13 @@ export default {
             });
 
             if ((0, import_ast_utils.isTokenOnSameLine)(tokenBeforeClosing, closingToken)) {
-                const penultimateType = options.arraysInObjectsException && (0, import_ast_utils.isClosingBracketToken)(tokenBeforeClosing) || options.objectsInObjectsException && (0, import_ast_utils.isClosingBraceToken)(tokenBeforeClosing) ? sourceCode.getNodeByRangeIndex(tokenBeforeClosing.range[0]).type : void 0;
-                const closingCurlyBraceMustBeSpaced = options.arraysInObjectsException && [AST_NODE_TYPES.ArrayExpression, AST_NODE_TYPES.TSTupleType].includes(penultimateType) || options.objectsInObjectsException && penultimateType !== void 0 && [
+                const penultimateType = (options.arraysInObjectsException && (0, import_ast_utils.isClosingBracketToken)(tokenBeforeClosing)) || (options.objectsInObjectsException && (0, import_ast_utils.isClosingBraceToken)(tokenBeforeClosing)) ? sourceCode.getNodeByRangeIndex(tokenBeforeClosing.range[0]).type : void 0;
+                const closingCurlyBraceMustBeSpaced = (options.arraysInObjectsException && [AST_NODE_TYPES.ArrayExpression, AST_NODE_TYPES.TSTupleType].includes(penultimateType)) || (options.objectsInObjectsException && penultimateType !== void 0 && [
                     AST_NODE_TYPES.ObjectExpression,
                     AST_NODE_TYPES.ObjectPattern,
                     AST_NODE_TYPES.TSMappedType,
                     AST_NODE_TYPES.TSTypeLiteral,
-                ].includes(penultimateType)
+                ].includes(penultimateType))
                     ? !spaced
                     : spaced;
                 const lastSpaced = sourceCode.isSpaceBetween(tokenBeforeClosing, closingToken);

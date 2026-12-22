@@ -1,10 +1,13 @@
 import { formDefinition, propertyName } from "#eslint/helpers/inertia-helper.js";
 
+const description = "Declare handleSubmit before submit in Inertia Helper form definitions.";
+
 export default {
     meta: {
         type: "layout",
+        description: description,
         docs: {
-            description: "Declare handleSubmit before submit in Inertia Helper form definitions.",
+            description: description,
         },
         schema: [],
         messages: {

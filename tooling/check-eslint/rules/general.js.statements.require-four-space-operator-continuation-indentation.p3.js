@@ -158,18 +158,18 @@ export default {
 
             const firstTokenOfLineLeft = firstTokenOfLine(tokenLeft.loc.start.line);
             const lastTokenOfLineLeft = lastTokenOfLine(tokenLeft.loc.start.line);
-            const needAdditionIndent = isKeywordToken(firstTokenOfLineLeft) && ![
+            const needAdditionIndent = (isKeywordToken(firstTokenOfLineLeft) && ![
                 "typeof",
                 "instanceof",
                 "this",
-            ].includes(firstTokenOfLineLeft.value) || firstTokenOfLineLeft?.type === "Identifier" && firstTokenOfLineLeft.value === "type" && isTypeKeywordOfNode(firstTokenOfLineLeft, node) || [
+            ].includes(firstTokenOfLineLeft.value)) || (firstTokenOfLineLeft?.type === "Identifier" && firstTokenOfLineLeft.value === "type" && isTypeKeywordOfNode(firstTokenOfLineLeft, node)) || [
                 ":",
                 "[",
                 "(",
                 "<",
             ]
                 .concat(ASSIGNMENT_OPERATOR)
-                .includes(lastTokenOfLineLeft?.value || "") || [
+                .includes(lastTokenOfLineLeft?.value || "") || ([
                 "[",
                 "(",
                 "{",
@@ -177,7 +177,7 @@ export default {
                 ":",
             ]
                 .concat(ASSIGNMENT_OPERATOR)
-                .includes(tokenBeforeAll?.value || "") && firstTokenOfLineLeft?.loc.start.line === tokenBeforeAll?.loc.start.line;
+                .includes(tokenBeforeAll?.value || "") && firstTokenOfLineLeft?.loc.start.line === tokenBeforeAll?.loc.start.line);
             const needSubtractionIndent = lastTokenOfLineLeft?.value === ")" && isGreaterThanCloseBracketOfLine(tokenLeft.loc.start.line) && ![
                 "]",
                 ")",

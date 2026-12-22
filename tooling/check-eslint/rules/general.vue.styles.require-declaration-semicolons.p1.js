@@ -11,7 +11,7 @@ export default {
         schema: [],
         fixable: "code",
         messages: {
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
             semicolon: "Terminate this CSS declaration with a semicolon, including when it is the final declaration in a block. Preserve its value and comments.",
         },
     },

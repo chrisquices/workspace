@@ -98,7 +98,7 @@ export default {
 
         return {
             'ArrowFunctionExpression[params.length=1]': function (node) {
-                const shouldHaveParens = !asNeeded || requireForBlockBody && hasBlockBody(node);
+                const shouldHaveParens = !asNeeded || (requireForBlockBody && hasBlockBody(node));
                 const openingParen = findOpeningParenOfParams(node);
                 const hasParens = openingParen !== null;
                 const [param] = node.params;

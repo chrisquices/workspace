@@ -49,11 +49,11 @@ export default {
                     }
 
                     return getKeyName(attr) === "slot";
-                }) || shouldIgnoreAccessible && node.attributes.some(function (attr) {
+                }) || (shouldIgnoreAccessible && node.attributes.some(function (attr) {
                     const keyName = getKeyName(attr);
 
                     return keyName === "id" || keyName === "ref";
-                })) {
+                }))) {
                     return;
                 }
 

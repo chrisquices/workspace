@@ -77,7 +77,7 @@ export default {
                     continue;
                 }
 
-                if (ignoreRegEx != null && ignoreRegEx.test(variable.id.name) || hasAfterUsed && !isDestructuringVar(variable) || isUsedAsComponentTag(variable.id.name, node)) {
+                if ((ignoreRegEx != null && ignoreRegEx.test(variable.id.name)) || (hasAfterUsed && !isDestructuringVar(variable)) || isUsedAsComponentTag(variable.id.name, node)) {
                     continue;
                 }
 

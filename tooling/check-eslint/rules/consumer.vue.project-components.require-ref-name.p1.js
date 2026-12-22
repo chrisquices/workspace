@@ -167,14 +167,14 @@ export default {
             });
         }
 
-        const readsRefs = {
-            'Identifier[name=/^(?:\\$refs|refs)$/], Literal[value=/^(?:\\$refs|refs)$/]'() {
-                unsafeLookup = true;
-            },
-        };
+        const refSelector = "Identifier[name=/^(?:\\$refs|refs)$/], Literal[value=/^(?:\\$refs|refs)$/]";
+
+        function markUnsafeLookup() {
+            unsafeLookup = true;
+        }
 
         return services.defineTemplateBodyVisitor({
-            ...readsRefs,
+            [refSelector]: markUnsafeLookup,
 
             'VAttribute'(attr) {
                 let value = attr.value;
@@ -192,8 +192,8 @@ export default {
 
                     value = attr.value?.expression;
 
-                    if (argument?.name !== "ref" || !(value?.type === "Literal" && typeof value.value === "string"
-                        || value?.type === "TemplateLiteral" && !value.expressions.length)) {
+                    if (argument?.name !== "ref" || !((value?.type === "Literal" && typeof value.value === "string")
+                        || (value?.type === "TemplateLiteral" && !value.expressions.length))) {
                         unsafeLookup = true;
                         return;
                     }
@@ -220,6 +220,8 @@ export default {
                     refs.forEach(report);
                 }
             },
-        }, readsRefs);
+        }, {
+            [refSelector]: markUnsafeLookup,
+        });
     },
 };

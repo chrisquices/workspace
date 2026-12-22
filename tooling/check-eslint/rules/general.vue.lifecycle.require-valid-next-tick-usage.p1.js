@@ -4,7 +4,7 @@ import _eslint_community_eslint_utils from "@eslint-community/eslint-utils";
 const utils = require_index.default;
 
 function getVueNextTickNode(identifier, context) {
-    if (identifier.parent.type === "MemberExpression" && (identifier.name === "$nextTick" && utils.isThis(identifier.parent.object, context) || identifier.name === "nextTick" && identifier.parent.object.type === "Identifier" && identifier.parent.object.name === "Vue")) {
+    if (identifier.parent.type === "MemberExpression" && ((identifier.name === "$nextTick" && utils.isThis(identifier.parent.object, context)) || (identifier.name === "nextTick" && identifier.parent.object.type === "Identifier" && identifier.parent.object.name === "Vue"))) {
         return identifier.parent;
     }
 
@@ -107,7 +107,7 @@ export default {
                     parentNode = parentNode.parent;
                 }
 
-                if (parentNode.type === "CallExpression" && parentNode.callee !== nextTickNode || parentNode.type === "VariableDeclarator" || parentNode.type === "AssignmentExpression") {
+                if ((parentNode.type === "CallExpression" && parentNode.callee !== nextTickNode) || parentNode.type === "VariableDeclarator" || parentNode.type === "AssignmentExpression") {
                     return;
                 }
 

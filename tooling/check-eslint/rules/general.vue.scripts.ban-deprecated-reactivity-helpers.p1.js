@@ -31,7 +31,7 @@ export default {
     create(context) {
 
         function getVueDeprecatedCallExpression(identifier, context) {
-            return identifier.parent.type === "MemberExpression" && identifier.parent.parent.type === "CallExpression" && identifier.parent.parent.callee === identifier.parent && (deprecatedDollarApis.has(identifier.name) && utils.isThis(identifier.parent.object, context) || deprecatedApis.has(identifier.name) && isVue(identifier.parent.object)) ? identifier.parent.parent : void 0;
+            return identifier.parent.type === "MemberExpression" && identifier.parent.parent.type === "CallExpression" && identifier.parent.parent.callee === identifier.parent && ((deprecatedDollarApis.has(identifier.name) && utils.isThis(identifier.parent.object, context)) || (deprecatedApis.has(identifier.name) && isVue(identifier.parent.object))) ? identifier.parent.parent : void 0;
         }
 
         const nodeVisitor = {
@@ -53,13 +53,12 @@ export default {
                 const esmTraceMap = {
                     vue: {
                         [_eslint_community_eslint_utils.ReferenceTracker.ESM]: true,
-                        ...deletedImportApisMap,
+                        set: deletedImportApisMap.set,
+                        del: deletedImportApisMap.del,
                     },
                 };
                 const cjsTraceMap = {
-                    vue: {
-                        ...deletedImportApisMap,
-                    },
+                    vue: deletedImportApisMap,
                 };
 
                 for (const { node } of [...tracker.iterateEsmReferences(esmTraceMap), ...tracker.iterateCjsReferences(cjsTraceMap)]) {

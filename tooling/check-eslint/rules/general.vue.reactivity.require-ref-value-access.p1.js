@@ -1,6 +1,5 @@
 import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
 import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
-import { getStaticPropertyName } from "#eslint/helpers/get-static-property-name.js";
 import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 import require_index from "eslint-plugin-vue/dist/utils/ts-utils/index.js";
 import vueUtilities from "eslint-plugin-vue/dist/utils/index.js";
@@ -174,27 +173,26 @@ export default {
         }
 
         const programNode = context.sourceCode.ast;
-        const callVisitor = {
-            CallExpression(node, info) {
-                if (!getNameParamNode(node)) return;
 
-                const setupContext = setupContexts.get(info ? info.node : programNode);
+        function checkEmitCall(node, info) {
+            if (!getNameParamNode(node)) return;
 
-                if (!setupContext) return;
+            const setupContext = setupContexts.get(info ? info.node : programNode);
 
-                const { contextReferenceIds, emitReferenceIds } = setupContext;
+            if (!setupContext) return;
 
-                if (node.callee.type === "Identifier" && emitReferenceIds.has(node.callee)) {
+            const { contextReferenceIds, emitReferenceIds } = setupContext;
+
+            if (node.callee.type === "Identifier" && emitReferenceIds.has(node.callee)) {
+                reportWrappedIdentifiers(node);
+            } else {
+                const emit = getCalleeMemberNode(node);
+
+                if (emit && emit.name === "emit" && emit.member.object.type === "Identifier" && contextReferenceIds.has(emit.member.object)) {
                     reportWrappedIdentifiers(node);
-                } else {
-                    const emit = getCalleeMemberNode(node);
-
-                    if (emit && emit.name === "emit" && emit.member.object.type === "Identifier" && contextReferenceIds.has(emit.member.object)) {
-                        reportWrappedIdentifiers(node);
-                    }
                 }
-            },
-        };
+            }
+        }
 
         return utils.compositingVisitors({
             'Program'() {
@@ -285,7 +283,7 @@ export default {
                 });
             },
 
-            ...callVisitor,
+            CallExpression: checkEmitCall,
         }), utils.defineVueVisitor(context, {
             onSetupFunctionEnter(node, { node: vueNode }) {
                 const contextParam = utils.skipDefaultParamValue(node.params[1]);
@@ -315,7 +313,7 @@ export default {
                 });
             },
 
-            ...callVisitor,
+            CallExpression: checkEmitCall,
 
             onVueObjectExit(node) {
                 setupContexts.delete(node);

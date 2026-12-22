@@ -15,7 +15,7 @@ export default {
         fixable: "whitespace",
         schema: [],
         messages: {
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
             indentation: "Indent this CSS line with {{spaces}} spaces for its block nesting level. Align closing braces with their opening rule or at-rule. Preserve selectors, declarations, values, and comments.",
         },
     },

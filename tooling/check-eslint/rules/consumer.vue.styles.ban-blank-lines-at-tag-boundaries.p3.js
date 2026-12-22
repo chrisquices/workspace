@@ -13,7 +13,7 @@ export default {
         schema: [],
         fixable: "whitespace",
         messages: {
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
             opening: "Remove blank lines immediately after the style opening tag. Keep one line break before the first CSS content or comment and preserve its indentation.",
             closing: "Remove blank lines immediately before the style closing tag. Keep one line break after the final CSS content or comment and preserve closing-tag indentation.",
             empty: "Remove excess blank lines from this empty style block, leaving one line break between its tags.",

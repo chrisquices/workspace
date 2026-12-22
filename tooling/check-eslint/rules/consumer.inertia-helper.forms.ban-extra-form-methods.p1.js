@@ -1,10 +1,13 @@
 import { propertyName, formDefinition, functionValue } from "#eslint/helpers/inertia-helper.js";
 
+const description = "restrict custom Inertia Helper form method names";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "restrict custom Inertia Helper form method names",
+            description: description,
         },
         schema: [],
         messages: {

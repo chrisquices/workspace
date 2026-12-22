@@ -15,17 +15,6 @@ export default {
     },
 
     create(context) {
-        const ruleOptions = [
-            {
-                autofix: false,
-            },
-        ];
-
-        let canAutoFix = false;
-        const option = ruleOptions[0];
-
-        if (option) canAutoFix = option.autofix;
-
         const handleObjectProp = function (prop, defaultProps) {
             if (prop.type === "object" && prop.propName && prop.value.type === "ObjectExpression" && (utils.findProperty(prop.value, "default") || defaultProps?.has(prop.propName))) {
                 const requiredProperty = utils.findProperty(prop.value, "required");
@@ -45,7 +34,7 @@ export default {
                     });
                 }
             } else if (prop.type === "type" && defaultProps?.has(prop.propName) && prop.required) {
-                if (prop.node.type === "TSMethodSignature" && (prop.node.kind === "get" || prop.node.kind === "set") || prop.node.computed) {
+                if ((prop.node.type === "TSMethodSignature" && (prop.node.kind === "get" || prop.node.kind === "set")) || prop.node.computed) {
                     return;
                 }
 

@@ -42,7 +42,7 @@ export default {
             }
 
             const { node, propName } = prop;
-            const name = propName || node.type === "Identifier" && node.name || "Unknown prop";
+            const name = propName || (node.type === "Identifier" && node.name) || "Unknown prop";
 
             context.report({
                 node: node,
@@ -59,7 +59,7 @@ export default {
             },
 
             onDefineModelEnter(node, model) {
-                if (model.typeNode || model.options && (optionHasType(model.options) ?? true)) {
+                if (model.typeNode || (model.options && (optionHasType(model.options) ?? true))) {
                     return;
                 }
 

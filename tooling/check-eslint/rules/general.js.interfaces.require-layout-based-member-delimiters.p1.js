@@ -32,37 +32,6 @@ function makeFixFunction({ optsNone, optsSemi, lastToken, commentsAfterLastToken
     };
 }
 
-const BASE_SCHEMA = {
-    type: "object",
-    properties: {
-        multiline: {
-            type: "object",
-            properties: {
-                delimiter: {
-                    $ref: "#/items/0/$defs/multiLineOption",
-                },
-                requireLast: {
-                    type: "boolean",
-                },
-            },
-            additionalProperties: false,
-        },
-        singleline: {
-            type: "object",
-            properties: {
-                delimiter: {
-                    $ref: "#/items/0/$defs/singleLineOption",
-                },
-                requireLast: {
-                    type: "boolean",
-                },
-            },
-            additionalProperties: false,
-        },
-    },
-    additionalProperties: false,
-};
-
 export default {
     meta: {
         type: "layout",
@@ -245,18 +214,15 @@ export default {
             }
 
             const typeOpts = node.type === AST_NODE_TYPES.TSInterfaceBody ? interfaceOptions : typeLiteralOptions;
-            const opts = _isSingleLine
-                ? {
-                        ...typeOpts.singleline,
-                        type: "single-line",
-                    }
-                : {
-                        ...typeOpts.multiline,
-                        type: "multi-line",
-                    };
+            const lineOptions = _isSingleLine ? typeOpts.singleline : typeOpts.multiline;
+            const opts = {
+                delimiter: lineOptions.delimiter,
+                requireLast: lineOptions.requireLast,
+                type: _isSingleLine ? "single-line" : "multi-line",
+            };
 
             members.forEach(function (member, index) {
-                checkLastToken(member, opts ?? {}, index === members.length - 1, node, members[index + 1]);
+                checkLastToken(member, opts, index === members.length - 1, node, members[index + 1]);
             });
         }
 

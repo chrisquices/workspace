@@ -1,10 +1,13 @@
 import { isSurfaceName, factoryName, consumingDeclarator } from "#eslint/helpers/inertia-helper.js";
 
+const description = "require Form, Dialog, Sheet, or Drawer suffixes for Inertia Helper forms";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "require Form, Dialog, Sheet, or Drawer suffixes for Inertia Helper forms",
+            description: description,
         },
         schema: [],
         messages: {

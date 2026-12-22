@@ -12,11 +12,11 @@ const ELEMENT_TYPE_MESSAGES = Object.freeze({
 
 function parseOptions(options) {
     return {
-        NORMAL: options && options.html && options.html.normal || "always",
-        VOID: options && options.html && options.html.void || "never",
-        COMPONENT: options && options.html && options.html.component || "always",
-        SVG: options && options.svg || "always",
-        MATH: options && options.math || "always",
+        NORMAL: (options && options.html && options.html.normal) || "always",
+        VOID: (options && options.html && options.html.void) || "never",
+        COMPONENT: (options && options.html && options.html.component) || "always",
+        SVG: (options && options.svg) || "always",
+        MATH: (options && options.math) || "always",
         UNKNOWN: null,
     };
 }

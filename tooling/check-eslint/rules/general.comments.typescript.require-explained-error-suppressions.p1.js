@@ -3,7 +3,6 @@ import { createRequire } from "node:module";
 const require = createRequire(new URL("./dist/rules/ban-ts-comment.js", import.meta.resolve("@typescript-eslint/eslint-plugin/package.json")));
 const utils_1 = require("@typescript-eslint/utils");
 const util_1 = require("../util");
-const defaultMinimumDescriptionLength = 3;
 
 export default {
     meta: {

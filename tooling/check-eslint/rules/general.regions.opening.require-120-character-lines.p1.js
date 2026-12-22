@@ -10,7 +10,7 @@ export default {
         fixable: "code",
         schema: [],
         messages: {
-            ...codeRegionMessages,
+            invalidCss: codeRegionMessages.invalidCss,
             length: "This region opening contains {{length}} characters. Make the whole line exactly 120 characters, including indentation and comment delimiters, by resizing only the trailing dashes. Shorten the title manually if it cannot fit with at least one trailing dash.",
         },
     },

@@ -1,5 +1,4 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
@@ -93,18 +92,9 @@ export const structure = [
     },
 ];
 
-const uiRuleOrChecks = createComponentRules(structure, {
+export default createUiConventionRule({
+    description: "Follow the sheets UI component structure and usage conventions.",
+}, createComponentRules(structure, {
     propsScope: "family",
     forbiddenMessage: "Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.",
-});
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the sheets UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the sheets UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};
+}));

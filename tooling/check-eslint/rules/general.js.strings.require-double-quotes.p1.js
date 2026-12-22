@@ -11,11 +11,11 @@ function switchQuote(str) {
         .replace(
             /\\(\$\{|\r\n?|\n|.)|["'`]|\$\{|(\r\n?|\n)/gu,
             function (match, escaped, newline) {
-                if (escaped === oldQuote || oldQuote === "`" && escaped === "${") {
+                if (escaped === oldQuote || (oldQuote === "`" && escaped === "${")) {
                     return escaped;
                 }
 
-                if (match === newQuote || newQuote === "`" && match === "${") {
+                if (match === newQuote || (newQuote === "`" && match === "${")) {
                     return `\\${match}`;
                 }
 
@@ -233,7 +233,7 @@ export default {
                 const rawVal = node.raw;
 
                 if (settings && typeof val === "string") {
-                    let isValid = quoteOption === "backtick" && isAllowedAsNonBacktick(node) || isJSXLiteral(node) || isSurroundedBy(rawVal, settings.quote);
+                    let isValid = (quoteOption === "backtick" && isAllowedAsNonBacktick(node)) || isJSXLiteral(node) || isSurroundedBy(rawVal, settings.quote);
 
                     if (!isValid && avoidEscape) {
                         isValid = isSurroundedBy(rawVal, settings.alternateQuote) && rawVal.includes(settings.quote);

@@ -104,7 +104,7 @@ export default {
         }
 
         function isConflicted(precedingToken, node) {
-            return (0, import_ast_utils.isArrowToken)(precedingToken) || isKeywordToken(precedingToken) && !isFunctionBody(node) || (0, import_ast_utils.isColonToken)(precedingToken) && "parent" in node && node.parent && node.parent.type === "SwitchCase" && precedingToken === getSwitchCaseColonToken(node.parent, sourceCode);
+            return (0, import_ast_utils.isArrowToken)(precedingToken) || (isKeywordToken(precedingToken) && !isFunctionBody(node)) || ((0, import_ast_utils.isColonToken)(precedingToken) && "parent" in node && node.parent && node.parent.type === "SwitchCase" && precedingToken === getSwitchCaseColonToken(node.parent, sourceCode));
         }
 
         function checkPrecedingSpace(node) {

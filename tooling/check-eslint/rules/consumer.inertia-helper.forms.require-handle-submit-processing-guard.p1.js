@@ -1,10 +1,13 @@
 import { unwrapExpression, propertyName, formDefinition, functionValue } from "#eslint/helpers/inertia-helper.js";
 
+const description = "require a processing guard at the start of form handleSubmit methods";
+
 export default {
     meta: {
         type: "problem",
+        description: description,
         docs: {
-            description: "require a processing guard at the start of form handleSubmit methods",
+            description: description,
         },
         schema: [],
         messages: {
