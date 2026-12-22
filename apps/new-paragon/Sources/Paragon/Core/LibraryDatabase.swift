@@ -58,6 +58,29 @@ enum LibraryDatabase {
                 t.primaryKey(["space_uid", "kind"])
             }
         }
+        migrations.registerMigration("file_tags_and_hashes") { db in
+            try db.execute(sql: """
+                CREATE TABLE tags (
+                    id INTEGER PRIMARY KEY, category TEXT NOT NULL, code TEXT NOT NULL, name TEXT NOT NULL,
+                    group_order INTEGER NOT NULL, sort_order INTEGER, UNIQUE(category, code)
+                );
+                CREATE TABLE file_tags (
+                    file_uid TEXT NOT NULL REFERENCES files(uid) ON DELETE CASCADE,
+                    tag_id INTEGER NOT NULL REFERENCES tags(id), generated INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (file_uid, tag_id)
+                );
+                CREATE TABLE file_hashes (
+                    file_uid TEXT NOT NULL REFERENCES files(uid) ON DELETE CASCADE,
+                    sha256 TEXT NOT NULL, revision TEXT NOT NULL, saved_at REAL NOT NULL,
+                    PRIMARY KEY (file_uid, sha256)
+                );
+                CREATE TABLE hash_tags (
+                    sha256 TEXT NOT NULL, category TEXT NOT NULL, code TEXT NOT NULL,
+                    PRIMARY KEY (sha256, category, code)
+                );
+                """)
+            try TagCatalog.seed(db)
+        }
         try migrations.migrate(queue)
         return queue
     }

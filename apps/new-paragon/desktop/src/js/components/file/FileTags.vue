@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import DialogAddFileTags from "@/components/blocks/file/DialogAddFileTags.vue";
 import FileTagList from "@/components/blocks/file/FileTagList.vue";
-import type { FileTag, SpaceItem } from "@/types/space";
+import type { FileTag } from "../../../bridge";
 
 const props = defineProps<{
-    selectedFile: Pick<SpaceItem, "uid"> & { tags: readonly FileTag[] }
+    selectedFile: { uid: string; tags: readonly FileTag[] }
 }>();
 </script>
 

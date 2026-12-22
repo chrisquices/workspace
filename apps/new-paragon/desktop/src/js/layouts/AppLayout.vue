@@ -10,7 +10,7 @@ import type { FolderEntry } from "../../bridge";
 // import { useTemplateRef } from "vue";
 // import { icons, Lens, Plus } from "@lucide/vue";
 // import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
-// import { Toast } from "workspace-packages/ui/toast";
+import { Toast } from "@/components/primitives/toast";
 import { PreviewProvider, providePreview } from "@/components/blocks/preview";
 // import DialogNewSpace from "../pages/Spaces/partials/DialogNewSpace.vue";
 
@@ -22,9 +22,7 @@ providePreview();
 </script>
 
 <template>
-    <!--
     <Toast position="top-center" />
-    -->
     <PreviewProvider />
     <SidebarProvider class="relative isolate flex h-dvh flex-col overflow-hidden bg-navigation solid-surface noise-texture">
         <Sidebar size="icon" class="h-topbar-height flex pl-20 pr-4 flex-row w-full bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Main navigation">

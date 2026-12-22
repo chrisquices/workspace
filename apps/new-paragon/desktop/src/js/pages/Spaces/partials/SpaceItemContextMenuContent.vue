@@ -139,7 +139,8 @@ const actions = useSpaceActions();
             title="Generate Tags"
             aria-label="Generate Tags"
             :tooltip="false"
-            disabled />
+            :disabled="!props.item.recordId || files.generating.has(props.item.recordId)"
+            @trigger="files.analyze('generate', props.item.recordId)" />
 
         <!-- Save Hash -->
         <ActionSaveHash
@@ -150,7 +151,8 @@ const actions = useSpaceActions();
             title="Save Hash"
             aria-label="Save Hash"
             :tooltip="false"
-            disabled />
+            :disabled="!props.item.recordId || files.hashing.has(props.item.recordId)"
+            @trigger="files.analyze('hash', props.item.recordId)" />
 
         <!-- Delete -->
         <ActionDelete

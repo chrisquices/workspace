@@ -1,4 +1,5 @@
 import { inject, provide, reactive, type InjectionKey } from "vue";
+import { toast } from "@/components/primitives/toast";
 import { editFolder, type FolderCommand } from "../../bridge";
 
 function parts(path: string) {
@@ -12,6 +13,8 @@ function reason(error: unknown) {
 export const files = reactive({
     processing: false,
     downloading: false,
+    generating: new Set<string>(),
+    hashing: new Set<string>(),
     error: "",
     clipboard: [] as string[],
     prompt: null as null | { action: "create" | "rename"; path: string; title: string; name: string },
@@ -35,6 +38,20 @@ export const files = reactive({
         const { action, path, name } = files.prompt;
         if (await perform([{ action, path: parts(path), name }])) {
             files.prompt = null;
+        }
+    },
+
+    async analyze(action: "generate" | "hash", uid?: string) {
+        const pending = action === "hash" ? files.hashing : files.generating;
+        if (!uid || pending.has(uid)) return;
+        pending.add(uid);
+        try {
+            await window.webkit.messageHandlers.fileTags.postMessage({ action, uid });
+            toast.success(action === "hash" ? "Hash saved" : "Tags generated");
+        } catch (error) {
+            toast.error(reason(error));
+        } finally {
+            pending.delete(uid);
         }
     },
 

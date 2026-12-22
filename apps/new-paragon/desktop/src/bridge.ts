@@ -31,6 +31,22 @@ export interface FolderTreeEntry {
     itemCount: string;
 }
 
+export interface FileTag {
+    name: string;
+    category: string;
+}
+
+export interface FileTagOption extends FileTag {
+    id: number;
+}
+
+interface FileTagHandler {
+    postMessage(command: { action: "list"; uid: string }): Promise<{ tags: FileTag[]; generating: boolean }>;
+    postMessage(command: { action: "options"; uid: string; search: string }): Promise<FileTagOption[]>;
+    postMessage(command: { action: "add"; uid: string; ids: number[] }): Promise<boolean>;
+    postMessage(command: { action: "hash" | "generate"; uid: string }): Promise<boolean>;
+}
+
 export interface MediaProperties {
     dimensions?: string;
     durationFormatted?: string;
@@ -71,6 +87,7 @@ export type FolderCommand =
 
 declare global {
     interface WindowEventMap {
+        "paragon-tags-changed": CustomEvent<string>;
         "paragon-media-info": CustomEvent<{ uid: string; revision: string; properties: MediaProperties }>;
         "paragon-preview-action": CustomEvent<PreviewAction>;
     }
@@ -84,6 +101,7 @@ declare global {
                 seekPreview: { postMessage(request: { session: number; uid: string; key: "ArrowLeft" | "ArrowRight" }): void };
                 previewAction?: { postMessage(action: PreviewAction): void };
                 editLibrary: { postMessage(edit: LibraryEdit): Promise<boolean> };
+                fileTags: FileTagHandler;
                 download: { postMessage(paths: string[][]): Promise<boolean> };
                 openTrash: { postMessage(message: null): Promise<boolean> };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };

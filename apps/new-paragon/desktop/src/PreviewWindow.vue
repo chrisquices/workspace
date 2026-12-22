@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, shallowRef } from "vue";
+import { Toast } from "@/components/primitives/toast";
 import Preview from "@/components/blocks/preview/Preview.vue";
 import type { PreviewActions } from "@/components/blocks/preview/types";
 import type { PreviewAction, PreviewState } from "./bridge";
@@ -44,6 +45,7 @@ const actions: PreviewActions = {
 </script>
 
 <template>
+    <Toast position="top-center" />
     <Preview
         v-if="current"
         :open="true"
