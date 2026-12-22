@@ -5,4 +5,4 @@ set -eu
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 cd -- "$1"
 [[ -f composer.json && -f bootstrap/app.php ]] || exit 0
-exec "$here/../../vendor/bin/pint" --config="$here/pint.json" --no-cache
+exec "$here/../../vendor/bin/deptrac" analyse --config-file="$here/config/deptrac.php" --no-cache --no-progress

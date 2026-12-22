@@ -5,4 +5,4 @@ set -eu
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 cd -- "$1"
 [[ -f composer.json && -f bootstrap/app.php ]] || exit 0
-exec "$here/../../vendor/bin/php-cs-fixer" fix --config="$here/php-cs-fixer.php" --diff --sequential
+exec "$here/../../vendor/bin/phpstan" analyse --configuration="$here/config/laravel.neon" --no-progress

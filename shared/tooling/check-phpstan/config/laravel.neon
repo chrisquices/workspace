@@ -1,8 +1,8 @@
 includes:
     - phpstan.neon
     - laravel.neon.php
-    - ../../vendor/larastan/larastan/extension.neon
-    - ../../vendor/nesbot/carbon/extension.neon
+    - ../../../vendor/larastan/larastan/extension.neon
+    - ../../../vendor/nesbot/carbon/extension.neon
 
 parameters:
     paths:

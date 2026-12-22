@@ -4,5 +4,5 @@ set -eu
 [[ $# -eq 1 && -n $1 ]] || { echo "Usage: $0 <project-directory>" >&2; exit 2; }
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 cd -- "$1"
-[[ -f package.json ]] || exit 0
-exec node "$here/apply-fixes.js" --folder "$(pwd -P)"
+[[ -f composer.json && -f bootstrap/app.php ]] || exit 0
+exec "$here/../../vendor/bin/php-cs-fixer" fix --config="$here/config/php-cs-fixer.php" --diff --sequential

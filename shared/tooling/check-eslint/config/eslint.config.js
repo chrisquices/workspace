@@ -6,8 +6,8 @@ import globals from 'globals';
 import ts from 'typescript-eslint';
 import vueParser from 'vue-eslint-parser';
 
-const workspaceDirectory = fileURLToPath(new URL('../../../', import.meta.url));
-const rulesDirectory = fileURLToPath(new URL('./rules/', import.meta.url));
+const workspaceDirectory = fileURLToPath(new URL('../../../../', import.meta.url));
+const rulesDirectory = fileURLToPath(new URL('../rules/', import.meta.url));
 const engineDirectory = resolve(workspaceDirectory, 'projects/lib-strata/headless');
 const engineProject = fileURLToPath(new URL('./tsconfig.json', import.meta.url));
 const sourceExtensions = '{js,mjs,cjs,ts,mts,cts,vue}';

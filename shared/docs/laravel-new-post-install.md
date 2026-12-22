@@ -151,11 +151,16 @@ Install the shared tools once in `shared`. Each app only needs its own dependenc
 cd shared
 composer install
 npm ci
-composer check:quality ../apps/paragon
+composer check:rector ../apps/paragon
+composer check:pint ../apps/paragon
+composer check:php-cs-fixer ../apps/paragon
+composer check:eslint ../apps/paragon
+composer check:phpstan ../apps/paragon
+composer check:deptrac ../apps/paragon
 ```
 
 Pass the project directory relative to `shared`. Each check applies available fixes and reports remaining violations. The PHP tools run for Laravel projects and ESLint runs for projects with a `package.json`.
 
-To run one tool, use its Composer command, such as `composer check:phpstan ../apps/paragon` or `composer check:eslint ../projects/lib-strata`. Run `composer check:workspace` to validate the workspace itself.
+Run `composer check:workspace` to validate the workspace itself.
 
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.

@@ -8,5 +8,5 @@
         "moduleResolution": "Bundler",
         "skipLibCheck": true
     },
-    "include": ["../../../projects/lib-strata/headless/**/*"]
+    "include": ["../../../../projects/lib-strata/headless/**/*"]
 }

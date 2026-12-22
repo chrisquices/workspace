@@ -5,4 +5,4 @@ set -eu
 here=$(cd -- "$(dirname -- "$0")" && pwd -P)
 cd -- "$1"
 [[ -f composer.json && -f bootstrap/app.php ]] || exit 0
-exec "$here/../../vendor/bin/phpstan" analyse --configuration="$here/laravel.neon" --no-progress
+exec "$here/../../vendor/bin/rector" process --config="$here/config/rector.php"

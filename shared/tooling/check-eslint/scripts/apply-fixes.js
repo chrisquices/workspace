@@ -83,7 +83,7 @@ function formatDiagnostic(message) {
 }
 
 async function run() {
-    const workspaceDirectory = fileURLToPath(new URL('../../../', import.meta.url));
+    const workspaceDirectory = fileURLToPath(new URL('../../../../', import.meta.url));
     const { values } = parseArgs({
         options: {
             file: { type: 'string' },
@@ -116,7 +116,7 @@ async function run() {
     }
 
     const targets = [target];
-    const configUrl = import.meta.resolve('#eslint/eslint.config.js');
+    const configUrl = import.meta.resolve('#eslint/config/eslint.config.js');
 
     showProgress('Loading and validating ESLint rules…');
 

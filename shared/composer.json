@@ -18,14 +18,22 @@
         "sort-packages": true
     },
     "scripts": {
-        "check:quality": "bash tooling/check-quality/check.sh",
-        "check:deptrac": "bash tooling/check-deptrac/check.sh",
-        "check:eslint": "bash tooling/check-eslint/check.sh",
-        "check:php-cs-fixer": "bash tooling/check-php-cs-fixer/check.sh",
-        "check:phpstan": "bash tooling/check-phpstan/check.sh",
-        "check:pint": "bash tooling/check-pint/check.sh",
-        "check:rector": "bash tooling/check-rector/check.sh",
-        "check:workspace": "bash tooling/check-workspace/check.sh",
+        "check:all": [
+            "@check:rector",
+            "@check:pint",
+            "@check:php-cs-fixer",
+            "@check:eslint",
+            "@check:deptrac",
+            "@check:phpstan",
+            "@check:workspace @no_additional_args"
+        ],
+        "check:deptrac": "bash tooling/check-deptrac/run.sh",
+        "check:eslint": "bash tooling/check-eslint/run.sh",
+        "check:php-cs-fixer": "bash tooling/check-php-cs-fixer/run.sh",
+        "check:phpstan": "bash tooling/check-phpstan/run.sh",
+        "check:pint": "bash tooling/check-pint/run.sh",
+        "check:rector": "bash tooling/check-rector/run.sh",
+        "check:workspace": "bash tooling/check-workspace/run.sh",
         "publish:repository": "bash tooling/repository-publisher/run.sh --project"
     }
 }
