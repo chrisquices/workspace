@@ -36,7 +36,7 @@ export function compileComponentStructure(structure) {
             if (Object
                 .keys(options)
                 .some(function (key) { return (!["flags", "children", "attributes"].includes(key)); })) {
-                invalid(position, "only flags, children, and attributes are supported. Attribute order belongs to html-opening-tags-require-attribute-order-P2.js.");
+                invalid(position, "only flags, children, and attributes are supported. Define attribute order in consumer.vue.attributes.require-approved-order.p2.js.");
             }
 
             if (!Array.isArray(options.flags) || options.flags.some(function (flag) {
