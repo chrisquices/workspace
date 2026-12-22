@@ -3,13 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#eslint/*": "./tooling/runner-eslint/*"
-  },
-  "scripts": {
-    "lint:check": "eslint --config tooling/runner-eslint/eslint.config.js . --max-warnings 0",
-    "lint:fix": "eslint --config tooling/runner-eslint/eslint.config.js . --max-warnings 0 --fix",
-    "quality:check": "npm run lint:check",
-    "quality:fix": "npm run lint:fix"
+    "#eslint/*": "./tooling/check-eslint/*"
   },
   "devEngines": {
     "runtime": {
@@ -29,6 +23,8 @@
     "@typescript-eslint/eslint-plugin": "^8.72.1",
     "@typescript-eslint/scope-manager": "^8.72.1",
     "@typescript-eslint/utils": "^8.72.1",
+    "@volar/typescript": "^2.4.30",
+    "@vue/language-core": "^3.3.14",
     "@vue/shared": "^3.5.45",
     "eslint": "^10.13.0",
     "eslint-import-resolver-typescript": "^4.4.5",

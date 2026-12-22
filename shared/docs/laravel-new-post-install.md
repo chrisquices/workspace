@@ -145,8 +145,17 @@ For other selected agents, reference the same workspace root instructions from t
 
 Remove `vp check` and `vp check --fix` from the application's `package.json` scripts and quality aggregates. Keep Vite Plus build and development scripts when the application uses them.
 
-After completing setup, run `composer quality:fix` once from the application root and manually fix all remaining violations.
+Install the shared tools once in `shared`. Each app only needs its own dependencies.
 
-For Vue applications, also run `npm run quality:fix` from the application root. The workspace setup guide configures it to use the shared ESLint priority runner.
+```sh
+cd shared
+composer install
+npm ci
+composer check:quality ../apps/paragon
+```
+
+Pass the project directory relative to `shared`. Each check applies available fixes and reports remaining violations. The PHP tools run for Laravel projects and ESLint runs for projects with a `package.json`.
+
+To run one tool, use its Composer command, such as `composer check:phpstan ../apps/paragon` or `composer check:eslint ../projects/lib-strata`. Run `composer check:workspace` to validate the workspace itself.
 
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.

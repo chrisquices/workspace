@@ -7,12 +7,7 @@
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "dev": "vp dev",
-        "types:check": "vue-tsc --noEmit",
-        "lint:check": "eslint --config ../../shared/tooling/runner-eslint/eslint.config.js .",
-        "lint:fix": "node ../../shared/tooling/runner-eslint/run-eslint.js --folder .",
-        "quality:check": "npm run lint:check && npm run types:check",
-        "quality:fix": "npm run lint:fix && npm run types:check",
-        "quality:custom:fix": "node ../../shared/tooling/runner-eslint/run-eslint.js"
+        "types:check": "vue-tsc --noEmit"
     },
     "dependencies": {
         "pusher-js": "^8.6.0"
