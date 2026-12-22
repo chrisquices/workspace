@@ -94,7 +94,7 @@ class UserSeeder extends Seeder
 
 ## Workspace Setup
 
-Use the [workspace Composer commands](../composer.json) for code checks. Keep the checkers and their configuration in the root `tooling/` directory. Follow the [installation and check steps](#final-quality-fix) after setting up the application.
+Use the workspace Composer commands in `composer.json` for code checks. Keep the checkers and their configuration in the root `tooling/` directory. After setting up the application, follow the installation and check steps under Final Quality Fix below.
 
 ## Vite SSR with Shared UI Packages
 
