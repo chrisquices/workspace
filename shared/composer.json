@@ -34,6 +34,6 @@
         "check:pint": "bash tooling/check-pint/run.sh",
         "check:rector": "bash tooling/check-rector/run.sh",
         "check:workspace": "bash tooling/check-workspace/run.sh",
-        "publish:repository": "bash tooling/repository-publisher/run.sh --project"
+        "action:publish-repo": "bash tooling/action-publish-repo/run.sh --project"
     }
 }

@@ -1,0 +1,101 @@
+"""Shared manifest facts for independent JSON and command checks."""
+
+from dataclasses import dataclass
+from functools import lru_cache
+import json
+from pathlib import Path
+import shlex
+from typing import Optional, Tuple
+
+from helpers.paths import Finding, folders, has_file
+
+
+FILES = ("composer.json", "composer.lock", "package.json", "package-lock.json")
+TOOL_PREFIXES = ("check", "action")
+
+
+@dataclass(frozen=True)
+class Manifest:
+    path: Path
+    data: object = None
+    duplicates: Tuple[str, ...] = ()
+    error: Optional[Finding] = None
+
+
+@lru_cache(maxsize=None)
+def read_manifest(path):
+    duplicates = set()
+
+    def object_pairs(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                duplicates.add(key)
+            result[key] = value
+        return result
+
+    def invalid_number(token):
+        raise ValueError(f"{token} is not a JSON number")
+
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=object_pairs, parse_constant=invalid_number)
+        return Manifest(path, data, tuple(sorted(duplicates)))
+    except (OSError, ValueError) as error:
+        issue = Finding(path, f"Restore readable UTF-8 JSON. The parser reported {error}.", getattr(error, "lineno", None))
+        return Manifest(path, error=issue)
+
+
+def manifests(shared):
+    for name in FILES:
+        if has_file(shared, name):
+            yield read_manifest(shared / name)
+
+
+def manifest(shared, name):
+    if has_file(shared, name):
+        data = read_manifest(shared / name).data
+        if isinstance(data, dict):
+            return data
+    return None
+
+
+def scripts(shared):
+    value = (manifest(shared, "composer.json") or {}).get("scripts")
+    return value if isinstance(value, dict) else None
+
+
+def tool_command(folder_name):
+    prefix, _, suffix = folder_name.partition("-")
+    if prefix in TOOL_PREFIXES and suffix and folder_name != "check-all":
+        return f"{prefix}:{suffix}"
+    return None
+
+
+def tools(shared):
+    return {name: folder for folder in folders(shared / "tooling")
+            if (name := tool_command(folder.name)) is not None}
+
+
+def checkers(shared):
+    return {name: folder for name, folder in tools(shared).items() if name.startswith("check:")}
+
+
+def all_steps(shared):
+    commands = (scripts(shared) or {}).get("check:all")
+    if isinstance(commands, list):
+        for index, command in enumerate(commands, 1):
+            words = command.split() if isinstance(command, str) else []
+            yield index, words[0] if words else "", words[1:]
+
+
+def runner_path(command):
+    """Recognize direct script paths and bash commands without evaluating the shell."""
+    if not isinstance(command, str):
+        return None
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    if words and words[0] == "bash":
+        words = words[1:]
+    return Path(words[0]) if words else None

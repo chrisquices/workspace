@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Workspace structure and project metadata without modifying files."""
+"""Run the shared workspace policies without modifying the files being checked."""
 
 from pathlib import Path
 import re
@@ -8,73 +8,80 @@ import sys
 
 
 TOOL = Path(__file__).resolve().parents[1]
-ROOT = TOOL.parents[2]
+SHARED = TOOL.parents[1]
+ROOT = SHARED.parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(TOOL))
 
-from helpers.metadata import metadata_file, read_metadata
-from helpers.projects import get_projects
+from helpers.paths import Finding, entries, is_file, kebab
+
+
+def rule_identity(path):
+    if not is_file(path):
+        raise ValueError("Move the entry out of rules/ or replace it with a regular Python rule file.")
+    parts = path.name.split(".")
+    if len(parts) != 6 or parts[-1] != "py":
+        raise ValueError("Rename the rule to scope.domain.subject.action.p<number>.py under rules/.")
+    if not all(kebab(part) for part in parts[:4]):
+        raise ValueError("Use lowercase kebab-case for the scope, domain, subject and action.")
+    if not parts[3].startswith(("require-", "ban-")):
+        raise ValueError("Start the action with require- or ban- and name one policy.")
+    if not re.fullmatch(r"p[0-9]+", parts[4]):
+        raise ValueError("End the rule filename with a numeric priority such as .p1.py.")
+    return int(parts[4][1:]), ".".join(parts[:4])
 
 
 def discover():
-    rules = {"root.structure": {}, "projects.structure": {}, "projects.metadata": {}}
-    directory = TOOL / "rules"
-    if directory.is_symlink():
-        raise ValueError("Expected a real rules directory.")
-    for path in sorted(directory.iterdir()):
-        if path.name in {".DS_Store", "__pycache__"}:
+    rules = []
+    names = {}
+    errors = []
+    for path in entries(TOOL / "rules"):
+        if path.suffix != ".py":
             continue
-        group, _, policy = path.stem.rpartition(".")
-        if (path.is_symlink() or not path.is_file() or path.suffix != ".py" or group not in rules
-                or not re.fullmatch(r"(?:require|ban)-[a-z0-9]+(?:-[a-z0-9]+)*", policy)):
-            raise ValueError(f"Invalid Workspace rule file: {path.name}")
-        check = runpy.run_path(str(path)).get("check")
-        if not callable(check):
-            raise ValueError(f"{path.name} must define check().")
-        rules[group][path.stem] = check
-    for group, checks in rules.items():
-        if not checks:
-            raise ValueError(f"No rules found for {group}.")
-    return rules
-
-
-def run(checks, path, *args):
-    failures = 0
-    for name, check in checks.items():
         try:
-            check(path, *args)
-        except (OSError, ValueError) as error:
-            print(f"{path.relative_to(ROOT)}  {name}  {error}", file=sys.stderr)
-            failures += 1
-    return failures
+            priority, name = rule_identity(path)
+            if name in names:
+                raise ValueError(f"Duplicates {names[name]}. Give each policy a unique ID before its priority.")
+        except ValueError as error:
+            errors.append(f"{path.relative_to(ROOT)}  {error}")
+            continue
+        names[name] = path.name
+        rules.append((priority, name, path))
+    if not rules and not errors:
+        raise ValueError("No rules found. Restore the Python rules under shared/tooling/check-workspace/rules/.")
+    return sorted(rules), errors
 
 
 def main():
     if len(sys.argv) != 1:
-        raise ValueError("Run without arguments to check the whole Workspace.")
-    rules = discover()
-    failures = run(rules["root.structure"], ROOT)
-    projects = get_projects(ROOT)
-    for project in projects:
-        failures += run(rules["projects.structure"], project)
-        path = metadata_file(project)
-        if path is None:
-            continue
+        raise ValueError("Run composer check:workspace from shared/ without a project argument.")
+    rules, errors = discover()
+    findings = []
+    for priority, name, path in rules:
         try:
-            metadata = read_metadata(path)
-        except (OSError, ValueError) as error:
-            print(f"{path.relative_to(ROOT)}  {error}", file=sys.stderr)
-            failures += 1
-            continue
-        failures += run(rules["projects.metadata"], path, metadata)
+            check = runpy.run_path(str(path)).get("check")
+            if not callable(check):
+                raise ValueError("Define check(shared) and yield a Finding for each violation.")
+            for issue in check(SHARED):
+                if not isinstance(issue, Finding):
+                    raise TypeError("Yield Finding(path, message, line) from check(shared).")
+                target = issue.path.relative_to(ROOT).as_posix()
+                findings.append((priority, target, issue.line or 0, name, issue.message))
+        except Exception as error:
+            errors.append(f"{path.relative_to(ROOT)}  Rule failed ({type(error).__name__})  {error}")
 
-    print(f"Projects: {len(projects)}. Rules: {sum(map(len, rules.values()))}. Violations: {failures}.")
-    return int(bool(failures))
+    for error in errors:
+        print(error, file=sys.stderr)
+    for priority, target, line, name, message in sorted(findings):
+        location = f"{target}:{line}" if line else target
+        print(f"{location}  [{name}.p{priority}]  {message}", file=sys.stderr)
+    print(f"Rules: {len(rules)}. Violations: {len(findings)}. Rule errors: {len(errors)}.")
+    return 2 if errors else int(bool(findings))
 
 
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (ImportError, OSError, ValueError) as error:
+    except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         sys.exit(2)

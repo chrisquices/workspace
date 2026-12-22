@@ -1,0 +1,8 @@
+from helpers.paths import Finding, folders, has_folder
+
+
+def check(shared):
+    for tool in folders(shared / "tooling"):
+        if not has_folder(tool, "scripts"):
+            yield Finding(tool / "scripts", "Create a real scripts/ directory beside run.sh for internal programs. "
+                          "If it has no contents, add scripts/.gitkeep so the directory survives a clone.")
