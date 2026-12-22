@@ -31,8 +31,9 @@ const thumbnail = reactive({
 const thumbnailSrc = computed(function () {
     return thumbnail.failed ? null : props.item.thumbnailUrl;
 });
+const failedPreviews = reactive(new Set<string>());
 const previewFiles = computed(function () {
-    return props.item.previewFiles?.slice(0, 4) ?? [];
+    return props.item.previewFiles?.filter(url => !failedPreviews.has(url)).slice(0, 4) ?? [];
 });
 const placeholderStyle = computed(function () {
     if (thumbnailSrc.value || previewFiles.value.length) {
@@ -121,7 +122,7 @@ watch(
         @pointerleave="animation.hovered = false">
 
         <!-- Loading indicator -->
-        <DotLoader v-if="props.item.thumbnailPending" label="Generating thumbnail" />
+        <DotLoader v-if="props.item.thumbnailPending || (thumbnailSrc && !thumbnail.ready)" label="Generating thumbnail" />
 
         <Transition enter-active-class="transition-opacity duration-200 ease-out motion-reduce:transition-none" enter-from-class="opacity-0" enter-to-class="opacity-100"
                     @after-enter="thumbnail.finish">
@@ -151,6 +152,8 @@ watch(
                         v-for="(url, index) in previewFiles"
                         :key="url"
                         :src="url"
+                        @error="failedPreviews.add(url)"
+                        loading="lazy"
                         alt=""
                         decoding="async"
                         class="size-full object-cover"

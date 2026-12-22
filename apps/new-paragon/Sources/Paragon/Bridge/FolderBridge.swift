@@ -106,6 +106,18 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(nil, "Could not start live folder monitoring.")
             return
         }
+        if message.name == "directoryInfo", let path = message.body as? [String] {
+            Task {
+                do {
+                    replyHandler(try await fileIndex.directoryInfo(path), nil)
+                } catch let error as CocoaError where error.code == .fileNoSuchFile || error.code == .fileReadNoSuchFile {
+                    replyHandler([], nil)
+                } catch {
+                    replyHandler(nil, error.localizedDescription)
+                }
+            }
+            return
+        }
         if message.name == "folderTree" {
             guard let uid = message.body as? String, UUID(uuidString: uid) != nil else {
                 replyHandler(nil, "Invalid space.")

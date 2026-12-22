@@ -5,6 +5,7 @@ import WebKit
 final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
     private weak var browser: WKWebView?
     private let index: URL
+    private let fileIndex: FileIndex
     private var window: NSWindow?
     private var web: WKWebView? { window?.contentView as? WKWebView }
     private var loaded = false
@@ -13,7 +14,8 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
     private var keyMonitor: Any?
     private let transition = PreviewTransition()
 
-    init(browser: WKWebView, index: URL) {
+    init(browser: WKWebView, index: URL, fileIndex: FileIndex) {
+        self.fileIndex = fileIndex
         self.browser = browser
         self.index = index
     }
@@ -78,7 +80,7 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
     }
 
     private func createWindow() {
-        let config = Paragon.webConfiguration()
+        let config = Paragon.webConfiguration(fileIndex: fileIndex)
         config.userContentController.add(self, name: "previewAction")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = browser?.navigationDelegate

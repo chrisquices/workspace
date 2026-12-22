@@ -31,17 +31,18 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             return
         }
         let folders = FolderBridge(index: index)
-        let config = Self.webConfiguration(artwork: folders.fileIndex)
+        let config = Self.webConfiguration(fileIndex: folders.fileIndex)
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editLibrary")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "listFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "folderTree")
+        config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "directoryInfo")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "editFolder")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "openTrash")
         config.userContentController.addScriptMessageHandler(folders, contentWorld: .page, name: "download")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self
         web.uiDelegate = self
-        let preview = PreviewWindow(browser: web, index: index)
+        let preview = PreviewWindow(browser: web, index: index, fileIndex: folders.fileIndex)
         config.userContentController.add(preview, name: "showPreview")
         config.userContentController.add(preview, name: "seekPreview")
         self.preview = preview
@@ -54,9 +55,9 @@ final class Paragon: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    static func webConfiguration(artwork: FileIndex? = nil) -> WKWebViewConfiguration {
+    static func webConfiguration(fileIndex: FileIndex) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(PreviewHandler(artwork: artwork), forURLScheme: "paragon-media")
+        config.setURLSchemeHandler(PreviewHandler(fileIndex: fileIndex), forURLScheme: "paragon-media")
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         return config

@@ -1,11 +1,12 @@
-import { computed, reactive, ref, shallowRef, watch } from "vue";
+import { computed, reactive, ref, shallowReactive, shallowRef, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { formatFileSize } from "@/lib/file-size";
-import { listFolder, type FolderEntry } from "../../../bridge";
+import { listFolder, type FolderEntry, type IndexedEntry, type MediaProperties } from "../../../bridge";
 
 export type SpaceCollection = { uid: string; name: string; recordId?: string; icon: string | null; position: number };
 export type SpaceItem = {
     uid: string;
+    recordId?: string;
     name: string;
     type: "folder" | "file" | "image" | "video" | "audio";
     extension: string;
@@ -27,17 +28,29 @@ export type FileTypeGroup = { type: string; label: string; formats: { key: strin
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-function itemFor(entry: FolderEntry, parent: string, space: string): SpaceItem {
+function itemFor(entry: FolderEntry, parent: string, space: string, indexed: IndexedEntry | undefined,
+                 media: Map<string, MediaProperties>): SpaceItem {
     const name = entry.name;
     const extension = entry.kind === "file" && name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
     const type = entry.kind === "folder" ? "folder"
         : /^(png|jpe?g|gif|webp|avif|heic|tiff?|bmp|svg)$/.test(extension) ? "image"
         : /^(mov|mp4|m4v|webm|mkv|avi)$/.test(extension) ? "video"
         : /^(mp3|wav|aac|m4a|flac|ogg|aiff)$/.test(extension) ? "audio" : "file";
+    const record = indexed && indexed.identity === entry.identity ? indexed : undefined;
+    const supportsThumbnail = type !== "folder" && (type !== "file" || extension === "pdf");
+    const key = record?.revision ? record.recordId + "?v=" + record.revision : undefined;
     const size = Number(entry.size ?? 0);
     const createdAt = entry.createdAt ? Number(entry.createdAt) * 1000 : undefined;
     return {
         uid: parent + "/" + name, name, type, extension, size, createdAt,
+        recordId: record?.recordId,
+        supportsThumbnail,
+        thumbnailUrl: supportsThumbnail && key ? "paragon-media://thumbnail/" + key : null,
+        thumbnailAnimatedUrl: type === "video" && key ? "paragon-media://animated/" + key : null,
+        previewFiles: record?.previews ? record.previews.split(",").map(child => "paragon-media://thumbnail/" + child) : undefined,
+        get dimensions() { return key ? media.get(key)?.dimensions : undefined; },
+        get durationFormatted() { return key ? media.get(key)?.durationFormatted : undefined; },
+        get artist() { return key ? media.get(key)?.artist : undefined; },
         source: type === "folder" || type === "file" ? "" :
             "paragon-media://library/" + [space, ...parent.split("/"), name].map(encodeURIComponent).join("/"),
         sizeFormatted: entry.size === undefined ? undefined : formatFileSize(size),
@@ -53,13 +66,41 @@ export function useSpaceBrowser(space: () => FolderEntry) {
     const location = ref("");
     const path = computed(() => location.value ? location.value.split("/") : []);
     const selectedCollection = computed(() => collections.value.find(entry => entry.uid === path.value[0]) ?? null);
-    const items = shallowRef<SpaceItem[]>([]);
+    const entries = shallowRef<FolderEntry[]>([]);
     const selectedFolder = computed(() => path.value.length > 1
         ? { name: path.value.at(-1)!, uid: location.value } : null);
 
     function browse(uid: string) {
         location.value = uid;
     }
+    // endregion
+
+    // region --- Indexed file metadata
+    const media = shallowReactive(new Map<string, MediaProperties>());
+    const records = shallowRef(new Map<string, IndexedEntry>());
+    const items = computed(() => entries.value.map(entry =>
+        itemFor(entry, location.value, name, records.value.get(entry.name), media)));
+    const indexRevision = ref(0);
+    useEventListener(window, "paragon-index-change", () => indexRevision.value++);
+    useEventListener(window, "paragon-media-info", ({ detail }) => {
+        media.set(detail.uid + "?v=" + detail.revision, detail.properties);
+    });
+
+    watch([location, indexRevision], async ([uid], [previous], onCleanup) => {
+        if (uid !== previous) {
+            records.value = new Map();
+            media.clear();
+        }
+        if (!uid) return;
+        let stale = false;
+        onCleanup(() => { stale = true; });
+        try {
+            const result = await window.webkit.messageHandlers.directoryInfo.postMessage([name, ...path.value]);
+            if (!stale) records.value = new Map(result.map(record => [record.name, record]));
+        } catch (cause) {
+            if (!stale) console.error("Could not load indexed file properties", cause);
+        }
+    }, { immediate: true });
     // endregion
 
     // region --- Live directory listings
@@ -73,7 +114,7 @@ export function useSpaceBrowser(space: () => FolderEntry) {
         onCleanup(() => { stale = true; });
         loading.value = true;
         error.value = "";
-        if (uid !== previous) items.value = [];
+        if (uid !== previous) entries.value = [];
 
         try {
             const [space, folder] = await Promise.all([
@@ -93,10 +134,10 @@ export function useSpaceBrowser(space: () => FolderEntry) {
                 browse(actual);
                 return;
             }
-            items.value = folder.entries.map(entry => itemFor(entry, uid, name));
+            entries.value = folder.entries;
         } catch (cause) {
             if (stale) return;
-            items.value = [];
+            entries.value = [];
             error.value = cause instanceof Error ? cause.message : String(cause);
         } finally {
             if (!stale) loading.value = false;

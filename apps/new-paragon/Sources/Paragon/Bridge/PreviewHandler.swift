@@ -5,9 +5,9 @@ import WebKit
 /// Serve local previews to the bundled web view without granting it access to the library.
 @MainActor
 final class PreviewHandler: NSObject, WKURLSchemeHandler {
-    private let artwork: FileIndex?
+    private let fileIndex: FileIndex
 
-    init(artwork: FileIndex?) { self.artwork = artwork }
+    init(fileIndex: FileIndex) { self.fileIndex = fileIndex }
 
     private var requests: [ObjectIdentifier: Task<Void, Never>] = [:]
 
@@ -16,8 +16,29 @@ final class PreviewHandler: NSObject, WKURLSchemeHandler {
         requests[id] = Task {
             defer { requests[id] = nil }
             do {
-                if let url = task.request.url, url.host == "artwork", let artwork, task.request.httpMethod == "GET" {
-                    let (mime, bytes) = try await artwork.artwork(url.lastPathComponent)
+                if let url = task.request.url, task.request.httpMethod == "GET", url.host != "library" {
+                    let uid = url.lastPathComponent
+                    let mime: String
+                    let bytes: Data
+                    switch url.host {
+                    case "artwork":
+                        (mime, bytes) = try await fileIndex.artwork(uid)
+                    case "thumbnail", "animated":
+                        let file = try await fileIndex.file(uid)
+                        guard url.query == "v=" + file.revision else { throw URLError(.resourceUnavailable) }
+                        let thumbnail = try await ThumbnailCache.shared.thumbnail(file, animated: url.host == "animated")
+                        guard !Task.isCancelled else { return }
+                        if !thumbnail.properties.isEmpty {
+                            webView.callAsyncJavaScript(
+                                "window.dispatchEvent(new CustomEvent('paragon-media-info', {detail: {uid, revision, properties}}))",
+                                arguments: ["uid": uid, "revision": file.revision, "properties": thumbnail.properties],
+                                in: nil, in: .page, completionHandler: nil)
+                        }
+                        guard let data = thumbnail.data else { throw URLError(.resourceUnavailable) }
+                        (mime, bytes) = (thumbnail.mime, data)
+                    default:
+                        throw URLError(.badURL)
+                    }
                     guard !Task.isCancelled else { return }
                     task.didReceive(URLResponse(url: url, mimeType: mime, expectedContentLength: bytes.count, textEncodingName: nil))
                     task.didReceive(bytes)

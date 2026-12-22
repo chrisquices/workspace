@@ -31,7 +31,22 @@ export interface FolderTreeEntry {
     itemCount: string;
 }
 
+export interface MediaProperties {
+    dimensions?: string;
+    durationFormatted?: string;
+    artist?: string;
+}
+
+export interface IndexedEntry {
+    name: string;
+    identity: string;
+    recordId: string;
+    revision?: string;
+    previews?: string;
+}
+
 export interface FolderEntry {
+    identity?: string;
     name: string;
     recordId?: string;
     icon?: string;
@@ -56,6 +71,7 @@ export type FolderCommand =
 
 declare global {
     interface WindowEventMap {
+        "paragon-media-info": CustomEvent<{ uid: string; revision: string; properties: MediaProperties }>;
         "paragon-preview-action": CustomEvent<PreviewAction>;
     }
 
@@ -71,6 +87,7 @@ declare global {
                 download: { postMessage(paths: string[][]): Promise<boolean> };
                 openTrash: { postMessage(message: null): Promise<boolean> };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
+                directoryInfo: { postMessage(path: string[]): Promise<IndexedEntry[]> };
                 folderTree: { postMessage(spaceUid: string): Promise<FolderTreeEntry[]> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };
             };
