@@ -4,7 +4,6 @@ import { computed } from "vue";
 import { Files } from "@lucide/vue";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
 import { mediaIcons } from "@/lib/media";
-import type { SpaceItem } from "../space-browser";
 import { ContextMenuContent, ContextMenuIconRow, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator } from "@/components/primitives/context-menu";
 import ActionOpenFolder from "@/components/blocks/actions/ActionOpenFolder.vue";
 import ActionOpenPreview from "@/components/blocks/actions/ActionOpenPreview.vue";
@@ -16,6 +15,7 @@ import ActionGenerateTags from "@/components/blocks/actions/ActionGenerateTags.v
 import ActionSaveHash from "@/components/blocks/actions/ActionSaveHash.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/blocks/actions/ActionDeletePermanently.vue";
+import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     item: SpaceItem

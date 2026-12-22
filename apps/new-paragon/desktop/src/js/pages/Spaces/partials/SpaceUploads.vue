@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { editFolder, uploadFile } from "../../../../bridge";
+import { editFolder, uploadFile } from "@/lib/bridge";
 import { files } from "@/lib/file-actions";
 import { Check, CircleAlert, Clock9, RotateCcw, X } from "@lucide/vue";
 import { computed, reactive, shallowRef, useId, useTemplateRef } from "vue";
@@ -16,8 +16,8 @@ import { TruncateMiddle } from "@/components/primitives/truncate-middle";
 import { supportedFileFormats, useUploadConstraints } from "@/lib/upload-constraints";
 import { mediaIcons } from "@/lib/media";
 import AlertDialogUploadErrorDetails from "@/pages/Spaces/partials/AlertDialogUploadErrorDetails.vue";
-import type { SpaceCollection, SpaceItem } from "../space-browser";
 import type { SpaceUploadIntake, SpaceUploadTarget } from "@/types/upload";
+import type { SpaceCollection, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     dropTarget: HTMLElement | null

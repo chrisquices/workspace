@@ -7,7 +7,7 @@ import ActionDownload from "@/components/blocks/actions/ActionDownload.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/blocks/actions/ActionDeletePermanently.vue";
 import ActionClearSelection from "@/components/blocks/actions/ActionClearSelection.vue";
-import type { SpaceSelectionSummary } from "../space-grid";
+import type { SpaceSelectionSummary } from "@/types/space";
 
 const props = defineProps<{
     selectionSummary: SpaceSelectionSummary

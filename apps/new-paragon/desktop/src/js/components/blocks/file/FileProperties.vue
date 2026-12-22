@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { KeyValueList } from "@/components/primitives/key-value-list";
-import type { SpaceItem } from "@/pages/Spaces/space-browser";
+import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     selectedFile: SpaceItem

@@ -1,6 +1,6 @@
 import { provide, watch, type InjectionKey } from "vue";
-import type { SpaceItem, useSpaceBrowser } from "./space-browser";
 import { files } from "@/lib/file-actions";
+import type { SpaceBrowser, SpaceItem } from "@/types/space";
 
 export const rememberDeleteFocusKey: InjectionKey<(
     items: SpaceItem[],
@@ -10,7 +10,7 @@ export const rememberDeleteFocusKey: InjectionKey<(
 ) => void> = Symbol("rememberDeleteFocus");
 
 // The item view can unmount before the dialog closes when its last item is deleted.
-export function useDeleteFocus(props: { items: SpaceItem[] }, browser: ReturnType<typeof useSpaceBrowser>) {
+export function useDeleteFocus(props: { items: SpaceItem[] }, browser: SpaceBrowser) {
     let restore: (() => boolean) | undefined;
 
     provide(

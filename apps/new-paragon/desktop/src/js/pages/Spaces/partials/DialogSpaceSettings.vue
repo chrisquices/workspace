@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { editLibrary, type FolderEntry } from "../../../../bridge";
+import { editLibrary } from "@/lib/bridge";
+import type { FolderEntry } from "@/types/bridge";
 import { Camera, Trash2 } from "@lucide/vue";
 import { useFileDialog, useObjectUrl } from "@vueuse/core";
 import { computed, reactive, shallowRef } from "vue";
 import { files } from "@/lib/file-actions";
-import { spaceTypes as types } from "../space-settings";
+import { spaceTypes as types } from "@/pages/Spaces/space-settings";
 import { supportedFileFormats } from "@/lib/upload-constraints";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/primitives/avatar";
 import { Button } from "@/components/primitives/button";
@@ -15,7 +16,7 @@ import { Input } from "@/components/primitives/input";
 import { RadioGroup, RadioGroupItem } from "@/components/primitives/radio-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/primitives/tooltip";
 import FileTypeColumns from "@/pages/Spaces/partials/FileTypeColumns.vue";
-type SpaceImageField = "profileImage" | "bannerImage";
+import type { SpaceImageField } from "@/types/space";
 
 defineOptions({
     inheritAttrs: false,

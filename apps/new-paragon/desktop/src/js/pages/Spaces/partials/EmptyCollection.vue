@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { collectionIcon } from "../space-settings";
+import { collectionIcon } from "@/pages/Spaces/space-settings";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/primitives/empty";
 import ActionNewFolder from "@/components/blocks/actions/ActionNewFolder.vue";
 import ActionUploadFiles from "@/components/blocks/actions/ActionUploadFiles.vue";

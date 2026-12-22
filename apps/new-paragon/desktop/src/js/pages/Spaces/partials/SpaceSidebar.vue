@@ -1,25 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from "vue";
-import { editLibrary, type FolderEntry } from "../../../../bridge";
-import { collectionIcon, spaceIcon } from "../space-settings";
-import DialogEditCollectionIcon from "./DialogEditCollectionIcon.vue";
+import { editLibrary } from "@/lib/bridge";
+import type { FolderEntry } from "@/types/bridge";
+import { collectionIcon, spaceIcon } from "@/pages/Spaces/space-settings";
+import DialogEditCollectionIcon from "@/pages/Spaces/partials/DialogEditCollectionIcon.vue";
 import { files, useSpaceActions } from "@/lib/file-actions";
 import { Folder, MoreHorizontal, Trash2 } from "@lucide/vue";
 import { Button } from "@/components/primitives/button";
 import { ContextMenu, ContextMenuContent, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
-import ParagonSidebarTree from "@/components/paragon-sidebar/ParagonSidebarTree.vue";
-import { useSpaceFolderTree } from "../space-folder-tree";
-import ParagonSidebar from "@/components/paragon-sidebar/ParagonSidebar.vue";
-import ParagonSidebarContent from "@/components/paragon-sidebar/ParagonSidebarContent.vue";
-import ParagonSidebarFooter from "@/components/paragon-sidebar/ParagonSidebarFooter.vue";
-import ParagonSidebarHeader from "@/components/paragon-sidebar/ParagonSidebarHeader.vue";
-import ParagonSidebarHeaderAction from "@/components/paragon-sidebar/ParagonSidebarHeaderAction.vue";
-import ParagonSidebarHeaderTitle from "@/components/paragon-sidebar/ParagonSidebarHeaderTitle.vue";
-import ParagonSidebarSection from "@/components/paragon-sidebar/ParagonSidebarSection.vue";
-import ParagonSidebarSectionAction from "@/components/paragon-sidebar/ParagonSidebarSectionAction.vue";
-import ParagonSidebarSectionHeading from "@/components/paragon-sidebar/ParagonSidebarSectionHeading.vue";
-import ParagonSidebarSeparator from "@/components/paragon-sidebar/ParagonSidebarSeparator.vue";
+import { ParagonSidebar, ParagonSidebarContent, ParagonSidebarFooter, ParagonSidebarHeader, ParagonSidebarHeaderAction, ParagonSidebarHeaderTitle, ParagonSidebarSection, ParagonSidebarSectionAction, ParagonSidebarSectionHeading, ParagonSidebarSeparator, ParagonSidebarTree } from "@/components/blocks/paragon-sidebar";
+import { useSpaceFolderTree } from "@/pages/Spaces/space-folder-tree";
 import ActionCopy from "@/components/blocks/actions/ActionCopy.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDownload from "@/components/blocks/actions/ActionDownload.vue";
@@ -28,7 +19,7 @@ import ActionNewCollection from "@/components/blocks/actions/ActionNewCollection
 import ActionRename from "@/components/blocks/actions/ActionRename.vue";
 import ActionSpaceSettings from "@/components/blocks/actions/ActionSpaceSettings.vue";
 import SpaceCollectionActions from "@/pages/Spaces/partials/SpaceCollectionActions.vue";
-import type { SpaceCollection } from "../space-browser";
+import type { SpaceCollection } from "@/types/space";
 
 const props = defineProps<{
     selectedSpace: FolderEntry & { uid: string; collections: SpaceCollection[] }

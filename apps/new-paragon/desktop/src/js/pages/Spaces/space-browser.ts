@@ -1,29 +1,9 @@
 import { computed, reactive, ref, shallowRef, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { formatFileSize } from "@/lib/file-size";
-import { listFolder, type FolderEntry } from "../../../bridge";
-
-export type SpaceCollection = { uid: string; name: string; recordId?: string; icon: string | null; position: number };
-export type SpaceItem = {
-    uid: string;
-    name: string;
-    type: "folder" | "file" | "image" | "video" | "audio";
-    extension: string;
-    source: string;
-    artist?: string | null;
-    size: number;
-    sizeFormatted?: string;
-    createdAt?: number;
-    createdAtFormatted?: string;
-    dimensions?: string;
-    durationFormatted?: string;
-    thumbnailUrl?: string | null;
-    thumbnailAnimatedUrl?: string | null;
-    previewFiles?: string[];
-    supportsThumbnail?: boolean;
-    thumbnailPending?: boolean;
-};
-export type FileTypeGroup = { type: string; label: string; formats: { key: string; label: string }[] };
+import { listFolder } from "@/lib/bridge";
+import type { FolderEntry } from "@/types/bridge";
+import type { SpaceCollection, SpaceItem } from "@/types/space";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 

@@ -6,7 +6,7 @@ import ActionRename from "@/components/blocks/actions/ActionRename.vue";
 import ActionDownload from "@/components/blocks/actions/ActionDownload.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDeletePermanently from "@/components/blocks/actions/ActionDeletePermanently.vue";
-import type { SpaceItem } from "@/pages/Spaces/space-browser";
+import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     selectedFile: SpaceItem

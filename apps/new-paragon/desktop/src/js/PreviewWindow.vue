@@ -2,7 +2,7 @@
 import { nextTick, shallowRef } from "vue";
 import Preview from "@/components/blocks/preview/Preview.vue";
 import type { PreviewActions } from "@/components/blocks/preview/types";
-import type { PreviewAction, PreviewState } from "./bridge";
+import type { PreviewAction, PreviewState } from "@/types/bridge";
 
 const current = shallowRef<PreviewState | null>(null);
 

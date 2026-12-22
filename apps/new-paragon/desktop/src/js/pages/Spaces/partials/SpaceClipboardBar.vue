@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { SpaceActions } from "@/lib/file-actions";
 import { FloatingActionBar } from "@/components/blocks/floating-action-bar";
 import ActionPasteHere from "@/components/blocks/actions/ActionPasteHere.vue";
 import ActionMoveHere from "@/components/blocks/actions/ActionMoveHere.vue";
 import ActionClearClipboard from "@/components/blocks/actions/ActionClearClipboard.vue";
+import type { SpaceActions } from "@/types/space";
 
 const props = defineProps<{
     clipboard: SpaceActions

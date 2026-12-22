@@ -1,7 +1,6 @@
 import { computed, reactive, ref } from "vue";
-import type { SpaceItem } from "@/pages/Spaces/space-browser";
+import type { SortDirection, SpaceItem } from "@/types/space";
 
-export type SortDirection = "asc" | "desc";
 const collator = new Intl.Collator(undefined, { numeric: true });
 
 const sortLabels = {

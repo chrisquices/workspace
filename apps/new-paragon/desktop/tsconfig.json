@@ -21,9 +21,6 @@
             "@/components/primitives/*": [
                 "../../../projects/lib-strata/ui/primitives/*/index.ts"
             ],
-            "@/components/blocks/*": [
-                "./src/js/components/*"
-            ],
             "@/lib/ui": [
                 "../../../projects/lib-strata/ui/utils.ts"
             ],
@@ -33,6 +30,6 @@
         }
     },
     "files": [
-        "src/main.ts"
+        "src/js/app.ts"
     ]
 }

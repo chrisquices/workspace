@@ -8,9 +8,7 @@ import FilePreview from "@/components/blocks/file/FilePreview.vue";
 import { mediaIcons } from "@/lib/media";
 import { ContextMenu, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import SpaceItemContextMenuContent from "@/pages/Spaces/partials/SpaceItemContextMenuContent.vue";
-import type { SpaceActions } from "@/lib/file-actions";
-import type { SpaceItem } from "../space-browser";
-import type { SpaceItemsView } from "../space-grid";
+import type { SpaceActions, SpaceItem, SpaceItemsView } from "@/types/space";
 
 const props = defineProps<{
     view: SpaceItemsView

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { files } from "@/lib/file-actions";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/primitives/context-menu";
-import { spaceIcon, spaceTypes } from "./space-settings";
+import { spaceIcon, spaceTypes } from "@/pages/Spaces/space-settings";
 import { Lens } from "@lucide/vue";
-import type { FolderEntry } from "../../../bridge";
+import type { FolderEntry } from "@/types/bridge";
 import { Grid, GridItem, GridItemContent } from "@/components/primitives/grid";
 import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/blocks/page";
 import { SpaceCard } from "@/components/blocks/space-card";

@@ -4,39 +4,7 @@ import type { SelectionRect } from "lib-strata/headless/selection";
 import { useVirtualizer } from "lib-strata/headless/virtualize/vue";
 import { files } from "@/lib/file-actions";
 import { rememberDeleteFocusKey } from "@/pages/Spaces/space-selection";
-import type { VirtualizerEngine, VirtualizerState } from "lib-strata/headless/virtualize";
-import type { SpaceItem } from "./space-browser";
-import type { LocalPreferences } from "@/types/local-preferences";
-
-export type SpaceItemEvents = {
-    "sort": [column: "name" | "type" | "size" | "createdAt"]
-    "open": [item: SpaceItem]
-    "rename": [item: SpaceItem]
-    "delete-file": [file: Pick<SpaceItem, "uid" | "name">]
-    "delete-files": [files: { uids: string[] }]
-};
-
-export type SpaceSelectionSummary = {
-    count: number
-    files: number
-    folders: number
-    bytes: number
-};
-
-export type SpaceGridSection = {
-    items: readonly SpaceItem[]
-    element: HTMLElement | null
-    state: VirtualizerState<SpaceItem> | null
-    engine: VirtualizerEngine<SpaceItem> | null
-};
-
-export type SpaceItemsView = ReturnType<typeof useSpaceItems>;
-
-export type SpaceItemsViewProps = {
-    items: SpaceItem[]
-    isTrash: boolean
-    mode: LocalPreferences["space.view-mode"]
-};
+import type { SpaceGridSection, SpaceItem, SpaceItemEvents, SpaceItemsViewProps, SpaceSelectionSummary } from "@/types/space";
 
 export function tryFocus(element: HTMLElement | null | undefined): boolean {
     if (!element) return false;

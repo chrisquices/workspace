@@ -4,11 +4,9 @@ import { Dropzone } from "@/components/primitives/dropzone";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, tableSizes } from "@/components/primitives/table";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
 import FilePreview from "@/components/blocks/file/FilePreview.vue";
-import type { SpaceActions } from "@/lib/file-actions";
 import { ContextMenu, ContextMenuTrigger } from "@/components/primitives/context-menu";
 import SpaceItemContextMenuContent from "@/pages/Spaces/partials/SpaceItemContextMenuContent.vue";
-import type { SpaceItem } from "../space-browser";
-import type { SpaceItemEvents, SpaceItemsView } from "../space-grid";
+import type { SortDirection, SpaceActions, SpaceItem, SpaceItemEvents, SpaceItemsView } from "@/types/space";
 
 const props = defineProps<{
     view: SpaceItemsView
@@ -18,7 +16,7 @@ const props = defineProps<{
     moveFolderUid?: string
     size: number
     sortBy?: string
-    sortDirection?: "asc" | "desc"
+    sortDirection?: SortDirection
 }>();
 
 const emit = defineEmits<{

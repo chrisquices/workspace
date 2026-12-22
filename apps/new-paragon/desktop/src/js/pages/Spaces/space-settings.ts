@@ -1,4 +1,5 @@
 import { icons, Layers, Lens } from "@lucide/vue";
+import type { SpaceType } from "@/types/space";
 
 export function spaceIcon(name?: string) {
     return icons[name as keyof typeof icons] ?? Lens;
@@ -8,7 +9,7 @@ export function collectionIcon(name?: string | null) {
     return icons[name as keyof typeof icons] ?? Layers;
 }
 
-export const spaceTypes: Record<string, { label: string; description: string; allowsUploads: boolean; singleFamily: boolean }> = {
+export const spaceTypes: Record<string, SpaceType> = {
     multimedia: {
         label: "Multimedia",
         description: "Upload any supported file format. Mix images, videos, audio and documents in one space.",

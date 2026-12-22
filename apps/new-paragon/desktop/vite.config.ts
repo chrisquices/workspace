@@ -3,9 +3,8 @@ import tailwindcss from "@tailwindcss/vite";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite-plus";
 
-const path = (name: string) => fileURLToPath(new URL(name, import.meta.url));
-const strata = path("../../../projects/lib-strata");
-const components = path("./src/js/components");
+const js = fileURLToPath(new URL("./src/js", import.meta.url));
+const strata = fileURLToPath(new URL("../../../projects/lib-strata", import.meta.url));
 
 export default defineConfig({
     plugins: [vue(), tailwindcss()],
@@ -14,17 +13,17 @@ export default defineConfig({
         alias: {
             "lib-strata": strata,
             "@/components/primitives": strata + "/ui/primitives",
-            "@/components/blocks": components,
             "@/lib/ui": strata + "/ui/utils.ts",
-            "./TreeNode.vue": components + "/paragon-sidebar/TreeNode.vue",
-            "@": fileURLToPath(new URL("./src/js", import.meta.url)),
+            "@": js,
+            // The desktop tree navigates through Swift without Inertia links.
+            "./TreeNode.vue": js + "/components/blocks/paragon-sidebar/TreeNode.vue",
         },
     },
     define: { "process.env.NODE_ENV": JSON.stringify("production") },
     build: {
         target: "safari17",
         lib: {
-            entry: "src/main.ts",
+            entry: "src/js/app.ts",
             name: "Paragon",
             formats: ["iife"],
             fileName: () => "app.js",

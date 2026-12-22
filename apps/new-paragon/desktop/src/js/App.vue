@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from "vue";
-import { listFolder, type FolderEntry } from "./bridge";
-import DialogSpaceSettings from "./js/pages/Spaces/partials/DialogSpaceSettings.vue";
-import DialogNewFolder from "./js/pages/Spaces/partials/DialogNewFolder.vue";
-import AlertDialogDeleteFile from "./js/pages/Spaces/partials/AlertDialogDeleteFile.vue";
-import { files } from "./js/lib/file-actions";
-import AppLayout from "./js/layouts/AppLayout.vue";
-import SpacesShow from "./js/pages/Spaces/Show.vue";
-import SpacesIndex from "./js/pages/Spaces/Index.vue";
+import { listFolder } from "@/lib/bridge";
+import type { FolderEntry } from "@/types/bridge";
+import DialogSpaceSettings from "@/pages/Spaces/partials/DialogSpaceSettings.vue";
+import DialogNewFolder from "@/pages/Spaces/partials/DialogNewFolder.vue";
+import AlertDialogDeleteFile from "@/pages/Spaces/partials/AlertDialogDeleteFile.vue";
+import { files } from "@/lib/file-actions";
+import AppLayout from "@/layouts/AppLayout.vue";
+import SpacesShow from "@/pages/Spaces/Show.vue";
+import SpacesIndex from "@/pages/Spaces/Index.vue";
 
 // region --- Navigation
 const home = ref(false);

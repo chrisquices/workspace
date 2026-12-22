@@ -2,7 +2,7 @@
 import { CardFan } from "lib-strata/ui/blocks/card-fan";
 import { Dropzone } from "@/components/primitives/dropzone";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
-import FilePreview from "@/components/file/FilePreview.vue";
+import FilePreview from "@/components/blocks/file/FilePreview.vue";
 import type { useSpaceDrag } from "@/pages/Spaces/space-drag";
 
 const props = defineProps<{

@@ -11,8 +11,7 @@ import FileSelectionSummary from "@/components/blocks/file/FileSelectionSummary.
 // import FileTags from "@/components/blocks/file/FileTags.vue";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";
-import type { SpaceItem } from "@/pages/Spaces/space-browser";
-import type { SpaceSelectionSummary } from "@/pages/Spaces/space-grid";
+import type { SpaceItem, SpaceSelectionSummary } from "@/types/space";
 
 const props = defineProps<{
     selectedFile?: SpaceItem

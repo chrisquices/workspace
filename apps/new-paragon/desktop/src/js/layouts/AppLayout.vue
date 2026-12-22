@@ -5,7 +5,7 @@ import { spaceIcon } from "@/pages/Spaces/space-settings";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/primitives/avatar";
 import { Plus } from "@lucide/vue";
 import { files } from "@/lib/file-actions";
-import type { FolderEntry } from "../../bridge";
+import type { FolderEntry } from "@/types/bridge";
 
 // import { useTemplateRef } from "vue";
 // import { icons, Lens, Plus } from "@lucide/vue";

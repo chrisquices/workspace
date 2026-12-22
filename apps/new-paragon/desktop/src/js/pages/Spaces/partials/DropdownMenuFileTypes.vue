@@ -6,10 +6,10 @@ import { Checkbox } from "@/components/primitives/checkbox";
 import { Label } from "@/components/primitives/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/primitives/popover";
 import FileTypeColumns from "@/pages/Spaces/partials/FileTypeColumns.vue";
-import type { FileTypeGroup } from "../space-browser";
+import type { SpaceFileTypeGroup } from "@/types/space";
 
 const props = defineProps<{
-    fileTypeGroups: FileTypeGroup[]
+    fileTypeGroups: SpaceFileTypeGroup[]
     types: string[] | null
 }>();
 

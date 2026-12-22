@@ -1,9 +1,14 @@
-import type { InertiaLinkProps } from "@inertiajs/vue3";
-import type { VirtualizerEngine, VirtualizerState } from "@/lib/virtualize";
+import type { Folder, FolderOpen } from "@lucide/vue";
+import type { provideSpaceActions } from "@/lib/file-actions";
+import type { useSpaceBrowser } from "@/pages/Spaces/space-browser";
+import type { VirtualizerEngine, VirtualizerState } from "lib-strata/headless/virtualize";
 import type { useSpaceItems } from "@/pages/Spaces/space-grid";
 import type { LocalPreferences } from "@/types/local-preferences";
-import type { UploadFile } from "@/components/blocks/upload-panel";
+import type { UploadFile } from "@/components/blocks/upload-panel/types";
 
+export type SpaceActions = ReturnType<typeof provideSpaceActions>;
+export type SpaceBrowser = ReturnType<typeof useSpaceBrowser>;
+export type SortDirection = "asc" | "desc";
 export type SpaceImageField = "profileImage" | "bannerImage";
 
 export type SpaceType = {
@@ -28,6 +33,7 @@ export type Space = {
 
 export type SpaceCollection = {
     uid: string
+    recordId?: string
     name: string
     icon: string | null
     position: number
@@ -65,11 +71,12 @@ export type SpaceFolderMenuItem = Pick<SpaceFolder, "uid" | "name" | "collection
 
 export type SpaceFolderNode = {
     id: string
+    recordId?: string
     label: string
     count: string
-    linkProps?: Pick<InertiaLinkProps, "cacheTags" | "onError" | "preserveState"> & { href: string }
-    icon: unknown
-    activeIcon?: unknown
+    linkProps?: { href: string } & Record<string, unknown>
+    icon: typeof Folder
+    activeIcon: typeof FolderOpen
     children: SpaceFolderNode[]
     selectionDisabled?: boolean
 };
@@ -107,32 +114,32 @@ export type FileTagOption = FileTag & {
 
 export type SpaceItem = {
     uid: string
-    collectionUid: string | null
+    collectionUid?: string | null
     name: string
     extension: string
-    mimeType: string
+    mimeType?: string
     type: "image" | "video" | "audio" | "file" | "folder"
-    thumbnailUrl: string | null
+    thumbnailUrl?: string | null
     previewFiles?: string[]
-    thumbnailAnimatedUrl: string | null
-    supportsThumbnail: boolean
-    thumbnailPending: boolean
+    thumbnailAnimatedUrl?: string | null
+    supportsThumbnail?: boolean
+    thumbnailPending?: boolean
     size: number
-    sizeFormatted: string
-    createdAt: string
-    createdAtFormatted: string
-    metadata: Record<string, string | number>
+    sizeFormatted?: string
+    createdAt?: number
+    createdAtFormatted?: string
+    metadata?: Record<string, string | number>
     source: string
-    width: number | null
-    height: number | null
-    dimensions: string | null
-    duration: number | null
-    durationFormatted: string | null
-    artist: string | null
+    width?: number | null
+    height?: number | null
+    dimensions?: string
+    duration?: number | null
+    durationFormatted?: string
+    artist?: string | null
     album?: string[]
-    tags: FileTag[]
-    tagStatus: "queued" | "generating" | "completed" | "failed" | null
-    tagStatusFormatted: string | null
+    tags?: FileTag[]
+    tagStatus?: "queued" | "generating" | "completed" | "failed" | null
+    tagStatusFormatted?: string | null
 };
 
 export type SpaceDropTarget = {

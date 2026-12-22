@@ -1,20 +1,12 @@
 import { computed, ref, shallowRef, watch } from "vue";
 import { useEventListener } from "@vueuse/core";
 import { Folder, FolderOpen } from "@lucide/vue";
-import { folderTree, type FolderTreeEntry } from "../../../bridge";
+import { folderTree } from "@/lib/bridge";
+import type { FolderTreeEntry } from "@/types/bridge";
 import { files } from "@/lib/file-actions";
 import { useLocalPreference } from "@/lib/local-preferences";
-import { useFolderHover } from "./space-navigation";
-
-type SpaceFolderNode = {
-    id: string;
-    recordId: string;
-    label: string;
-    count: string;
-    icon: typeof Folder;
-    activeIcon: typeof FolderOpen;
-    children: SpaceFolderNode[];
-};
+import { useFolderHover } from "@/pages/Spaces/space-navigation";
+import type { SpaceFolderNode } from "@/types/space";
 
 const sort = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
@@ -95,7 +87,7 @@ export function useSpaceFolderTree(props: {
         let path = tree.value.paths.get(uid)!;
         while (path.includes("/")) {
             const folder = tree.value.byPath.get(path);
-            if (folder?.children.length) open.add(folder.recordId);
+            if (folder?.recordId && folder.children.length) open.add(folder.recordId);
             path = path.slice(0, path.lastIndexOf("/"));
         }
         expanded.value = [...open];

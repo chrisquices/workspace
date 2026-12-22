@@ -3,10 +3,10 @@ import { Check, FileText, Film, Images, Minus, Music } from "@lucide/vue";
 import { computed, reactive, useId } from "vue";
 import { Checkbox } from "@/components/primitives/checkbox";
 import { Label } from "@/components/primitives/label";
-import type { FileTypeGroup } from "../space-browser";
+import type { SpaceFileTypeGroup } from "@/types/space";
 
 const props = defineProps<{
-    fileTypeGroups: FileTypeGroup[]
+    fileTypeGroups: SpaceFileTypeGroup[]
     selected: ReadonlySet<string>
     singleFamily?: boolean
 }>();

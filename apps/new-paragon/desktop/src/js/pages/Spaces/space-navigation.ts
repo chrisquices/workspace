@@ -1,12 +1,12 @@
 import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useHotkeys } from "lib-strata/headless/hotkeys/vue";
-import { tryFocus } from "./space-grid";
+import { tryFocus } from "@/pages/Spaces/space-grid";
 import { usePreview } from "@/components/blocks/preview/utils";
-import { files, type SpaceActions } from "@/lib/file-actions";
-import type { useSpaceBrowser } from "./space-browser";
+import { files } from "@/lib/file-actions";
 import type { PageSectionContent } from "@/components/blocks/page";
 import type SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
 import type SpaceSearch from "@/pages/Spaces/partials/SpaceSearch.vue";
+import type { SpaceActions, SpaceBrowser } from "@/types/space";
 
 const itemActions = "select-all-items copy-items delete-items paste-items move-items-here clear-item-selection";
 
@@ -28,7 +28,7 @@ export function useFolderHover(target: () => string | null | undefined, enter: (
     );
 }
 
-export function useSpaceNavigation(browser: ReturnType<typeof useSpaceBrowser>, clipboard: SpaceActions, props: { isTrash?: boolean }, toggleDetails?: () => void) {
+export function useSpaceNavigation(browser: SpaceBrowser, clipboard: SpaceActions, props: { isTrash?: boolean }, toggleDetails?: () => void) {
     const pageSectionContent = useTemplateRef<InstanceType<typeof PageSectionContent>>("pageSectionContent");
     const spaceItems = useTemplateRef<InstanceType<typeof SpaceItems>>("spaceItems");
     const spaceSearch = useTemplateRef<InstanceType<typeof SpaceSearch>>("spaceSearch");

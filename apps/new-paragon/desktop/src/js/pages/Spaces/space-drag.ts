@@ -1,17 +1,11 @@
 import { computed, reactive, useTemplateRef, watch, type UnwrapRef } from "vue";
 import { useDroppable } from "lib-strata/headless/droppable/vue";
-import { files, type SpaceActions } from "@/lib/file-actions";
+import { files } from "@/lib/file-actions";
 import type { Page } from "@/components/blocks/page";
-import { useFolderHover, type useSpaceNavigation } from "./space-navigation";
-import type { SpaceItem, useSpaceBrowser } from "./space-browser";
+import { useFolderHover, type useSpaceNavigation } from "@/pages/Spaces/space-navigation";
+import type { SpaceActions, SpaceBrowser, SpaceMovePayload } from "@/types/space";
 
-type SpaceMovePayload = {
-    items: SpaceItem[]
-    uids: string[]
-    sourceTarget: string
-};
-
-export function useSpaceDrag(browser: ReturnType<typeof useSpaceBrowser>, actions: SpaceActions, space: UnwrapRef<ReturnType<typeof useSpaceNavigation>>) {
+export function useSpaceDrag(browser: SpaceBrowser, actions: SpaceActions, space: UnwrapRef<ReturnType<typeof useSpaceNavigation>>) {
     const page = useTemplateRef<InstanceType<typeof Page>>("page");
     const content = computed<HTMLElement | undefined>(() => space.pageSectionContent?.$el);
 

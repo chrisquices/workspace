@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { reactive } from "vue";
-import type { SpaceActions } from "@/lib/file-actions";
 import { useSpaceItems } from "@/pages/Spaces/space-grid";
 import ItemsGrid from "@/pages/Spaces/partials/ItemsGrid.vue";
 import ItemsTable from "@/pages/Spaces/partials/ItemsTable.vue";
 import type { LocalPreferences } from "@/types/local-preferences";
-import type { SpaceItem } from "../space-browser";
-import type { SpaceItemEvents } from "../space-grid";
+import type { SortDirection, SpaceActions, SpaceItem, SpaceItemEvents } from "@/types/space";
 
 const props = defineProps<{
     mode: LocalPreferences["space.view-mode"]
@@ -17,7 +15,7 @@ const props = defineProps<{
     hoveredFolderUid?: string
     moveFolderUid?: string
     sortBy?: string
-    sortDirection?: "asc" | "desc"
+    sortDirection?: SortDirection
 }>();
 
 const emit = defineEmits<SpaceItemEvents>();

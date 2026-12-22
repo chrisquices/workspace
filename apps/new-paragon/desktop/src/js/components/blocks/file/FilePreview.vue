@@ -4,7 +4,7 @@ import { useMediaQuery } from "@vueuse/core";
 import { DotLoader } from "@/components/primitives/dot-loader";
 import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
-import type { SpaceItem } from "@/pages/Spaces/space-browser";
+import type { SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     item: SpaceItem

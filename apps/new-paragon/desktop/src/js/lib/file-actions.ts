@@ -1,5 +1,6 @@
 import { inject, provide, reactive, type InjectionKey } from "vue";
-import { editFolder, type FolderCommand } from "../../bridge";
+import { editFolder } from "@/lib/bridge";
+import type { FolderCommand } from "@/types/bridge";
 
 function parts(path: string) {
     return path ? path.split("/") : [];
@@ -147,8 +148,7 @@ function spaceActions(space: string, location: () => string) {
     return actions;
 }
 
-export type SpaceActions = ReturnType<typeof spaceActions>;
-const spaceKey: InjectionKey<SpaceActions> = Symbol("Space actions");
+const spaceKey: InjectionKey<ReturnType<typeof spaceActions>> = Symbol("Space actions");
 
 export function provideSpaceActions(space: string, location: () => string) {
     const actions = spaceActions(space, location);

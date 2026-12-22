@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { useSpaceActions } from "@/lib/file-actions";
-import ActionCopy from "@/components/actions/ActionCopy.vue";
+import ActionCopy from "@/components/blocks/actions/ActionCopy.vue";
 import { Separator } from "@/components/primitives/separator";
 import ActionDeleteCollection from "@/components/blocks/actions/ActionDeleteCollection.vue";
 import ActionMoveCollectionDown from "@/components/blocks/actions/ActionMoveCollectionDown.vue";
 import ActionMoveCollectionUp from "@/components/blocks/actions/ActionMoveCollectionUp.vue";
 import ActionNewFolder from "@/components/blocks/actions/ActionNewFolder.vue";
 import ActionRenameCollection from "@/components/blocks/actions/ActionRenameCollection.vue";
-import type { SpaceCollection } from "../space-browser";
+import type { SpaceCollection } from "@/types/space";
 
 const actions = useSpaceActions();
 const props = defineProps<{

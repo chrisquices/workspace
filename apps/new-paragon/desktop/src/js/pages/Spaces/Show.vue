@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { usePreview } from "@/components/blocks/preview";
-import { useSpaceBrowser, type SpaceItem, type FileTypeGroup } from "./space-browser";
-import SpaceItems from "./partials/SpaceItems.vue";
-import SpaceSelectionBar from "./partials/SpaceSelectionBar.vue";
-import { useDeleteFocus } from "./space-selection";
-import { useSpaceNavigation } from "./space-navigation";
+import { useSpaceBrowser } from "@/pages/Spaces/space-browser";
+import SpaceItems from "@/pages/Spaces/partials/SpaceItems.vue";
+import SpaceSelectionBar from "@/pages/Spaces/partials/SpaceSelectionBar.vue";
+import { useDeleteFocus } from "@/pages/Spaces/space-selection";
+import { useSpaceNavigation } from "@/pages/Spaces/space-navigation";
 import { provideSpaceActions, files } from "@/lib/file-actions";
-import SpaceClipboardBar from "./partials/SpaceClipboardBar.vue";
+import SpaceClipboardBar from "@/pages/Spaces/partials/SpaceClipboardBar.vue";
 import { useEventListener, useMediaQuery } from "@vueuse/core";
 import { useLocalPreference } from "@/lib/local-preferences";
 import { ChevronDown, Trash2, Info, LayoutGrid, Table2, TriangleAlert } from "@lucide/vue";
@@ -41,14 +41,15 @@ import ActionMoveHere from "@/components/blocks/actions/ActionMoveHere.vue";
 import ActionClearClipboard from "@/components/blocks/actions/ActionClearClipboard.vue";
 import ActionEmptyTrash from "@/components/blocks/actions/ActionEmptyTrash.vue";
 import ActionToggleDetails from "@/components/blocks/actions/ActionToggleDetails.vue";
-import type { FolderEntry } from "../../../bridge";
-import { collectionIcon, spaceTypes } from "./space-settings";
+import type { FolderEntry } from "@/types/bridge";
+import { collectionIcon, spaceTypes } from "@/pages/Spaces/space-settings";
 import { Folder, FolderInput } from "@lucide/vue";
-import { useSpaceDrag } from "./space-drag";
+import { useSpaceDrag } from "@/pages/Spaces/space-drag";
 import { FloatingActionBarStack } from "@/components/blocks/floating-action-bar";
-import SpaceUploads from "./partials/SpaceUploads.vue";
-import SpaceDragPreview from "./partials/SpaceDragPreview.vue";
+import SpaceUploads from "@/pages/Spaces/partials/SpaceUploads.vue";
+import SpaceDragPreview from "@/pages/Spaces/partials/SpaceDragPreview.vue";
 import { Dropzone } from "@/components/primitives/dropzone";
+import type { SpaceFileTypeGroup, SpaceItem } from "@/types/space";
 
 const props = defineProps<{ space: FolderEntry; isTrash?: boolean }>();
 const emit = defineEmits<{ settings: [space: FolderEntry] }>();
@@ -86,7 +87,7 @@ watch(() => browser.location, () => {
 });
 
 const fileTypeGroups = computed(() => {
-    const groups = new Map<string, FileTypeGroup>();
+    const groups = new Map<string, SpaceFileTypeGroup>();
     const seen = new Set<string>();
     const labels = { image: "Images", audio: "Audio", video: "Videos", file: "Files" };
     for (const { type, extension } of browser.items) {

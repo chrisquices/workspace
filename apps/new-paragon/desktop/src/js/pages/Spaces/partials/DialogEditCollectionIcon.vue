@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RotateCcw } from "@lucide/vue";
 import { reactive } from "vue";
-import { editLibrary } from "../../../../bridge";
+import { editLibrary } from "@/lib/bridge";
 import { Button } from "@/components/primitives/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/primitives/dialog";
 import { IconPicker } from "lib-strata/ui/blocks/icon-picker";

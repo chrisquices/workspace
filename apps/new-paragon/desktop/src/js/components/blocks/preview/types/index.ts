@@ -1,5 +1,5 @@
 import type { MaybeRefOrGetter } from "vue";
-import type { SpaceItem } from "@/pages/Spaces/space-browser";
+import type { SpaceItem } from "@/types/space";
 
 export type PreviewItem = SpaceItem & {
     type: Exclude<SpaceItem["type"], "folder">
