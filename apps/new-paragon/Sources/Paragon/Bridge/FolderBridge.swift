@@ -161,8 +161,11 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             }
             Task {
                 do {
-                    try await editor.perform(command, metadata: metadata)
-                    replyHandler(true, nil)
+                    if let transferredName = try await editor.perform(command, metadata: metadata) {
+                        replyHandler(transferredName, nil)
+                    } else {
+                        replyHandler(true, nil)
+                    }
                 } catch let error as CocoaError where error.code == .fileWriteFileExists {
                     replyHandler(nil, "An item with that name already exists.")
                 } catch {

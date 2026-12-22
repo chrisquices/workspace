@@ -104,7 +104,7 @@ declare global {
                 fileTags: FileTagHandler;
                 download: { postMessage(paths: string[][]): Promise<boolean> };
                 openTrash: { postMessage(message: null): Promise<boolean> };
-                editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
+                editFolder: { postMessage(command: FolderCommand): Promise<true | string> };
                 directoryInfo: { postMessage(path: string[]): Promise<IndexedEntry[]> };
                 folderTree: { postMessage(spaceUid: string): Promise<FolderTreeEntry[]> };
                 listFolder: { postMessage(path: string[]): Promise<{ path: string[]; entries: FolderEntry[] }> };
@@ -126,7 +126,7 @@ export function listFolder(path: string[]) {
 }
 
 export async function editFolder(command: FolderCommand) {
-    await window.webkit.messageHandlers.editFolder.postMessage(command);
+    return window.webkit.messageHandlers.editFolder.postMessage(command);
 }
 
 export async function uploadFile(path: string[], file: File, id: string, signal: AbortSignal, progress: (loaded: number) => void) {

@@ -89,7 +89,7 @@ const actions = useSpaceActions();
                 aria-label="Rename"
                 :tooltip="true"
                 :disabled="actions.processing"
-                @trigger="actions.rename(props.item.uid)" />
+                @trigger="actions.rename(props.item.uid, props.item.type)" />
 
             <!-- Copy -->
             <ActionCopy

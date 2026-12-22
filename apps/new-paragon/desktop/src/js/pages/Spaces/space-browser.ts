@@ -58,12 +58,11 @@ function itemFor(entry: FolderEntry, parent: string, space: string, indexed: Ind
     };
 }
 
-export function useSpaceBrowser(space: () => FolderEntry) {
+export function useSpaceBrowser(space: () => FolderEntry, location = ref("")) {
     const name = computed(() => space().name);
     // region --- Collection navigation
     const collections = shallowRef<SpaceCollection[]>([]);
     const selectedSpace = computed(() => ({ ...space(), uid: name.value, collections: collections.value }));
-    const location = ref("");
     const path = computed(() => location.value ? location.value.split("/") : []);
     const selectedCollection = computed(() => collections.value.find(entry => entry.uid === path.value[0]) ?? null);
     const entries = shallowRef<FolderEntry[]>([]);

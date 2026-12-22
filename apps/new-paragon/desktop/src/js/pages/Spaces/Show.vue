@@ -54,7 +54,8 @@ import { Dropzone } from "@/components/primitives/dropzone";
 
 const props = defineProps<{ space: FolderEntry; isTrash?: boolean }>();
 const emit = defineEmits<{ settings: [space: FolderEntry] }>();
-const browser = useSpaceBrowser(() => props.space);
+const location = defineModel<string>("location", { required: true });
+const browser = useSpaceBrowser(() => props.space, location);
 const actions = provideSpaceActions(props.space.name, () => browser.location);
 const details = reactive({
     open: useLocalPreference("spaces.sidebar-details.is-open"),
@@ -128,7 +129,7 @@ const view = reactive({
             item.uid,
             {
                 get isTrash() { return !!props.isTrash; },
-                rename(file) { actions.rename(file.uid); },
+                rename(file) { actions.rename(file.uid, file.type); },
                 download(file) { void actions.download([file.uid]); },
                 deleteFile(file) { actions.remove([file.uid]); },
             },
@@ -413,7 +414,7 @@ const view = reactive({
                                     :sort-direction="fileFilters.sortDirection"
                                     @sort="fileFilters.sortByColumn"
                                     @open="view.open"
-                                    @rename="actions.rename($event.uid)"
+                                    @rename="actions.rename($event.uid, $event.type)"
                                     @delete-file="actions.remove([$event.uid])"
                                     @delete-files="actions.remove($event.uids)" />
                             </PageSectionContent>
@@ -674,7 +675,7 @@ const view = reactive({
                     @open="view.open"
                     @close="details.toggle"
                     :is-trash="!!props.isTrash"
-                    @rename="actions.rename($event.uid)"
+                    @rename="actions.rename($event.uid, $event.type)"
                     @download="actions.download([$event.uid])"
                     @delete="space.cards?.requestDelete()" />
             </PageAside>
