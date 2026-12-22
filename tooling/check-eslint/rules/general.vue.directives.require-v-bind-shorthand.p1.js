@@ -90,13 +90,7 @@ export default {
                 return;
             }
 
-            let messageId = "expectedLonghand";
-
-            if (shouldPreferShorthand) {
-                messageId = "unexpectedLonghand";
-            } else if (isShorthandProp) {
-                messageId = "expectedLonghandForProp";
-            }
+            const longhand = isShorthandProp ? "expectedLonghandForProp" : "expectedLonghand";
 
             context.report({
                 node: node,
@@ -120,7 +114,7 @@ export default {
                         }
                     },
                 ),
-                messageId: (messageId) === "expectedLonghand" ? "expectedLonghand" : (messageId) === "unexpectedLonghand" ? "unexpectedLonghand" : (messageId) === "expectedLonghandForProp" ? "expectedLonghandForProp" : (messageId) === "expectedShorthand" ? "expectedShorthand" : "unexpectedShorthand",
+                messageId: shouldPreferShorthand ? "unexpectedLonghand" : longhand,
             });
         }
 
@@ -152,7 +146,7 @@ export default {
                         }
                     },
                 ),
-                messageId: (messageId) === "expectedLonghand" ? "expectedLonghand" : (messageId) === "unexpectedLonghand" ? "unexpectedLonghand" : (messageId) === "expectedLonghandForProp" ? "expectedLonghandForProp" : (messageId) === "expectedShorthand" ? "expectedShorthand" : "unexpectedShorthand",
+                messageId: messageId,
             });
         }
 

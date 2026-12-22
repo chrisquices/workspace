@@ -1,9 +1,9 @@
 import { isKeyword, isStrictBindReservedWord } from "@babel/helper-validator-identifier";
 import vueParser from "vue-eslint-parser";
-import { componentRefName, matchesComponentRef } from "../helpers/component-ref-name.js";
-import { getModuleScope } from "../helpers/get-module-scope.js";
-import { resolveVariableBinding } from "../helpers/resolve-variable-binding.js";
-import { isProjectVueImport } from "../helpers/get-imported-vue-component-roots.js";
+import { componentRefName, matchesComponentRef } from "#eslint/helpers/component-ref-name.js";
+import { getModuleScope } from "#eslint/helpers/get-module-scope.js";
+import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
+import { isProjectVueImport } from "#eslint/helpers/get-imported-vue-component-roots.js";
 
 function isVueTemplateRef(callee, source) {
     const member = callee.type === "MemberExpression" && !callee.computed && callee.property.name === "useTemplateRef";

@@ -96,7 +96,8 @@ function fixOneLine(fixer, sourceCode, node) {
         return null;
     }
 
-    const opening = `<${node.rawName}${attributes.length ? ` ${attributes.join(" ")}` : ""}${node.startTag.selfClosing ? " />" : ">"}`;
+    const attributeText = attributes.length ? ` ${attributes.join(" ")}` : "";
+    const opening = `<${node.rawName}${attributeText}${node.startTag.selfClosing ? " />" : ">"}`;
 
     if (!node.endTag) {
         return node.startTag.selfClosing ? fixer.replaceText(node.startTag, opening) : null;

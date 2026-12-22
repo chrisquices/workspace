@@ -196,6 +196,7 @@ export default {
                     line: tokenRight.loc.start.line,
                     column: indentRight.length,
                 };
+                const unit = options[0] === "tab" ? "tab" : "space";
 
                 context.report({
                     loc: {
@@ -203,7 +204,7 @@ export default {
                         end: end,
                     },
                     data: {
-                        expected: `${indentTarget.length} ${options[0] === "tab" ? "tab" : "space"}${indentTarget.length === 1 ? "" : "s"}`,
+                        expected: `${indentTarget.length} ${unit}${indentTarget.length === 1 ? "" : "s"}`,
                     },
                     fix: safeFix(
                         null,

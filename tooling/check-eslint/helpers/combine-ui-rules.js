@@ -2,8 +2,8 @@
 // A UI component is one rule. Its generated checks and custom checks share one
 // message catalog and run through the same ESLint context and template parser.
 // Reuse identical messages across checks and require unique IDs for other text.
-export function combineUiRules(description, checks) {
-    const rules = Object.values(checks);
+export function combineUiRules(description, ...checkGroups) {
+    const rules = checkGroups.flatMap(function (checks) { return Object.values(checks); });
     const messages = {};
 
     for (const rule of rules) {
@@ -60,4 +60,13 @@ export function combineUiRules(description, checks) {
             }));
         },
     };
+}
+
+export function createUiConventionRule({ description, docsDescription = description }, ...checkGroups) {
+    const rule = combineUiRules(docsDescription, ...checkGroups);
+
+    rule.meta.description = description;
+    rule.meta.includeInReadme = true;
+
+    return rule;
 }

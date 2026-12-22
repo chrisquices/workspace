@@ -1,5 +1,4 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
@@ -89,18 +88,8 @@ export const groupStructure = [
 // The group checks membership; each Attachment's own rules check its props and contents.
 const groupRules = createComponentRules(groupStructure);
 
-const uiRuleOrChecks = {
-    ...createComponentRules(structure),
+export default createUiConventionRule({
+    description: "Follow the attachments UI component structure and usage conventions.",
+}, createComponentRules(structure), {
     'require-attachmentgroup-structure': groupRules["require-attachmentgroup-structure"],
-};
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the attachments UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the attachments UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};
+});

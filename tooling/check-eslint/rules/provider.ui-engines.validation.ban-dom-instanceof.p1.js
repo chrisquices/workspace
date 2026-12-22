@@ -1,4 +1,5 @@
 import { isEngineFactory } from "#eslint/helpers/is-engine-factory.js";
+import { getLiteralMemberName } from "#eslint/helpers/get-static-property-name.js";
 
 const domConstructors = new Set([
     "Node",
@@ -53,9 +54,7 @@ export default {
             if (!expression) return null;
 
             if (expression.type === "MemberExpression") {
-                const name = expression.computed
-                    ? expression.property.type === "Literal" ? expression.property.value : null
-                    : expression.property.name;
+                const name = getLiteralMemberName(expression);
 
                 return isDomName(name) ? name : null;
             }

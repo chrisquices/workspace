@@ -1,4 +1,4 @@
-import { getModuleScope } from "./get-module-scope.js";
+import { getModuleScope } from "#eslint/helpers/get-module-scope.js";
 
 export function resolveVueTemplateBinding(name, element, sourceCode) {
     for (let current = element; current?.type === "VElement"; current = current.parent) {

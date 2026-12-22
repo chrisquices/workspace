@@ -1,5 +1,5 @@
-import { unwrapExpression } from "./unwrap-expression.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
+import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
+import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
 
 export function getUnreassignedVariableInitializer(expression, sourceCode) {
     const node = unwrapExpression(expression);

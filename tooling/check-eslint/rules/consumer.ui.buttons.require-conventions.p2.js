@@ -1,4 +1,3 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
 // Keep Button structure, props, attributes, comments, spacing, layout, and the
 // native-button restriction together as one component rule. Native elements
@@ -9,7 +8,7 @@ import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-ru
 // whether that span is visible, sr-only, or has no class attribute.
 
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import { getComponentLabel } from "#eslint/helpers/get-component-label.js";
 import { matchesVueComponentName } from "#eslint/helpers/matches-vue-component-name.js";
 import { getVueAttributeBindings } from "#eslint/helpers/get-vue-attribute-bindings.js";
@@ -34,8 +33,10 @@ export const structure = [
     },
 ];
 
-const uiRuleOrChecks = combineUiRules("Require Button structure, props, attributes, comments, spacing, and layout conventions, and use of the UI Button instead of native buttons.", {
-    ...createComponentRules(structure),
+export default createUiConventionRule({
+    description: "Follow the buttons UI component structure and usage conventions.",
+    docsDescription: "Require Button structure, props, attributes, comments, spacing, and layout conventions, and use of the UI Button instead of native buttons.",
+}, createComponentRules(structure), {
     labelAttributes: {
         meta: {
             fixable: "code",
@@ -170,14 +171,3 @@ const uiRuleOrChecks = combineUiRules("Require Button structure, props, attribut
         },
     },
 });
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the buttons UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the buttons UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};

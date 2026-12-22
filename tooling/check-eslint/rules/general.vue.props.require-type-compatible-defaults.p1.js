@@ -194,7 +194,17 @@ export default {
                         return;
                     }
 
-                    report(defaultDef.expression, prop, defaultDef.src === "assignment" ? typeNames : [...typeNames].map(function (type) { return (FUNCTION_VALUE_TYPES.has(type) ? "Function" : type); }));
+                    if (defaultDef.src === "assignment") {
+                        report(defaultDef.expression, prop, typeNames);
+
+                        return;
+                    }
+
+                    const expectedTypes = [...typeNames].map(function (type) {
+                        return FUNCTION_VALUE_TYPES.has(type) ? "Function" : type;
+                    });
+
+                    report(defaultDef.expression, prop, expectedTypes);
                 }
             }
 

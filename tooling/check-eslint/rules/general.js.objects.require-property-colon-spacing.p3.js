@@ -621,13 +621,11 @@ export default {
         }
 
         function checkIndividualNode(node, { singleLine }) {
-            const expectedWhitespaceBeforeColon = optionsForLine(singleLine).beforeColon;
-            const expectedWhitespaceAfterColon = (singleLine ? options.singleLine ? options.singleLine.afterColon : options.afterColon : options.multiLine ? options.multiLine.afterColon : options.afterColon) ?? true ? 1 : 0;
-            const mode = (singleLine ? options.singleLine ? options.singleLine.mode : options.mode : options.multiLine ? options.multiLine.mode : options.mode) ?? "strict";
+            const { beforeColon, afterColon, mode } = optionsForLine(singleLine);
 
             if (isApplicable(node)) {
-                checkBeforeColon(node, expectedWhitespaceBeforeColon, mode);
-                checkAfterColon(node, expectedWhitespaceAfterColon, mode);
+                checkBeforeColon(node, beforeColon, mode);
+                checkAfterColon(node, afterColon, mode);
             }
         }
 

@@ -1,4 +1,4 @@
-import { getVuePropsMacroName } from "./get-vue-props-macro-name.js";
+import { getVuePropsMacroName } from "#eslint/helpers/get-vue-props-macro-name.js";
 
 export function createVuePropsVisitor(context, handlers) {
     const sourceCode = context.sourceCode;

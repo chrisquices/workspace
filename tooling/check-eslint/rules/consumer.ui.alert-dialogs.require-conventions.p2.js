@@ -1,7 +1,5 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import { getStaticTemplateValue } from "#eslint/helpers/get-static-template-value.js";
 import { getVueAttributeBindings } from "#eslint/helpers/get-vue-attribute-bindings.js";
 import { matchesVueComponentName } from "#eslint/helpers/matches-vue-component-name.js";
@@ -146,12 +144,15 @@ function requireDestructiveVariant(context, action) {
     });
 }
 
-const uiRuleOrChecks = combineUiRules(
-    "Require AlertDialog structure, props, attributes, comments, placement, spacing, and layout conventions.",
+export default createUiConventionRule(
     {
-        ...createComponentRules(structure, {
-            forbiddenMessage: "Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.",
-        }),
+        description: "Follow the alert-dialogs UI component structure and usage conventions.",
+        docsDescription: "Require AlertDialog structure, props, attributes, comments, placement, spacing, and layout conventions.",
+    },
+    createComponentRules(structure, {
+        forbiddenMessage: "Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.",
+    }),
+    {
         'action-buttons': {
             meta: {
                 fixable: "code",
@@ -205,14 +206,3 @@ const uiRuleOrChecks = combineUiRules(
         },
     },
 );
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the alert-dialogs UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the alert-dialogs UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};

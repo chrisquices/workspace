@@ -1,4 +1,3 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
 // Keep ContextMenu composition, labels, comments, spacing, and layout in one
 // component rule. Share item flags across direct, grouped, and submenu items.
@@ -9,7 +8,7 @@ import { hasLabelIcon } from "#eslint/helpers/has-label-icon.js";
 import { createMenuItemIconRule } from "#eslint/helpers/create-menu-item-icon-rule.js";
 import { getImportedLucideIcons } from "#eslint/helpers/get-imported-lucide-icons.js";
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 
 const contextMenuItemFlags = [
     "optional",
@@ -107,8 +106,8 @@ export const structure = [
                             },
                             {
                                 ContextMenuLabelContainer: {
-                                    ...labelContainer.ContextMenuLabelContainer,
                                     flags: ["required", "repeatable", "non-empty", "first-in-parent"],
+                                    children: labelContainer.ContextMenuLabelContainer.children,
                                 },
                             },
                             {
@@ -437,20 +436,22 @@ export const shortcutStructure = [
     },
 ];
 
-const uiRuleOrChecks = combineUiRules("Require ContextMenu structure, labels, comments, spacing, and layout conventions.", {
+const iconChecks = {
     'leading-icon-required': createMenuItemIconRule("ContextMenuItem"),
-    ...createComponentRules(structure, {
-        allowAdditionalChild(context, parent, child) {
-            if (child.parent !== parent) return false;
+};
+const componentChecks = createComponentRules(structure, {
+    allowAdditionalChild(context, parent, child) {
+        if (child.parent !== parent) return false;
 
-            if (matchesVueComponentName(parent, "ContextMenuContent")) {
-                return isProjectActionOrGroup(context, child);
-            }
+        if (matchesVueComponentName(parent, "ContextMenuContent")) {
+            return isProjectActionOrGroup(context, child);
+        }
 
-            return matchesVueComponentName(parent, "ContextMenuIconRow") && isProjectActionComponent(context, child);
-        },
-    }),
-    ...createComponentRules(shortcutStructure),
+        return matchesVueComponentName(parent, "ContextMenuIconRow") && isProjectActionComponent(context, child);
+    },
+});
+const shortcutChecks = createComponentRules(shortcutStructure);
+const labelChecks = {
     'require-contextmenu-label-conventions': {
         meta: {
             type: "problem",
@@ -504,15 +505,15 @@ const uiRuleOrChecks = combineUiRules("Require ContextMenu structure, labels, co
             });
         },
     },
-});
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the context-menus UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the context-menus UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
 };
+
+export default createUiConventionRule(
+    {
+        description: "Follow the context-menus UI component structure and usage conventions.",
+        docsDescription: "Require ContextMenu structure, labels, comments, spacing, and layout conventions.",
+    },
+    iconChecks,
+    componentChecks,
+    shortcutChecks,
+    labelChecks,
+);

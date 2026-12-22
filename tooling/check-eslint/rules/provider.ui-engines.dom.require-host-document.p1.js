@@ -1,4 +1,5 @@
 import { isEngineFactory } from "#eslint/helpers/is-engine-factory.js";
+import { getLiteralMemberName } from "#eslint/helpers/get-static-property-name.js";
 
 function unwrap(node) {
     while (node && ["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression"].includes(node.type)) node = node.expression;
@@ -65,16 +66,20 @@ export default {
                     const parent = expression.parent;
 
                     if (parent.type === "MemberExpression" && parent.object === expression) {
-                        const name = parent.computed ? parent.property.type === "Literal" ? parent.property.value : null : parent.property.name;
+                        const name = getLiteralMemberName(parent);
 
                         if (isHostGlobal(name)) {
                             report(parent, name);
                         }
                     }
 
-                    const pattern = parent.type === "VariableDeclarator" && parent.init === expression
-                        ? parent.id
-                        : parent.type === "AssignmentExpression" && parent.right === expression ? parent.left : null;
+                    let pattern;
+
+                    if (parent.type === "VariableDeclarator" && parent.init === expression) {
+                        pattern = parent.id;
+                    } else if (parent.type === "AssignmentExpression" && parent.right === expression) {
+                        pattern = parent.left;
+                    }
 
                     if (pattern?.type !== "ObjectPattern") {
                         continue;

@@ -1,11 +1,10 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
 
 // Keep DropdownMenu composition, props, comments, spacing, and layout together as
 // one component rule. The shared helpers interpret the definitions below. Add
 // DropdownMenu-specific checks to the combined check map at the end of this file.
 
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import { hasAsChild } from "#eslint/helpers/match-component-structure.js";
 import { matchesVueComponentName } from "#eslint/helpers/matches-vue-component-name.js";
 import { isProjectActionOrGroup } from "#eslint/helpers/get-imported-vue-component-roots.js";
@@ -432,17 +431,19 @@ export const shortcutStructure = [
     },
 ];
 
-const uiRuleOrChecks = combineUiRules("Require DropdownMenu structure, props, attributes, comments, spacing, and layout conventions.", {
+const iconChecks = {
     'leading-icon-required': createMenuItemIconRule("DropdownMenuItem"),
-    ...createComponentRules(structure, {
-        allowAdditionalChild(context, parent, child) {
-            return child.parent === parent
-                && matchesVueComponentName(parent, "DropdownMenuContent")
-                && isProjectActionOrGroup(context, child);
-        },
-    }),
-    ...createComponentRules(shortcutStructure),
-    'breadcrumbTrigger': {
+};
+const componentChecks = createComponentRules(structure, {
+    allowAdditionalChild(context, parent, child) {
+        return child.parent === parent
+            && matchesVueComponentName(parent, "DropdownMenuContent")
+            && isProjectActionOrGroup(context, child);
+    },
+});
+const shortcutChecks = createComponentRules(shortcutStructure);
+const triggerChecks = {
+    breadcrumbTrigger: {
         meta: {
             messages: {
                 breadcrumbAsChild: "Enable as-child on <BreadcrumbLink> wrapping <DropdownMenuTrigger> so the trigger receives its behavior.",
@@ -472,15 +473,15 @@ const uiRuleOrChecks = combineUiRules("Require DropdownMenu structure, props, at
             });
         },
     },
-});
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the dropdown-menus UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the dropdown-menus UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
 };
+
+export default createUiConventionRule(
+    {
+        description: "Follow the dropdown-menus UI component structure and usage conventions.",
+        docsDescription: "Require DropdownMenu structure, props, attributes, comments, spacing, and layout conventions.",
+    },
+    iconChecks,
+    componentChecks,
+    shortcutChecks,
+    triggerChecks,
+);

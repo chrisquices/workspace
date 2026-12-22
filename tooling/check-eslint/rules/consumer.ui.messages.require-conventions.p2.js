@@ -64,16 +64,15 @@ export const groupStructure = [
     },
 ];
 
-const uiRuleOrChecks = {
-    ...createComponentRules(structure, {
+const uiRule = combineUiChecks(
+    "Follow the messages UI component structure and usage conventions.",
+    createComponentRules(structure, {
         propsScope: "family",
     }),
-    ...createComponentRules(groupStructure, {
+    createComponentRules(groupStructure, {
         propsScope: "root",
     }),
-};
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the messages UI component structure and usage conventions.", uiRuleOrChecks);
+);
 
 export default {
     ...uiRule,

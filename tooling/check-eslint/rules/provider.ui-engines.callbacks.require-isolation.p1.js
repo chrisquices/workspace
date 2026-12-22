@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { getLiteralMemberName } from "#eslint/helpers/get-static-property-name.js";
 import { trackUiEngineConfigReferences } from "#eslint/helpers/track-ui-engine-config-references.js";
 import { isEngineFactory } from "#eslint/helpers/is-engine-factory.js";
 
@@ -72,9 +73,7 @@ export default {
                 }
 
                 const callee = unwrap(node.callee);
-                const method = callee.type === "MemberExpression"
-                    ? callee.computed ? callee.property.value : callee.property.name
-                    : null;
+                const method = getLiteralMemberName(callee);
 
                 if (isCallback(callee) || (["call", "apply"].includes(method) && isCallback(callee.object))) {
                     context.report({

@@ -1,6 +1,7 @@
 import createUiEngineOptionsRule from "#eslint/helpers/create-ui-engine-options-rule.js";
 
-const rule = createUiEngineOptionsRule({
+export default createUiEngineOptionsRule({
+    description: "Use inline element and config options in the approved draggable engine order.",
     moduleName: "workspace-packages/ui-engines/draggable",
     factoryName: "createDraggable",
     configOrder: [
@@ -37,12 +38,3 @@ const rule = createUiEngineOptionsRule({
         },
     ],
 });
-
-export default {
-    ...rule,
-    meta: {
-        ...rule.meta,
-        description: "Use inline element and config options in the approved draggable engine order.",
-        includeInReadme: true,
-    },
-};

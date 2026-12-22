@@ -103,9 +103,11 @@ export default {
                             && comment.loc.end.line + 1 >= anchor.loc.start.line);
                     }));
 
+                const spacingMessage = reactive ? "reactiveSpacing" : "spacing";
+
                 context.report({
                     node: current,
-                    messageId: safe ? (reactive ? "reactiveSpacing" : "spacing") : "manual",
+                    messageId: safe ? spacingMessage : "manual",
 
                     fix(fixer) {
                         if (!safe) return null;

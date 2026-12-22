@@ -1,6 +1,6 @@
-import { unwrapExpression } from "./unwrap-expression.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
+import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
+import { getStaticPropertyName } from "#eslint/helpers/get-static-property-name.js";
+import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
 
 export function trackUiEngineConfigReferences(context, engine) {
     const source = context.sourceCode;

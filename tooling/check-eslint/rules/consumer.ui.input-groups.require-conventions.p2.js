@@ -1,5 +1,4 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 export const structure = [
@@ -60,19 +59,11 @@ export const textStructure = [
     },
 ];
 
-const uiRuleOrChecks = {
-    ...createComponentRules(structure),
-    ...createComponentRules(buttonStructure),
-    ...createComponentRules(textStructure),
-};
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the input-groups UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
+export default createUiConventionRule(
+    {
         description: "Follow the input-groups UI component structure and usage conventions.",
-        includeInReadme: true,
     },
-};
+    createComponentRules(structure),
+    createComponentRules(buttonStructure),
+    createComponentRules(textStructure),
+);

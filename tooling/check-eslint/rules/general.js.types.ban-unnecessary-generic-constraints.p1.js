@@ -16,18 +16,18 @@ export default {
     create(context) {
         return {
             'TSTypeParameter[constraint]'(node) {
-                const constraint = node.constraint.type === "TSAnyKeyword"
-                    ? "any"
-                    : node.constraint.type === "TSUnknownKeyword" ? "unknown" : null;
+                const type = node.constraint.type;
 
-                if (!constraint) return;
+                if (type !== "TSAnyKeyword" && type !== "TSUnknownKeyword") {
+                    return;
+                }
 
                 context.report({
                     node: node,
                     messageId: "constraint",
                     data: {
                         name: node.name.name,
-                        constraint: constraint,
+                        constraint: type === "TSAnyKeyword" ? "any" : "unknown",
                     },
                 });
             },

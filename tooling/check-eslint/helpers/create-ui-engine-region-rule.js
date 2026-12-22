@@ -1,4 +1,4 @@
-import { isEngineFactory } from "./is-engine-factory.js";
+import { isEngineFactory } from "#eslint/helpers/is-engine-factory.js";
 
 export default function createUiEngineRegionRule({
     name,
@@ -15,6 +15,33 @@ export default function createUiEngineRegionRule({
         ? "last, before the final init(); and returned handle"
         : `immediately after ${after}, as engine region ${index + 1}`;
 
+    const messages = {
+        structure: `Place exactly one ${name} region ${placement}.`,
+        closing: `Close the ${name} region with an endregion marker before the end of the engine.`,
+    };
+
+    if (methods.length) {
+        messages.method = `Declare exactly one function {{method}}() inside the ${name} region.`;
+    }
+
+    if (constants.length) {
+        messages.constant = `Declare exactly one const {{constant}} inside the ${name} region.`;
+    }
+
+    if (orderedMethods || exclusiveMethods) {
+        const methodNames = methods
+            .map(function (method) { return `${method}()`; })
+            .join(", ");
+
+        if (orderedMethods) {
+            messages.methodOrder = `Declare the ${name} functions in this order: ${methodNames}.`;
+        }
+
+        if (exclusiveMethods) {
+            messages.extraMethod = `Move {{method}}() outside the ${name} region. Only ${methodNames} are allowed here.`;
+        }
+    }
+
     return {
         meta: {
             type: "suggestion",
@@ -22,34 +49,7 @@ export default function createUiEngineRegionRule({
                 description: `Require exactly one ${name} region ${placement}.`,
             },
             schema: [],
-            messages: {
-                structure: `Place exactly one ${name} region ${placement}.`,
-                closing: `Close the ${name} region with an endregion marker before the end of the engine.`,
-                ...(methods.length
-                    ? {
-                            method: `Declare exactly one function {{method}}() inside the ${name} region.`,
-                        }
-                    : {}),
-                ...(constants.length
-                    ? {
-                            constant: `Declare exactly one const {{constant}} inside the ${name} region.`,
-                        }
-                    : {}),
-                ...(orderedMethods
-                    ? {
-                            methodOrder: `Declare the ${name} functions in this order: ${methods
-                                .map(function (method) { return (`${method}()`); })
-                                .join(", ")}.`,
-                        }
-                    : {}),
-                ...(exclusiveMethods
-                    ? {
-                            extraMethod: `Move {{method}}() outside the ${name} region. Only ${methods
-                                .map(function (method) { return (`${method}()`); })
-                                .join(", ")} are allowed here.`,
-                        }
-                    : {}),
-            },
+            messages: messages,
         },
 
         create(context) {

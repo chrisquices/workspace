@@ -52,11 +52,12 @@ export function getComponentStructureEntry(root, node, sourceCode) {
         if (!found) return undefined;
     }
 
-    return {
-        ...matches[0],
-        comment: undefined,
-        firstInParent: false,
-        blankLine: undefined,
-        blankLineAfter: undefined,
-    };
+    const entry = Object.assign({}, matches[0]);
+
+    entry.comment = undefined;
+    entry.firstInParent = false;
+    entry.blankLine = undefined;
+    entry.blankLineAfter = undefined;
+
+    return entry;
 }

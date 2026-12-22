@@ -193,12 +193,13 @@ function expandGroups(entries, actual, matches) {
                 token: {},
             };
             const alternatives = entry.children.map(function (child) {
-                return (({
-                    ...child,
-                    groupScope: groupScope,
-                    required: child === selected,
-                    alternative: true,
-                }));
+                const alternative = Object.assign({}, child);
+
+                alternative.groupScope = groupScope;
+                alternative.required = child === selected;
+                alternative.alternative = true;
+
+                return alternative;
             });
 
             expanded.push(...alternatives);
@@ -237,10 +238,11 @@ function expandGroups(entries, actual, matches) {
             };
 
             for (const child of entry.children) {
-                expanded.push({
-                    ...child,
-                    groupScope: groupScope,
-                });
+                const member = Object.assign({}, child);
+
+                member.groupScope = groupScope;
+
+                expanded.push(member);
 
                 if (!child.special) {
                     remaining.set(child.name, Math.max(0, (remaining.get(child.name) ?? 0) - 1));
@@ -363,7 +365,8 @@ export function matchComponentStructure(entry, node, parent = null, sourceCode =
 
         if (members.length > 1 || (choice.entry.required && !members.length)) {
             instance.choices.push({
-                ...choice,
+                entry: choice.entry,
+                alternatives: choice.alternatives,
                 members: members,
             });
         }

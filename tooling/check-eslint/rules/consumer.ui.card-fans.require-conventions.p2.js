@@ -1,7 +1,5 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 
 export const structure = [
     {
@@ -20,20 +18,12 @@ export const structure = [
     },
 ];
 
-const uiRuleOrChecks = combineUiRules(
-    "Require CardFan content, a preceding comment, valid props, and explicit items and item-key bindings.",
+export default createUiConventionRule(
+    {
+        description: "Follow the card-fans UI component structure and usage conventions.",
+        docsDescription: "Require CardFan content, a preceding comment, valid props, and explicit items and item-key bindings.",
+    },
     createComponentRules(structure, {
         propsScope: "root",
     }),
 );
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the card-fans UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the card-fans UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};

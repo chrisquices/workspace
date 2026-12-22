@@ -1,5 +1,4 @@
 import require_index from "eslint-plugin-vue/dist/utils/index.js";
-import require_casing from "eslint-plugin-vue/dist/utils/casing.js";
 
 const utils = require_index.default;
 
@@ -118,6 +117,7 @@ export default {
                 const { name, argument } = node.key;
                 const range = [name.range[0], (argument || name).range[1]];
                 const argumentText = argument ? sourceCode.getText(argument) : "default";
+                const longform = expected === "longform" ? "expectedLongform" : "expectedVSlot";
 
                 context.report({
                     node: node,
@@ -136,7 +136,7 @@ export default {
                             }
                         },
                     ),
-                    messageId: (`expected${require_casing.pascalCase(expected)}`) === "expectedShorthand" ? "expectedShorthand" : (`expected${require_casing.pascalCase(expected)}`) === "expectedLongform" ? "expectedLongform" : "expectedVSlot",
+                    messageId: expected === "shorthand" ? "expectedShorthand" : longform,
                 });
             },
         });

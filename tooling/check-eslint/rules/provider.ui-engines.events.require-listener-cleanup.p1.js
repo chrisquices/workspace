@@ -1,4 +1,5 @@
 import { isEngineFactory } from "#eslint/helpers/is-engine-factory.js";
+import { getLiteralMemberName } from "#eslint/helpers/get-static-property-name.js";
 
 function unwrap(node) {
     while (node && ["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression"].includes(node.type)) node = node.expression;
@@ -6,10 +7,7 @@ function unwrap(node) {
 }
 
 function memberName(node) {
-    node = unwrap(node);
-    if (node?.type !== "MemberExpression") return null;
-
-    return node.computed ? node.property.type === "Literal" ? node.property.value : null : node.property.name;
+    return getLiteralMemberName(unwrap(node));
 }
 
 function callOf(statement) {

@@ -1,6 +1,7 @@
 import createUiEngineOptionsRule from "#eslint/helpers/create-ui-engine-options-rule.js";
 
-const rule = createUiEngineOptionsRule({
+export default createUiEngineOptionsRule({
+    description: "Use inline element and config options in the approved dropzone engine order.",
     moduleName: "workspace-packages/ui-engines/dropzone",
     factoryName: "createDropzone",
     configOrder: [
@@ -52,12 +53,3 @@ const rule = createUiEngineOptionsRule({
         },
     ],
 });
-
-export default {
-    ...rule,
-    meta: {
-        ...rule.meta,
-        description: "Use inline element and config options in the approved dropzone engine order.",
-        includeInReadme: true,
-    },
-};

@@ -55,7 +55,7 @@ function isPassiveExpression(expression) {
     }
 }
 
-export default function createUiEngineOptionsRule({ moduleName, factoryName, configOrder }) {
+export default function createUiEngineOptionsRule({ description, moduleName, factoryName, configOrder }) {
     function createOrderDefinition(entries, path) {
         if (!Array.isArray(entries)) {
             throw new TypeError(`${factoryName}: the order definition for ${path} must be an array.`);
@@ -109,6 +109,8 @@ export default function createUiEngineOptionsRule({ moduleName, factoryName, con
                 order: `Move {{expected}} before {{actual}} in ${factoryName} {{path}}. Preserve property values and callback bodies.`,
                 unlisted: `Define an order for {{name}} in the ${factoryName} {{path}} order definition before using it.`,
             },
+            description: description,
+            includeInReadme: true,
         },
 
         create(context) {
@@ -275,7 +277,8 @@ export default function createUiEngineOptionsRule({ moduleName, factoryName, con
                     ranked.push({
                         property: property,
                         name: name,
-                        ...entry,
+                        rank: entry.rank,
+                        children: entry.children,
                     });
                 }
 

@@ -1,7 +1,5 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import { matchesVueComponentName } from "#eslint/helpers/matches-vue-component-name.js";
 
 function dialogObjectName(node, fallbackToProcessing = false) {
@@ -251,8 +249,10 @@ const componentRules = createComponentRules(structure, {
     forbiddenMessage: "Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.",
 });
 
-const uiRuleOrChecks = combineUiRules("Require Dialog structure, family props, attributes, comments, placement, spacing, layout, and form ID conventions.", {
-    ...componentRules,
+export default createUiConventionRule({
+    description: "Follow the dialogs UI component structure and usage conventions.",
+    docsDescription: "Require Dialog structure, family props, attributes, comments, placement, spacing, layout, and form ID conventions.",
+}, componentRules, {
     'require-dialog-form-id': {
         meta: {
             type: "problem",
@@ -372,14 +372,3 @@ const uiRuleOrChecks = combineUiRules("Require Dialog structure, family props, a
         },
     },
 });
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the dialogs UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the dialogs UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};

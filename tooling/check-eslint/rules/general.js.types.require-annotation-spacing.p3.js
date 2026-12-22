@@ -1,9 +1,11 @@
 const { $: warnDeprecation, g: import_ast_utils } = await import(new URL("./utils.js", import.meta.resolve("@stylistic/eslint-plugin")));
 
 function createRules(options) {
+    const before = options?.before !== void 0 ? { before: options.before } : {};
+    const after = options?.after !== void 0 ? { after: options.after } : {};
     const globals = {
-        ...options?.before !== void 0 ? { before: options.before } : {},
-        ...options?.after !== void 0 ? { after: options.after } : {},
+        ...before,
+        ...after,
     };
     const override = options?.overrides ?? {};
     const colon = {

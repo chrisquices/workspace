@@ -1,4 +1,4 @@
-import { getModuleScope } from "./get-module-scope.js";
+import { getModuleScope } from "#eslint/helpers/get-module-scope.js";
 
 export function resolveVariableBinding(node, sourceCode) {
     const container = sourceCode

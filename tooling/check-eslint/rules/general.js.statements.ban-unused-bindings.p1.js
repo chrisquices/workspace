@@ -104,11 +104,13 @@ export default {
                 },
             };
 
+            const usedMessage = opts.messageId === "usedIgnoredVar" ? "usedIgnoredVar" : "usedOnlyAsType";
+
             context.report({
                 data: opts.data,
                 loc: loc,
                 node: id,
-                messageId: opts.messageId === "unusedVar" ? "unusedVar" : opts.messageId === "usedIgnoredVar" ? "usedIgnoredVar" : "usedOnlyAsType",
+                messageId: opts.messageId === "unusedVar" ? "unusedVar" : usedMessage,
             });
         };
 

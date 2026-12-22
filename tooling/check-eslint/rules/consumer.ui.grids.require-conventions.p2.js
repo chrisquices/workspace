@@ -1,7 +1,5 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
-import { combineUiRules } from "#eslint/helpers/combine-ui-rules.js";
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 
 export const structure = [
     {
@@ -72,20 +70,12 @@ export const structure = [
     },
 ];
 
-const uiRuleOrChecks = combineUiRules(
-    "Require Grid family structure, props, comments, spacing, and layout conventions.",
+export default createUiConventionRule(
+    {
+        description: "Follow the grids UI component structure and usage conventions.",
+        docsDescription: "Require Grid family structure, props, comments, spacing, and layout conventions.",
+    },
     createComponentRules(structure, {
         propsScope: "family",
     }),
 );
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the grids UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
-        description: "Follow the grids UI component structure and usage conventions.",
-        includeInReadme: true,
-    },
-};

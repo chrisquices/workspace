@@ -1,6 +1,6 @@
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { resolveImportOrigin } from "#eslint/helpers/resolve-import-origin.js";
+import { resolveVariableBinding } from "#eslint/helpers/resolve-variable-binding.js";
+import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
 
 const macroNames = new Set(["defineProps", "withDefaults"]);
 

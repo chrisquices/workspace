@@ -1,5 +1,5 @@
-import { isEngineFactory } from "./is-engine-factory.js";
-import { getDestructuredFields } from "./get-destructured-fields.js";
+import { isEngineFactory } from "#eslint/helpers/is-engine-factory.js";
+import { getDestructuredFields } from "#eslint/helpers/get-destructured-fields.js";
 
 function unwrap(node) {
     while (node && ["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression"].includes(node.type)) node = node.expression;

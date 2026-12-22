@@ -32,7 +32,7 @@ export default {
             if (typeof change !== "function") return null;
 
             return function (fixer) {
-                const name = target?.type === "Literal" ? target.value : target?.type === "TemplateLiteral" && target.expressions.length === 0 ? target.quasis[0].value.cooked : null;
+                const name = utils.getStringLiteralValue(target, true);
 
                 if (!["String", "Number", "Boolean", "Object", "Array", "Function", "Symbol", "BigInt"].includes(name)) {
                     return null;

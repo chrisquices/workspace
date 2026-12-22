@@ -1,5 +1,4 @@
-import { combineUiRules as combineUiChecks } from "#eslint/helpers/combine-ui-rules.js";
-
+import { createUiConventionRule } from "#eslint/helpers/combine-ui-rules.js";
 import createComponentRules from "#eslint/helpers/create-component-rules.js";
 
 // Command and CommandDialog share slotted input/list markup; CommandDialog creates its own Command internally.
@@ -102,21 +101,13 @@ export const shortcutStructure = [
     },
 ];
 
-const uiRuleOrChecks = {
-    ...createComponentRules(structure),
-    ...createComponentRules(dialogStructure),
-    ...createComponentRules(inputStructure),
-    ...createComponentRules(listStructure),
-    ...createComponentRules(shortcutStructure),
-};
-
-const uiRule = uiRuleOrChecks.meta ? uiRuleOrChecks : combineUiChecks("Follow the commands UI component structure and usage conventions.", uiRuleOrChecks);
-
-export default {
-    ...uiRule,
-    meta: {
-        ...uiRule.meta,
+export default createUiConventionRule(
+    {
         description: "Follow the commands UI component structure and usage conventions.",
-        includeInReadme: true,
     },
-};
+    createComponentRules(structure),
+    createComponentRules(dialogStructure),
+    createComponentRules(inputStructure),
+    createComponentRules(listStructure),
+    createComponentRules(shortcutStructure),
+);

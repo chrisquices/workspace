@@ -1,4 +1,4 @@
-import { getVueBlocks } from "./get-vue-blocks.js";
+import { getVueBlocks } from "#eslint/helpers/get-vue-blocks.js";
 
 export function createRequiredVueBlockRule(name) {
     return {
