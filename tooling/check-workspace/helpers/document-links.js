@@ -1,13 +1,36 @@
 import { readFileSync } from "node:fs";
-import { marked } from "marked";
+import { decodeHTMLStrict } from "entities";
+import GithubSlugger from "github-slugger";
+import { marked, Parser } from "marked";
+
+// Build IDs from the visible heading text, without formatting, HTML tags or images.
+const parser = new Parser();
+
+parser.textRenderer.html = function () { return ""; };
+parser.textRenderer.image = function () { return ""; };
+parser.textRenderer.text = function (token) { return decodeHTMLStrict(token.text); };
 
 // Read Markdown as tokens so that examples in code spans and fenced blocks stay literal.
 function inspect(path) {
-    const source = readFileSync(path, "utf8").replace(/\r\n?/gu, "\n");
+    let source = readFileSync(path, "utf8").replace(/\r\n?/gu, "\n");
+    const slugger = new GithubSlugger();
+    const anchors = [];
+    const links = [];
     const lines = [];
     const html = [];
     let offset = 0;
     let line = 1;
+
+    if (path.endsWith("/SKILL.md")) {
+
+        // Front matter is metadata. Preserve its line numbers for diagnostics.
+        source = source.replace(
+            /^---\n[\s\S]*?\n---(?:\n|$)/u,
+            function (header) {
+                return header.replace(/[^\n]/gu, "");
+            },
+        );
+    }
 
     for (const block of marked.lexer(source)) {
         const start = source.indexOf(block.raw, offset);
@@ -24,6 +47,14 @@ function inspect(path) {
         marked.walkTokens(
             [block],
             function (token) {
+                if (token.type === "heading") {
+                    const text = parser.parseInline(token.tokens, parser.textRenderer);
+
+                    anchors.push(slugger.slug(text.trim()));
+
+                    return;
+                }
+
                 if (!["link", "image", "def", "html"].includes(token.type)) {
                     return;
                 }
@@ -41,6 +72,10 @@ function inspect(path) {
                     html.push([number, token.raw]);
                 } else {
                     lines.push(number);
+
+                    if (token.type === "link" && token.href.includes("#")) {
+                        links.push([number, token.href]);
+                    }
                 }
             },
         );
@@ -49,6 +84,8 @@ function inspect(path) {
     }
 
     return {
+        anchors: anchors,
+        links: links,
         lines: lines,
         html: html,
     };
