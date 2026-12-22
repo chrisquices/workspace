@@ -13,14 +13,19 @@ import { TruncateMiddle } from "@/components/primitives/truncate-middle";
 import { FilePreview, FileProperties, FileTags } from "@/components/blocks/file";
 import { useLocalPreference } from "@/lib/local-preferences";
 import EmptySelection from "@/pages/Spaces/partials/EmptySelection.vue";
-import type { SpaceItem } from "@/types/space";
+import type { SpaceItem } from "@/pages/Spaces/space-browser";
+import { useFileTags } from "@/lib/file-tags";
 
 const props = defineProps<{
     selectedFiles: SpaceItem[]
 }>();
 
+// region --- Selected File
 const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.selectedFiles[0] : undefined);
-const generatingTags = computed(() => selectedFile.value?.tagStatus === "queued" || selectedFile.value?.tagStatus === "generating");
+const { tags, generatingTags, tagError } = useFileTags(() => selectedFile.value?.recordId);
+// endregion
+
+// region --- Collapsed Sections
 const collapsedSections = useLocalPreference("spaces.sidebar-details.collapsed-sections");
 
 function setSectionOpen(section: string, open: boolean): void {
@@ -30,6 +35,7 @@ function setSectionOpen(section: string, open: boolean): void {
         collapsedSections.value.push(section);
     }
 }
+// endregion
 </script>
 
 <template>
@@ -66,7 +72,7 @@ function setSectionOpen(section: string, open: boolean): void {
             </CardFan>
 
             <div v-if="selectedFile" class="flex flex-col gap-4">
-                <Collapsible v-for="(label, section) in { properties: 'Properties', tags: `Tags (${selectedFile.tags.length})` }" :key="section" :open="!collapsedSections.includes(section)" @update:open="setSectionOpen(section, $event)">
+                <Collapsible v-for="(label, section) in { properties: 'Properties', tags: `Tags (${tags.length})` }" :key="section" :open="!collapsedSections.includes(section)" @update:open="setSectionOpen(section, $event)">
                     <CollapsibleTrigger class="group flex h-4 w-full cursor-pointer items-center gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-ring">
                         <Caption>{{ label }}</Caption>
 
@@ -87,11 +93,12 @@ function setSectionOpen(section: string, open: boolean): void {
                             <span>Generating Tags</span>
                         </Badge>
 
+                        <p v-if="section === 'tags' && tagError" role="alert" class="text-sm">{{ tagError }}</p>
                         <FileTags
-                            v-if="section === 'tags' && !generatingTags"
+                            v-if="section === 'tags' && selectedFile.recordId && !generatingTags"
                             ref="fileTags"
                             :key="`file-tags-${selectedFile.uid}`"
-                            :selected-file="selectedFile" />
+                            :selected-file="{ uid: selectedFile.recordId, tags }" />
                     </CollapsibleContent>
                 </Collapsible>
             </div>

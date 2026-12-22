@@ -12,22 +12,24 @@ import {
     ParagonSidebarSeparator,
     ParagonSidebarTree,
 } from "@/components/blocks/paragon-sidebar";
-import { collectionIcon, useSpaceFolderTree } from "@/lib/paragon";
-import type { Space, SpaceCollection, SpaceFolder } from "@/types/space";
+import { collectionIcon } from "@/pages/Spaces/space-settings";
+import { useSpaceFolderTree } from "@/pages/Spaces/space-folder-tree";
+import type { SpaceCollection } from "@/pages/Spaces/space-browser";
+import type { FolderEntry } from "../../../bridge";
 
 const props = defineProps<{
-    spaces: Space[]
-    selectedSpace: Space
+    spaces: FolderEntry[]
+    selectedSpace: FolderEntry & { uid: string; collections: SpaceCollection[] }
     selectedCollection: SpaceCollection | null
-    selectedFolder: SpaceFolder | null
+    selectedFolder: { uid: string } | null
 }>();
 
 const emit = defineEmits<{
-    "select-space": [uid: string]
-    "select": [collectionUid: string, folderUid?: string]
+    "select-space": [name: string]
+    "select": [path: string]
 }>();
 
-const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
+const { roots, expandedPaths } = useSpaceFolderTree(props);
 </script>
 
 <template>
@@ -52,9 +54,9 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
                         <DropdownMenuRadioGroup :model-value="props.selectedSpace.uid">
                             <DropdownMenuRadioItem
                                 v-for="space in props.spaces"
-                                :key="space.uid"
-                                :value="space.uid"
-                                @select="emit('select-space', space.uid)">
+                                :key="space.name"
+                                :value="space.name"
+                                @select="emit('select-space', space.name)">
                                 {{ space.name }}
                             </DropdownMenuRadioItem>
                         </DropdownMenuRadioGroup>
@@ -91,7 +93,7 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
                             <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
                             <span class="sr-only" aria-hidden="true">Collection</span>
                             <span class="truncate">{{ entry.name }}</span>
-                            <small class="shrink-0 text-xs text-foreground-subtle">({{ entry.itemCount }})</small>
+                            <small v-if="entry.recordId && roots.has(entry.recordId)" class="shrink-0 text-xs text-foreground-subtle">({{ roots.get(entry.recordId)?.itemCount }})</small>
                         </Button>
                     </ParagonSidebarSectionHeading>
 
@@ -99,11 +101,11 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
                     <ParagonSidebarTree
                         ref="paragonSidebarTree"
                         :key="`paragon-sidebar-tree-${entry.uid}`"
-                        v-model:expanded-ids="expandedNodeUids"
-                        :nodes="nodes(entry.folders)"
+                        v-model:expanded-ids="expandedPaths"
+                        :nodes="entry.recordId ? roots.get(entry.recordId)?.folders : []"
                         :selected-node-id="props.selectedFolder?.uid"
                         @contextmenu.stop
-                        @activate="emit('select', entry.uid, $event.id)">
+                        @activate="emit('select', $event.id)">
                     </ParagonSidebarTree>
                 </ParagonSidebarSection>
             </template>

@@ -85,7 +85,7 @@ extension FileIndex {
                 INSERT INTO file_tags(file_uid, tag_id) VALUES (?, ?)
                 ON CONFLICT(file_uid, tag_id) DO UPDATE SET generated = 0
                 """)
-            for id in Set(ids) { try attach.execute(arguments: [uid, id]) }
+            for id in ids { try attach.execute(arguments: [uid, id]) }
         }
     }
 

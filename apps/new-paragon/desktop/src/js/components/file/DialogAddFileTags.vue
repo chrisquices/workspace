@@ -187,7 +187,7 @@ watch(
             <DialogFooter>
 
                 <!-- Add Tag -->
-                <Button type="button" variant="primary" size="default" :loading="newFileTagsDialog.processing" :disabled="!tagPicker.selected.length || newFileTagsDialog.processing" @click.exact="newFileTagsDialog.handleSubmit">
+                <Button type="button" variant="primary" size="default" :loading="newFileTagsDialog.processing" :disabled="!tagPicker.selected.length || newFileTagsDialog.processing" @click.exact="newFileTagsDialog.handleSubmit()">
                     <span>Add Tag</span>
                 </Button>
             </DialogFooter>

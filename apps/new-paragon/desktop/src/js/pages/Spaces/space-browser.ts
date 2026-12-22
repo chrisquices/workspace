@@ -59,10 +59,10 @@ function itemFor(entry: FolderEntry, parent: string, space: string, indexed: Ind
 }
 
 export function useSpaceBrowser(space: () => FolderEntry) {
-    const name = space().name;
+    const name = computed(() => space().name);
     // region --- Collection navigation
     const collections = shallowRef<SpaceCollection[]>([]);
-    const selectedSpace = computed(() => ({ ...space(), uid: name, collections: collections.value }));
+    const selectedSpace = computed(() => ({ ...space(), uid: name.value, collections: collections.value }));
     const location = ref("");
     const path = computed(() => location.value ? location.value.split("/") : []);
     const selectedCollection = computed(() => collections.value.find(entry => entry.uid === path.value[0]) ?? null);
@@ -79,15 +79,15 @@ export function useSpaceBrowser(space: () => FolderEntry) {
     const media = shallowReactive(new Map<string, MediaProperties>());
     const records = shallowRef(new Map<string, IndexedEntry>());
     const items = computed(() => entries.value.map(entry =>
-        itemFor(entry, location.value, name, records.value.get(entry.name), media)));
+        itemFor(entry, location.value, name.value, records.value.get(entry.name), media)));
     const indexRevision = ref(0);
     useEventListener(window, "paragon-index-change", () => indexRevision.value++);
     useEventListener(window, "paragon-media-info", ({ detail }) => {
         media.set(detail.uid + "?v=" + detail.revision, detail.properties);
     });
 
-    watch([location, indexRevision], async ([uid], [previous], onCleanup) => {
-        if (uid !== previous) {
+    watch([location, name, indexRevision], async ([uid, currentSpace], [previous, previousSpace], onCleanup) => {
+        if (uid !== previous || currentSpace !== previousSpace) {
             records.value = new Map();
             media.clear();
         }
@@ -95,7 +95,7 @@ export function useSpaceBrowser(space: () => FolderEntry) {
         let stale = false;
         onCleanup(() => { stale = true; });
         try {
-            const result = await window.webkit.messageHandlers.directoryInfo.postMessage([name, ...path.value]);
+            const result = await window.webkit.messageHandlers.directoryInfo.postMessage([currentSpace, ...path.value]);
             if (!stale) records.value = new Map(result.map(record => [record.name, record]));
         } catch (cause) {
             if (!stale) console.error("Could not load indexed file properties", cause);
@@ -109,17 +109,25 @@ export function useSpaceBrowser(space: () => FolderEntry) {
     const error = ref("");
     useEventListener(window, "paragon-folder-change", () => revision.value++);
 
-    watch([location, revision], async ([uid], [previous], onCleanup) => {
+    watch(name, () => {
+        collections.value = [];
+        browse("");
+    }, { flush: "sync" });
+    watch([location, name, revision], async ([uid, currentSpace], [previous, previousSpace], onCleanup) => {
         let stale = false;
         onCleanup(() => { stale = true; });
         loading.value = true;
         error.value = "";
-        if (uid !== previous) entries.value = [];
+        if (uid !== previous || currentSpace !== previousSpace) entries.value = [];
+        if (!currentSpace) {
+            loading.value = false;
+            return;
+        }
 
         try {
             const [space, folder] = await Promise.all([
-                listFolder([name]),
-                uid ? listFolder([name, ...path.value]) : undefined,
+                listFolder([currentSpace]),
+                uid ? listFolder([currentSpace, ...path.value]) : undefined,
             ]);
             if (stale) return;
             collections.value = space.path.length ? space.entries.map(entry => ({
@@ -145,5 +153,20 @@ export function useSpaceBrowser(space: () => FolderEntry) {
     }, { immediate: true });
     // endregion
 
-    return reactive({ selectedSpace, selectedCollection, selectedFolder, items, location, browse, loading, error });
+    // region --- Available file types
+    const fileTypeGroups = computed(() => {
+        const groups = new Map<string, FileTypeGroup>();
+        const seen = new Set<string>();
+        const labels = { image: "Images", audio: "Audio", video: "Videos", file: "Files" };
+        for (const { type, extension } of items.value) {
+            if (type === "folder" || seen.has(extension)) continue;
+            seen.add(extension);
+            if (!groups.has(type)) groups.set(type, { type, label: labels[type], formats: [] });
+            groups.get(type)!.formats.push({ key: "extension:" + extension, label: extension.toUpperCase() || "No extension" });
+        }
+        return [...groups.values()];
+    });
+    // endregion
+
+    return reactive({ fileTypeGroups, selectedSpace, selectedCollection, selectedFolder, items, location, browse, loading, error });
 }

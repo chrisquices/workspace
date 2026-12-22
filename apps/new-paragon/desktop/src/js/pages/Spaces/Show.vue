@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { usePreview } from "@/components/blocks/preview";
-import { useSpaceBrowser, type SpaceItem, type FileTypeGroup } from "./space-browser";
+import { useSpaceBrowser, type SpaceItem } from "./space-browser";
 import SpaceItems from "./partials/SpaceItems.vue";
 import DownloadProgressBar from "./partials/DownloadProgressBar.vue";
 import SpaceSelectionBar from "./partials/SpaceSelectionBar.vue";
@@ -92,19 +92,6 @@ useDeleteFocus(fileFilters, browser);
 watch(() => browser.location, () => {
     query.value = "";
     fileFilters.types = null;
-});
-
-const fileTypeGroups = computed(() => {
-    const groups = new Map<string, FileTypeGroup>();
-    const seen = new Set<string>();
-    const labels = { image: "Images", audio: "Audio", video: "Videos", file: "Files" };
-    for (const { type, extension } of browser.items) {
-        if (type === "folder" || seen.has(extension)) continue;
-        seen.add(extension);
-        if (!groups.has(type)) groups.set(type, { type, label: labels[type], formats: [] });
-        groups.get(type)!.formats.push({ key: "extension:" + extension, label: extension.toUpperCase() || "No extension" });
-    }
-    return [...groups.values()];
 });
 
 const emptyState = computed(() => {
@@ -503,7 +490,7 @@ const view = reactive({
                                     <DropdownMenuFileTypes
                                         ref="dropdownMenuFileTypes"
                                         key="dropdown-menu-file-types"
-                                        :file-type-groups="fileTypeGroups"
+                                        :file-type-groups="browser.fileTypeGroups"
                                         v-model:types="fileFilters.types" />
                                 </BottomBarSideLeft>
 

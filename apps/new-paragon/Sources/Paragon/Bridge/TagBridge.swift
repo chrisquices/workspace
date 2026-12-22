@@ -41,7 +41,12 @@ final class TagBridge: NSObject, WKScriptMessageHandlerWithReply {
                     guard let term = body["search"] as? String, term.count <= 255 else { throw URLError(.badURL) }
                     replyHandler(try await files.tags(uid, search: term), nil)
                 case "add":
-                    guard let ids = body["ids"] as? [Int], !ids.isEmpty, ids.count <= 30_877 else {
+                    guard !generating.contains(uid) else {
+                        replyHandler(nil, "Wait for tag generation to finish before adding tags.")
+                        return
+                    }
+                    guard let ids = body["ids"] as? [Int], !ids.isEmpty,
+                          ids.allSatisfy({ $0 > 0 }), Set(ids).count == ids.count else {
                         throw URLError(.badURL)
                     }
                     try await files.addTags(ids, to: uid)
