@@ -161,6 +161,6 @@ composer check:deptrac ../apps/paragon
 
 Pass the project directory relative to `shared`. Each check applies available fixes and reports remaining violations. The PHP tools run for Laravel projects and ESLint runs for projects with a `package.json`.
 
-Run `composer check:workspace` to validate the workspace itself.
+Run `composer check:workspace` to validate Shared. It creates missing tool directories with `.gitkeep`, adds owner execute permission to existing runners, and fixes blank lines in skill routers and reference headers. It reports each change and any remaining violations.
 
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.

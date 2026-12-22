@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the shared workspace policies without modifying the files being checked."""
+"""Apply opt-in rule fixes, then report remaining workspace violations."""
 
 from pathlib import Path
 import re
@@ -13,7 +13,9 @@ ROOT = SHARED.parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(TOOL))
 
+from helpers.documents import read_lines, read_links
 from helpers.paths import Finding, entries, is_file, kebab
+from helpers.skills import read_router
 
 
 def rule_identity(path):
@@ -42,26 +44,58 @@ def discover():
             priority, name = rule_identity(path)
             if name in names:
                 raise ValueError(f"Duplicates {names[name]}. Give each policy a unique ID before its priority.")
-        except ValueError as error:
+            module = runpy.run_path(str(path))
+            check, fix = module.get("check"), module.get("fix")
+            if not callable(check):
+                raise ValueError("Define check(shared) and yield a Finding for each violation.")
+            if fix is not None and not callable(fix):
+                raise ValueError("Define fix(path) as a function or omit it for a report-only rule.")
+        except Exception as error:
             errors.append(f"{path.relative_to(ROOT)}  {error}")
             continue
         names[name] = path.name
-        rules.append((priority, name, path))
+        rules.append((priority, name, path, check, fix))
     if not rules and not errors:
         raise ValueError("No rules found. Restore the Python rules under shared/tooling/check-workspace/rules/.")
     return sorted(rules), errors
+
+
+def apply_fixes(rules, errors):
+    fixed = set()
+    # A spacing correction can reveal another fixed-position violation. Each rule
+    # may change a given path only once, even if it reported several lines.
+    while not errors:
+        previous = len(fixed)
+        for priority, name, path, check, fix in rules:
+            if fix is None:
+                continue
+            try:
+                for target in sorted({issue.path for issue in check(SHARED)}):
+                    relative = target.relative_to(SHARED)
+                    if ".." in relative.parts or target.is_symlink() or target.resolve() != target:
+                        continue
+                    if (name, target) not in fixed and fix(target):
+                        fixed.add((name, target))
+                        print(f"Fixed {target.relative_to(ROOT)}  [{name}.p{priority}]")
+            except Exception as error:
+                errors.append(f"{path.relative_to(ROOT)}  Fix failed ({type(error).__name__})  {error}")
+        if len(fixed) == previous:
+            break
+        entries.cache_clear()
+        read_router.cache_clear()
+        read_lines.cache_clear()
+        read_links.cache_clear()
+    return len(fixed)
 
 
 def main():
     if len(sys.argv) != 1:
         raise ValueError("Run composer check:workspace from shared/ without a project argument.")
     rules, errors = discover()
+    fixed = apply_fixes(rules, errors)
     findings = []
-    for priority, name, path in rules:
+    for priority, name, path, check, _ in rules:
         try:
-            check = runpy.run_path(str(path)).get("check")
-            if not callable(check):
-                raise ValueError("Define check(shared) and yield a Finding for each violation.")
             for issue in check(SHARED):
                 if not isinstance(issue, Finding):
                     raise TypeError("Yield Finding(path, message, line) from check(shared).")
@@ -75,7 +109,7 @@ def main():
     for priority, target, line, name, message in sorted(findings):
         location = f"{target}:{line}" if line else target
         print(f"{location}  [{name}.p{priority}]  {message}", file=sys.stderr)
-    print(f"Rules: {len(rules)}. Violations: {len(findings)}. Rule errors: {len(errors)}.")
+    print(f"Rules: {len(rules)}. Fixes: {fixed}. Violations: {len(findings)}. Rule errors: {len(errors)}.")
     return 2 if errors else int(bool(findings))
 
 

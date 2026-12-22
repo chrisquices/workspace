@@ -1,5 +1,9 @@
+from helpers.fixes import beside_heading
 from helpers.paths import Finding
 from helpers.skills import INSTRUCTIONS, routers
+
+
+fix = beside_heading(INSTRUCTIONS)
 
 
 def check(shared):

@@ -1,5 +1,14 @@
 from helpers.documents import reference_lines
+from helpers.fixes import blank_at, edit_lines
 from helpers.paths import Finding
+
+
+def fix(path):
+    def edit(lines):
+        if lines and lines[0].startswith("# ") and lines[0][2:].strip():
+            blank_at(lines, 1)
+
+    return edit_lines(path, edit)
 
 
 def check(shared):

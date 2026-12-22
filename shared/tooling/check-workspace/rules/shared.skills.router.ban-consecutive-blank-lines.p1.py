@@ -1,5 +1,15 @@
+from helpers.fixes import edit_lines
 from helpers.paths import Finding
 from helpers.skills import routers
+
+
+def fix(path):
+    def edit(lines):
+        for index in range(len(lines) - 1, 0, -1):
+            if not lines[index].strip() and not lines[index - 1].strip():
+                del lines[index]
+
+    return edit_lines(path, edit)
 
 
 def check(shared):
