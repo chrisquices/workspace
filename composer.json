@@ -19,13 +19,13 @@
     },
     "scripts": {
         "check:all": [
+            "@check:workspace @no_additional_args",
             "@check:rector",
             "@check:pint",
             "@check:php-cs-fixer",
             "@check:eslint",
             "@check:deptrac",
-            "@check:phpstan",
-            "@check:workspace @no_additional_args"
+            "@check:phpstan"
         ],
         "check:deptrac": "bash tooling/check-deptrac/run.sh",
         "check:eslint": "bash tooling/check-eslint/run.sh",
