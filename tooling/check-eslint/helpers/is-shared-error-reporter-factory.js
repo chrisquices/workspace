@@ -8,7 +8,7 @@ export function isSharedErrorReporterFactory(expression, context) {
         return false;
     }
 
-    if (origin.source === "lib-strata/headless/core" || origin.source === "workspace-packages/ui-engines/shared/core") {
+    if (origin.source === "lib-strata/headless/core") {
         return true;
     }
 

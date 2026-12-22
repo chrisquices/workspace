@@ -96,9 +96,9 @@ class UserSeeder extends Seeder
 
 Use the workspace Composer commands in `composer.json` for code checks. Keep the checkers and their configuration in the root `tooling/` directory. After setting up the application, follow the installation and check steps under Final Quality Fix below.
 
-## Vite SSR with Shared UI Packages
+## Vite SSR with Strata
 
-When the application imports Vue components from `workspace-packages`, configure `vite.config.ts` so SSR uses the application's Vue and Reka UI instances:
+When the application imports Vue components from `lib-strata`, use these settings in `vite.config.ts` so server-side rendering uses the application’s Vue and Reka UI instances.
 
 ```ts
 resolve: {
@@ -106,7 +106,7 @@ resolve: {
 },
 
 ssr: {
-    noExternal: ['workspace-packages'],
+    noExternal: ['lib-strata'],
 },
 ```
 

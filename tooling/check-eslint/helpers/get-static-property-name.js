@@ -1,5 +1,5 @@
 
-// Engine checks recognize dot access and literal keys, including numeric indices.
+// Headless rules recognize dot access and literal keys, including numeric indices.
 export function getLiteralMemberName(node) {
     if (node?.type !== "MemberExpression") return null;
     if (!node.computed) return node.property.name;

@@ -10,14 +10,14 @@ import vueParser from "vue-eslint-parser";
 const workspaceDirectory = fileURLToPath(new URL("../../../", import.meta.url));
 const rulesDirectory = fileURLToPath(new URL("../rules/", import.meta.url));
 const strataDirectory = resolve(workspaceDirectory, "projects/lib-strata");
-const engineDirectory = resolve(strataDirectory, "headless");
+const headlessDirectory = resolve(strataDirectory, "headless");
 const workspace = existsSync(strataDirectory)
     ? {
             componentTsconfig: resolve(strataDirectory, "tsconfig.json"),
-            sharedCore: resolve(engineDirectory, "core"),
+            sharedCore: resolve(headlessDirectory, "core"),
         }
     : {};
-const engineProject = fileURLToPath(new URL("./tsconfig.json", import.meta.url));
+const headlessTsconfig = fileURLToPath(new URL("./tsconfig.json", import.meta.url));
 const sourceExtensions = "{js,mjs,cjs,ts,mts,cts,vue}";
 const scripts = `**/*.${sourceExtensions}`;
 const consumerProject = "projects/!(lib-*|cli-*)";
@@ -40,7 +40,7 @@ function filesFor(name, project) {
         return ["tooling/check-eslint/rules/*.js"];
     }
 
-    if (name.startsWith("provider.ui-engines.")) {
+    if (name.startsWith("provider.headless.")) {
         return ["projects/lib-strata/headless/**/*.{js,mjs,cjs,ts,mts,cts}"];
     }
 
@@ -60,7 +60,7 @@ function filesFor(name, project) {
         return [`${consumerProject}/**/*.vue`];
     }
 
-    if (/^consumer\.(js|ui-engines|inertia-helper)\./u.test(name) || name.startsWith("consumer.inertia.requests.")) {
+    if (/^consumer\.(js|strata-headless|inertia-helper)\./u.test(name) || name.startsWith("consumer.inertia.requests.")) {
         return [`${consumerProject}/${scripts}`];
     }
 
@@ -171,12 +171,12 @@ export function createPassConfig(priority) {
             language: "html/html",
         },
         {
-            basePath: engineDirectory,
+            basePath: headlessDirectory,
             files: ["**/*.{js,mjs,cjs,ts,mts,cts}"],
             languageOptions: {
                 parser: ts.parser,
                 parserOptions: {
-                    project: engineProject,
+                    project: headlessTsconfig,
                 },
             },
         },
