@@ -1,6 +1,6 @@
 
 // Include the first method in chains of two or more.
-import { unwrapExpression } from "#eslint/helpers/unwrap-expression.js";
+import { getChainedMethods } from "#eslint/helpers/get-chained-methods.js";
 import { isLineDirective } from "#eslint/helpers/is-line-directive.js";
 
 export default {
@@ -26,37 +26,9 @@ export default {
 
         return {
             CallExpression(node) {
-                const methods = [];
-                let current = node;
+                const methods = getChainedMethods(node);
 
-                while (current) {
-                    current = unwrapExpression(current);
-
-                    if (current?.type === "ParenthesizedExpression") {
-                        current = current.expression;
-                        continue;
-                    }
-
-                    if (current?.type === "MemberExpression") {
-                        current = current.object;
-                        continue;
-                    }
-
-                    if (current?.type !== "CallExpression") {
-                        break;
-                    }
-
-                    const member = unwrapExpression(current.callee);
-
-                    if (member?.type !== "MemberExpression") {
-                        break;
-                    }
-
-                    methods.push(member);
-
-                    current = member.object;
-                }
-                if (methods.length < 2) return;
+                if (!methods) return;
 
                 const indent = sourceCode.lines[node.loc.start.line - 1].match(/^[\t ]*/u)[0] + "    ";
 

@@ -112,7 +112,11 @@ function checkLabelVisibility(context, owner, span, hidden) {
         && classAttributes.every(function (attribute) { return (!attribute.directive || attribute === classBinding?.node); });
     const classes = [
         ...staticClasses,
-        ...(known ? normalizeClass(classBinding?.value) .split(/\s+/u) .filter(Boolean) : []),
+        ...(known
+            ? normalizeClass(classBinding?.value)
+                    .split(/\s+/u)
+                    .filter(Boolean)
+            : []),
     ];
     const staticOnly = known && classAttributes.length === staticAttributes.length && staticAttributes.length <= 1
         && (!classBinding || staticAttributes.includes(classBinding.node));

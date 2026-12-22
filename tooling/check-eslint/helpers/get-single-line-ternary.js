@@ -1,3 +1,24 @@
+import { getChainedMethods } from "#eslint/helpers/get-chained-methods.js";
+
+function containsMethodChain(node, sourceCode) {
+    if (node.type === "CallExpression" && getChainedMethods(node)) {
+        return true;
+    }
+
+    for (const key of sourceCode.visitorKeys[node.type] ?? []) {
+        const value = node[key];
+        const children = Array.isArray(value) ? value : [value];
+
+        for (const child of children) {
+            if (child && containsMethodChain(child, sourceCode)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 export function getSingleLineTernary(node, sourceCode) {
     if (sourceCode.getCommentsInside(node).length) {
         return null;
@@ -32,5 +53,5 @@ export function getSingleLineTernary(node, sourceCode) {
         return null;
     }
 
-    return inline;
+    return containsMethodChain(node, sourceCode) ? null : inline;
 }
