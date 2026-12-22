@@ -3,6 +3,7 @@ import { computed, reactive, ref, useTemplateRef, watch } from "vue";
 import { usePreview } from "@/components/blocks/preview";
 import { useSpaceBrowser, type SpaceItem, type FileTypeGroup } from "./space-browser";
 import SpaceItems from "./partials/SpaceItems.vue";
+import DownloadProgressBar from "./partials/DownloadProgressBar.vue";
 import SpaceSelectionBar from "./partials/SpaceSelectionBar.vue";
 import { useDeleteFocus } from "./space-selection";
 import { useSpaceNavigation } from "./space-navigation";
@@ -133,6 +134,7 @@ const view = reactive({
             {
                 get isTrash() { return !!props.isTrash; },
                 rename(file) { actions.rename(file.uid); },
+                download(file) { void actions.download([file.uid]); },
                 deleteFile(file) { actions.remove([file.uid]); },
             },
             space.navigation.focusCard,
@@ -421,13 +423,11 @@ const view = reactive({
                             </PageSectionContent>
 
                             <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
-                                <!--
                                 <DownloadProgressBar
-                                    v-if="pendingDownloads"
+                                    v-if="files.downloading"
                                     ref="downloadProgressBar"
                                     key="download-progress-bar" />
 
-                                -->
                                 <SpaceUploads
                                     ref="spaceUploads"
                                     key="space-uploads"
@@ -457,6 +457,7 @@ const view = reactive({
                                     @select-all="space.cards?.selectAll()"
                                     @clear="space.cards?.clear()"
                                     @copy="space.navigation.copySelection"
+                                    @download="actions.download(space.cards?.selectedUids ?? [])"
                                     :is-trash="!!props.isTrash"
                                     @delete="space.cards?.requestDelete()" />
                                 <SpaceClipboardBar v-if="actions.count" key="clipboard" :clipboard="actions" :shortcuts="space.clipboardShortcuts" />

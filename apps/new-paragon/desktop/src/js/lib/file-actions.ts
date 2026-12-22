@@ -11,6 +11,7 @@ function reason(error: unknown) {
 
 export const files = reactive({
     processing: false,
+    downloading: false,
     error: "",
     clipboard: [] as string[],
     prompt: null as null | { action: "create" | "rename"; path: string; title: string; name: string },
@@ -134,6 +135,18 @@ function spaceActions(space: string, location: () => string) {
             await perform(uids.map(uid => ({
                 action: "move", path: parts(absolute(uid)), destination: parts(absolute(destination)),
             })));
+        },
+        async download(uids: string[]) {
+            if (files.downloading || !uids.length) return;
+            files.error = "";
+            files.downloading = true;
+            try {
+                await window.webkit.messageHandlers.download.postMessage(uids.map(uid => parts(absolute(uid))));
+            } catch (error) {
+                files.error = reason(error);
+            } finally {
+                files.downloading = false;
+            }
         },
         create(uid = location()) { files.create(absolute(uid)); },
         rename(uid: string) { files.rename(absolute(uid)); },

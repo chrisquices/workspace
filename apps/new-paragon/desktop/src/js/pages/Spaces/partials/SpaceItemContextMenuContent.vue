@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSpaceActions } from "@/lib/file-actions";
+import { files, useSpaceActions } from "@/lib/file-actions";
 import { computed } from "vue";
 import { Files } from "@lucide/vue";
 import { TruncateMiddle } from "@/components/primitives/truncate-middle";
@@ -123,7 +123,8 @@ const actions = useSpaceActions();
                 title="Download"
                 aria-label="Download"
                 :tooltip="true"
-                disabled />
+                :disabled="files.downloading"
+                @trigger="actions.download(props.targets)" />
         </ContextMenuIconRow>
 
         <!-- Separator -->

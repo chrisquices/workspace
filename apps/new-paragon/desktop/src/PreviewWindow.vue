@@ -38,6 +38,7 @@ function send(action: PreviewAction["action"]) {
 const actions: PreviewActions = {
     get isTrash() { return !!current.value?.isTrash; },
     rename() { send("rename"); },
+    download() { send("download"); },
     deleteFile() { send("deleteFile"); },
 };
 </script>

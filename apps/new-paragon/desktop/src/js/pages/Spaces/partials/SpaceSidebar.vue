@@ -255,7 +255,8 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                             title="Download"
                                             aria-label="Download"
                                             :tooltip="false"
-                                            disabled />
+                                            :disabled="files.downloading"
+                                            @trigger="actions.download([node.id])" />
 
                                         <!-- Rename -->
                                         <ActionRename

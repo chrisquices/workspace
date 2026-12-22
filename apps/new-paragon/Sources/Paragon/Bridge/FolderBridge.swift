@@ -60,6 +60,20 @@ final class FolderBridge: NSObject, WKScriptMessageHandlerWithReply {
             replyHandler(nil, "Invalid folder request.")
             return
         }
+        if message.name == "download" {
+            guard let paths = message.body as? [[String]], let window = message.webView?.window else {
+                replyHandler(nil, "Invalid download request.")
+                return
+            }
+            Task {
+                do {
+                    replyHandler(try await FileDownload.save(paths, in: window), nil)
+                } catch {
+                    replyHandler(nil, error.localizedDescription)
+                }
+            }
+            return
+        }
         if message.name == "openTrash" {
             do {
                 let trash = try FileManager.default.url(for: .trashDirectory, in: .userDomainMask,

@@ -73,6 +73,7 @@ useEventListener(window, "paragon-preview-action", ({ detail }) => {
     state.close();
     if (!file) return;
     onCloseFocus?.(file.uid);
+    if (detail.action === "download") actions?.download?.(file);
     if (detail.action === "rename") actions?.rename(file);
     if (detail.action === "deleteFile") actions?.deleteFile(file);
 });

@@ -59,7 +59,7 @@ final class PreviewWindow: NSObject, NSWindowDelegate, WKScriptMessageHandler {
         } else if sender === web, message.name == "previewAction",
                   session == state?["session"] as? Int, let action = body["action"] as? String {
             switch action {
-            case "close", "next", "previous", "rename", "deleteFile": notifyBrowser(body)
+            case "close", "next", "previous", "rename", "download", "deleteFile": notifyBrowser(body)
             default: break
             }
         }

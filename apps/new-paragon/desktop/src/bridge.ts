@@ -15,7 +15,7 @@ type PreviewMessage = ((PreviewState & { open: boolean }) | { session: number; f
 export interface PreviewAction {
     session: number;
     uid?: string;
-    action: "previous" | "next" | "rename" | "deleteFile" | "close";
+    action: "previous" | "next" | "rename" | "download" | "deleteFile" | "close";
 }
 
 export type LibraryEdit =
@@ -68,6 +68,7 @@ declare global {
                 seekPreview: { postMessage(request: { session: number; uid: string; key: "ArrowLeft" | "ArrowRight" }): void };
                 previewAction?: { postMessage(action: PreviewAction): void };
                 editLibrary: { postMessage(edit: LibraryEdit): Promise<boolean> };
+                download: { postMessage(paths: string[][]): Promise<boolean> };
                 openTrash: { postMessage(message: null): Promise<boolean> };
                 editFolder: { postMessage(command: FolderCommand): Promise<boolean> };
                 folderTree: { postMessage(spaceUid: string): Promise<FolderTreeEntry[]> };
