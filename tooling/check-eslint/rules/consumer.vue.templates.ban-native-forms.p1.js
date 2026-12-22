@@ -1,4 +1,4 @@
-// Ban native forms throughout consuming apps. The shared Form component owns
+// Ban native forms in consumer projects. The shared Form component owns
 // the underlying HTML form. Preserve submission and layout when replacing uses.
 export default {
   meta: {

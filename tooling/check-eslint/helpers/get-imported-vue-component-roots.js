@@ -13,7 +13,7 @@ import { resolveVueTemplateBinding } from '#eslint/helpers/resolve-vue-template-
 // Resolution belongs to one linted SourceCode, so another fix pass reads fresh files.
 // Imported ASTs are used only to identify roots, never to report or fix caller text.
 const sources = new WeakMap();
-const appsDirectory = fileURLToPath(new URL('../../../apps/', import.meta.url));
+const projectsDirectory = fileURLToPath(new URL('../../../projects/', import.meta.url));
 
 export function registerUiComponentRoots(context) {
     if (sources.has(context.sourceCode)) return;
@@ -113,9 +113,9 @@ export function isProjectVueImport(context, specifier) {
     const target = resolveFile(specifier, state.filename, state);
     if (!target) return false;
 
-    const [app] = relative(appsDirectory, state.filename).split(sep);
-    const parts = relative(appsDirectory, target).split(sep);
-    return app !== '..' && parts[0] === app && !parts.includes('node_modules') && !parts.includes('vendor');
+    const [project] = relative(projectsDirectory, state.filename).split(sep);
+    const parts = relative(projectsDirectory, target).split(sep);
+    return project !== '..' && parts[0] === project && !parts.includes('node_modules') && !parts.includes('vendor');
 }
 
 export function getImportedVueComponentRoots(sourceCode, node) {

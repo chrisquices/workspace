@@ -12,28 +12,27 @@ const engineDirectory = resolve(workspaceDirectory, 'projects/lib-strata/headles
 const engineProject = fileURLToPath(new URL('./tsconfig.json', import.meta.url));
 const sourceExtensions = '{js,mjs,cjs,ts,mts,cts,vue}';
 const scripts = `**/*.${sourceExtensions}`;
-const consumers = `apps/**/*.${sourceExtensions}`;
+const consumerProject = 'projects/!(lib-*|cli-*)';
 const ruleMetadata = {};
 const plugins = { html };
 const entries = [];
 
-function filesFor(name, app) {
-    if (app) {
-        if (name.startsWith('consumer.ui.') || name.startsWith('consumer.vue.')) return [`apps/${app}/**/*.vue`];
-        throw new Error(`No app file scope is configured for ESLint rule ${name}.`);
+function filesFor(name, project) {
+    if (project) {
+        if (name.startsWith('consumer.ui.') || name.startsWith('consumer.vue.')) return [`projects/${project}/**/*.vue`];
+        throw new Error(`No project file scope is configured for ESLint rule ${name}.`);
     }
     if (name.startsWith('rules.eslint.')) return ['tooling/check-eslint/rules/*.js'];
     if (name.startsWith('provider.ui-engines.')) return ['projects/lib-strata/headless/**/*.{js,mjs,cjs,ts,mts,cts}'];
     if (name.startsWith('general.html.')) return ['**/*.html'];
     if (name.startsWith('general.vue.')) return ['**/*.vue'];
     if (/^general\.(js|regions|comments|files)\./u.test(name)) return [scripts];
-    if (/^consumer\.(vue|ui)\./u.test(name)) return ['apps/**/*.vue'];
-    if (/^consumer\.inertia\.(head|links)\./u.test(name)) return ['apps/**/*.vue'];
-    if (/^consumer\.(js|ui-engines|inertia-helper)\./u.test(name) || name.startsWith('consumer.inertia.requests.')) return [consumers];
+    if (/^consumer\.(vue|ui)\./u.test(name) || /^consumer\.inertia\.(head|links)\./u.test(name)) return [`${consumerProject}/**/*.vue`];
+    if (/^consumer\.(js|ui-engines|inertia-helper)\./u.test(name) || name.startsWith('consumer.inertia.requests.')) return [`${consumerProject}/${scripts}`];
     throw new Error(`No file scope is configured for ESLint rule ${name}.`);
 }
 
-async function loadRules(directory, namespace, app) {
+async function loadRules(directory, namespace, project) {
     if (Object.hasOwn(plugins, namespace)) throw new Error(`Duplicate ESLint plugin namespace: ${namespace}`);
     const rules = {};
     plugins[namespace] = { rules };
@@ -52,7 +51,7 @@ async function loadRules(directory, namespace, app) {
             messageIds: Object.keys(rule.meta?.messages ?? {}),
             exports: Object.keys(module),
         };
-        entries.push({ id: `${namespace}/${name}`, priority: Number(priorityText), files: filesFor(name, app), settings: module.settings });
+        entries.push({ id: `${namespace}/${name}`, priority: Number(priorityText), files: filesFor(name, project), settings: module.settings });
     }
 }
 

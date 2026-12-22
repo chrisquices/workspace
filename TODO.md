@@ -56,7 +56,6 @@
 
 - [ ] Paragon Spaces #12 — When no collection is selected, search all collections and folders in the current space, excluding Trash. Show matching items in the grid and restore the existing empty state when the search is cleared.
 - [ ] Paragon Spaces #14 — Let users know when active file-type filters hide newly uploaded items or a newly created folder. Keep the filters in place and only notify users when the new items are hidden in the current location.
-- After finishing all ESLint rules, remove `quality:custom:fix` from `apps/paragon/package.json`.
 - After finishing all ESLint rules, remove every mention of `trash` and all temporary implementations, exclusions, bypasses, and workarounds for it throughout the ESLint tooling. Remove this TODO entry as part of that cleanup.
 - 7. @stylistic/curly-newline
 

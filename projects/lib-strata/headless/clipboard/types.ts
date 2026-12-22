@@ -92,7 +92,7 @@ export type ClipboardOptions = {
  * Native calls run in the public method's synchronous turn, before any await or consumer notification.
  * Call actions directly from the user's gesture where the browser requires it. Construction never requests access.
  * One active operation per instance; additional valid requests report clipboard-busy and resolve false/null.
- * Requests are never queued, retried, or used to cancel a preceding operation. Other instances/apps remain independent.
+ * Requests are never queued, retried, or used to cancel a preceding operation. Other instances and applications remain independent.
  * Immediate malformed inputs throw TypeError; native failures and invalid deferred values report and resolve false/null.
  * Once destroyed, actions resolve false/null without inspecting inputs or accessing the clipboard.
  * Host identity is checked before native dependency lookup and again after caller-controlled input capture,

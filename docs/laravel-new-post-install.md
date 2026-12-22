@@ -1,6 +1,6 @@
 # Laravel New Post-Install
 
-This guide applies after a brand new Laravel installation, when the user asks the agent to complete setup for an application under `apps/` in the workspace monorepo.
+This guide applies after a brand new Laravel installation, when the user asks the agent to complete setup for an application under `projects/` in the workspace monorepo.
 
 Apply the setup below to the existing application. Preserve the user’s installer choices.
 
@@ -145,21 +145,18 @@ For other selected agents, reference the same workspace root instructions from t
 
 Remove `vp check` and `vp check --fix` from the application's `package.json` scripts and quality aggregates. Keep Vite Plus build and development scripts when the application uses them.
 
-Install the tools once at the workspace root. Each app only needs its own dependencies.
+Install the tools once at the workspace root. Each app only needs its own dependencies. Replace `my-project` with the application directory name.
 
 ```sh
 composer install
 npm ci
-composer check:rector apps/paragon
-composer check:pint apps/paragon
-composer check:php-cs-fixer apps/paragon
-composer check:eslint apps/paragon
-composer check:phpstan apps/paragon
-composer check:deptrac apps/paragon
+composer check:all projects/my-project
 ```
 
-Pass the project directory relative to the workspace root. Each check applies available fixes and reports remaining violations. The PHP tools run for Laravel projects and ESLint runs for projects with a `package.json`.
+Pass the project directory relative to the workspace root. Each check applies available fixes and reports remaining violations. The sequence stops at the first failed check.
 
-Run `composer check:workspace` to validate the workspace. It creates missing tool directories with `.gitkeep`, adds owner execute permission to existing runners, and fixes blank lines in skill routers and reference headers. It reports each change and any remaining violations.
+The first step, `composer check:workspace`, deletes the workspace root's `.idea/` directory, creates missing tool directories with `.gitkeep`, adds owner execute permission to existing runners, and fixes blank lines in skill routers and reference headers.
+
+The PHP tools check Laravel projects. ESLint checks projects with a `package.json`. PHPStan also checks its own rule filenames for every project.
 
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.
