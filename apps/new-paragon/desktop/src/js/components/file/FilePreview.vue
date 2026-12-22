@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, useTemplateRef, watch } from "vue";
-import { useMediaQuery } from "@vueuse/core";
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
+import { useIntersectionObserver, useMediaQuery } from "@vueuse/core";
 import { DotLoader } from "@/components/primitives/dot-loader";
 import { useFilePlaceholderColor } from "@/lib/file-placeholder-color";
 import { mediaIcons } from "@/lib/media";
@@ -10,8 +10,21 @@ const props = defineProps<{
     item: SpaceItem
     iconClass?: string
     playOnHover?: boolean
+    lazy?: boolean
 }>();
 
+// region --- Thumbnail
+const container = useTemplateRef<HTMLElement>("container");
+// Table rows are all mounted at once. The grid already virtualizes its cards.
+const requested = ref(!props.lazy);
+if (props.lazy) {
+    const { stop } = useIntersectionObserver(container, entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        requested.value = true;
+        stop();
+    });
+}
+const requestedUrl = computed(() => requested.value ? props.item.thumbnailUrl : null);
 const thumbnail = reactive({
     image: useTemplateRef<HTMLImageElement>("image"),
 
@@ -29,10 +42,11 @@ const thumbnail = reactive({
 });
 
 const thumbnailSrc = computed(function () {
-    return thumbnail.failed ? null : props.item.thumbnailUrl;
+    return thumbnail.failed ? null : requestedUrl.value;
 });
 const failedPreviews = reactive(new Set<string>());
 const previewFiles = computed(function () {
+    if (!requested.value) return [];
     return props.item.previewFiles?.filter(url => !failedPreviews.has(url)).slice(0, 4) ?? [];
 });
 const placeholderStyle = computed(function () {
@@ -44,6 +58,9 @@ const placeholderStyle = computed(function () {
 
     return swatch ? { backgroundColor: swatch.bg, color: swatch.accent } : undefined;
 });
+// endregion
+
+// region --- Animated Preview
 const animation = reactive({
     hovered: false,
     enabled: useMediaQuery("(prefers-reduced-motion: no-preference)"),
@@ -63,11 +80,12 @@ watch(
     },
 );
 
+// endregion
+
+// region --- Thumbnail Decoding
 watch(
     [
-        function () {
-            return props.item.thumbnailUrl;
-        },
+        requestedUrl,
         function () {
             return !props.item.thumbnailUrl && props.item.supportsThumbnail && props.item.thumbnailPending;
         },
@@ -111,10 +129,12 @@ watch(
         immediate: true,
     },
 );
+// endregion
 </script>
 
 <template>
     <div
+        ref="container"
         data-slot="file-preview"
         class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted"
         :aria-busy="!thumbnail.settled"

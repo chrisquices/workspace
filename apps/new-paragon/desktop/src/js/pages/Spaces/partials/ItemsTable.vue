@@ -133,6 +133,7 @@ const table = reactive({
                                     ref="filePreview"
                                     :key="`file-preview-${item.uid}`"
                                     play-on-hover
+                                    lazy
                                     class="size-10 max-h-(--table-cell-avatar-size) max-w-(--table-cell-avatar-size) rounded-[4px]"
                                     icon-class="size-[calc(50%+0.1875rem)]"
                                     :item="item" />

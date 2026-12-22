@@ -43,6 +43,7 @@ actor ThumbnailCache {
             return Thumbnail(data: row["data"], mime: row["mime"], properties: properties)
         }) { return existing }
 
+        try Task.checkCancellation()
         let result = try await render(file.url, animated: animated)
         try Task.checkCancellation()
         try file.validate()
@@ -160,7 +161,8 @@ actor ThumbnailCache {
             return CMTime(seconds: seconds, preferredTimescale: 600)
         }
         let generator = Self.frames(asset)
-        generator.requestedTimeToleranceBefore = .zero
+        // The final sample can fall just after the last encoded frame.
+        generator.requestedTimeToleranceBefore = CMTime(value: 1, timescale: 16)
         generator.requestedTimeToleranceAfter = CMTime(value: 1, timescale: 16)
         let buffer = NSMutableData()
         guard let writer = CGImageDestinationCreateWithData(buffer, UTType.gif.identifier as CFString, count, nil) else {
