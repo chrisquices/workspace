@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { isBuiltin } from "node:module";
 import { parse, VisitorKeys } from "espree";
 
 // Parse the files in one process. Never import a rule, a configuration or a script.
@@ -9,22 +10,46 @@ function references(source, path) {
         loc: true,
     });
     const links = [];
+    const packages = [];
+    const loaders = new Set(["require"]);
+    const externalLoaders = new Set();
 
-    // Some rules create a require function relative to an installed plugin.
-    const usesExternalRequire = tree.body.some(function (statement) {
-        return (statement.declarations?.some(
-            function (declaration) {
-                return (declaration.id.name === "require" && declaration.init?.callee?.name === "createRequire"
-                    && declaration.init.arguments[0]?.type === "NewExpression");
-            },
-        ));
-    });
+    for (const statement of tree.body) {
+        for (const declaration of statement.declarations ?? []) {
+            if (declaration.init?.callee?.name !== "createRequire" || declaration.id.type !== "Identifier") {
+                continue;
+            }
 
-    function add(literal, allowDirectory = false) {
-        const value = literal?.value;
+            loaders.add(declaration.id.name);
 
-        if (typeof value === "string" && /^(?:\.\.?\/|#)/u.test(value)) {
-            links.push([literal.loc.start.line, value, allowDirectory]);
+            // Relative imports from plugin code resolve inside the plugin.
+            if (declaration.init.arguments[0]?.type === "NewExpression") {
+                externalLoaders.add(declaration.id.name);
+            }
+        }
+    }
+
+    function add(literal, loader) {
+        const value = literal?.type === "TemplateLiteral" && !literal.expressions.length
+            ? literal.quasis[0].value.cooked
+            : literal?.value;
+
+        if (typeof value !== "string" || !value || isBuiltin(value)) {
+            return;
+        }
+
+        const line = literal.loc.start.line;
+
+        if (/^(?:\.\.?\/|#)/u.test(value)) {
+            if (!externalLoaders.has(loader)) {
+                links.push([line, value, false]);
+            }
+        } else if (!/^(?:[./\\]|[a-z][a-z0-9+.-]*:)/iu.test(value)) {
+            const name = value
+                .split("/", value.startsWith("@") ? 2 : 1)
+                .join("/");
+
+            packages.push([line, name]);
         }
     }
 
@@ -36,18 +61,18 @@ function references(source, path) {
         } else if (node.type === "CallExpression") {
             const callee = node.callee;
 
-            if (callee.object?.type === "MetaProperty" && callee.property.name === "resolve") {
-                add(node.arguments[0]);
-            }
-
-            if (!usesExternalRequire && callee.name === "require") {
-                add(node.arguments[0]);
+            if (loaders.has(callee.name)) {
+                add(node.arguments[0], callee.name);
+            } else if (callee.property?.name === "resolve"
+                && (callee.object.type === "MetaProperty" || loaders.has(callee.object.name))) {
+                add(node.arguments[0], callee.object.name);
             }
         } else if (node.type === "NewExpression" && node.callee.name === "URL") {
-            const base = node.arguments[1];
+            const [literal, base] = node.arguments;
 
-            if (base?.object?.type === "MetaProperty" && base.property.name === "url") {
-                add(node.arguments[0], true);
+            if (base?.object?.type === "MetaProperty" && base.property.name === "url"
+                && typeof literal?.value === "string" && /^(?:\.\.?\/|#)/u.test(literal.value)) {
+                links.push([literal.loc.start.line, literal.value, true]);
             }
         }
 
@@ -64,16 +89,17 @@ function references(source, path) {
 
     visit(tree);
 
-    return links;
+    return {
+        links: links,
+        packages: packages,
+    };
 }
 
 const files = {};
 
 for (const path of JSON.parse(readFileSync(0, "utf8"))) {
     try {
-        files[path] = {
-            links: references(readFileSync(path, "utf8"), path),
-        };
+        files[path] = references(readFileSync(path, "utf8"), path);
     } catch (error) {
         if (!(error instanceof SyntaxError)) throw error;
 

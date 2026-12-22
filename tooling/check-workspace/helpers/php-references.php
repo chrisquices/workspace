@@ -1,5 +1,6 @@
 <?php
 
+use Composer\Autoload\ClassLoader;
 use Nette\Neon\Neon;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -7,7 +8,53 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 
-require dirname(__DIR__, 3).'/vendor/autoload.php';
+$loader = require dirname(__DIR__, 3).'/vendor/autoload.php';
+
+// Ask Composer for the source file without loading the class. Multiple packages
+// can share a namespace, notably the Illuminate\Support components.
+function packageForSymbol(ClassLoader $loader, string $symbol): ?string
+{
+    $file = $loader->findFile($symbol);
+    if ($file === false) {
+        // These tools register custom loaders in their bootstrap files.
+        if (str_starts_with($symbol, 'PHPStan\\')) {
+            return 'phpstan/phpstan';
+        }
+        if (str_starts_with($symbol, 'Rector\\')) {
+            return 'rector/rector';
+        }
+        return null;
+    }
+    $path = realpath($file);
+    $vendor = dirname(__DIR__, 3).'/vendor/';
+    if ($path === false || !str_starts_with($path, $vendor)) {
+        return null;
+    }
+    $parts = explode('/', substr($path, strlen($vendor)), 3);
+    return count($parts) === 3 ? $parts[0].'/'.$parts[1] : null;
+}
+
+/**
+ * @param Node[] $nodes
+ * @return Generator<int, string>
+ */
+function importedSymbols(array $nodes, NodeFinder $finder): Generator
+{
+    $references = $finder->find($nodes, static function (Node $node): bool {
+        return $node instanceof Node\Stmt\Use_ || $node instanceof Node\Stmt\GroupUse
+            || $node instanceof Node\Name\FullyQualified;
+    });
+    foreach ($references as $reference) {
+        if ($reference instanceof Node\Name\FullyQualified) {
+            yield $reference->getStartLine() => $reference->toString();
+        } elseif ($reference instanceof Node\Stmt\Use_ || $reference instanceof Node\Stmt\GroupUse) {
+            $prefix = $reference instanceof Node\Stmt\GroupUse ? $reference->prefix->toString().'\\' : '';
+            foreach ($reference->uses as $item) {
+                yield $item->getStartLine() => $prefix.$item->name->toString();
+            }
+        }
+    }
+}
 
 function firstArgument(Expr\CallLike $call): ?Expr
 {
@@ -39,6 +86,7 @@ function localPath(Expr $value): ?string
 /**
  * @param Node[] $nodes
  * @return array{
+ *     packages?: list<array{int, string}>,
  *     links?: list<array{int, string, bool}>,
  *     prefixes?: list<string>,
  *     fixers?: array<string, string>,
@@ -46,10 +94,16 @@ function localPath(Expr $value): ?string
  *     enabled?: list<string>
  * }
  */
-function inspectSource(array $nodes): array
+function inspectSource(array $nodes, ClassLoader $loader): array
 {
     $finder = new NodeFinder;
     $facts = [];
+    foreach (importedSymbols($nodes, $finder) as $line => $symbol) {
+        $package = packageForSymbol($loader, $symbol);
+        if ($package !== null) {
+            $facts['packages'][] = [$line, $package];
+        }
+    }
     foreach ($finder->findInstanceOf($nodes, Expr\Include_::class) as $include) {
         $target = localPath($include->expr);
         if ($target !== null && !str_starts_with($target, '/')) {
@@ -122,7 +176,7 @@ foreach (json_decode(stream_get_contents(STDIN), true, flags: JSON_THROW_ON_ERRO
             if ($source === false) {
                 throw new RuntimeException("Unable to read $path.");
             }
-            $files[$path] = inspectSource($parser->parse($source) ?? []);
+            $files[$path] = inspectSource($parser->parse($source) ?? [], $loader);
         }
     } catch (PhpParser\Error $error) {
         $files[$path] = ['error' => $error->getRawMessage(), 'line' => $error->getStartLine()];

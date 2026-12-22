@@ -109,6 +109,27 @@ def references(workspace):
             yield source, line, name, relative, allow_directory
 
 
+def undeclared_packages(workspace, filename, sections, extensions):
+    data = manifest(workspace, filename)
+    if data is None:
+        return  # A separate rule reports missing or invalid manifests.
+    declared = {data.get("name")} if isinstance(data.get("name"), str) else set()
+    for section in sections:
+        packages = data.get(section)
+        if isinstance(packages, dict):
+            declared.update(name for name, version in packages.items() if isinstance(version, str) and version.strip())
+
+    # Report each missing package once, at its first use.
+    reported = set()
+    for source, facts in sources(workspace).items():
+        if source.suffix not in extensions:
+            continue
+        for line, package in facts.get("packages", ()):
+            if package not in declared and package not in reported:
+                reported.add(package)
+                yield source, line, package
+
+
 @lru_cache(maxsize=1)
 def reachable(workspace):
     """Follow the runners through their scripts, configuration files and literal includes."""
