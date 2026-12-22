@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Routing\Controller;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
@@ -19,6 +18,7 @@ use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoEloquentQueries implements Rule
@@ -31,9 +31,7 @@ class NoEloquentQueries implements Rule
     /** @return list<RuleError> */
     public function processNode(Node $node, Scope $scope): array
     {
-        $controller = $scope->getClassReflection();
-
-        if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller') && ! $controller->is(Controller::class))) {
+        if (! LaravelTypes::isController($scope->getClassReflection())) {
             return [];
         }
 

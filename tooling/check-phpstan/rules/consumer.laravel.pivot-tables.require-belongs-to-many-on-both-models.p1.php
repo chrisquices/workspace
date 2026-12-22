@@ -103,7 +103,9 @@ class RequireBelongsToManyOnBothModels implements Rule
         }
 
         $pairs = [];
-        $singleColumnKeys = array_filter($keys['unique'], static fn (array $columns): bool => count($columns) === 1);
+        $singleColumnKeys = array_filter($keys['unique'], static function (array $columns): bool {
+            return count($columns) === 1;
+        });
 
         foreach ($keys['unique'] as $columns) {
             if (count($columns) !== 2 || in_array([$columns[0]], $singleColumnKeys, true)

@@ -2,8 +2,6 @@
 
 namespace Workspace\PHPStan\Controllers;
 
-use Inertia\Inertia;
-use Inertia\ResponseFactory;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\FuncCall;
@@ -18,8 +16,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
-use PHPStan\Type\ObjectType;
-use PHPStan\Type\TypeCombinator;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoRawVariablesInInertiaProps implements Rule
@@ -77,16 +74,7 @@ class NoRawVariablesInInertiaProps implements Rule
                 return null;
             }
 
-            $receiver = $node instanceof StaticCall ? $node->class : $node->var;
-            $receiverType = $receiver instanceof Name ? $scope->resolveTypeByName($receiver) : $scope->getType($receiver);
-
-            if ($node instanceof StaticCall) {
-                $receiverType = $receiverType->getObjectTypeOrClassStringObjectType();
-            }
-
-            $inertiaType = new ObjectType($node instanceof StaticCall ? Inertia::class : ResponseFactory::class);
-
-            if (! $inertiaType->isSuperTypeOf(TypeCombinator::removeNull($receiverType))->yes()) {
+            if (! LaravelTypes::hasInertiaReceiver($node, $scope)) {
                 return null;
             }
         }

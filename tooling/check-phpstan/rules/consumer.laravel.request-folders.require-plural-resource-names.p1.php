@@ -2,8 +2,6 @@
 
 namespace Workspace\PHPStan\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Routing\Controller;
 use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\IntersectionType;
@@ -17,6 +15,7 @@ use PHPStan\Node\InClassNode;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<InClassNode> */
 class RequireMatchingControllerModule implements Rule
@@ -39,7 +38,7 @@ class RequireMatchingControllerModule implements Rule
             return [];
         }
 
-        if ($class->isSubclassOf(FormRequest::class)) {
+        if ($class->isSubclassOf(LaravelTypes::FORM_REQUEST)) {
             return [];
         }
 
@@ -97,7 +96,7 @@ class RequireMatchingControllerModule implements Rule
 
         if ($namespace !== 'App\\Http\\Controllers' && ! str_starts_with($namespace, 'App\\Http\\Controllers\\')
             && ! str_contains($file, '/app/Http/Controllers/')
-            && ! $controller->is('App\\Http\\Controllers\\Controller') && ! $controller->is(Controller::class)) {
+            && ! LaravelTypes::isController($controller)) {
             return [];
         }
 
@@ -128,7 +127,7 @@ class RequireMatchingControllerModule implements Rule
                     array_push($types, ...$type->types);
                 } elseif ($type instanceof Name) {
                     foreach ($scope->resolveTypeByName($type)->getObjectClassReflections() as $request) {
-                        if (! $request->isSubclassOf(FormRequest::class) || isset($checked[$request->getName()])) {
+                        if (! $request->isSubclassOf(LaravelTypes::FORM_REQUEST) || isset($checked[$request->getName()])) {
                             continue;
                         }
 

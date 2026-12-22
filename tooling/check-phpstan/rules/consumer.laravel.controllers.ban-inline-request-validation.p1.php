@@ -5,12 +5,9 @@ namespace Workspace\PHPStan\Controllers;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Contracts\Validation\ValidatesWhenResolved;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
-use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Request as RequestFacade;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
-use Illuminate\Validation\Validator;
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
@@ -27,6 +24,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoRequestValidation implements Rule
@@ -41,9 +39,7 @@ class NoRequestValidation implements Rule
     /** @return list<RuleError> */
     public function processNode(Node $node, Scope $scope): array
     {
-        $controller = $scope->getClassReflection();
-
-        if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller') && ! $controller->is(Controller::class))) {
+        if (! LaravelTypes::isController($scope->getClassReflection())) {
             return [];
         }
 
@@ -59,7 +55,7 @@ class NoRequestValidation implements Rule
             $validatesRequest = $node->name instanceof Name
                 && strtolower($this->reflectionProvider->resolveFunctionName($node->name, $scope) ?? '') === 'validator';
         } elseif ($node instanceof New_) {
-            $validatesRequest = (new ObjectType(Validator::class))->isSuperTypeOf($scope->getType($node))->yes();
+            $validatesRequest = (new ObjectType(LaravelTypes::VALIDATOR))->isSuperTypeOf($scope->getType($node))->yes();
         } else {
             if (! $node->name instanceof Identifier) {
                 return [];
@@ -111,14 +107,14 @@ class NoRequestValidation implements Rule
     {
         $classes = $receiverType->getObjectClassReflections();
 
-        if ($classes === [] || ! $this->reflectionProvider->hasClass(ValidatesRequests::class)) {
+        if ($classes === [] || ! $this->reflectionProvider->hasClass(LaravelTypes::VALIDATES_REQUESTS)) {
             return false;
         }
 
-        $trait = $this->reflectionProvider->getClass(ValidatesRequests::class)->getNativeReflection();
+        $trait = $this->reflectionProvider->getClass(LaravelTypes::VALIDATES_REQUESTS)->getNativeReflection();
 
         foreach ($classes as $class) {
-            if (! $class->hasTraitUse(ValidatesRequests::class)) {
+            if (! $class->hasTraitUse(LaravelTypes::VALIDATES_REQUESTS)) {
                 return false;
             }
 

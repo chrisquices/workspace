@@ -2,9 +2,6 @@
 
 namespace Workspace\PHPStan\Controllers;
 
-use Illuminate\Routing\Controller;
-use Inertia\Inertia;
-use Inertia\ResponseFactory;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\MethodCall;
@@ -12,14 +9,12 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
-use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
-use PHPStan\Type\ObjectType;
-use PHPStan\Type\TypeCombinator;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class RequireExplicitInertiaPropsArray implements Rule
@@ -62,8 +57,7 @@ class RequireExplicitInertiaPropsArray implements Rule
             ];
         }
 
-        $class = $scope->getClassReflection();
-        $controllerRulesApply = $class !== null && ($class->is('App\\Http\\Controllers\\Controller') || $class->is(Controller::class));
+        $controllerRulesApply = LaravelTypes::isController($scope->getClassReflection());
         $errors = [];
 
         foreach ($props->items as $item) {
@@ -103,15 +97,6 @@ class RequireExplicitInertiaPropsArray implements Rule
             return false;
         }
 
-        $receiver = $node instanceof StaticCall ? $node->class : $node->var;
-        $receiverType = $receiver instanceof Name ? $scope->resolveTypeByName($receiver) : $scope->getType($receiver);
-
-        if ($node instanceof StaticCall) {
-            $receiverType = $receiverType->getObjectTypeOrClassStringObjectType();
-        }
-
-        $inertiaType = new ObjectType($node instanceof StaticCall ? Inertia::class : ResponseFactory::class);
-
-        return $inertiaType->isSuperTypeOf(TypeCombinator::removeNull($receiverType))->yes();
+        return LaravelTypes::hasInertiaReceiver($node, $scope);
     }
 }

@@ -55,7 +55,7 @@ class RequireControllerAction implements Rule
         $method = $this->methodName($node, $scope);
 
         if ($this->receiverKind($node, $scope) === null
-            || ($method !== null && ! in_array($method, self::ENDPOINTS, true))) {
+            || ($method !== null && ! $this->isEndpoint($method))) {
             return [];
         }
 

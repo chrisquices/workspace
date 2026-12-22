@@ -2,9 +2,8 @@
 
 namespace Workspace\PHPStan\Resources;
 
-use FilesystemIterator;
+use DirectoryIterator;
 use PhpParser\Node;
-use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\Rule;
@@ -31,9 +30,7 @@ class RequireResourceSubdirectories implements Rule
 
         $directory = $root.'/app/Http/Resources';
 
-        if ($scope instanceof DependencyTracker) {
-            $scope->trackValueDependency(ResourceDirectorySnapshot::class, $directory);
-        }
+        $scope->trackValueDependency(ResourceDirectorySnapshot::class, $directory);
 
         if (! is_dir($directory)) {
             return [];
@@ -41,8 +38,8 @@ class RequireResourceSubdirectories implements Rule
 
         $errors = [];
 
-        foreach (new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS) as $entry) {
-            if ($entry->isDir() && ! $entry->isLink()) {
+        foreach (new DirectoryIterator($directory) as $entry) {
+            if ($entry->isDot() || ($entry->isDir() && ! $entry->isLink())) {
                 continue;
             }
 

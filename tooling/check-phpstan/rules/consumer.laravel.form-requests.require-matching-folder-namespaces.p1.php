@@ -2,8 +2,6 @@
 
 namespace Workspace\PHPStan\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Routing\Controller;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Class_;
 use PHPStan\Analyser\Scope;
@@ -11,6 +9,7 @@ use PHPStan\Node\InClassNode;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<InClassNode> */
 class RequireModuleDirectory implements Rule
@@ -33,7 +32,7 @@ class RequireModuleDirectory implements Rule
             return [];
         }
 
-        if (! $class->isSubclassOf(FormRequest::class)) {
+        if (! $class->isSubclassOf(LaravelTypes::FORM_REQUEST)) {
             return [];
         }
 

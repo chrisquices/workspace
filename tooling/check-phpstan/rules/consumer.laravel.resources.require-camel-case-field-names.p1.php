@@ -119,15 +119,11 @@ class RequireCamelCaseResourceKeys implements Rule
 
         if ($node instanceof Array_) {
             foreach ($node->items as $item) {
-                if ($item === null) {
-                    continue;
-                }
-
                 if ($item->key instanceof String_ && preg_match('/^[a-z][a-zA-Z0-9]*$/D', $item->key->value) !== 1) {
                     $key = $item->key->value;
-                    $literalKey = [$key => true];
 
-                    if (! is_int(array_key_first($literalKey))) {
+                    // PHP converts only canonical, in-range integer strings to integer keys.
+                    if ((string) (int) $key !== $key) {
                         $errors[] = RuleErrorBuilder::message('Resource field "'.$key.'" must use camelCase. Update its consumers when renaming the field.')
                             ->identifier('workspace.resource.requireCamelCaseResourceKeys')
                             ->line($item->key->getStartLine())

@@ -2,7 +2,6 @@
 
 namespace Workspace\PHPStan\Laravel;
 
-use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Request as RequestFacade;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
@@ -17,6 +16,7 @@ use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoRequestOutsideControllers implements Rule
@@ -72,7 +72,7 @@ class NoRequestOutsideControllers implements Rule
             return false;
         }
 
-        if ($class->is('App\\Http\\Controllers\\Controller') || $class->is(Controller::class)) {
+        if (LaravelTypes::isController($class)) {
             return true;
         }
 

@@ -72,7 +72,7 @@ class RequireConstructorServiceInjection implements Rule
                 return [];
             }
 
-            $argument = $this->serviceArgument($node->getArgs(), $name === 'app' ? ['abstract'] : ['name']);
+            $argument = $this->serviceArgument($node, $name === 'app' ? ['abstract'] : ['name']);
 
             return $argument !== null && $this->isServiceReference($argument, $scope) ? [$this->resolutionError($node)] : [];
         }
@@ -101,13 +101,13 @@ class RequireConstructorServiceInjection implements Rule
             return [];
         }
 
-        $argument = $this->serviceArgument($node->getArgs(), ['abstract', 'id', 'name', 'concrete']);
+        $argument = $this->serviceArgument($node, ['abstract', 'id', 'name', 'concrete']);
 
         return $argument !== null && $this->isServiceReference($argument, $scope) ? [$this->resolutionError($node)] : [];
     }
 
     /**
-     * @param list<Node\Param> $parameters
+     * @param Node\Param[] $parameters
      * @return list<RuleError>
      */
     private function checkParameters(array $parameters, Scope $scope): array
@@ -142,14 +142,11 @@ class RequireConstructorServiceInjection implements Rule
         return $errors;
     }
 
-    /**
-     * @param list<Arg> $arguments
-     * @param list<string> $names
-     */
-    private function serviceArgument(array $arguments, array $names): ?Expr
+    /** @param list<string> $names */
+    private function serviceArgument(Expr\CallLike $call, array $names): ?Expr
     {
-        foreach ($arguments as $position => $argument) {
-            if ($argument->unpack) {
+        foreach ($call->getRawArgs() as $position => $argument) {
+            if (! $argument instanceof Arg || $argument->unpack) {
                 return null;
             }
 

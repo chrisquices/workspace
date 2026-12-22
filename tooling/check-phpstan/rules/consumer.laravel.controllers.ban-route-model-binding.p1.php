@@ -3,7 +3,6 @@
 namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Routing\Controller;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\IntersectionType;
@@ -16,6 +15,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoRouteModelBinding implements Rule
@@ -28,9 +28,7 @@ class NoRouteModelBinding implements Rule
     /** @return list<RuleError> */
     public function processNode(Node $node, Scope $scope): array
     {
-        $controller = $scope->getClassReflection();
-
-        if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller') && ! $controller->is(Controller::class))) {
+        if (! LaravelTypes::isController($scope->getClassReflection())) {
             return [];
         }
 

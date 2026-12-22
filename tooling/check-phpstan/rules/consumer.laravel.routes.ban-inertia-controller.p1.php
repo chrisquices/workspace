@@ -2,7 +2,6 @@
 
 namespace Workspace\PHPStan\Routes;
 
-use Inertia\Controller as InertiaController;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ClassConstFetch;
@@ -18,6 +17,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoInertiaControllerUsage implements Rule
@@ -102,7 +102,7 @@ class NoInertiaControllerUsage implements Rule
             // Laravel also accepts fully qualified class strings and Class@method actions.
             $className = explode('@', ltrim($node->value, '\\'), 2)[0];
 
-            if (strcasecmp($className, InertiaController::class) === 0) {
+            if (strcasecmp($className, LaravelTypes::INERTIA_CONTROLLER) === 0) {
                 $classNames[] = $className;
             }
         }
@@ -130,8 +130,8 @@ class NoInertiaControllerUsage implements Rule
             && $this->receiverKind($node, $scope) !== null;
 
         foreach ($classNames as $className) {
-            if (strcasecmp($className, InertiaController::class) === 0
-                || (new ObjectType(InertiaController::class))->isSuperTypeOf(new ObjectType($className))->yes()) {
+            if (strcasecmp($className, LaravelTypes::INERTIA_CONTROLLER) === 0
+                || (new ObjectType(LaravelTypes::INERTIA_CONTROLLER))->isSuperTypeOf(new ObjectType($className))->yes()) {
                 $usesInertiaController = true;
 
                 break;

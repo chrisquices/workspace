@@ -166,9 +166,7 @@ final class RequireMultiLineQueryChains implements WhitespacesAwareFixerInterfac
             $line = $content.$line;
         }
 
-        preg_match('/^[\t ]*/', $line, $matches);
-
-        return $matches[0];
+        return substr($line, 0, strspn($line, " \t"));
     }
 
     private function indentArguments(Tokens $tokens, int $open, int $close, string $from, string $to): void

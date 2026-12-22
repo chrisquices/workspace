@@ -2,12 +2,12 @@
 
 namespace Workspace\PHPStan\Controllers;
 
-use Illuminate\Routing\Controller;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoLoops implements Rule
@@ -20,9 +20,7 @@ class NoLoops implements Rule
     /** @return list<RuleError> */
     public function processNode(Node $node, Scope $scope): array
     {
-        $controller = $scope->getClassReflection();
-
-        if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller') && ! $controller->is(Controller::class))) {
+        if (! LaravelTypes::isController($scope->getClassReflection())) {
             return [];
         }
 

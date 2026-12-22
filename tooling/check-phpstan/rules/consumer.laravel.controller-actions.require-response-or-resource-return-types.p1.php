@@ -3,9 +3,6 @@
 namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Routing\Controller;
-use Inertia\Inertia;
-use Inertia\Response as InertiaResponse;
 use PhpParser\Node;
 use PhpParser\Node\FunctionLike;
 use PHPStan\Analyser\Scope;
@@ -17,6 +14,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<MethodReturnStatementsNode> */
 class RequireResponseReturnTypes implements Rule
@@ -32,9 +30,7 @@ class RequireResponseReturnTypes implements Rule
      */
     public function processNode(Node $node, Scope $scope): array
     {
-        $controller = $scope->getClassReflection();
-
-        if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller') && ! $controller->is(Controller::class))) {
+        if (! LaravelTypes::isController($scope->getClassReflection())) {
             return [];
         }
 
@@ -87,7 +83,7 @@ class RequireResponseReturnTypes implements Rule
 
         $allowedType = TypeCombinator::union(
             new ObjectType(SymfonyResponse::class),
-            new ObjectType(InertiaResponse::class),
+            new ObjectType(LaravelTypes::INERTIA_RESPONSE),
             new ObjectType(JsonResource::class),
         );
         $errors = [];

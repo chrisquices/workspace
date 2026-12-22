@@ -4,10 +4,12 @@ require_once dirname(__DIR__).'/helpers/rule-loader.php';
 
 $config = \Workspace\PHPStan\loadRules([
     dirname(__DIR__).'/helpers/file-node-index.php',
+    dirname(__DIR__).'/helpers/laravel-types.php',
     dirname(__DIR__).'/helpers/pivot-fact-collector.php',
     dirname(__DIR__).'/helpers/resource-directory-collector.php',
     dirname(__DIR__).'/helpers/resource-directory-snapshot.php',
     dirname(__DIR__).'/helpers/route-analysis.php',
+    dirname(__DIR__).'/helpers/service-response.php',
     ...\Workspace\PHPStan\ruleFiles('consumer.laravel'),
 ]);
 

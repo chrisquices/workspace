@@ -38,8 +38,6 @@ class OneTablePerMigration implements Rule
                 return false;
             }
 
-            $facade = $candidate;
-
             if ($candidate instanceof MethodCall) {
                 $facade = $candidate->var;
 
@@ -47,6 +45,8 @@ class OneTablePerMigration implements Rule
                     || strcasecmp($facade->name->toString(), 'connection') !== 0) {
                     return false;
                 }
+            } else {
+                $facade = $candidate;
             }
 
             return $facade->class instanceof Name && strcasecmp($scope->resolveName($facade->class), Schema::class) === 0;

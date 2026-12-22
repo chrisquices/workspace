@@ -3,7 +3,6 @@
 namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Contracts\Routing\ResponseFactory;
-use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Response as ResponseFacade;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -25,6 +24,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoRawVariablesInJsonResponses implements Rule
@@ -42,8 +42,7 @@ class NoRawVariablesInJsonResponses implements Rule
         $controller = $scope->getClassReflection();
         $namespace = $scope->getNamespace() ?? '';
 
-        if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller')
-            && ! $controller->is(Controller::class)
+        if ($controller === null || (! LaravelTypes::isController($controller)
             && $namespace !== 'App\\Http\\Controllers'
             && ! str_starts_with($namespace, 'App\\Http\\Controllers\\'))) {
             return [];
@@ -71,7 +70,7 @@ class NoRawVariablesInJsonResponses implements Rule
             $type = $class instanceof Name ? $scope->resolveTypeByName($class)
                 : ($class instanceof Expr ? $scope->getType($class)->getObjectTypeOrClassStringObjectType() : $scope->getType($node));
 
-            return $this->isJsonResponse($type) ? $this->dataArgument($node->getArgs(), 'data') : null;
+            return $this->isJsonResponse($type) ? $node->getArg('data', 0) : null;
         }
 
         if ((! $node instanceof MethodCall && ! $node instanceof NullsafeMethodCall && ! $node instanceof StaticCall)
@@ -87,17 +86,17 @@ class NoRawVariablesInJsonResponses implements Rule
         $type = TypeCombinator::removeNull($node instanceof StaticCall ? $type->getObjectTypeOrClassStringObjectType() : $type);
 
         if ($method === 'json' && $this->isResponseFactory($node, $type, $scope)) {
-            return $this->dataArgument($node->getArgs(), 'data');
+            return $node->getArg('data', 0);
         }
 
         if ($this->isJsonResponse($type)) {
             if (($method === 'setdata' && ! $node instanceof StaticCall)
                 || ($method === 'fromjsonstring' && $node instanceof StaticCall)) {
-                return $this->dataArgument($node->getArgs(), 'data');
+                return $node->getArg('data', 0);
             }
 
             if ($method === 'setjson' && ! $node instanceof StaticCall) {
-                return $this->dataArgument($node->getArgs(), 'json');
+                return $node->getArg('json', 0);
             }
         }
 
@@ -121,25 +120,5 @@ class NoRawVariablesInJsonResponses implements Rule
     private function isJsonResponse(Type $type): bool
     {
         return (new ObjectType(JsonResponse::class))->isSuperTypeOf(TypeCombinator::removeNull($type))->yes();
-    }
-
-    /** @param list<Arg> $arguments */
-    private function dataArgument(array $arguments, string $name): ?Arg
-    {
-        $unpacked = false;
-
-        foreach ($arguments as $position => $argument) {
-            if ($argument->unpack) {
-                $unpacked = true;
-
-                continue;
-            }
-
-            if ($argument->name?->toString() === $name || ($argument->name === null && $position === 0 && ! $unpacked)) {
-                return $argument;
-            }
-        }
-
-        return null;
     }
 }

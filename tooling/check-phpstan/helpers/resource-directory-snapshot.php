@@ -2,7 +2,7 @@
 
 namespace Workspace\PHPStan\Resources;
 
-use FilesystemIterator;
+use DirectoryIterator;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 
 class ResourceDirectorySnapshot implements ResultCacheValueExtension
@@ -15,7 +15,11 @@ class ResourceDirectorySnapshot implements ResultCacheValueExtension
 
         $entries = [];
 
-        foreach (new FilesystemIterator($key, FilesystemIterator::SKIP_DOTS) as $entry) {
+        foreach (new DirectoryIterator($key) as $entry) {
+            if ($entry->isDot()) {
+                continue;
+            }
+
             $type = $entry->isLink() ? 'link' : ($entry->isDir() ? 'directory' : 'other');
             $entries[] = [$entry->getFilename(), $type];
         }

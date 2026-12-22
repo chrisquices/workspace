@@ -2,7 +2,6 @@
 
 namespace Workspace\PHPStan\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use PhpParser\Node;
 use PhpParser\Node\Name;
@@ -12,6 +11,7 @@ use PHPStan\Node\InClassNode;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<InClassNode> */
 class RequireActionFirstName implements Rule
@@ -34,7 +34,7 @@ class RequireActionFirstName implements Rule
             return [];
         }
 
-        if (! $class->isSubclassOf(FormRequest::class)) {
+        if (! $class->isSubclassOf(LaravelTypes::FORM_REQUEST)) {
             return [];
         }
 

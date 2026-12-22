@@ -3,7 +3,6 @@
 namespace Workspace\PHPStan\Controllers;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
 use PhpParser\Node;
 use PhpParser\NodeFinder;
@@ -31,6 +30,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\Type;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoModelUsage implements Rule
@@ -51,9 +51,7 @@ class NoModelUsage implements Rule
                 return [];
             }
         } else {
-            $controller = $scope->getClassReflection();
-
-            if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller') && ! $controller->is(Controller::class))) {
+            if (! LaravelTypes::isController($scope->getClassReflection())) {
                 return [];
             }
         }

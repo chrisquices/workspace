@@ -2,8 +2,6 @@
 
 namespace Workspace\PHPStan\Routes;
 
-use Illuminate\Routing\RouteRegistrar;
-use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route as RouteFacade;
 use Illuminate\Support\Str;
 use PhpParser\Node;
@@ -27,19 +25,23 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use Workspace\PHPStan\LaravelTypes;
 
 trait RouteAnalysis
 {
-    private const ENDPOINTS = [
-        'get', 'head', 'post', 'put', 'patch', 'delete', 'options', 'any', 'match', 'addroute', 'fallback',
-        'redirect', 'permanentredirect', 'view', 'inertia', 'resource', 'apiresource', 'resources',
-        'apiresources', 'softdeletableresources', 'singleton', 'apisingleton', 'singletons', 'apisingletons',
-    ];
-
     private const ATTRIBUTES = [
         'as', 'name', 'prefix', 'middleware', 'controller', 'domain', 'namespace', 'where', 'can',
         'scopebindings', 'withoutscopedbindings', 'withoutmiddleware', 'missing', 'metadata',
     ];
+
+    private function isEndpoint(?string $method): bool
+    {
+        return in_array($method, [
+            'get', 'head', 'post', 'put', 'patch', 'delete', 'options', 'any', 'match', 'addroute', 'fallback',
+            'redirect', 'permanentredirect', 'view', 'inertia', 'resource', 'apiresource', 'resources',
+            'apiresources', 'softdeletableresources', 'singleton', 'apisingleton', 'singletons', 'apisingletons',
+        ], true);
+    }
 
     /** @phpstan-assert-if-true StaticCall|MethodCall|NullsafeMethodCall $node */
     private function isCall(Node $node): bool
@@ -85,11 +87,11 @@ trait RouteAnalysis
         $type = TypeCombinator::removeNull($type);
 
         if ((new ObjectType(RouteFacade::class))->isSuperTypeOf($type)->yes()
-            || (new ObjectType(Router::class))->isSuperTypeOf($type)->yes()) {
+            || (new ObjectType(LaravelTypes::ROUTER))->isSuperTypeOf($type)->yes()) {
             return 'router';
         }
 
-        if ((new ObjectType(RouteRegistrar::class))->isSuperTypeOf($type)->yes()) {
+        if ((new ObjectType(LaravelTypes::ROUTE_REGISTRAR))->isSuperTypeOf($type)->yes()) {
             return 'registrar';
         }
 
@@ -389,19 +391,22 @@ trait RouteAnalysis
         $action = $position !== null ? $this->argument($call, $position, ['action']) : null;
 
         if ($action instanceof Array_ && count($action->items) === 2) {
-            [$controller, $methodName] = $action->items;
+            [$controllerItem, $methodItem] = $action->items;
 
-            if (! $controller->unpack && ! $methodName->unpack && ! $controller->byRef && ! $methodName->byRef
-                && ($controller->key === null || ($controller->key instanceof Int_ && $controller->key->value === 0))
-                && ($methodName->key === null || ($methodName->key instanceof Int_ && $methodName->key->value === 1))
-                && $controller->value instanceof ClassConstFetch && $controller->value->class instanceof Name
-                && ! in_array(strtolower($controller->value->class->toString()), ['self', 'static', 'parent'], true)
-                && $controller->value->name instanceof Identifier
-                && strtolower($controller->value->name->toString()) === 'class'
-                && $methodName->value instanceof String_ && $methodName->value->value !== '') {
+            if (! $controllerItem->unpack && ! $methodItem->unpack && ! $controllerItem->byRef && ! $methodItem->byRef
+                && ($controllerItem->key === null || ($controllerItem->key instanceof Int_ && $controllerItem->key->value === 0))
+                && ($methodItem->key === null || ($methodItem->key instanceof Int_ && $methodItem->key->value === 1))
+                && $controllerItem->value instanceof ClassConstFetch && $controllerItem->value->class instanceof Name
+                && ! in_array(strtolower($controllerItem->value->class->toString()), ['self', 'static', 'parent'], true)
+                && $controllerItem->value->name instanceof Identifier
+                && strtolower($controllerItem->value->name->toString()) === 'class'
+                && $methodItem->value instanceof String_ && $methodItem->value->value !== '') {
+                $controller = $controllerItem->value->class;
+                $method = $methodItem->value->value;
+
                 return [
-                    'controller' => $controller->value->class,
-                    'method' => $methodName->value->value,
+                    'controller' => $controller,
+                    'method' => $method,
                 ];
             }
         }

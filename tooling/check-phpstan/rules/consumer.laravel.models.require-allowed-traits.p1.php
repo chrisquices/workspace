@@ -5,13 +5,13 @@ namespace Workspace\PHPStan\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Notifications\Notifiable;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<InClassNode> */
 class RequireAllowedTraits implements Rule
@@ -33,7 +33,7 @@ class RequireAllowedTraits implements Rule
 
         $allowed = [
             strtolower(HasFactory::class),
-            strtolower(Notifiable::class),
+            strtolower(LaravelTypes::NOTIFIABLE),
             strtolower(SoftDeletes::class),
         ];
         $errors = [];

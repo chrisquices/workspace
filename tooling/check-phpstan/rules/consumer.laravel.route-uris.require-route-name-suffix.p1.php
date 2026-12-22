@@ -46,7 +46,7 @@ class RequireMatchingUriAndRouteName implements Rule
         $this->processed[$node] = true;
 
         if (! $this->isCall($node) || $node->isFirstClassCallable()
-            || ! in_array($this->methodName($node, $scope), self::ENDPOINTS, true)
+            || ! $this->isEndpoint($this->methodName($node, $scope))
             || $this->receiverKind($node, $scope) === null) {
             return [];
         }

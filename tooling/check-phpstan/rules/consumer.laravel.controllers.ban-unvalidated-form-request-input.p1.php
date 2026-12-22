@@ -2,8 +2,6 @@
 
 namespace Workspace\PHPStan\Controllers;
 
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Routing\Controller;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
@@ -19,6 +17,7 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<Node> */
 class NoUnvalidatedFormRequestInput implements Rule
@@ -51,8 +50,7 @@ class NoUnvalidatedFormRequestInput implements Rule
         $controller = $scope->getClassReflection();
         $namespace = $scope->getNamespace() ?? '';
 
-        if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller')
-            && ! $controller->is(Controller::class)
+        if ($controller === null || (! LaravelTypes::isController($controller)
             && $namespace !== 'App\\Http\\Controllers'
             && ! str_starts_with($namespace, 'App\\Http\\Controllers\\'))) {
             return [];
@@ -60,7 +58,7 @@ class NoUnvalidatedFormRequestInput implements Rule
 
         $receiver = TypeCombinator::removeNull($scope->getType($node->var));
 
-        if (! (new ObjectType(FormRequest::class))->isSuperTypeOf($receiver)->yes()) {
+        if (! (new ObjectType(LaravelTypes::FORM_REQUEST))->isSuperTypeOf($receiver)->yes()) {
             return [];
         }
 

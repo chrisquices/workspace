@@ -2,13 +2,13 @@
 
 namespace Workspace\PHPStan\Controllers;
 
-use Illuminate\Routing\Controller;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<InClassNode> */
 class NoInvokableControllers implements Rule
@@ -27,9 +27,7 @@ class NoInvokableControllers implements Rule
         $controller = $node->getClassReflection();
 
         if (! $node->getOriginalNode() instanceof Node\Stmt\Class_
-            || (! $this->isControllerFile($scope)
-                && ! $controller->is('App\\Http\\Controllers\\Controller')
-                && ! $controller->is(Controller::class))
+            || (! $this->isControllerFile($scope) && ! LaravelTypes::isController($controller))
             || ! $controller->hasNativeMethod('__invoke')) {
             return [];
         }

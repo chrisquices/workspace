@@ -2,7 +2,6 @@
 
 namespace Workspace\PHPStan\Controllers;
 
-use Illuminate\Routing\Controller;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignRef;
@@ -14,6 +13,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use Workspace\PHPStan\LaravelTypes;
 
 /** @implements Rule<ClassMethod> */
 class RequireAdjacentRawAndResultAssignments implements Rule
@@ -32,8 +32,7 @@ class RequireAdjacentRawAndResultAssignments implements Rule
         $controller = $scope->getClassReflection();
         $namespace = $scope->getNamespace() ?? '';
 
-        if ($controller === null || (! $controller->is('App\\Http\\Controllers\\Controller')
-            && ! $controller->is(Controller::class)
+        if ($controller === null || (! LaravelTypes::isController($controller)
             && $namespace !== 'App\\Http\\Controllers'
             && ! str_starts_with($namespace, 'App\\Http\\Controllers\\'))) {
             return [];
@@ -80,14 +79,14 @@ class RequireAdjacentRawAndResultAssignments implements Rule
         $errors = [];
 
         foreach ($statements as $position => $statement) {
-            if (! $statement instanceof Expression
-                || (! $statement->expr instanceof Assign && ! $statement->expr instanceof AssignRef)
-                || ! $statement->expr->var instanceof Variable
-                || ! is_string($statement->expr->var->name)) {
+            $assignment = $statement instanceof Expression ? $statement->expr : null;
+
+            if ((! $assignment instanceof Assign && ! $assignment instanceof AssignRef)
+                || ! $assignment->var instanceof Variable
+                || ! is_string($assignment->var->name)) {
                 continue;
             }
 
-            $assignment = $statement->expr;
             $name = $assignment->var->name;
             $rawName = $name.'Raw';
 

@@ -58,7 +58,7 @@ class RequireMatchingPrefixAndName implements Rule
 
         $method = $this->methodName($node, $scope);
 
-        if ($method !== 'group' && ! in_array($method, self::ENDPOINTS, true)) {
+        if ($method !== 'group' && ! $this->isEndpoint($method)) {
             return [];
         }
 

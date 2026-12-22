@@ -2,9 +2,6 @@
 
 namespace Workspace\PHPStan\Routes;
 
-use Illuminate\Routing\PendingResourceRegistration;
-use Illuminate\Routing\PendingSingletonResourceRegistration;
-use Illuminate\Routing\Route;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
@@ -18,6 +15,7 @@ use PHPStan\Rules\RuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
+use Workspace\PHPStan\LaravelTypes;
 
 /**
  * @implements Rule<Node>
@@ -91,7 +89,11 @@ class NoNamedArguments implements Rule
             $type = $type->getObjectTypeOrClassStringObjectType();
         }
 
-        $routingType = TypeCombinator::union(new ObjectType(Route::class), new ObjectType(PendingResourceRegistration::class), new ObjectType(PendingSingletonResourceRegistration::class));
+        $routingType = TypeCombinator::union(
+            new ObjectType(LaravelTypes::ROUTE),
+            new ObjectType(LaravelTypes::PENDING_RESOURCE_REGISTRATION),
+            new ObjectType(LaravelTypes::PENDING_SINGLETON_RESOURCE_REGISTRATION),
+        );
 
         return $routingType->isSuperTypeOf(TypeCombinator::removeNull($type))->yes() ? $errors : [];
     }

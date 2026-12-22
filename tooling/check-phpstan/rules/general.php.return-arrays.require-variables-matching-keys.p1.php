@@ -135,7 +135,7 @@ class RequireNamedVariablesInReturnedArrays implements Rule
     }
 
     /**
-     * @param list<Node> $nodes
+     * @param Node[] $nodes
      * @param array<int, Array_> $arrays
      */
     private function indexScope(array $nodes, NodeFinder $finder, array &$arrays): void
@@ -170,6 +170,11 @@ class RequireNamedVariablesInReturnedArrays implements Rule
             }
 
             $assignment = $candidates[0];
+
+            if (! $assignment->expr instanceof Array_) {
+                continue;
+            }
+
             $expected = [$assignment->var->getStartFilePos()];
 
             foreach ($returns[$name] as $return) {
@@ -202,7 +207,7 @@ class RequireNamedVariablesInReturnedArrays implements Rule
             return;
         }
 
-        if ($node instanceof Assign && $node->var instanceof Variable && is_string($node->var->name) && $node->expr instanceof Array_) {
+        if ($node instanceof Assign && $node->var instanceof Variable && is_string($node->var->name)) {
             $assignments[$node->var->name][] = $node;
         }
 

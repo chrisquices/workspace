@@ -61,9 +61,10 @@ function loadRules(array $paths): array
     }
 
     ksort($services);
+    $services = array_values($services);
 
     return [
-        'services' => array_values($services),
+        'services' => $services,
     ];
 }
 
