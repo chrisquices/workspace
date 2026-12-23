@@ -24,15 +24,8 @@ def projects():
     base = ROOT / "projects"
     if base.is_symlink() or not base.is_dir():
         raise ValueError("Expected a real projects/ directory.")
-    targets = []
-    for path in sorted(base.iterdir()):
-        if not path.name.startswith(GRAMMAR["project-prefix"]) or path.is_symlink() or not path.is_dir():
-            continue
-        # The original rule source is not a distributable CLI.
-        if path.name == "cli-orchestrator" and (path / "lint/run-lint.py").is_file():
-            continue
-        targets.append(path)
-    return targets
+    return sorted(path for path in base.iterdir()
+                  if path.name.startswith(GRAMMAR["project-prefix"]) and not path.is_symlink() and path.is_dir())
 
 
 def discover():
@@ -61,12 +54,41 @@ def discover():
     return rules
 
 
+def check_command(command_file, tokens):
+    from helpers.contract import Contract
+    from helpers.discovery import discovery
+
+    contract = Contract.from_root(Path.cwd())
+    if command_file is not None:
+        text = command_file.read_text(encoding="utf-8-sig").removesuffix("\n")
+        branch, values = contract.check_command(text)
+    else:
+        branch, values = contract.parse(tokens)
+        if branch in contract.grammar["switches"]:
+            sys.stdout.write(discovery(contract, branch))
+            return
+    print(json.dumps({"branch": branch, "options": values}, allow_nan=False))
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser = argparse.ArgumentParser(
+        description=__doc__, allow_abbrev=False,
+        epilog="From a CLI directory, use -- followed by arguments to validate a command without running it.",
+    )
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--describe", action="store_true", help="List rule IDs and descriptions.")
     selection.add_argument("--rule", help="Run a single rule by its dotted ID.")
+    selection.add_argument("--command-file", type=Path, help="Validate a written command from a CLI directory.")
+    if sys.argv[1:2] == ["--"]:
+        if len(sys.argv) == 2:
+            parser.error("Expected CLI arguments after --.")
+        check_command(None, sys.argv[2:])
+        return 0
     args = parser.parse_args()
+    if args.command_file is not None:
+        check_command(args.command_file, None)
+        return 0
+
     rules = discover()
     if args.describe:
         print(json.dumps({name: rule[2] for name, rule in rules.items()}, indent=2))
