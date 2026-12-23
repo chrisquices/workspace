@@ -1,8 +1,8 @@
-"""Reject segments initially mapped with both write and execute permissions."""
+# @description No memory segment of the dist executable may start with both write and execute permissions.
 
 import re
 
-from helpers.macho import slices
+from helpers.read_macho_headers import slices
 
 
 VM_PROT_WRITE = 0x02

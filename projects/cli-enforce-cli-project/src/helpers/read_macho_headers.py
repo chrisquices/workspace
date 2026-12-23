@@ -4,12 +4,14 @@ from functools import cache
 import re
 import subprocess
 
-from helpers.run import executable
+from helpers.locate_dist_executable import executable
 
 
 @cache
 def _sections(root, option):
     binary = executable(root)
+    if binary is None:
+        return []
     target = binary.relative_to(root)
 
     try:

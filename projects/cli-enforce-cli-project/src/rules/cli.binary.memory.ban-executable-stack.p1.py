@@ -1,6 +1,6 @@
-"""Reject explicit permission to execute code on the stack."""
+# @description The dist executable must not request permission to run code from the stack.
 
-from helpers.macho import header_flags
+from helpers.read_macho_headers import header_flags
 
 
 MH_ALLOW_STACK_EXECUTION = 0x20000

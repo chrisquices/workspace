@@ -1,8 +1,8 @@
-"""Require every Mach-O slice to explicitly target macOS."""
+# @description Every architecture in the dist executable must target macOS.
 
 import re
 
-from helpers.macho import slices
+from helpers.read_macho_headers import slices
 
 
 def check(root):

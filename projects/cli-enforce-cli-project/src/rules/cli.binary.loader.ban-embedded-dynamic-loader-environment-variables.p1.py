@@ -1,6 +1,6 @@
-"""Reject embedded dynamic loader environment commands."""
+# @description The dist executable must not embed environment variables for the dynamic loader.
 
-from helpers.macho import slices
+from helpers.read_macho_headers import slices
 
 
 def check(root):

@@ -1,9 +1,9 @@
-"""Restrict runtime search paths to system and binary-relative locations."""
+# @description The dist executable may search for libraries only in system locations or relative to the executable or loader.
 
 from pathlib import PurePosixPath
 import re
 
-from helpers.macho import slices
+from helpers.read_macho_headers import slices
 
 
 ALLOWED = ("/usr/lib", "/System/Library", "@executable_path", "@loader_path")

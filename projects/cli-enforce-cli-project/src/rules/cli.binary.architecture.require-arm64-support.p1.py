@@ -1,25 +1,27 @@
-"""Require a Mach-O executable with an arm64 slice after building."""
+# @description The executable in dist must support Apple Silicon (arm64).
 
 import subprocess
 
-from helpers.run import executable
+from helpers.locate_dist_executable import executable
 
 
 def check(root):
     binary = executable(root)
+    if binary is None:
+        return
     target = binary.relative_to(root)
 
     try:
-        result = subprocess.run(["lipo", binary, "-verify_arch", "arm64"], capture_output=True)
+        result = subprocess.run(["/usr/bin/lipo", binary, "-verify_arch", "arm64"], capture_output=True)
         if result.returncode:
-            archs = subprocess.check_output(["lipo", "-archs", binary], text=True)
+            archs = subprocess.check_output(["/usr/bin/lipo", "-archs", binary], text=True)
             raise ValueError(
                 f"{target} does not support Apple silicon.\n\n"
                 f"Required: arm64\nDetected: {archs.strip()}"
             )
 
         # lipo also accepts libraries and object files. Check the selected slice's file type.
-        header = subprocess.check_output(["otool", "-arch", "arm64", "-hv", binary], text=True)
+        header = subprocess.check_output(["/usr/bin/otool", "-arch", "arm64", "-hv", binary], text=True)
     except (OSError, subprocess.CalledProcessError) as error:
         raise ValueError(f"Cannot inspect {target} ({error}).")
 

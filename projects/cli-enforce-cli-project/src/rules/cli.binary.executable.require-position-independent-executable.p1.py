@@ -1,6 +1,6 @@
-"""Require position-independent executables on every architecture."""
+# @description Every architecture in the dist executable must support loading at randomized memory addresses.
 
-from helpers.macho import header_flags
+from helpers.read_macho_headers import header_flags
 
 
 MH_PIE = 0x200000

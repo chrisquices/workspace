@@ -1,12 +1,14 @@
-"""Verify the final executable's code signature across all architectures."""
+# @description The code signature of the dist executable must be valid for every architecture.
 
 import subprocess
 
-from helpers.run import executable
+from helpers.locate_dist_executable import executable
 
 
 def check(root):
     binary = executable(root)
+    if binary is None:
+        return
     target = binary.relative_to(root)
 
     try:
