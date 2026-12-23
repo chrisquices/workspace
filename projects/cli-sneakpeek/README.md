@@ -1,4 +1,5 @@
 <br />
+
 <div align="center">
     <img src="./src/img/logo.svg" alt="SneakPeek" height="100">
 </div>
