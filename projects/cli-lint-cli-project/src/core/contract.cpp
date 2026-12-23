@@ -147,7 +147,11 @@ void validate(const Json &value, const Json &schema, const Json &root, const Doc
         validate(value, branches[value.contains("when-type") ? 1 : 0], root, doc, path);
         return;
     }
-    if (schema.contains("type")) {
+    if (schema.contains("type") && schema["type"].is_array()) {
+        const auto &types = schema["type"];
+        const string actual = value.is_number() ? "number" : value.type_name();
+        require(find(types.begin(), types.end(), actual) != types.end(), "Unexpected " + actual);
+    } else if (schema.contains("type")) {
         string type = schema["type"];
         require((type == "array" && value.is_array()) || (type == "object" && value.is_object()) ||
                     (type == "string" && value.is_string()) ||
@@ -234,6 +238,21 @@ Document parse(const string &text) {
 void validateSchema(const Document &doc) {
     static const Json schema = parse(resources::schema).data;
     validate(resolve(doc.data), schema, schema, doc, "");
+    if (!doc.data.contains("examples"))
+        return;
+    for (const auto &sample : doc.data.at("examples")) {
+        auto name = sample.at("command").get<string>();
+        if (!doc.data.at("commands").contains(name))
+            throw Invalid("Unknown example command: " + name);
+        if (name != "run")
+            continue;
+        Strings args;
+        for (auto &[key, value] : sample.at("arguments").items()) {
+            args.push_back("--" + key);
+            args.push_back(value.is_string() ? value.get<string>() : value.dump());
+        }
+        validateExample(doc.data, args);
+    }
 }
 void Project::optionKeys(const Names &keys) {
     auto &d = doc();

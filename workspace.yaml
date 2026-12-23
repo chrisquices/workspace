@@ -22,6 +22,7 @@ projects:
       build: ./projects/cli-sneakpeek/build.sh
       run: ./projects/cli-sneakpeek/dist/sneakpeek
       help: ./projects/cli-sneakpeek/dist/sneakpeek --help
+      describe: ./projects/cli-sneakpeek/dist/sneakpeek --describe
 
 # Skills
 skills:

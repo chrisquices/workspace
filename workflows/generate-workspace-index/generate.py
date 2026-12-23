@@ -33,10 +33,10 @@ def entry(path):
     commands = {}
     for name, spec in data.get("commands", {}).items():
         if project:
-            command = spec["command"]
+            command, *args = shlex.split(spec["command"])
             if not command.startswith("./"):
                 raise ValueError(f"{name} must use a project-relative executable")
-            commands[name] = shlex.quote(f"./{path.parent.relative_to(ROOT)}/{command[2:]}")
+            commands[name] = shlex.join([f"./{path.parent.relative_to(ROOT)}/{command[2:]}", *args])
         else:
             args = spec["argv"]
             if not isinstance(args, list) or not args or not args[0]:

@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import re
+import shlex
 import sys
 
 TOOLS = Path(__file__).resolve().parent
@@ -60,6 +61,17 @@ class Contract:
         fields[name] = option
 
 
+def format_example(data, sample):
+    command = data["commands"][sample["command"]]["command"]
+    lines = [shlex.join(shlex.split(command))]
+    for name, value in sample["arguments"].items():
+        if not re.fullmatch("[a-z][a-z0-9-]*", name) or not isinstance(value, (str, bool, int, float)):
+            raise ValueError(f"Invalid argument in {sample['title']}: {name}")
+        text = str(value).lower() if isinstance(value, bool) else str(value)
+        lines.append(f"    --{name} {shlex.quote(text)}")
+    return " \\\n".join(lines)
+
+
 def discovery(contract, switch):
     if switch == "describe":
         return json.dumps(contract.document, ensure_ascii=False, indent=2) + "\n"
@@ -79,10 +91,10 @@ def discovery(contract, switch):
         lines.append(f'  When --type "{name}"')
         for field in group["options"]:
             show(field, "    ")
-    run = contract.document["commands"]["run"]
     lines.extend(["", "Examples"])
-    for sample in run["examples"]:
-        lines.append(f'  {Path(run["command"]).name} {sample["arguments"]}')
+    for sample in contract.document.get("examples", []):
+        if sample["command"] == "run":
+            lines.extend(["", format_example(contract.document, sample)])
     return "\n".join(lines) + "\n"
 
 

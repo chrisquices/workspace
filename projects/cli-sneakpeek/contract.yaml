@@ -48,28 +48,120 @@ documentation:
 
 commands:
   build:
-    description: Run these commands from the workspace root to install dependencies, build the executable and sign it locally.
+    description: Build SneakPeek.
     command: ./build.sh
 
   run:
-    description: Replace the sample paths with your own files. Supply all shared flags in order, then the flags for the selected operation.
+    description: Generate a preview.
     command: ./dist/sneakpeek
-    examples:
-      - title: Create a thumbnail up to 640 pixels wide
-        arguments: '--input "photo.jpg" --output "thumbnail.webp" --overwrite-output false --type static-from-image --width 640 --height auto --fit contain --quality 85'
-      - title: Draw a waveform for the first ten seconds
-        arguments: '--input "music.wav" --output "waveform.webp" --overwrite-output false --type waveform-image-from-audio --width 1200 --height 120 --quality 95 --start-time 0 --end-time 10 --waveform-color "#89FAC6" --background-color "#013743"'
-        image: .github/previews/waveform.webp
-      - title: Capture a frame at 0.6 seconds
-        arguments: '--input "lake.mp4" --output "lake.webp" --overwrite-output false --type static-from-video --width 640 --height auto --fit contain --quality 90 --timestamp 0.6'
-      - title: Make a timestamped contact sheet
-        arguments: '--input "lake.mp4" --output "sheet.webp" --overwrite-output false --type contact-sheet-from-video --tile-width 320 --tile-height 180 --fit contain --quality 88 --tile-rows 2 --tile-columns 2 --include-timestamps true'
-      - title: Animate the first six seconds
-        arguments: '--input "lake.mp4" --output "day-night.webp" --overwrite-output false --type animated-from-video --width 480 --height auto --fit contain --quality 80 --start-time 0 --end-time 6 --cut-count 1 --cut-duration 6 --frames-per-second 12'
-      - title: Preview the first page of a PDF
-        arguments: '--input "report.pdf" --output "cover.webp" --overwrite-output false --type static-from-document --width 600 --height 800 --fit contain --quality 85 --page-number 1'
-      - title: Save a ten-second MP3 sample
-        arguments: '--input "recording.mp3" --output "sample.mp3" --overwrite-output false --type sample-from-audio --start-time 0 --end-time 10 --bitrate 192 --cut-count 1 --cut-duration 10'
+
+  help:
+    description: Show available options.
+    command: ./dist/sneakpeek --help
+
+  describe:
+    description: Export the machine-readable contract.
+    command: ./dist/sneakpeek --describe
+
+examples:
+  - title: Create a thumbnail up to 640 pixels wide
+    command: run
+    arguments:
+      input: photo.jpg
+      output: thumbnail.webp
+      overwrite-output: false
+      type: static-from-image
+      width: 640
+      height: auto
+      fit: contain
+      quality: 85
+
+  - title: Draw a waveform for the first ten seconds
+    command: run
+    image: .github/previews/waveform.webp
+    arguments:
+      input: music.wav
+      output: waveform.webp
+      overwrite-output: false
+      type: waveform-image-from-audio
+      width: 1200
+      height: 120
+      quality: 95
+      start-time: 0
+      end-time: 10
+      waveform-color: "#89FAC6"
+      background-color: "#013743"
+
+  - title: Capture a frame at 0.6 seconds
+    command: run
+    arguments:
+      input: lake.mp4
+      output: lake.webp
+      overwrite-output: false
+      type: static-from-video
+      width: 640
+      height: auto
+      fit: contain
+      quality: 90
+      timestamp: 0.6
+
+  - title: Make a timestamped contact sheet
+    command: run
+    arguments:
+      input: lake.mp4
+      output: sheet.webp
+      overwrite-output: false
+      type: contact-sheet-from-video
+      tile-width: 320
+      tile-height: 180
+      fit: contain
+      quality: 88
+      tile-rows: 2
+      tile-columns: 2
+      include-timestamps: true
+
+  - title: Animate the first six seconds
+    command: run
+    arguments:
+      input: lake.mp4
+      output: day-night.webp
+      overwrite-output: false
+      type: animated-from-video
+      width: 480
+      height: auto
+      fit: contain
+      quality: 80
+      start-time: 0
+      end-time: 6
+      cut-count: 1
+      cut-duration: 6
+      frames-per-second: 12
+
+  - title: Preview the first page of a PDF
+    command: run
+    arguments:
+      input: report.pdf
+      output: cover.webp
+      overwrite-output: false
+      type: static-from-document
+      width: 600
+      height: 800
+      fit: contain
+      quality: 85
+      page-number: 1
+
+  - title: Save a ten-second MP3 sample
+    command: run
+    arguments:
+      input: recording.mp3
+      output: sample.mp3
+      overwrite-output: false
+      type: sample-from-audio
+      start-time: 0
+      end-time: 10
+      bitrate: 192
+      cut-count: 1
+      cut-duration: 10
 
 options:
   - name: "input"

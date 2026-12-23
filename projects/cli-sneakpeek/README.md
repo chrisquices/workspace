@@ -45,9 +45,15 @@ Choose a single frame, skim a video on a contact sheet or watch a short loop. Sn
 Create a thumbnail up to 640 pixels wide
 
 ```bash
-./dist/sneakpeek --input photo.jpg --output thumbnail.webp \
-    --overwrite-output false --type static-from-image --width 640 \
-    --height auto --fit contain --quality 85
+./dist/sneakpeek \
+    --input photo.jpg \
+    --output thumbnail.webp \
+    --overwrite-output false \
+    --type static-from-image \
+    --width 640 \
+    --height auto \
+    --fit contain \
+    --quality 85
 ```
 
 ---
@@ -89,7 +95,7 @@ chmod +x ./dist/sneakpeek
 
 ## 4. Usage
 
-Replace the sample paths with your own files. Supply all shared flags in order, then the flags for the selected operation.
+Run the examples from the project folder. Replace the sample paths with your own.
 
 ### 4.1 Examples
 
@@ -99,10 +105,18 @@ Replace the sample paths with your own files. Supply all shared flags in order, 
 ![Draw a waveform for the first ten seconds](.github/previews/waveform.webp)
 
 ```bash
-./dist/sneakpeek --input music.wav --output waveform.webp \
-    --overwrite-output false --type waveform-image-from-audio \
-    --width 1200 --height 120 --quality 95 --start-time 0 \
-    --end-time 10 --waveform-color '#89FAC6' --background-color '#013743'
+./dist/sneakpeek \
+    --input music.wav \
+    --output waveform.webp \
+    --overwrite-output false \
+    --type waveform-image-from-audio \
+    --width 1200 \
+    --height 120 \
+    --quality 95 \
+    --start-time 0 \
+    --end-time 10 \
+    --waveform-color '#89FAC6' \
+    --background-color '#013743'
 ```
 
 </details>
@@ -111,9 +125,16 @@ Replace the sample paths with your own files. Supply all shared flags in order, 
 <summary><strong>Capture a frame at 0.6 seconds</strong></summary>
 
 ```bash
-./dist/sneakpeek --input lake.mp4 --output lake.webp --overwrite-output false \
-    --type static-from-video --width 640 --height auto --fit contain \
-    --quality 90 --timestamp 0.6
+./dist/sneakpeek \
+    --input lake.mp4 \
+    --output lake.webp \
+    --overwrite-output false \
+    --type static-from-video \
+    --width 640 \
+    --height auto \
+    --fit contain \
+    --quality 90 \
+    --timestamp 0.6
 ```
 
 </details>
@@ -122,9 +143,17 @@ Replace the sample paths with your own files. Supply all shared flags in order, 
 <summary><strong>Make a timestamped contact sheet</strong></summary>
 
 ```bash
-./dist/sneakpeek --input lake.mp4 --output sheet.webp --overwrite-output false \
-    --type contact-sheet-from-video --tile-width 320 --tile-height 180 \
-    --fit contain --quality 88 --tile-rows 2 --tile-columns 2 \
+./dist/sneakpeek \
+    --input lake.mp4 \
+    --output sheet.webp \
+    --overwrite-output false \
+    --type contact-sheet-from-video \
+    --tile-width 320 \
+    --tile-height 180 \
+    --fit contain \
+    --quality 88 \
+    --tile-rows 2 \
+    --tile-columns 2 \
     --include-timestamps true
 ```
 
@@ -134,10 +163,20 @@ Replace the sample paths with your own files. Supply all shared flags in order, 
 <summary><strong>Animate the first six seconds</strong></summary>
 
 ```bash
-./dist/sneakpeek --input lake.mp4 --output day-night.webp \
-    --overwrite-output false --type animated-from-video --width 480 \
-    --height auto --fit contain --quality 80 --start-time 0 \
-    --end-time 6 --cut-count 1 --cut-duration 6 --frames-per-second 12
+./dist/sneakpeek \
+    --input lake.mp4 \
+    --output day-night.webp \
+    --overwrite-output false \
+    --type animated-from-video \
+    --width 480 \
+    --height auto \
+    --fit contain \
+    --quality 80 \
+    --start-time 0 \
+    --end-time 6 \
+    --cut-count 1 \
+    --cut-duration 6 \
+    --frames-per-second 12
 ```
 
 </details>
@@ -146,9 +185,16 @@ Replace the sample paths with your own files. Supply all shared flags in order, 
 <summary><strong>Preview the first page of a PDF</strong></summary>
 
 ```bash
-./dist/sneakpeek --input report.pdf --output cover.webp --overwrite-output false \
-    --type static-from-document --width 600 --height 800 \
-    --fit contain --quality 85 --page-number 1
+./dist/sneakpeek \
+    --input report.pdf \
+    --output cover.webp \
+    --overwrite-output false \
+    --type static-from-document \
+    --width 600 \
+    --height 800 \
+    --fit contain \
+    --quality 85 \
+    --page-number 1
 ```
 
 </details>
@@ -157,9 +203,16 @@ Replace the sample paths with your own files. Supply all shared flags in order, 
 <summary><strong>Save a ten-second MP3 sample</strong></summary>
 
 ```bash
-./dist/sneakpeek --input recording.mp3 --output sample.mp3 \
-    --overwrite-output false --type sample-from-audio --start-time 0 \
-    --end-time 10 --bitrate 192 --cut-count 1 --cut-duration 10
+./dist/sneakpeek \
+    --input recording.mp3 \
+    --output sample.mp3 \
+    --overwrite-output false \
+    --type sample-from-audio \
+    --start-time 0 \
+    --end-time 10 \
+    --bitrate 192 \
+    --cut-count 1 \
+    --cut-duration 10
 ```
 
 </details>
@@ -302,8 +355,27 @@ Replace the sample paths with your own files. Supply all shared flags in order, 
 
 ### 4.3 Commands
 
+Build SneakPeek.
+
+```bash
+./build.sh
+```
+
+Generate a preview.
+
+```bash
+./dist/sneakpeek
+```
+
+Show available options.
+
 ```bash
 ./dist/sneakpeek --help
+```
+
+Export the machine-readable contract.
+
+```bash
 ./dist/sneakpeek --describe
 ```
 
@@ -327,7 +399,9 @@ Replace the executable with the newer build. If you build from source, refresh y
 
 ## 6. Building the Binary
 
-Run these commands from the workspace root to install dependencies, build the executable and sign it locally.
+Start in the workspace root and install the dependencies before building.
+
+Build SneakPeek.
 
 ```bash
 npm ci --ignore-scripts

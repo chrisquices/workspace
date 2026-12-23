@@ -1,7 +1,6 @@
 """Render the project README from contract data without reading the previous README."""
 
 from html import escape
-import shlex
 import sys
 
 
@@ -13,16 +12,6 @@ def details(title, content):
     return f"<details>\n<summary><strong>{escape(title)}</strong></summary>\n\n{content}\n\n</details>"
 
 
-def example(command, sample):
-    line = shlex.quote(command)
-    for token in shlex.split(sample["arguments"]):
-        word = shlex.quote(token)
-        if token.startswith("--") and len(line.rsplit("\n", 1)[-1]) > 55:
-            line += " \\\n   "
-        line += " " + word
-    return code(line)
-
-
 def flags(options):
     return "\n".join(f"- `--{o['name']}` ({o['type']}) — {o['description']}" for o in options)
 
@@ -32,7 +21,8 @@ def render(data):
     docs = data.get("documentation", {})
     commands = data["commands"]
     run = commands["run"]
-    samples = run.get("examples", [])
+    from generate_contract import format_example
+    samples = data.get("examples", [])
     title = escape(meta["title"])
     header = [f'<h1 align="center">{title}</h1>', '<br />',
               f'<div align="center">\n    <img src="./src/img/logo.svg" alt="{title}" height="100">\n</div>',
@@ -71,7 +61,7 @@ def render(data):
                                       row(f'![{p["alt"]}]({p["image"]})' for p in previews)]))
     if samples:
         subsection("Quick start")
-        current.extend([samples[0]["title"], example(run["command"], samples[0])])
+        current.extend([samples[0]["title"], code(format_example(data, samples[0]))])
 
     requirements = docs.get("requirements", {})
     if requirements:
@@ -82,14 +72,14 @@ def render(data):
                 current.append("\n".join("- " + item for item in requirements[key]))
     if docs.get("installation"):
         section("Installation")
-        current.extend([docs["installation"], code("chmod +x " + run["command"] + "\n" + run["command"] + " --help")])
+        current.extend([docs["installation"], code("chmod +x " + run["command"] + "\n" + commands["help"]["command"])])
 
     section("Usage")
-    current.append(run["description"])
+    current.append("Run the examples from the project folder. Replace the sample paths with your own.")
     if len(samples) > 1:
         subsection("Examples")
         for sample in samples[1:]:
-            body = example(run["command"], sample)
+            body = code(format_example(data, sample))
             if sample.get("image"):
                 body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
             current.append(details(sample["title"], body))
@@ -104,12 +94,8 @@ def render(data):
                 label += " → " + ", ".join(group["allowed-output-formats"])
             current.append(details(label, flags(group["options"])))
     subsection("Commands")
-    current.append(code(run["command"] + " --help\n" + run["command"] + " --describe"))
-    for name, spec in commands.items():
-        if name not in ("run", "build"):
-            current.extend([spec["description"], code(spec["command"])])
-            for item in spec.get("examples", []):
-                current.append(details(item["title"], example(spec["command"], item)))
+    for spec in commands.values():
+        current.extend([spec["description"], code(spec["command"])])
     if docs.get("output"):
         subsection("Output")
         current.append(docs["output"])
@@ -119,8 +105,8 @@ def render(data):
     section("Building the Binary")
     build = commands["build"]
     current.extend([build["description"], code("\n".join([*docs.get("build-setup", []), build["command"]]))])
-    for item in build.get("examples", []):
-        current.append(details(item["title"], example(build["command"], item)))
+    if docs.get("build-setup"):
+        current.insert(1, "Start in the workspace root and install the dependencies before building.")
 
     header.extend(['<br />', '<p align="center">\n    ' + ' ·\n    '.join(links) + '\n</p>', '<br />'])
     divider = "\n\n---\n\n<br>\n<br>\n\n"
