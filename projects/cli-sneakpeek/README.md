@@ -35,10 +35,6 @@
 
 ---
 
-<br>
-<br>
-<br>
-
 ## Overview
 
 Choose one frame, skim a whole video or watch a few seconds on a loop. SneakPeek made all three previews below from the same six-second clip.
@@ -70,7 +66,6 @@ Open `thumbnail.webp` beside the original. The preview keeps the image proportio
 
 <br>
 <br>
-<br>
 
 ## Requirements
 
@@ -89,7 +84,6 @@ The first build needs the full workspace, Xcode Command Line Tools, Homebrew, No
 
 <br>
 <br>
-<br>
 
 ## Download
 
@@ -106,7 +100,6 @@ chmod +x ./dist/sneakpeek
 
 ---
 
-<br>
 <br>
 <br>
 
@@ -262,7 +255,6 @@ SneakPeek saves the preview at the requested path and prints a JSON response. Fo
 
 <br>
 <br>
-<br>
 
 ## Updating
 
@@ -270,7 +262,6 @@ Replace the executable with the newer build. If you build from source, refresh t
 
 ---
 
-<br>
 <br>
 <br>
 
@@ -291,7 +282,6 @@ The build verifies downloaded archives, compiles the native code and signs the e
 
 ---
 
-<br>
 <br>
 <br>
 
