@@ -1,0 +1,418 @@
+#include "project.hpp"
+#include <unistd.h>
+#include <sys/stat.h>
+#include <fnmatch.h>
+#include <fcntl.h>
+#include <cerrno>
+#include <cstring>
+#define PCRE2_CODE_UNIT_WIDTH 8
+#include <pcre2.h>
+namespace cli {
+string read(const Path &path) {
+    ifstream stream(path, ios::binary);
+    if (!stream)
+        throw runtime_error("Cannot read " + path.string());
+    string value(istreambuf_iterator<char>(stream), {});
+    if (stream.bad())
+        throw runtime_error("Cannot read " + path.string());
+    return value;
+}
+string trim(string s) {
+    auto first = s.find_first_not_of(" \t\n\r");
+    return first == string::npos ? "" : s.substr(first, s.find_last_not_of(" \t\n\r") - first + 1);
+}
+Strings lines(const string &s) {
+    istringstream input(s);
+    Strings out;
+    for (string line; getline(input, line);) {
+        if (line.ends_with('\r'))
+            line.pop_back();
+        out.push_back(line);
+    }
+    return out;
+}
+string join(const Strings &list, const string &sep) {
+    string out;
+    for (size_t i = 0; i < list.size(); ++i) {
+        if (i)
+            out += sep;
+        out += list[i];
+    }
+    return out;
+}
+vector<Match> matches(const string &s, const string &pattern, bool firstOnly) {
+    using Compiled = unique_ptr<pcre2_code, decltype(&pcre2_code_free)>;
+    static map<string, Compiled> patterns;
+    auto it = patterns.find(pattern);
+    if (it == patterns.end()) {
+        int err;
+        size_t offset;
+        auto *re = pcre2_compile((PCRE2_SPTR)pattern.data(), pattern.size(), 0, &err, &offset, nullptr);
+        if (!re)
+            throw runtime_error("Invalid expression at " + to_string(offset) + ": " + pattern);
+        it = patterns.emplace(pattern, Compiled(re, pcre2_code_free)).first;
+    }
+    auto *re = it->second.get();
+    unique_ptr<pcre2_match_data, decltype(&pcre2_match_data_free)> data(
+        pcre2_match_data_create_from_pattern(re, nullptr), pcre2_match_data_free);
+    vector<Match> result;
+    for (size_t pos = 0; pos <= s.size();) {
+        int n = pcre2_match(re, (PCRE2_SPTR)s.data(), s.size(), pos, 0, data.get(), nullptr);
+        if (n == PCRE2_ERROR_NOMATCH)
+            break;
+        if (n < 0)
+            throw runtime_error("Expression match failed: " + to_string(n));
+        auto *offsets = pcre2_get_ovector_pointer(data.get());
+        Match m{offsets[0], {}};
+        for (int i = 0; i < n; i++)
+            m.groups.push_back(offsets[2 * i] == PCRE2_UNSET
+                                   ? ""
+                                   : s.substr(offsets[i * 2], offsets[i * 2 + 1] - offsets[i * 2]));
+        result.push_back(move(m));
+        if (firstOnly)
+            break;
+        pos = max(offsets[1], offsets[0] + 1);
+    }
+    return result;
+}
+bool contains(const string &s, const string &pattern) { return !matches(s, pattern, true).empty(); }
+Project::Project(Path path) : root(move(path)) {
+    executable = root.filename().string();
+    if (executable.starts_with("cli-"))
+        executable.erase(0, 4);
+    if (executable == "." || executable == "..")
+        executable.clear();
+    binary = root / "dist" / executable;
+    inventory();
+}
+bool Project::validRoot() const {
+    return root.parent_path().filename() == "projects" &&
+           root.parent_path().parent_path().filename() == "workspace";
+}
+void Project::inventory() {
+    files.clear();
+    for (fs::recursive_directory_iterator it(root), end; it != end; ++it) {
+        auto type = it->symlink_status();
+        string name = it->path().lexically_relative(root);
+        if (it->path().filename() == ".git" || it->path().filename() == ".github")
+            it.disable_recursion_pending();
+        files.push_back({name, fs::is_directory(type), fs::is_regular_file(type), fs::is_symlink(type)});
+    }
+    sort(files.begin(), files.end(), [](auto &a, auto &b) { return a.path < b.path; });
+}
+bool Project::dir(const string &name) const {
+    return any_of(files.begin(), files.end(), [&](auto &f) { return f.path == name && f.directory; });
+}
+bool Project::file(const string &name) const {
+    return any_of(files.begin(), files.end(), [&](auto &f) { return f.path == name && f.regular; });
+}
+void Project::fail(string message, string path, int line, string suggestion) {
+    findings.push_back({{"rule", rule->name},
+                        {"priority", rule->priority},
+                        {"path", path.empty() ? target : path},
+                        {"line", line ? Json(line) : Json(nullptr)},
+                        {"message", message},
+                        {"suggestion", suggestion.empty() ? rule->description : suggestion},
+                        {"fixed", false}});
+}
+void Project::requireFile(string name) {
+    if (!file(name))
+        fail(name + " is missing or is not a regular file at the project root.", name, 0,
+             "Create " + name + " in the project root.");
+}
+void Project::only(const string &folder, bool dirs) {
+    for (auto &f : files)
+        if (Path(f.path).parent_path() == folder && !(dirs ? f.directory : f.regular))
+            fail("Unexpected entry.", f.path);
+}
+const Document &Project::doc() {
+    if (!contract) {
+        if (!file("contract.yaml"))
+            throw Invalid("Expected a regular contract.yaml file.");
+        contract = parse(read(root / "contract.yaml"));
+    }
+    return *contract;
+}
+const vector<Slice> &Project::architectures() {
+    if (!slices)
+        slices = inspectBinary(binary);
+    return *slices;
+}
+void Project::source(const function<void(const File &, const string &)> &fn, bool runtime) {
+    for (auto &f : files) {
+        if (!f.regular || !f.path.starts_with("src/") || f.path.starts_with("src/img/") ||
+            f.path.starts_with("src/models/") || f.path.starts_with("src/runtimes/") ||
+            f.path.ends_with(".md") || (runtime && f.path.starts_with("src/tools/")))
+            continue;
+        auto [it, inserted] = text.try_emplace(f.path);
+        if (inserted) {
+            ifstream stream(root / f.path, ios::binary);
+            if (!stream)
+                throw runtime_error("Cannot read " + f.path);
+            char buf[8192];
+            stream.read(buf, sizeof(buf));
+            if (memchr(buf, 0, stream.gcount()))
+                continue;
+            it->second.assign(buf, stream.gcount());
+            if (stream)
+                it->second.append(istreambuf_iterator<char>(stream), {});
+        }
+        if (!it->second.empty())
+            fn(f, it->second);
+    }
+}
+void Project::scan(const Strings &patterns, string suggestion, bool runtime) {
+    source(
+        [&](auto &f, const string &raw) {
+            string s = raw;
+            for (auto &m : matches(s, R"((?m)^[ \t]*(?:#|//).*)"))
+                s.replace(m.offset, m.groups[0].size(), m.groups[0].size(), ' ');
+            for (size_t i = 0; (i = s.find("\\\n", i)) != string::npos;)
+                s.replace(i, 2, "  ");
+            set<int> found;
+            for (auto &pattern : patterns)
+                for (auto &m : matches(s, pattern))
+                    found.insert(1 + count(raw.begin(), raw.begin() + m.offset, '\n'));
+            for (int line : found)
+                fail(rule->description, f.path, line, suggestion);
+        },
+        runtime);
+}
+void Project::native(const string &suffix, const function<void(const string &, const Syntax &)> &fn) {
+    source(
+        [&](auto &f, auto &s) {
+            if (!f.path.ends_with(suffix))
+                return;
+            if (!syntax.contains(f.path))
+                syntax.emplace(f.path, inspectSyntax(f.path, s));
+            fn(f.path, syntax.at(f.path));
+        },
+        true);
+}
+
+// Replace only unchanged, unlinked regular files, never a symlink or a hard link.
+static void publish(const Path &path, const string &original, const string &updated) {
+    if (original == updated)
+        return;
+    struct stat before{}, now{};
+    if (lstat(path.c_str(), &before) || !S_ISREG(before.st_mode) || before.st_nlink != 1)
+        return;
+    string tmp = path.string() + ".XXXXXX";
+    int fd = mkstemp(tmp.data());
+    if (fd < 0)
+        throw runtime_error("Cannot stage " + path.string());
+    try {
+        for (size_t pos = 0; pos < updated.size();) {
+            auto n = write(fd, updated.data() + pos, updated.size() - pos);
+            if (n <= 0)
+                throw runtime_error("Write failed");
+            pos += n;
+        }
+        if (fchmod(fd, before.st_mode & 0777) || fsync(fd) || lstat(path.c_str(), &now) ||
+            before.st_ino != now.st_ino || now.st_nlink != 1 || read(path) != original)
+            throw runtime_error("Cannot safely replace " + path.string());
+        fs::rename(tmp, path);
+    } catch (...) {
+        close(fd);
+        unlink(tmp.c_str());
+        throw;
+    }
+    close(fd);
+}
+void Project::ignore(bool apply) {
+    Path path = root / ".gitignore";
+    if (!file(".gitignore")) {
+        if (apply) {
+            int fd = open(path.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0644);
+            if (fd < 0) {
+                if (errno == EEXIST)
+                    return;
+                throw runtime_error("Cannot create .gitignore");
+            }
+            auto n = write(fd, "/dist/\n", 7);
+            close(fd);
+            if (n != 7)
+                throw runtime_error("Cannot write .gitignore");
+        }
+        return;
+    }
+    auto s = read(path);
+    bool ignored = false;
+    for (auto pattern : lines(s)) {
+        if (pattern.starts_with("\xef\xbb\xbf"))
+            pattern.erase(0, 3);
+        while (pattern.ends_with(" "))
+            pattern.pop_back();
+        if (pattern.empty() || pattern.front() == '#')
+            continue;
+        bool negate = pattern.front() == '!';
+        if (negate)
+            pattern.erase(0, 1);
+        if (pattern.starts_with('/'))
+            pattern.erase(0, 1);
+        if (pattern.starts_with("**/"))
+            pattern.erase(0, 3);
+        if (pattern.ends_with('/'))
+            pattern.pop_back();
+        if (fnmatch(pattern.c_str(), "dist", FNM_PATHNAME) == 0)
+            ignored = !negate;
+    }
+    if (ignored)
+        return;
+    if (!apply) {
+        fail("Add /dist/ to the root .gitignore after any conflicting patterns.", ".gitignore");
+        return;
+    }
+    string nl = s.find("\r\n") == string::npos ? "\n" : "\r\n";
+    publish(path, s, s + (s.empty() || s.ends_with('\n') ? "" : nl) + "/dist/" + nl);
+}
+static string formatted(const Document &doc) {
+    const auto &data = doc.data;
+    const string &raw = doc.text;
+    if (!data.is_object() || data.size() != 2 || !data.contains("metadata") || !data.contains("options") ||
+        !doc.comments.empty())
+        return raw;
+    auto rows = lines(raw);
+    int m = doc.keyLines.at("/metadata") - 1, o = doc.keyLines.at("/options") - 1;
+    if (m < 0 || o < 0 || trim(rows.at(m)) != "metadata:" || trim(rows.at(o)) != "options:")
+        return raw;
+    for (int i = 0; i < min(m, o); i++)
+        if (!trim(rows[i]).empty())
+            return raw;
+    string nl = raw.find("\r\n") == string::npos ? "\n" : "\r\n", end = raw.ends_with('\n') ? nl : "";
+    if (join(rows, nl) + end != raw)
+        return raw;
+    Strings fields(rows.begin() + m + 1, m < o ? rows.begin() + o : rows.end());
+    while (!fields.empty() && trim(fields.back()).empty())
+        fields.pop_back();
+    if (fields.size() == 3) {
+        map<string, string> byName;
+        for (auto &field : fields)
+            byName[trim(field.substr(0, field.find(':')))] = field;
+        if (byName.contains("id") && byName.contains("title") && byName.contains("description"))
+            fields = {byName["id"], byName["title"], byName["description"]};
+    }
+    Strings options(rows.begin() + o, o < m ? rows.begin() + m : rows.end());
+    if (o < m)
+        while (!options.empty() && trim(options.back()).empty())
+            options.pop_back();
+    string out = "metadata:" + nl + join(fields, nl) + nl + nl + join(options, nl) + end;
+    return nlohmann::json(parse(out).data) == nlohmann::json(data) ? out : raw;
+}
+void Project::repair() {
+    if (!dir("src") && !fs::exists(fs::symlink_status(root / "src")))
+        fs::create_directory(root / "src");
+    if (fs::is_directory(fs::symlink_status(root / "src")) &&
+        !fs::exists(fs::symlink_status(root / "src/img")))
+        fs::create_directory(root / "src/img");
+    ignore(true);
+    if (file("contract.yaml")) {
+        try {
+            auto &d = doc();
+            publish(root / "contract.yaml", d.text, formatted(d));
+        } catch (const Invalid &) { /* Invalid YAML is report-only. */
+        }
+        contract.reset();
+    }
+    inventory();
+}
+
+Json Project::run() {
+    Json fixed = Json::array(), violations = Json::array(), errors = Json::array(), skipped = Json::object();
+    auto skip = [&](string reason) { skipped[reason] = skipped.value(reason, 0) + 1; };
+    auto problem = [&](string msg, string path, string hint) {
+        errors.push_back({{"rule", rule ? Json(rule->name) : Json(nullptr)},
+                          {"priority", rule ? Json(rule->priority) : Json(nullptr)},
+                          {"path", path},
+                          {"line", nullptr},
+                          {"message", msg},
+                          {"suggestion", hint},
+                          {"fixed", false}});
+    };
+    auto evaluate = [&](const Rule &r) {
+        rule = &r;
+        findings = Json::array();
+        target = ".";
+        if (r.name.starts_with("cli.source."))
+            target = "src";
+        if (r.name.starts_with("cli.source.contract."))
+            target = "contract.yaml";
+        if (r.name.starts_with("cli.binary.") || r.name.starts_with("cli.behavior."))
+            target = "dist/" + executable;
+        try {
+            r.check(*this);
+        } catch (const Invalid &e) {
+            fail(e.what());
+        }
+    };
+    map<string, Json> original;
+    if (validRoot() && !executable.empty() && root.filename().string().starts_with("cli-")) {
+        for (auto &r : rules())
+            if (r.repairable) {
+                try {
+                    evaluate(r);
+                    if (!findings.empty())
+                        original[r.name] = findings;
+                } catch (const exception &) { /* Report execution errors during the final pass. */
+                }
+            }
+        rule = nullptr;
+        if (!original.empty())
+            try {
+                repair();
+            } catch (const exception &e) {
+                problem(e.what(), ".", "Check write access and retry.");
+                inventory();
+            }
+    }
+    bool built = fs::exists(fs::symlink_status(root / "dist"));
+    bool usable = dir("dist") && file("dist/" + executable) && fs::file_size(binary) &&
+                  access(binary.c_str(), X_OK) == 0;
+    auto env = getenv("CLI_TRUSTED_BINARY");
+    bool trusted = usable && env && binary.string() == env;
+    if (usable && !trusted)
+        problem("The executable has not been marked as trusted.", "dist/" + executable,
+                "Set CLI_TRUSTED_BINARY to " + binary.string() + " only if you trust this build.");
+    int passed = 0;
+    for (auto &r : rules()) {
+        bool distribution = r.name.starts_with("cli.binary.distribution.");
+        bool launches = r.name.starts_with("cli.behavior.") ||
+                        r.name.starts_with("cli.binary.distribution.require-standalone-");
+        if (r.name.starts_with("cli.source.contract.") && !file("contract.yaml")) {
+            skip("No regular contract.yaml");
+            continue;
+        }
+        if (launches || r.name.starts_with("cli.binary.")) {
+            if (!built) {
+                skip("No dist folder");
+                continue;
+            }
+            if (!usable && (launches || !distribution)) {
+                skip("No usable executable");
+                continue;
+            }
+            if (launches && !trusted) {
+                skip("No trusted executable supplied");
+                continue;
+            }
+        }
+        try {
+            evaluate(r);
+            if (!findings.empty()) {
+                for (auto &item : findings)
+                    violations.push_back(item);
+            } else if (original.contains(r.name)) {
+                for (auto item : original.at(r.name)) {
+                    item["fixed"] = true;
+                    fixed.push_back(item);
+                }
+            } else
+                ++passed;
+        } catch (const exception &e) {
+            problem(e.what(), target, "Resolve the check error and rerun the enforcer.");
+        }
+    }
+    return {{"project", root.string()}, {"total", rules().size()},  {"passed", passed}, {"skipped", skipped},
+            {"fixed", fixed},           {"violations", violations}, {"errors", errors}};
+}
+}

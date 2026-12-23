@@ -10,7 +10,7 @@ Run the Apple Silicon macOS executable from this folder.
 ./dist/enforce-cli-project --project "../cli-sneakpeek"
 ```
 
-Only the executable needs to travel. Python, Node.js, JSONata, the contract and the rules are bundled. Startup extracts the runtime into a private temporary directory. The executable uses macOS codesign for signature checks. The local build is ad hoc signed.
+Only the executable needs to travel. The native binary includes the rules, contract, schema, Clang parser and JSONata library. It uses macOS JavaScriptCore for contract expressions and Security for signature checks. It runs without Python, Node.js or runtime extraction. The local build is ad hoc signed.
 
 ## Source languages
 
@@ -18,7 +18,7 @@ Use `src/main.mm` for the entry point, `.cpp` for ordinary C++ code, `.mm` for O
 
 The bundled Clang parser inspects syntax in each file. It checks direct Apple framework includes in C++ implementations against the frameworks installed on this Mac. It does not compile the project or require an SDK. Missing headers and conditional code can affect detection.
 
-Build scripts under `src/tools/`, bundled assets under `src/img/`, `src/models/` and `src/runtimes/`, and JSON, YAML, Markdown and text files are outside the application language checks. The current Python enforcer reports its own language violations until it is migrated.
+Build scripts under `src/tools/`, bundled assets under `src/img/`, `src/models/` and `src/runtimes/`, and JSON, YAML, Markdown and text files are outside the application language checks.
 
 ## Automatic fixes
 
@@ -36,45 +36,27 @@ These repairs cover eight rules. The remaining rules only report violations. The
 
 Each entry includes `rule`, `priority`, `path`, `line`, `message`, `suggestion` and `fixed`. Paths are project-relative. Lines start at 1 and are null when unavailable. Fixed entries refer to the original location. Runner errors without a specific rule have a null rule and priority. The passed count excludes repaired rules. One rule can report several findings.
 
-## Run from source
-
-From the workspace root, install the dependencies once with Python 3.9+ and Node.js 26.
-
-```sh
-python3 -m pip install --target vendor/cli-projects -r projects/cli-enforce-cli-project/src/helpers/requirements.txt
-npm ci --ignore-scripts
-```
-
-From the enforcer project folder, pass the path to a CLI project directly inside `workspace/projects/`.
-
-```sh
-./src/main.py --project "../cli-sneakpeek"
-./src/main.py --project "../cli-enforce-cli-project"
-```
-
-Use `--help` for usage or `--describe` for the full contract. A clean check exits with 0. Violations or incomplete checks return 1. The report groups skipped rules by reason.
+Use `--help` for usage or `--describe` for the full contract. A clean check exits with 0. Violations or incomplete checks return 1. Invalid options return 2 and unreadable input returns 3.
 
 ## Rebuild on Apple Silicon
 
-Install the workspace Node dependencies as above. Use the official standalone Node.js 26 distribution with its license, Python 3.12 and the macOS Command Line Tools. Run these commands from the enforcer project folder.
+Install the macOS Command Line Tools and Homebrew dependencies. The build uses LLVM 21 and the workspace copy of JSONata. From the workspace root run
 
 ```sh
-build_env=$(mktemp -d)
-python3.12 -m venv "$build_env"
-source "$build_env/bin/activate"
-python3 -m pip install pyinstaller==6.19.0 -r src/helpers/requirements.txt
+brew install llvm@21 nlohmann-json libyaml pcre2 zstd
+npm ci --ignore-scripts
+cd projects/cli-enforce-cli-project
 ./src/tools/build.sh
-deactivate
 ```
 
-The build replaces `dist/enforce-cli-project` only after verifying the signature.
+The build generates the rule registry from filenames and first-line `@description` comments. It replaces `dist/enforce-cli-project` only after verifying the signature.
 
 ## Built projects
 
 Without `dist/`, the runner skips binary and behavior checks. When a build exists, the runner inspects the file but only launches it if `CLI_TRUSTED_BINARY` matches its absolute path. For a trusted local build, set this variable for one invocation.
 
 ```sh
-CLI_TRUSTED_BINARY="$(cd ../cli-sneakpeek && pwd -P)/dist/sneakpeek" ./src/main.py --project "../cli-sneakpeek"
+CLI_TRUSTED_BINARY="$(cd ../cli-sneakpeek && pwd -P)/dist/sneakpeek" ./dist/enforce-cli-project --project "../cli-sneakpeek"
 ```
 
 ## Source
