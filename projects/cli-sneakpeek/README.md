@@ -1,10 +1,12 @@
 <br />
 
+<h1 align="center">SneakPeek</h1>
+
+<br />
+
 <div align="center">
     <img src="./src/img/logo.svg" alt="SneakPeek" height="100">
 </div>
-
-<p align="center">SneakPeek</p>
 
 <br />
 
