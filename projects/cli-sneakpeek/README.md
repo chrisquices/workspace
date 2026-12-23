@@ -72,142 +72,31 @@ chmod +x ./dist/sneakpeek
 
 Run the examples from the project folder. Replace the sample paths with your own.
 
-### 4.1 Examples
+### 4.1 Commands
 
-<details>
-<summary><strong>Create a thumbnail up to 640 pixels wide</strong></summary>
-
-```bash
-./dist/sneakpeek \
-    --input photo.jpg \
-    --output thumbnail.webp \
-    --overwrite-output false \
-    --type static-from-image \
-    --width 640 \
-    --height auto \
-    --fit contain \
-    --quality 85
-```
-
-</details>
-
-<details>
-<summary><strong>Draw a waveform for the first ten seconds</strong></summary>
-
-![Draw a waveform for the first ten seconds](.github/previews/waveform.webp)
+Build SneakPeek.
 
 ```bash
-./dist/sneakpeek \
-    --input music.wav \
-    --output waveform.webp \
-    --overwrite-output false \
-    --type waveform-image-from-audio \
-    --width 1200 \
-    --height 120 \
-    --quality 95 \
-    --start-time 0 \
-    --end-time 10 \
-    --waveform-color '#89FAC6' \
-    --background-color '#013743'
+./build.sh
 ```
 
-</details>
-
-<details>
-<summary><strong>Capture a frame at 0.6 seconds</strong></summary>
+Generate a preview.
 
 ```bash
-./dist/sneakpeek \
-    --input lake.mp4 \
-    --output lake.webp \
-    --overwrite-output false \
-    --type static-from-video \
-    --width 640 \
-    --height auto \
-    --fit contain \
-    --quality 90 \
-    --timestamp 0.6
+./dist/sneakpeek
 ```
 
-</details>
-
-<details>
-<summary><strong>Make a timestamped contact sheet</strong></summary>
+Show available options.
 
 ```bash
-./dist/sneakpeek \
-    --input lake.mp4 \
-    --output sheet.webp \
-    --overwrite-output false \
-    --type contact-sheet-from-video \
-    --tile-width 320 \
-    --tile-height 180 \
-    --fit contain \
-    --quality 88 \
-    --tile-rows 2 \
-    --tile-columns 2 \
-    --include-timestamps true
+./dist/sneakpeek --help
 ```
 
-</details>
-
-<details>
-<summary><strong>Animate the first six seconds</strong></summary>
+Export the machine-readable contract.
 
 ```bash
-./dist/sneakpeek \
-    --input lake.mp4 \
-    --output day-night.webp \
-    --overwrite-output false \
-    --type animated-from-video \
-    --width 480 \
-    --height auto \
-    --fit contain \
-    --quality 80 \
-    --start-time 0 \
-    --end-time 6 \
-    --cut-count 1 \
-    --cut-duration 6 \
-    --frames-per-second 12
+./dist/sneakpeek --describe
 ```
-
-</details>
-
-<details>
-<summary><strong>Preview the first page of a PDF</strong></summary>
-
-```bash
-./dist/sneakpeek \
-    --input report.pdf \
-    --output cover.webp \
-    --overwrite-output false \
-    --type static-from-document \
-    --width 600 \
-    --height 800 \
-    --fit contain \
-    --quality 85 \
-    --page-number 1
-```
-
-</details>
-
-<details>
-<summary><strong>Save a ten-second MP3 sample</strong></summary>
-
-```bash
-./dist/sneakpeek \
-    --input recording.mp3 \
-    --output sample.mp3 \
-    --overwrite-output false \
-    --type sample-from-audio \
-    --start-time 0 \
-    --end-time 10 \
-    --bitrate 192 \
-    --cut-count 1 \
-    --cut-duration 10
-```
-
-</details>
 
 ### 4.2 Parameters
 
@@ -350,33 +239,144 @@ Run the examples from the project folder. Replace the sample paths with your own
 
 </details>
 
-### 4.3 Commands
+### 4.3 Examples
 
-Build SneakPeek.
-
-```bash
-./build.sh
-```
-
-Generate a preview.
+<details>
+<summary><strong>Create a thumbnail up to 640 pixels wide</strong></summary>
 
 ```bash
-./dist/sneakpeek
+./dist/sneakpeek \
+    --input photo.jpg \
+    --output thumbnail.webp \
+    --overwrite-output false \
+    --type static-from-image \
+    --width 640 \
+    --height auto \
+    --fit contain \
+    --quality 85
 ```
 
-Show available options.
+</details>
+
+<details>
+<summary><strong>Draw a waveform for the first ten seconds</strong></summary>
+
+![Draw a waveform for the first ten seconds](.github/previews/waveform.webp)
 
 ```bash
-./dist/sneakpeek --help
+./dist/sneakpeek \
+    --input music.wav \
+    --output waveform.webp \
+    --overwrite-output false \
+    --type waveform-image-from-audio \
+    --width 1200 \
+    --height 120 \
+    --quality 95 \
+    --start-time 0 \
+    --end-time 10 \
+    --waveform-color '#89FAC6' \
+    --background-color '#013743'
 ```
 
-Export the machine-readable contract.
+</details>
+
+<details>
+<summary><strong>Capture a frame at 0.6 seconds</strong></summary>
 
 ```bash
-./dist/sneakpeek --describe
+./dist/sneakpeek \
+    --input lake.mp4 \
+    --output lake.webp \
+    --overwrite-output false \
+    --type static-from-video \
+    --width 640 \
+    --height auto \
+    --fit contain \
+    --quality 90 \
+    --timestamp 0.6
 ```
 
-### 4.4 Output
+</details>
+
+<details>
+<summary><strong>Make a timestamped contact sheet</strong></summary>
+
+```bash
+./dist/sneakpeek \
+    --input lake.mp4 \
+    --output sheet.webp \
+    --overwrite-output false \
+    --type contact-sheet-from-video \
+    --tile-width 320 \
+    --tile-height 180 \
+    --fit contain \
+    --quality 88 \
+    --tile-rows 2 \
+    --tile-columns 2 \
+    --include-timestamps true
+```
+
+</details>
+
+<details>
+<summary><strong>Animate the first six seconds</strong></summary>
+
+```bash
+./dist/sneakpeek \
+    --input lake.mp4 \
+    --output day-night.webp \
+    --overwrite-output false \
+    --type animated-from-video \
+    --width 480 \
+    --height auto \
+    --fit contain \
+    --quality 80 \
+    --start-time 0 \
+    --end-time 6 \
+    --cut-count 1 \
+    --cut-duration 6 \
+    --frames-per-second 12
+```
+
+</details>
+
+<details>
+<summary><strong>Preview the first page of a PDF</strong></summary>
+
+```bash
+./dist/sneakpeek \
+    --input report.pdf \
+    --output cover.webp \
+    --overwrite-output false \
+    --type static-from-document \
+    --width 600 \
+    --height 800 \
+    --fit contain \
+    --quality 85 \
+    --page-number 1
+```
+
+</details>
+
+<details>
+<summary><strong>Save a ten-second MP3 sample</strong></summary>
+
+```bash
+./dist/sneakpeek \
+    --input recording.mp3 \
+    --output sample.mp3 \
+    --overwrite-output false \
+    --type sample-from-audio \
+    --start-time 0 \
+    --end-time 10 \
+    --bitrate 192 \
+    --cut-count 1 \
+    --cut-duration 10
+```
+
+</details>
+
+### 4.4 Outputs
 
 SneakPeek writes the preview to the requested path and prints JSON. Read `result.outputs` to find the generated files. A sprite sheet can span several files when the grid fills up.
 

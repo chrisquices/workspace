@@ -75,13 +75,9 @@ def render(data):
 
     section("Usage")
     current.append("Run the examples from the project folder. Replace the sample paths with your own.")
-    if samples:
-        subsection("Examples")
-        for sample in samples:
-            body = code(format_example(data, sample))
-            if sample.get("image"):
-                body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
-            current.append(details(sample["title"], body))
+    subsection("Commands")
+    for spec in commands.values():
+        current.extend([spec["description"], code(spec["command"])])
     options = data.get("options", [])
     common = [o for o in options if "name" in o]
     groups = [o for o in options if "when-type" in o]
@@ -95,11 +91,15 @@ def render(data):
         if group.get("allowed-output-formats"):
             label += " → " + ", ".join(group["allowed-output-formats"])
         current.append(details(label, flags(group["options"])))
-    subsection("Commands")
-    for spec in commands.values():
-        current.extend([spec["description"], code(spec["command"])])
+    if samples:
+        subsection("Examples")
+        for sample in samples:
+            body = code(format_example(data, sample))
+            if sample.get("image"):
+                body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
+            current.append(details(sample["title"], body))
     if docs.get("output"):
-        subsection("Output")
+        subsection("Outputs")
         current.append(docs["output"])
     if docs.get("updating"):
         section("Updating")
