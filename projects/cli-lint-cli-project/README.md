@@ -1,63 +1,117 @@
-# Lint CLI Project
+<h1 align="center">Lint CLI Project</h1>
 
-Check one CLI project, apply available fixes automatically and report the changes and remaining violations as JSON.
+<br />
 
-## Standalone executable
+<div align="center">
+    <img src="./src/img/logo.svg" alt="Lint CLI Project" height="100">
+</div>
 
-Run the Apple Silicon macOS executable from this folder.
+<br />
 
-```sh
-./dist/lint-cli-project --project "../cli-sneakpeek"
-```
+<p align="center">
+    Check a CLI project, apply available fixes automatically and report remaining violations.
+    <br />
+    <br />
+    <br />
+    <img height="32" src="https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&amp;logo=cplusplus&amp;logoColor=white" alt="C++" />
+    <img height="32" src="https://img.shields.io/badge/macOS-111111?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS" />
+</p>
 
-Only the executable needs to travel. The native binary includes the rules, contract, schema, Clang parser and JSONata library. It uses macOS JavaScriptCore for contract expressions and Security for signature checks. It runs without Python, Node.js or runtime extraction. The local build is ad hoc signed.
+<br />
 
-## Source languages
+<p align="center">
+    <a href="#1-what-is-lint-cli-project">What is Lint CLI Project?</a> ·
+    <a href="#2-requirements">Requirements</a> ·
+    <a href="#3-usage">Usage</a> ·
+    <a href="#4-building-the-binary">Building the Binary</a>
+</p>
 
-Use `src/main.mm` for the entry point, `.cpp` for ordinary C++ code, `.mm` for Objective-C++ implementations, `.hpp` for C++ headers and `.metal` for shaders. Keep Apple framework imports in Objective-C++ implementations.
+<br />
 
-The bundled Clang parser inspects syntax in each file. It checks direct Apple framework includes in C++ implementations against the frameworks installed on this Mac. It does not compile the project or require an SDK. Missing headers and conditional code can affect detection.
+## 1. What is Lint CLI Project?
 
-Build scripts under `src/tools/`, bundled assets under `src/img/`, `src/models/` and `src/runtimes/`, and JSON, YAML, Markdown and text files are outside the application language checks.
+**Only check builds you trust.** If the expected executable exists in `dist/`, the linter runs it with your permissions. Without a build, it skips binary and behavior checks.
 
-## Automatic fixes
+The linter edits only `cli-*` folders directly inside `projects/`. It creates missing source and image folders, updates ignore rules and repairs contract formatting when the parsed values stay unchanged. The bundled Clang parser checks source syntax without compiling the project. Missing headers and conditional code can affect detection.
 
-The runner edits only project folders named `cli-*` directly inside this workspace’s `projects/` folder. It applies fixes before running the checks.
+The linter prints a readable terminal report. Redirect output to get JSON, which lists repairs under `result.fixed`, unresolved findings under `result.violations` and incomplete checks under `result.errors`. Exit codes are 0 for success, 1 for violations or incomplete checks, 2 for invalid options and 3 for unreadable input.
 
-- Create missing `src/` and `src/img/` folders.
-- Create a missing `.gitignore` and add `/dist/` when the folder is not already ignored.
-- In simple two-section contracts, put `metadata:` first and `options:` last, order the single-line metadata fields and leave one blank line between sections. Write the result only if the parsed values are unchanged.
-- Convert folded YAML blocks to literal blocks only when the complete parsed contract stays identical. If any block would change a value, leave all folded blocks for manual review.
+---
 
-These repairs cover nine rules. The remaining rules only report violations. The runner leaves unexpected files, permissions and project-specific content alone. Each run returns three lists under `result`.
+## 2. Requirements
 
-- `fixed` lists original findings that passed after repair.
-- `violations` lists unresolved findings, one per location.
-- `errors` lists checks or repairs that could not run.
+### 2.1 Running Lint CLI Project
 
-Each entry includes `rule`, `priority`, `path`, `line`, `message`, `suggestion` and `fixed`. Paths are project-relative. Lines start at 1 and are null when unavailable. Fixed entries refer to the original location. Runner errors without a specific rule have a null rule and priority. The passed count excludes repaired rules. One rule can report several findings.
+- Apple silicon Mac.
 
-Use `--help` for usage or `--describe` for the full contract. A clean check exits with 0. Violations or incomplete checks return 1. Invalid options return 2 and unreadable input returns 3.
+### 2.2 Building from source
 
-## Rebuild on Apple Silicon
+- Xcode Command Line Tools, Homebrew and Python 3 with pip.
+- Internet access to download build dependencies.
+- The build requires llvm@21 21.1.8, libyaml 0.2.5, pcre2 10.47_1 and zstd 1.6.0.
 
-Install the macOS Command Line Tools and Homebrew dependencies. The build uses LLVM 21 and the workspace copy of JSONata. From the workspace root run
+---
 
-```sh
-brew install llvm@21 nlohmann-json libyaml pcre2 zstd
-npm ci --ignore-scripts
-cd projects/cli-lint-cli-project
+## 3. Usage
+
+### 3.1 Commands
+
+Build Lint CLI Project from the project folder.
+
+```bash
 ./build.sh
 ```
 
-The build generates the rule registry from filenames and first-line `@description` comments. It replaces `dist/lint-cli-project` only after verifying the signature.
+Run Lint CLI Project.
 
-## Built projects
+```bash
+./dist/lint-cli-project
+```
 
-Without `dist/`, the runner skips binary and behavior checks. If the expected executable is available, the runner automatically launches it with your permissions to check its behavior. Only check builds you trust.
+Show available options.
 
-## Source
+```bash
+./dist/lint-cli-project --help
+```
 
-- [contract.yaml](contract.yaml) defines the command and its required argument.
-- [Rules](src/rules/) each check one requirement.
-- [Helpers](src/helpers/) provide shared code for the rules.
+Export the machine-readable contract.
+
+```bash
+./dist/lint-cli-project --describe
+```
+
+### 3.2 Parameters
+
+<details>
+<summary><strong>Parameters</strong></summary>
+
+- `--project` (file-path) — Path to the CLI project folder directly inside workspace/projects.
+
+</details>
+
+### 3.3 Examples
+
+<details>
+<summary><strong>Check a CLI project</strong></summary>
+
+```bash
+./dist/lint-cli-project \
+    --project /path/to/workspace/projects/cli-example
+```
+
+</details>
+
+---
+
+## 4. Building the Binary
+
+Build Lint CLI Project from the project folder.
+
+```bash
+brew install llvm@21 libyaml pcre2 zstd
+./build.sh
+```
+
+---
+
+[Back to top ↑](#1-what-is-lint-cli-project)

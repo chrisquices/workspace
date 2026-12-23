@@ -8,6 +8,7 @@ projects:
       build: ./projects/cli-lint-cli-project/build.sh
       run: ./projects/cli-lint-cli-project/dist/lint-cli-project
       help: ./projects/cli-lint-cli-project/dist/lint-cli-project --help
+      describe: ./projects/cli-lint-cli-project/dist/lint-cli-project --describe
 
   cli-lint-workspace:
     description: Check workspace rules and apply available fixes.
@@ -15,6 +16,7 @@ projects:
       build: ./projects/cli-lint-workspace/build.sh
       run: ./projects/cli-lint-workspace/dist/lint-workspace
       help: ./projects/cli-lint-workspace/dist/lint-workspace --help
+      describe: ./projects/cli-lint-workspace/dist/lint-workspace --describe
 
   cli-sneakpeek:
     description: Create one local preview from one file, offline.
@@ -46,6 +48,11 @@ skills:
 
 # Workflows
 workflows:
+  generate-project-readmes:
+    description: Generate each project README from its contract.
+    commands:
+      generate: python3 workflows/generate-project-readmes/generate.py
+
   generate-workspace-index:
     description: Generate workspace.yaml from project contracts, skill descriptions and workflow metadata.
     commands:

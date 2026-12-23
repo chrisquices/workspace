@@ -2,7 +2,7 @@
 
 - [Projects](projects/) — standalone macOS command-line tools
 - [Skills](skills/) — agent instructions
-- [Workflows](workflows/) — indexing and publishing scripts
+- [Workflows](workflows/) — documentation, indexing and publishing scripts
 
 See [workspace.yaml](workspace.yaml) for the command list.
 
@@ -37,16 +37,17 @@ Both linters apply available fixes automatically and report remaining violations
 ./projects/cli-lint-workspace/dist/lint-workspace --workspace "$PWD"
 ```
 
-## Refresh the workspace index
+## Refresh project READMEs and the workspace index
 
-Install PyYAML once for the generator and hook, then regenerate the index after changing a project contract (`contract.yaml`), skill (`SKILL.md`) or workflow declaration (`metadata.yaml`).
+Install PyYAML once. Edit each project’s `contract.yaml` to change its generated README. Refresh the index after changing a contract, skill (`SKILL.md`) or workflow declaration (`metadata.yaml`).
 
 ```bash
 python3 -m pip install --target vendor/sneakpeek-build PyYAML==6.0.3
+python3 workflows/generate-project-readmes/generate.py
 python3 workflows/generate-workspace-index/generate.py
 ```
 
-To enable the [pre-commit hook](.githooks/pre-commit), run `git config core.hooksPath .githooks`. It regenerates and stages `workspace.yaml` from staged declarations and stops the commit if generation fails.
+To enable the [pre-commit hook](.githooks/pre-commit), run `git config core.hooksPath .githooks`. It regenerates and stages project READMEs and `workspace.yaml` from staged declarations and stops the commit if generation fails.
 
 ## Publish to GitHub
 

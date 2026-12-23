@@ -12,7 +12,6 @@ sys.dont_write_bytecode = True
 
 from dependencies import CACHE
 from generate_contract import Contract, PACKAGES, header
-from generate_readme import generate
 from documents import document_flags
 from media import MACOS_MIN, libraries
 
@@ -70,7 +69,6 @@ def build():
         subprocess.run(["codesign", "--verify", "--strict", binary], check=True)
         output = ROOT / "dist" / binary.name
         output.parent.mkdir(exist_ok=True)
-        generate(contract.document, ROOT)
         binary.replace(output)
         print(f"{output} ({output.stat().st_size:,} bytes)")
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh only the tracked index from the exact files being committed."""
+"""Generate project READMEs and the workspace index from staged declarations."""
 
 from pathlib import Path
 import subprocess
@@ -12,7 +12,6 @@ def git(*args):
 
 
 sources = {"projects": "contract.yaml", "skills": "SKILL.md", "workflows": "metadata.yaml"}
-target = Path("workspace.yaml")
 with TemporaryDirectory() as directory:
     root = Path(directory)
     for group in sources:
@@ -36,16 +35,19 @@ with TemporaryDirectory() as directory:
             sys.exit(f"Expected a regular staged file: {name.decode()}")
         (folder / parts[2]).write_bytes(git("cat-file", "blob", blob))
 
-    result = subprocess.run([sys.executable, "-I", "workflows/generate-workspace-index/generate.py",
-                             "--workspace", directory], stdout=subprocess.DEVNULL)
-    if result.returncode:
-        sys.exit("Cannot generate workspace.yaml from staged files. Commit stopped.")
+    for workflow in ("generate-project-readmes", "generate-workspace-index"):
+        result = subprocess.run([sys.executable, "-I", f"workflows/{workflow}/generate.py",
+                                 "--workspace", directory], stdout=subprocess.DEVNULL)
+        if result.returncode:
+            sys.exit(f"{workflow} failed on staged declarations. Commit stopped.")
 
-    output = root / target
-    blob = git("hash-object", "-w", str(output)).decode().strip()
-    tracked = git("ls-files", "--", str(target))
-    if tracked and target.is_file() and not target.is_symlink():
-        current = target.read_bytes()
-        if current == git("show", ":workspace.yaml") and current != output.read_bytes():
-            target.write_bytes(output.read_bytes())
-    git("update-index", "--add", "--cacheinfo", "100644", blob, str(target))
+    for output in [root / "workspace.yaml", *sorted(root.glob("projects/*/README.md"))]:
+        target = output.relative_to(root)
+        blob = git("hash-object", "-w", str(output)).decode().strip()
+        tracked = git("ls-files", "--", str(target))
+        # Leave unstaged changes, deletions and symlinks alone.
+        if tracked and not any(path.is_symlink() for path in (target, *target.parents)) and target.is_file():
+            current = target.read_bytes()
+            if current == git("show", f":{target}") and current != output.read_bytes():
+                target.write_bytes(output.read_bytes())
+        git("update-index", "--add", "--cacheinfo", "100644", blob, str(target))

@@ -2,15 +2,44 @@ metadata:
   id: urn:cli-lint-workspace:contract
   title: Lint Workspace
   description: Check workspace rules and apply available fixes.
+  long_description: |-
+    Check the workspace root, Markdown, skills and workflows. The linter applies available formatting fixes automatically and reports remaining violations. A clean check exits with 0. Remaining violations return 1.
+  tech_stack:
+    - label: C++
+      image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+    - label: macOS
+      image: https://img.shields.io/badge/macOS-111111?style=for-the-badge&logo=apple&logoColor=white
+  requirements:
+    run:
+      - macOS and Python 3 for workflow syntax checks.
+    build:
+      - Xcode Command Line Tools, Homebrew and Python 3 with pip.
+      - Internet access to download build dependencies.
+  how-to-build-the-binary:
+    - brew install libyaml
 
 commands:
   build:
-    description: Build Lint Workspace.
+    description: Build Lint Workspace from the project folder.
     command: ./build.sh
 
   run:
     description: Check the workspace.
     command: ./dist/lint-workspace
+
+  help:
+    description: Show available options.
+    command: ./dist/lint-workspace --help
+
+  describe:
+    description: Export the machine-readable contract.
+    command: ./dist/lint-workspace --describe
+
+examples:
+  - title: Check a workspace
+    command: run
+    arguments:
+      workspace: /path/to/workspace
 
 options:
   - name: workspace

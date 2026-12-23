@@ -1,0 +1,5 @@
+description: Generate each project README from its contract.
+commands:
+  generate:
+    description: Refresh project READMEs.
+    argv: [python3, workflows/generate-project-readmes/generate.py]

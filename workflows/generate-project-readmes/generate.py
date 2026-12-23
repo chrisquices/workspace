@@ -1,7 +1,37 @@
-"""Render the project README from contract data without reading the previous README."""
+"""Generate project READMEs from their contracts."""
 
 from html import escape
+from pathlib import Path
+import argparse
+import re
+import shlex
 import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "vendor/sneakpeek-build"))
+try:
+    import yaml
+except ImportError:
+    sys.exit("Install PyYAML to generate project READMEs.")
+
+
+class ContractLoader(yaml.SafeLoader):
+    pass
+
+
+ContractLoader.add_constructor("!jsonata", ContractLoader.construct_scalar)
+
+
+def format_example(data, sample):
+    command = data["commands"][sample["command"]]["command"]
+    lines = [shlex.join(shlex.split(command))]
+    for name, value in sample["arguments"].items():
+        if not re.fullmatch("[a-z][a-z0-9-]*", name) or not isinstance(value, (str, bool, int, float)):
+            raise ValueError(f"Invalid argument in {sample['title']}: {name}")
+        text = str(value).lower() if isinstance(value, bool) else str(value)
+        lines.append(f"    --{name} {shlex.quote(text)}")
+    return " \\\n".join(lines)
 
 
 def code(command):
@@ -20,7 +50,6 @@ def render(data):
     meta = data["metadata"]
     commands = data["commands"]
     run = commands["run"]
-    from generate_contract import format_example
     samples = data.get("examples", [])
     title = escape(meta["title"])
     header = [f'<h1 align="center">{title}</h1>', '<br />',
@@ -69,7 +98,8 @@ def render(data):
                 current.append("\n".join("- " + item for item in requirements[key]))
     if meta.get("how-to-install"):
         section("Installation")
-        current.extend([meta["how-to-install"], code("chmod +x " + run["command"] + "\n" + commands["help"]["command"])])
+        help_command = commands.get("help", {}).get("command", run["command"] + " --help")
+        current.extend([meta["how-to-install"], code("chmod +x " + run["command"] + "\n" + help_command)])
 
     section("Usage")
     subsection("Commands")
@@ -104,11 +134,32 @@ def render(data):
             + divider + f"[Back to top ↑](#1-{intro_anchor})\n")
 
 
-def generate(data, project):
-    (project / "README.md").write_text(render(data), encoding="utf-8")
+def generate(project):
+    source = project / "contract.yaml"
+    target = project / "README.md"
+    if project.is_symlink() or source.is_symlink() or target.is_symlink():
+        sys.exit(f"Refusing to follow a symlink in {project}")
+    try:
+        data = yaml.load(source.read_text(encoding="utf-8"), Loader=ContractLoader)
+        content = render(data).encode()
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError) as error:
+        raise SystemExit(f"{source}: {error}") from error
+    if target.exists() and target.read_bytes() == content:
+        return
+    with tempfile.NamedTemporaryFile(dir=project, delete=False) as output:
+        output.write(content)
+    temp = Path(output.name)
+    temp.chmod(0o644)
+    temp.replace(target)
+    print(f"Updated projects/{project.name}/README.md")
 
 
 if __name__ == "__main__":
-    sys.dont_write_bytecode = True
-    from generate_contract import Contract, PROJECT
-    generate(Contract().document, PROJECT)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--workspace", type=Path, default=ROOT)
+    projects = parser.parse_args().workspace.resolve() / "projects"
+    if projects.is_symlink():
+        sys.exit("Refusing to follow a symlink at projects")
+    for project in sorted(projects.iterdir()):
+        if not project.name.startswith(".") and project.is_dir():
+            generate(project)
