@@ -40,26 +40,7 @@ Choose a single frame, skim a video on a contact sheet or watch a short loop. Sn
 | :---: | :---: | :---: |
 | ![Sun rising over a mountain lake](.github/previews/lake.webp) | ![Four timestamped frames spanning day and night](.github/previews/sheet.webp) | ![Six seconds of the sun and moon crossing the lake](.github/previews/day-night.webp) |
 
-### 1.1 Quick start
-
-Create a thumbnail up to 640 pixels wide
-
-```bash
-./dist/sneakpeek \
-    --input photo.jpg \
-    --output thumbnail.webp \
-    --overwrite-output false \
-    --type static-from-image \
-    --width 640 \
-    --height auto \
-    --fit contain \
-    --quality 85
-```
-
 ---
-
-<br>
-<br>
 
 ## 2. Requirements
 
@@ -76,9 +57,6 @@ Create a thumbnail up to 640 pixels wide
 
 ---
 
-<br>
-<br>
-
 ## 3. Installation
 
 Place the standalone executable in the project’s `dist` folder and give it execute permission. If you have the source, follow the build instructions below.
@@ -90,14 +68,28 @@ chmod +x ./dist/sneakpeek
 
 ---
 
-<br>
-<br>
-
 ## 4. Usage
 
 Run the examples from the project folder. Replace the sample paths with your own.
 
 ### 4.1 Examples
+
+<details>
+<summary><strong>Create a thumbnail up to 640 pixels wide</strong></summary>
+
+```bash
+./dist/sneakpeek \
+    --input photo.jpg \
+    --output thumbnail.webp \
+    --overwrite-output false \
+    --type static-from-image \
+    --width 640 \
+    --height auto \
+    --fit contain \
+    --quality 85
+```
+
+</details>
 
 <details>
 <summary><strong>Draw a waveform for the first ten seconds</strong></summary>
@@ -385,17 +377,11 @@ SneakPeek writes the preview to the requested path and prints JSON. Read `result
 
 ---
 
-<br>
-<br>
-
 ## 5. Updating
 
 Replace the executable with the newer build. If you build from source, refresh your workspace dependencies and rebuild.
 
 ---
-
-<br>
-<br>
 
 ## 6. Building the Binary
 
@@ -413,8 +399,5 @@ cd projects/cli-sneakpeek
 ```
 
 ---
-
-<br>
-<br>
 
 [Back to overview ↑](#1-overview)

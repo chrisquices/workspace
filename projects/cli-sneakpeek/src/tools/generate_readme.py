@@ -59,9 +59,6 @@ def render(data):
         current.append("\n".join([row(p["label"] for p in previews),
                                       row([":---:"] * len(previews)),
                                       row(f'![{p["alt"]}]({p["image"]})' for p in previews)]))
-    if samples:
-        subsection("Quick start")
-        current.extend([samples[0]["title"], code(format_example(data, samples[0]))])
 
     requirements = docs.get("requirements", {})
     if requirements:
@@ -76,9 +73,9 @@ def render(data):
 
     section("Usage")
     current.append("Run the examples from the project folder. Replace the sample paths with your own.")
-    if len(samples) > 1:
+    if samples:
         subsection("Examples")
-        for sample in samples[1:]:
+        for sample in samples:
             body = code(format_example(data, sample))
             if sample.get("image"):
                 body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
@@ -109,7 +106,7 @@ def render(data):
         current.insert(1, "Start in the workspace root and install the dependencies before building.")
 
     header.extend(['<br />', '<p align="center">\n    ' + ' ·\n    '.join(links) + '\n</p>', '<br />'])
-    divider = "\n\n---\n\n<br>\n<br>\n\n"
+    divider = "\n\n---\n\n"
     return ("\n\n".join(header) + "\n\n" + divider.join("\n\n".join(s) for s in sections)
             + divider + "[Back to overview ↑](#1-overview)\n")
 
