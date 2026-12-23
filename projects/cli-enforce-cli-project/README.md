@@ -12,6 +12,14 @@ Run the Apple Silicon macOS executable from this folder.
 
 Only the executable needs to travel. Python, Node.js, JSONata, the contract and the rules are bundled. Startup extracts the runtime into a private temporary directory. The executable uses macOS codesign for signature checks. The local build is ad hoc signed.
 
+## Source languages
+
+Use `src/main.mm` for the entry point, `.cpp` for ordinary C++ code, `.mm` for Objective-C++ implementations, `.hpp` for C++ headers and `.metal` for shaders. Keep Apple framework imports in Objective-C++ implementations.
+
+The bundled Clang parser inspects syntax in each file. It checks direct Apple framework includes in C++ implementations against the frameworks installed on this Mac. It does not compile the project or require an SDK. Missing headers and conditional code can affect detection.
+
+Build scripts under `src/tools/`, bundled assets under `src/img/`, `src/models/` and `src/runtimes/`, and JSON, YAML, Markdown and text files are outside the application language checks. The current Python enforcer reports its own language violations until it is migrated.
+
 ## Automatic fixes
 
 The runner edits only project folders named `cli-*` directly inside this workspace’s `projects/` folder. It applies fixes before running the checks.

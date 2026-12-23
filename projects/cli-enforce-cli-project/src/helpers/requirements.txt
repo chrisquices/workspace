@@ -2,3 +2,4 @@ jsonschema==4.25.1
 ruamel.yaml==0.18.16
 pathspec==0.12.1
 macholib==1.16.4
+libclang==18.1.1

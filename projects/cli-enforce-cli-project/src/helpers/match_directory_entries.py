@@ -19,8 +19,7 @@ def has_entry(parent, name, *, directory=False):
 
 
 def is_main_file(entry):
-    stem, _, extension = entry.name.partition(".")
-    return stem == "main" and extension.isalnum() and entry.is_file(follow_symlinks=False)
+    return entry.name == "main.mm" and entry.is_file(follow_symlinks=False)
 
 
 def check_src_folder(root, folder, allowed):

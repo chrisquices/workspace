@@ -1,4 +1,4 @@
-# @description Only main.<extension> may sit directly inside src. Put all other files in subfolders.
+# @description Only main.mm may sit directly inside src. Put all other files in subfolders.
 
 from helpers.report_findings import Finding, Violations
 
