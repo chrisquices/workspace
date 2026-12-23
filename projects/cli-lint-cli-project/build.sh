@@ -40,6 +40,7 @@ jsonata=../../node_modules/jsonata
  echo '}'
 } > "$work/resources.hpp"
 
+shopt -s dotglob
 for file in src/rules/*; do
     [[ -f "$file" && ! -L "$file" && -s "$file" && "$file" == *.cpp ]] || die "Invalid rule file: $file"
 done

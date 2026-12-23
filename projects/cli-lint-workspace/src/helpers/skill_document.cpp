@@ -5,6 +5,7 @@
 #include <cerrno>
 #include <strings.h>
 #include <regex>
+#include <algorithm>
 
 namespace workspace {
 namespace {
@@ -74,6 +75,16 @@ std::optional<std::string> field(const SkillDocument &doc, size_t number, const 
 const std::regex lineBreak("\r\n|[\n\r\v\f\x1c-\x1e]|\xc2\x85|\xe2\x80[\xa8\xa9]");
 }
 
+bool SkillDocument::hasContent() const {
+    return std::any_of(lines.begin(), lines.end(), [](const auto &line) {
+        return !trimWhitespace(line).empty();
+    });
+}
+
+bool SkillDocument::hasTitle() const {
+    return !lines.empty() && lines.front().starts_with("# ") && !trimWhitespace(lines.front().substr(2)).empty();
+}
+
 std::optional<std::string> SkillDocument::interfaceField(size_t number, const std::string &key) const {
     if (!number || number > lines.size())
         return {};
@@ -101,6 +112,8 @@ std::optional<SkillDocument> readSkillDocument(const Path &path, DocumentKind ki
     } else if (kind == DocumentKind::Reference || kind == DocumentKind::Markdown) {
         doc.links = documentLinks(doc.lines, kind == DocumentKind::Reference);
     }
+    if (path.extension() == ".md")
+        indexMarkdown(doc, kind == DocumentKind::Router);
     return doc;
 }
 

@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -20,7 +21,19 @@ struct DocumentLink {
     std::optional<Path> local;
 };
 struct Routing;
+struct Manifest {
+    std::string error;
+    bool object = false;
+    std::set<std::string> duplicates;
+};
+Manifest readManifest(const Path &path);
+
 struct SkillDocument {
+    std::set<size_t> navigation;
+    std::set<std::string> anchors;
+    std::vector<DocumentLink> anchorLinks;
+    bool hasContent() const;
+    bool hasTitle() const;
     std::vector<std::string> lines;
     std::optional<std::string> name, description;
     std::shared_ptr<const Routing> routing;
@@ -39,6 +52,17 @@ std::string lowercase(const std::string &value);
 std::string referenceTitle(const Path &file);
 bool fix_require_empty_line_5_after_metadata(const Path &path);
 
+struct WorkflowCommand {
+    std::string name, script;
+};
+struct Workflow {
+    std::vector<WorkflowCommand> commands;
+    std::map<Path, std::string> errors;
+};
+bool workflowConfig(const Path &path);
+Workflow readWorkflow(const Path &folder, const Entries &entries);
+bool kebabCase(const std::string &text);
+
 struct Skills {
     Path root;
     bool present = false;
@@ -47,7 +71,14 @@ struct Skills {
     std::map<Path, Entries> agents;
 
     Documents documents, interfaces, markdown;
-    Entries workspaceEntries;
+    Entries workspaceEntries, docsEntries;
+    std::map<Path, Manifest> manifests;
+    std::vector<Path> directories, files, redundantMarkers;
+    Entries workflowEntries;
+    std::map<Path, Workflow> workflows;
+    bool isDocumentation(const Path &path) const {
+        return path.parent_path() != root.parent_path();
+    }
     struct References {
         Entries entries;
         Documents files;

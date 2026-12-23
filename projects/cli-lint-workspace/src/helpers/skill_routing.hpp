@@ -26,6 +26,10 @@ std::optional<Path> referencePath(const std::string &target);
 bool referenceExists(Path folder, const Path &relative);
 bool emptyReference(const Path &path);
 
+std::string decodeEntities(const std::string &target);
+std::optional<Path> localPath(const std::string &target);
+void indexMarkdown(SkillDocument &doc, bool router);
+bool localTargetExists(const Skills &index, const Path &target);
 std::vector<DocumentLink> documentLinks(const std::vector<std::string> &lines, bool reference);
 std::optional<Path> resolveLocal(const Path &relativeSource, const Path &target);
 inline const Path protocolPath = "skills/load-agent-protocol/SKILL.md";

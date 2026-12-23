@@ -107,7 +107,7 @@ Routing parseRouting(const std::vector<std::string> &lines) {
 }
 
 namespace workspace {
-static std::optional<Path> localPath(const std::string &target) {
+std::string decodeEntities(const std::string &target) {
     @autoreleasepool {
         if (target.find('\0') != std::string::npos)
             return {};
@@ -150,6 +150,13 @@ static std::optional<Path> localPath(const std::string &target) {
             if (replacement)
                 [text replaceCharactersInRange:match.range withString:replacement];
         }
+        return bytes(text);
+    }
+}
+
+std::optional<Path> localPath(const std::string &target) {
+    @autoreleasepool {
+        NSMutableString *text = [@(decodeEntities(target).c_str()) mutableCopy];
         auto suffix =
             [text rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"?#"]];
         if (suffix.location != NSNotFound)
