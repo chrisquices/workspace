@@ -3,7 +3,9 @@
     <img src="./src/img/logo.svg" alt="SneakPeek" height="100">
 </div>
 
-<h3 align="center">SneakPeek</h3>
+<h1 align="center">SneakPeek</h3>
+
+<br />
 
 <p align="center">
     Turn local files into previews on your Mac, entirely offline.
@@ -24,6 +26,8 @@
     </a>
 </p>
 
+<br />
+
 <p align="center">
     <a href="#quick-start">Quick start</a> ·
     <a href="#requirements">Requirements</a> ·
@@ -33,7 +37,11 @@
     <a href="#building-the-binary">Build</a>
 </p>
 
+<br />  
+
 ---
+
+<br />
 
 #### Overview
 
