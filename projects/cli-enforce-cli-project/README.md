@@ -2,6 +2,16 @@
 
 Check one CLI project, apply available fixes automatically and report the changes and remaining violations as JSON.
 
+## Standalone executable
+
+Run the Apple Silicon macOS executable from this folder.
+
+```sh
+./dist/enforce-cli-project --project "../cli-sneakpeek"
+```
+
+Only the executable needs to travel. Python, Node.js, JSONata, the contract and the rules are bundled. Startup extracts the runtime into a private temporary directory. The executable uses macOS codesign for signature checks. The local build is ad hoc signed.
+
 ## Automatic fixes
 
 The runner edits only project folders named `cli-*` directly inside this workspace’s `projects/` folder. It applies fixes before running the checks.
@@ -35,6 +45,21 @@ From the enforcer project folder, pass the path to a CLI project directly inside
 ```
 
 Use `--help` for usage or `--describe` for the full contract. A clean check exits with 0. Violations or incomplete checks return 1. The report groups skipped rules by reason.
+
+## Rebuild on Apple Silicon
+
+Install the workspace Node dependencies as above. Use the official standalone Node.js 26 distribution with its license, Python 3.12 and the macOS Command Line Tools. Run these commands from the enforcer project folder.
+
+```sh
+build_env=$(mktemp -d)
+python3.12 -m venv "$build_env"
+source "$build_env/bin/activate"
+python3 -m pip install pyinstaller==6.19.0 -r src/helpers/requirements.txt
+./src/tools/build.sh
+deactivate
+```
+
+The build replaces `dist/enforce-cli-project` only after verifying the signature.
 
 ## Built projects
 

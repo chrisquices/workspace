@@ -9,7 +9,7 @@ import re
 import runpy
 
 from helpers.locate_dist_executable import executable
-from helpers.parse_cli_arguments import TOOL
+from helpers.parse_cli_arguments import TOOL, in_workspace
 from helpers.report_findings import findings_for, report
 
 
@@ -75,7 +75,7 @@ def discover_rules(root):
 def repair_violations(root, rules, errors):
     """Capture the original findings before running each shared repair once."""
     before = {}
-    if root.parent != TOOL.parents[1] or not root.name.startswith("cli-"):
+    if not in_workspace(root) or not root.name.startswith("cli-"):
         return before
     repairs = {}
     for rule in rules:

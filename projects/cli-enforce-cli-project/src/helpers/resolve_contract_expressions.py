@@ -3,6 +3,7 @@
 from copy import deepcopy
 import json
 import subprocess
+import sys
 
 from ruamel.yaml.constructor import SafeConstructor
 
@@ -27,9 +28,10 @@ Constructor.add_constructor("!jsonata", expression)
 
 
 def evaluate(payload):
+    node = TOOL / "runtime/node" if getattr(sys, "frozen", False) else "node"
     try:
         result = subprocess.run(
-            ["node", TOOL / "helpers/resolve-expressions.mjs"],
+            [node, TOOL / "helpers/resolve-expressions.mjs"],
             input=json.dumps(payload, allow_nan=False), text=True, capture_output=True, timeout=15,
         )
     except subprocess.TimeoutExpired as error:

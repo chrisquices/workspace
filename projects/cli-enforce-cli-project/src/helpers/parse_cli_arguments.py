@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 import re
+import sys
 
 
 TOOL = Path(__file__).resolve().parents[1]
@@ -46,3 +47,8 @@ def tokenize(tokens, names):
                 raise ValueError(f"Missing separate value for {flag}")
             values[name] = value
     return values
+
+def in_workspace(root):
+    if not getattr(sys, "frozen", False):
+        return root.parent == TOOL.parents[1]
+    return root.parent.name == "projects" and root.parent.parent.name == "workspace"

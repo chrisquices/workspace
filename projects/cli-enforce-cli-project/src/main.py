@@ -7,8 +7,11 @@ import sys
 
 
 sys.dont_write_bytecode = True
-PROJECT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(PROJECT / "src"), str(PROJECT.parents[1] / "vendor/cli-projects")]
+if getattr(sys, "frozen", False):
+    PROJECT = Path(sys._MEIPASS) / "cli-enforce-cli-project"
+else:
+    PROJECT = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(PROJECT / "src"), str(PROJECT.parents[1] / "vendor/cli-projects")]
 
 
 def respond(output, status=0, *, stream=sys.stdout):
