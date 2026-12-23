@@ -18,7 +18,6 @@ def flags(options):
 
 def render(data):
     meta = data["metadata"]
-    docs = data.get("documentation", {})
     commands = data["commands"]
     run = commands["run"]
     from generate_contract import format_example
@@ -28,11 +27,10 @@ def render(data):
               f'<div align="center">\n    <img src="./src/img/logo.svg" alt="{title}" height="100">\n</div>',
               '<br />']
     intro = ['<p align="center">', '    ' + escape(meta["description"])]
-    if docs.get("badges"):
+    if meta.get("tech_stack"):
         intro.extend(['    <br />'] * 3)
-        for badge in docs["badges"]:
-            intro.append(f'    <a href="{escape(badge["link"])}"><img height="32" '
-                         f'src="{escape(badge["image"])}" alt="{escape(badge["label"])}" /></a>')
+        for badge in meta["tech_stack"]:
+            intro.append(f'    <img height="32" src="{escape(badge["image"])}" alt="{escape(badge["label"])}" />')
     header.append("\n".join(intro + ["</p>"]))
 
     sections = []
@@ -52,9 +50,9 @@ def render(data):
     introduction = f"What is {title[:1].upper()}{title[1:]}?"
     section(introduction)
     intro_anchor = introduction.lower().rstrip("?").replace(" ", "-")
-    if docs.get("overview"):
-        current.append(docs["overview"])
-    previews = docs.get("previews", [])
+    if meta.get("long_description"):
+        current.append(meta["long_description"])
+    previews = meta.get("screenshots-and-previews", [])
     if previews:
         def row(values):
             return "| " + " | ".join(values) + " |"
@@ -62,16 +60,16 @@ def render(data):
                                       row([":---:"] * len(previews)),
                                       row(f'![{p["alt"]}]({p["image"]})' for p in previews)]))
 
-    requirements = docs.get("requirements", {})
+    requirements = meta.get("requirements", {})
     if requirements:
         section("Requirements")
         for key, label in (("run", f"Running {title}"), ("build", "Building from source")):
             if requirements.get(key):
                 subsection(label)
                 current.append("\n".join("- " + item for item in requirements[key]))
-    if docs.get("installation"):
+    if meta.get("how-to-install"):
         section("Installation")
-        current.extend([docs["installation"], code("chmod +x " + run["command"] + "\n" + commands["help"]["command"])])
+        current.extend([meta["how-to-install"], code("chmod +x " + run["command"] + "\n" + commands["help"]["command"])])
 
     section("Usage")
     current.append("Run the examples from the project folder. Replace the sample paths with your own.")
@@ -98,16 +96,10 @@ def render(data):
             if sample.get("image"):
                 body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
             current.append(details(sample["title"], body))
-    if docs.get("output"):
-        subsection("Outputs")
-        current.append(docs["output"])
-    if docs.get("updating"):
-        section("Updating")
-        current.append(docs["updating"])
     section("Building the Binary")
     build = commands["build"]
-    current.extend([build["description"], code("\n".join([*docs.get("build-setup", []), build["command"]]))])
-    if docs.get("build-setup"):
+    current.extend([build["description"], code("\n".join([*meta.get("how-to-build-the-binary", []), build["command"]]))])
+    if meta.get("how-to-build-the-binary"):
         current.insert(1, "Start in the workspace root and install the dependencies before building.")
 
     header.extend(['<br />', '<p align="center">\n    ' + ' ·\n    '.join(links) + '\n</p>', '<br />'])

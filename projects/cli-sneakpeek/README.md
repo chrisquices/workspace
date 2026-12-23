@@ -13,10 +13,10 @@
     <br />
     <br />
     <br />
-    <a href="https://isocpp.org/"><img height="32" src="https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&amp;logo=cplusplus&amp;logoColor=white" alt="C++" /></a>
-    <a href="https://ffmpeg.org/"><img height="32" src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&amp;logo=ffmpeg&amp;logoColor=white" alt="FFmpeg" /></a>
-    <a href="https://developers.google.com/speed/webp"><img height="32" src="https://img.shields.io/badge/WebP-013743?style=for-the-badge&amp;logo=google&amp;logoColor=white" alt="WebP" /></a>
-    <a href="https://developer.apple.com/documentation/apple-silicon"><img height="32" src="https://img.shields.io/badge/Apple_Silicon-111111?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Apple silicon" /></a>
+    <img height="32" src="https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&amp;logo=cplusplus&amp;logoColor=white" alt="C++" />
+    <img height="32" src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&amp;logo=ffmpeg&amp;logoColor=white" alt="FFmpeg" />
+    <img height="32" src="https://img.shields.io/badge/WebP-013743?style=for-the-badge&amp;logo=google&amp;logoColor=white" alt="WebP" />
+    <img height="32" src="https://img.shields.io/badge/Apple_Silicon-111111?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Apple silicon" />
 </p>
 
 <br />
@@ -26,8 +26,7 @@
     <a href="#2-requirements">Requirements</a> ·
     <a href="#3-installation">Installation</a> ·
     <a href="#4-usage">Usage</a> ·
-    <a href="#5-updating">Updating</a> ·
-    <a href="#6-building-the-binary">Building the Binary</a>
+    <a href="#5-building-the-binary">Building the Binary</a>
 </p>
 
 <br />
@@ -376,19 +375,9 @@ Export the machine-readable contract.
 
 </details>
 
-### 4.4 Outputs
-
-SneakPeek writes the preview to the requested path and prints JSON. Read `result.outputs` to find the generated files. A sprite sheet can span several files when the grid fills up.
-
 ---
 
-## 5. Updating
-
-Replace the executable with the newer build. If you build from source, refresh your workspace dependencies and rebuild.
-
----
-
-## 6. Building the Binary
+## 5. Building the Binary
 
 Start in the workspace root and install the dependencies before building.
 

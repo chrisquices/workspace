@@ -13,32 +13,17 @@ properties:
       id: { type: string, pattern: '^urn:cli-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
       title: { $ref: '#/$defs/text' }
       description: { $ref: '#/$defs/text' }
-  documentation:
-    type: object
-    additionalProperties: false
-    properties:
-      build-setup: { $ref: '#/$defs/bullets' }
-      overview: { $ref: '#/$defs/text' }
-      installation: { $ref: '#/$defs/text' }
-      updating: { $ref: '#/$defs/text' }
-      output: { $ref: '#/$defs/text' }
-      requirements:
-        type: object
-        additionalProperties: false
-        properties:
-          run: { $ref: '#/$defs/bullets' }
-          build: { $ref: '#/$defs/bullets' }
-      badges:
+      long_description: { $ref: '#/$defs/text' }
+      tech_stack:
         type: array
         items:
           type: object
           additionalProperties: false
-          required: [label, link, image]
+          required: [label, image]
           properties:
             label: { $ref: '#/$defs/text' }
-            link: { $ref: '#/$defs/text' }
             image: { $ref: '#/$defs/text' }
-      previews:
+      screenshots-and-previews:
         type: array
         items:
           type: object
@@ -48,6 +33,14 @@ properties:
             label: { $ref: '#/$defs/text' }
             image: { $ref: '#/$defs/text' }
             alt: { $ref: '#/$defs/text' }
+      requirements:
+        type: object
+        additionalProperties: false
+        properties:
+          run: { $ref: '#/$defs/bullets' }
+          build: { $ref: '#/$defs/bullets' }
+      how-to-install: { $ref: '#/$defs/text' }
+      how-to-build-the-binary: { $ref: '#/$defs/bullets' }
   commands:
     type: object
     required: [build, run]

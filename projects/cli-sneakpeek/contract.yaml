@@ -2,23 +2,17 @@ metadata:
   id: urn:cli-sneakpeek:contract
   title: SneakPeek
   description: Create one local preview from one file, offline.
-
-documentation:
-  overview: Choose a single frame, skim a video on a contact sheet or watch a short loop. SneakPeek also renders document pages, extracts cover art and turns recordings into waveforms or audio clips. All processing stays on your Mac.
-  badges:
+  long_description: Choose a single frame, skim a video on a contact sheet or watch a short loop. SneakPeek also renders document pages, extracts cover art and turns recordings into waveforms or audio clips. All processing stays on your Mac.
+  tech_stack:
     - label: C++
-      link: https://isocpp.org/
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
     - label: FFmpeg
-      link: https://ffmpeg.org/
       image: https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white
     - label: WebP
-      link: https://developers.google.com/speed/webp
       image: https://img.shields.io/badge/WebP-013743?style=for-the-badge&logo=google&logoColor=white
     - label: Apple silicon
-      link: https://developer.apple.com/documentation/apple-silicon
       image: https://img.shields.io/badge/Apple_Silicon-111111?style=for-the-badge&logo=apple&logoColor=white
-  previews:
+  screenshots-and-previews:
     - label: Single frame
       image: .github/previews/lake.webp
       alt: Sun rising over a mountain lake
@@ -36,15 +30,13 @@ documentation:
       - The full workspace, Xcode Command Line Tools and Homebrew.
       - Node.js 26, npm 11 and Python 3.9 or later with pip.
       - Internet access for the first build to download media libraries and document renderers.
-  installation: Place the standalone executable in the project’s `dist` folder and give it execute permission. If you have the source, follow the build instructions below.
-  build-setup:
+  how-to-install: Place the standalone executable in the project’s `dist` folder and give it execute permission. If you have the source, follow the build instructions below.
+  how-to-build-the-binary:
     - npm ci --ignore-scripts
     - python3 -m pip install --upgrade --target vendor/native-cli nlohmann_json==3.12.0
     - python3 -m pip install --upgrade --target vendor/sneakpeek-build PyYAML==6.0.3
     - brew install libarchive meson ninja pkgconf cmake
     - cd projects/cli-sneakpeek
-  updating: Replace the executable with the newer build. If you build from source, refresh your workspace dependencies and rebuild.
-  output: SneakPeek writes the preview to the requested path and prints JSON. Read `result.outputs` to find the generated files. A sprite sheet can span several files when the grid fills up.
 
 commands:
   build:

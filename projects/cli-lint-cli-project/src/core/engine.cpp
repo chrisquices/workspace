@@ -363,12 +363,29 @@ static string orderedContract(const Document &doc) {
     Strings fields(rows.begin() + m + 1, rows.begin() + next);
     while (!fields.empty() && trim(fields.back()).empty())
         fields.pop_back();
-    if (fields.size() == 3) {
-        map<string, string> byName;
-        for (auto &field : fields)
-            byName[trim(field.substr(0, field.find(':')))] = field;
-        if (byName.contains("id") && byName.contains("title") && byName.contains("description"))
-            fields = {byName["id"], byName["title"], byName["description"]};
+    // Move whole field blocks so nested metadata stays attached to its key.
+    const auto &meta = data.at("metadata");
+    if (meta.contains("id") && meta.contains("title") && meta.contains("description")) {
+        Strings order{"id", "title", "description"};
+        map<string, size_t> starts;
+        for (const auto &entry : meta.items()) {
+            auto key = entry.key();
+            size_t line = doc.keyLines.at("/metadata/" + key) - 1;
+            if (line <= m || line >= next || !rows[line].starts_with("  " + key + ":"))
+                return raw;
+            starts[key] = line;
+            if (key != "id" && key != "title" && key != "description")
+                order.push_back(key);
+        }
+        Strings sorted;
+        for (const auto &key : order) {
+            size_t begin = starts.at(key), endLine = m + 1 + fields.size();
+            for (const auto &[other, line] : starts)
+                if (line > begin)
+                    endLine = min(endLine, line);
+            sorted.insert(sorted.end(), rows.begin() + begin, rows.begin() + endLine);
+        }
+        fields = move(sorted);
     }
     rows.erase(rows.begin() + m, rows.begin() + next);
     while (!rows.empty() && trim(rows.back()).empty())
