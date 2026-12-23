@@ -41,7 +41,7 @@ def render(data):
 
     def section(name):
         nonlocal current
-        links.append(f'<a href="#{len(sections)+1}-{name.lower().replace(" ", "-")}">{name}</a>')
+        links.append(f'<a href="#{len(sections)+1}-{name.lower().rstrip("?").replace(" ", "-")}">{name}</a>')
         current = [f"## {len(sections)+1}. {name}"]
         sections.append(current)
 
@@ -49,7 +49,9 @@ def render(data):
         number = 1 + sum(line.startswith("### ") for line in current)
         current.append(f"### {len(sections)}.{number} {name}")
 
-    section("Overview")
+    introduction = f"What is {title[:1].upper()}{title[1:]}?"
+    section(introduction)
+    intro_anchor = introduction.lower().rstrip("?").replace(" ", "-")
     if docs.get("overview"):
         current.append(docs["overview"])
     previews = docs.get("previews", [])
@@ -108,7 +110,7 @@ def render(data):
     header.extend(['<br />', '<p align="center">\n    ' + ' ·\n    '.join(links) + '\n</p>', '<br />'])
     divider = "\n\n---\n\n"
     return ("\n\n".join(header) + "\n\n" + divider.join("\n\n".join(s) for s in sections)
-            + divider + "[Back to overview ↑](#1-overview)\n")
+            + divider + f"[Back to top ↑](#1-{intro_anchor})\n")
 
 
 def generate(data, project):

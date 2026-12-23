@@ -22,7 +22,7 @@
 <br />
 
 <p align="center">
-    <a href="#1-overview">Overview</a> ·
+    <a href="#1-what-is-sneakpeek">What is SneakPeek?</a> ·
     <a href="#2-requirements">Requirements</a> ·
     <a href="#3-installation">Installation</a> ·
     <a href="#4-usage">Usage</a> ·
@@ -32,7 +32,7 @@
 
 <br />
 
-## 1. Overview
+## 1. What is SneakPeek?
 
 Choose a single frame, skim a video on a contact sheet or watch a short loop. SneakPeek also renders document pages, extracts cover art and turns recordings into waveforms or audio clips. All processing stays on your Mac.
 
@@ -400,4 +400,4 @@ cd projects/cli-sneakpeek
 
 ---
 
-[Back to overview ↑](#1-overview)
+[Back to top ↑](#1-what-is-sneakpeek)
