@@ -1,5 +1,3 @@
-<br />
-
 <h1 align="center">SneakPeek</h1>
 
 <br />
