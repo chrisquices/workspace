@@ -3,7 +3,7 @@
     <img src="./src/img/logo.svg" alt="SneakPeek" height="100">
 </div>
 
-<h1 align="center">SneakPeek</h1>
+<h3 align="center">SneakPeek</h3>
 
 <p align="center">
     Turn local files into previews on your Mac, entirely offline.
@@ -35,7 +35,7 @@
 
 ---
 
-## Overview
+#### Overview
 
 Choose one frame, skim a whole video or watch a few seconds on a loop. SneakPeek made all three previews below from the same six-second clip.
 
@@ -43,7 +43,7 @@ Choose one frame, skim a whole video or watch a few seconds on a loop. SneakPeek
 | :---: | :---: | :---: |
 | ![Sun rising over a mountain lake](.github/previews/lake.webp) | ![Four timestamped frames spanning day and night](.github/previews/sheet.webp) | ![A six-second loop of the sun and moon crossing the lake](.github/previews/day-night.webp) |
 
-### Quick start
+##### Quick start
 
 From the project folder, replace `photo.jpg` with a local image and run the following command. If you need the executable, start with [installation](#download).
 
@@ -55,7 +55,7 @@ From the project folder, replace `photo.jpg` with a local image and run the foll
 
 Open `thumbnail.webp` beside the original. The preview keeps the image proportions and caps the width at 640 pixels. Smaller images keep their original size.
 
-### Supported formats
+##### Supported formats
 
 - **Images** → WebP thumbnails.
 - **Videos** → WebP stills, animations, contact sheets or sprite sheets.
@@ -67,16 +67,16 @@ Open `thumbnail.webp` beside the original. The preview keeps the image proportio
 <br>
 <br>
 
-## Requirements
+#### Requirements
 
-### Running SneakPeek
+##### Running SneakPeek
 
 > [!IMPORTANT]
 > SneakPeek requires an Apple silicon Mac running macOS 26 or later.
 
 Allow about 430 MB for the executable, plus space for temporary files and previews. The binary includes its media and document tools. Once installed, it works offline.
 
-### Building from source
+##### Building from source
 
 The first build needs the full workspace, Xcode Command Line Tools, Homebrew, Node.js 26, npm 11, Python 3.9 or later with pip, and internet access. [Jump to the build commands](#building-the-binary).
 
@@ -85,9 +85,9 @@ The first build needs the full workspace, Xcode Command Line Tools, Homebrew, No
 <br>
 <br>
 
-## Download
+#### Download
 
-### Installation
+##### Installation
 
 If you have the standalone `sneakpeek` file, put it in a folder named `dist` inside the project. If you have the source code, [build the binary](#building-the-binary) to create that file.
 
@@ -103,9 +103,9 @@ chmod +x ./dist/sneakpeek
 <br>
 <br>
 
-## Usage
+#### Usage
 
-### Examples
+##### Examples
 
 Replace the sample filenames with your own paths. Each example writes a new file in the current folder.
 
@@ -190,7 +190,7 @@ Choose a recording at least ten seconds long. The output bitrate is 192 kbps.
 
 </details>
 
-### Parameters
+##### Parameters
 
 Supply all four shared flags in order, followed by the flags for your operation.
 
@@ -204,7 +204,7 @@ Supply all four shared flags in order, followed by the flags for your operation.
 
 </details>
 
-### Commands
+##### Commands
 
 Use `--help` to see the flags in order. Use `--describe` to read the [contract](contract.yaml) as JSON, including allowed values and limits.
 
@@ -232,7 +232,7 @@ Use `--help` to see the flags in order. Use `--describe` to read the [contract](
 
 </details>
 
-### Output
+##### Output
 
 SneakPeek saves the preview at the requested path and prints a JSON response. For scripts, read `result.outputs` to find the generated files. A sprite sheet can span several files when the grid fills up.
 
@@ -256,7 +256,7 @@ SneakPeek saves the preview at the requested path and prints a JSON response. Fo
 <br>
 <br>
 
-## Updating
+#### Updating
 
 Replace the executable with the newer build. If you build from source, refresh the workspace dependencies and rerun `./build.sh`. Check `--describe` for changes to the flags your scripts use.
 
@@ -265,7 +265,7 @@ Replace the executable with the newer build. If you build from source, refresh t
 <br>
 <br>
 
-## Building the Binary
+#### Building the Binary
 
 From the workspace root, install the build dependencies and run the project build script.
 
