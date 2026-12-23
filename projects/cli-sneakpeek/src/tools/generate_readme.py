@@ -82,16 +82,19 @@ def render(data):
             if sample.get("image"):
                 body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
             current.append(details(sample["title"], body))
-    subsection("Parameters")
-    common = [o for o in data["options"] if "name" in o]
+    options = data.get("options", [])
+    common = [o for o in options if "name" in o]
+    groups = [o for o in options if "when-type" in o]
+    if common or groups:
+        subsection("Parameters")
     if common:
-        current.append(details("Shared parameters", flags(common)))
-    for group in data["options"]:
-        if "when-type" in group:
-            label = "--type " + group["when-type"]
-            if group.get("allowed-output-formats"):
-                label += " → " + ", ".join(group["allowed-output-formats"])
-            current.append(details(label, flags(group["options"])))
+        label = "Shared parameters" if groups else "Parameters"
+        current.append(details(label, flags(common)))
+    for group in groups:
+        label = "--type " + group["when-type"]
+        if group.get("allowed-output-formats"):
+            label += " → " + ", ".join(group["allowed-output-formats"])
+        current.append(details(label, flags(group["options"])))
     subsection("Commands")
     for spec in commands.values():
         current.extend([spec["description"], code(spec["command"])])
