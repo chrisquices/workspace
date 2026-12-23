@@ -1,5 +1,7 @@
 # @description Project files must contain their actual data instead of unresolved Git LFS pointers.
 
+from helpers.report_findings import Finding, Violations
+
 import os
 from pathlib import Path
 import re
@@ -31,4 +33,5 @@ def check(root):
                         if POINTER.fullmatch(stream.read(1024)):
                             findings.append(str(path.relative_to(root)))
     if findings:
-        raise ValueError("Replace LFS pointers with the actual files:\n" + "\n".join(sorted(findings)))
+        raise Violations(Finding("Unresolved LFS pointer.", name, suggestion="Restore the actual file before packaging.")
+                         for name in sorted(findings))

@@ -28,7 +28,7 @@ def invoke(binary, option, *, cwd=None):
     except subprocess.TimeoutExpired:
         raise ValueError(f"{binary} {option} did not exit within {TIMEOUT_SECONDS} seconds.")
     except OSError as error:
-        raise ValueError(f"Cannot run {binary} ({error}).")
+        raise RuntimeError(f"Cannot run {binary} ({error}).")
 
     if result.returncode < 0:
         raise ValueError(f"{binary} {option} terminated by signal {-result.returncode}.")

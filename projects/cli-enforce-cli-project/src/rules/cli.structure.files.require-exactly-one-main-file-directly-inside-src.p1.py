@@ -5,6 +5,9 @@ from os import scandir
 from helpers.match_directory_entries import has_entry, is_main_file
 
 
+TARGET = "src"
+
+
 def check(root):
     if not has_entry(root, "src", directory=True):
         return

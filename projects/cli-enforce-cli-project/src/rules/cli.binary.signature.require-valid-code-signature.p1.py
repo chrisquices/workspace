@@ -17,7 +17,7 @@ def check(root):
             capture_output=True, text=True, errors="replace",
         )
     except OSError as error:
-        raise ValueError(f"Cannot run codesign for {target} ({error}).")
+        raise RuntimeError(f"Cannot run codesign for {target} ({error}).")
 
     if result.returncode:
         reason = result.stderr.strip() or result.stdout.strip() or f"codesign exited with {result.returncode}"

@@ -1,5 +1,7 @@
 # @description The only files allowed at the project root are .gitignore, contract.yaml and README.md.
 
+from helpers.report_findings import Finding, Violations
+
 from os import scandir
 
 
@@ -15,4 +17,4 @@ def check(root):
         )
 
     if unexpected:
-        raise ValueError(f"Unexpected root files: {', '.join(unexpected)}")
+        raise Violations(Finding("Unexpected file.", name) for name in unexpected)

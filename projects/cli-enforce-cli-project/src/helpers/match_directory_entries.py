@@ -1,5 +1,7 @@
 """Match exact entry names without following symbolic links."""
 
+from helpers.report_findings import Finding, Violations
+
 from os import scandir
 
 
@@ -30,4 +32,10 @@ def check_src_folder(root, folder, allowed):
         unexpected = sorted(entry.name for entry in entries if not allowed(entry))
 
     if unexpected:
-        raise ValueError(f"Unexpected entries in src/{folder}: {', '.join(unexpected)}")
+        raise Violations(Finding("Unexpected entry.", f"src/{folder}/{name}") for name in unexpected)
+
+
+def ignores_dist(text):
+    from pathspec import GitIgnoreSpec
+
+    return GitIgnoreSpec.from_lines(text.splitlines()).match_file("dist/")

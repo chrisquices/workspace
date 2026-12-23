@@ -16,7 +16,7 @@ def check(root):
                 continue
             match = re.search(r"^[ \t]*initprot[ \t]+(0x[0-9a-fA-F]+)[ \t]*$", block, re.M)
             if not match:
-                raise ValueError(f"Cannot read initial segment permissions for {label}.")
+                raise RuntimeError(f"Cannot read initial segment permissions for {label}.")
             protection = int(match.group(1), 16)
             if protection & VM_PROT_WRITE and protection & VM_PROT_EXECUTE:
                 name = re.search(r"^[ \t]*segname[ \t]+(.+)$", block, re.M)

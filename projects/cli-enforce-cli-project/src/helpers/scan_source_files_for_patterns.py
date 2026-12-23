@@ -1,5 +1,7 @@
 """Scan source text without following links or reading bundled assets."""
 
+from helpers.report_findings import Finding, Violations
+
 import os
 from pathlib import Path
 import re
@@ -29,10 +31,10 @@ def check_content(root, find_offsets, fix, *, runtime=False):
                     continue
                 stream.seek(0)
                 text = stream.read().decode(errors="replace")
-            lines = {text.count("\n", 0, offset) + 1 for offset in find_offsets(text, path)}
-            findings.extend(f"{path.relative_to(root)}:{line}" for line in sorted(lines))
+            lines = {text.count("\n", 0, offset) + 1 for offset in find_offsets(text, path.relative_to(root))}
+            findings.extend(Finding("", str(path.relative_to(root)), line, fix) for line in sorted(lines))
     if findings:
-        raise ValueError("\n".join(sorted(findings)) + f"\n\nFix: {fix}")
+        raise Violations(sorted(findings, key=lambda item: (item.path, item.line)))
 
 
 def check_patterns(root, patterns, fix, *, runtime=False):

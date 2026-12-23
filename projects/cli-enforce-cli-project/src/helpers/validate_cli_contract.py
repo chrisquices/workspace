@@ -35,7 +35,10 @@ def contract_path(root):
 
 @cache
 def read_yaml(path):
-    source = path.read_text(encoding="utf-8-sig")
+    return parse_yaml(path, path.read_text(encoding="utf-8-sig"))
+
+
+def parse_yaml(path, source):
     yaml = YAML(typ="safe", pure=True)
     yaml.Constructor = Constructor
     try:

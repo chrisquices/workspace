@@ -16,7 +16,7 @@ def check(root):
                 continue
             match = re.search(r"^[ \t]*path (.+) \(offset [0-9]+\)$", block, re.M)
             if not match:
-                raise ValueError(f"Cannot read LC_RPATH in {label}.")
+                raise RuntimeError(f"Cannot read LC_RPATH in {label}.")
             path = match.group(1)
             allowed = any(path == base or path.startswith(base + "/") for base in ALLOWED)
             if not allowed or ".." in PurePosixPath(path).parts:

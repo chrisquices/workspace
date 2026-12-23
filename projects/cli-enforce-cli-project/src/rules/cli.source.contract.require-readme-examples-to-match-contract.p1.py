@@ -3,6 +3,9 @@
 from helpers.validate_command_examples import validate_examples
 
 
+TARGET = "README.md"
+
+
 def check(root):
     path = root / "README.md"
     if path.is_symlink() or not path.is_file():

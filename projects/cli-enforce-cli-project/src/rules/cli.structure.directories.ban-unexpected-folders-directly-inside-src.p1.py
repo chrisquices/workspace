@@ -1,5 +1,7 @@
 # @description Only core, helpers, img, models, rules, runtimes and tools folders are allowed directly inside src.
 
+from helpers.report_findings import Finding, Violations
+
 from os import scandir
 
 from helpers.match_directory_entries import SRC_FOLDERS, has_entry
@@ -16,4 +18,4 @@ def check(root):
         )
 
     if unexpected:
-        raise ValueError(f"Unexpected src directories: {', '.join(unexpected)}")
+        raise Violations(Finding("Unexpected folder.", "src/" + name) for name in unexpected)

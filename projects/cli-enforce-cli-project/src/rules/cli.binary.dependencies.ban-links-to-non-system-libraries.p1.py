@@ -21,7 +21,7 @@ def check(root):
             ["/usr/bin/otool", "-arch", "all", "-L", binary], text=True, errors="replace"
         )
     except (OSError, subprocess.CalledProcessError) as error:
-        raise ValueError(f"Cannot inspect {target} ({error}).")
+        raise RuntimeError(f"Cannot inspect {target} ({error}).")
 
     # Universal binaries have a separate header for each architecture.
     header = re.compile(re.escape(str(binary)) + r"(?: \(architecture ([^)]+)\))?:")

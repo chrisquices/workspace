@@ -1,5 +1,7 @@
 # @description Do not use YAML comments in contract.yaml. Hash signs inside values are allowed.
 
+from helpers.report_findings import Finding, Violations
+
 
 def check(root):
     from ruamel.yaml import YAML
@@ -16,6 +18,6 @@ def check(root):
                 if isinstance(part, (list, tuple)):
                     pending.extend(part)
                 elif part is not None and "#" in part.value:
-                    raise ValueError(f"{path.name}:{part.start_mark.line + 1}  Remove the YAML comment.")
+                    raise Violations([Finding("Remove the YAML comment.", "contract.yaml", part.start_mark.line + 1)])
     except YAMLError as error:
         raise ValueError(f"{path.name}: {error}") from error

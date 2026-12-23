@@ -1,5 +1,7 @@
 """Validate CLI examples as arguments without running the documented commands."""
 
+from helpers.report_findings import Finding, Violations
+
 import re
 import shlex
 
@@ -35,6 +37,6 @@ def validate_examples(root, executable, text, label, *, markdown=False):
             try:
                 contract.parse(shlex.split(candidate.removeprefix("$ "))[1:])
             except ValueError as error:
-                raise ValueError(f"{label}:{start}  {error}") from error
+                raise Violations([Finding(str(error), label if markdown else None, start)]) from error
     if continued and command.match(continued.strip()):
-        raise ValueError(f"{label}:{start}  Incomplete command continuation.")
+        raise Violations([Finding("Incomplete command continuation.", label if markdown else None, start)])

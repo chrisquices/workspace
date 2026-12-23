@@ -1,5 +1,7 @@
 # @description Only src, dist, .git and .github folders are allowed at the project root.
 
+from helpers.report_findings import Finding, Violations
+
 from os import scandir
 
 
@@ -14,4 +16,4 @@ def check(root):
         )
 
     if unexpected:
-        raise ValueError(f"Unexpected root directories: {', '.join(unexpected)}")
+        raise Violations(Finding("Unexpected folder.", name) for name in unexpected)

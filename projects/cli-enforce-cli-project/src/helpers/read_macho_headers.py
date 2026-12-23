@@ -19,7 +19,7 @@ def _sections(root, option):
             ["/usr/bin/otool", "-arch", "all", option, binary], text=True, errors="replace"
         )
     except (OSError, subprocess.CalledProcessError) as error:
-        raise ValueError(f"Cannot inspect {target} ({error}).")
+        raise RuntimeError(f"Cannot inspect {target} ({error}).")
 
     header = re.compile(r"^" + re.escape(str(binary)) + r"(?: \(architecture [^)]+\))?:$", re.M)
     headers = list(header.finditer(output))

@@ -3,6 +3,9 @@
 from helpers.match_directory_entries import has_entry
 
 
+TARGET = "src/img/logo.svg"
+
+
 def check(root):
     if not has_entry(root, "src", directory=True):
         return

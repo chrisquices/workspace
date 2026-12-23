@@ -1,5 +1,7 @@
 # @description Never nest core, helpers, img, models, rules, runtimes or tools inside any of those folders, even several levels deep.
 
+from helpers.report_findings import Finding, Violations
+
 from os import scandir
 from pathlib import Path
 
@@ -27,4 +29,4 @@ def check(root):
                 pending.append(path)
 
     if nested:
-        raise ValueError("Move these folders directly under src: " + ", ".join(sorted(nested)))
+        raise Violations(Finding("Unexpected nested folder.", name) for name in sorted(nested))

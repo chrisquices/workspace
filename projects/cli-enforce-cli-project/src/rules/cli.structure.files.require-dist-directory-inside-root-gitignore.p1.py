@@ -1,13 +1,16 @@
 # @description The root .gitignore must exclude the dist folder.
 
+from helpers.apply_project_fixes import update_ignore_file as repair
+
+
+TARGET = ".gitignore"
+
 
 def check(root):
-    from pathspec import GitIgnoreSpec
+    from helpers.match_directory_entries import ignores_dist
 
     path = root / ".gitignore"
     if path.is_symlink() or not path.is_file():
         return
-    with path.open(encoding="utf-8-sig") as stream:
-        patterns = GitIgnoreSpec.from_lines(stream)
-    if not patterns.match_file("dist/"):
+    if not ignores_dist(path.read_text(encoding="utf-8-sig")):
         raise ValueError("Add /dist/ to the root .gitignore after any conflicting patterns.")

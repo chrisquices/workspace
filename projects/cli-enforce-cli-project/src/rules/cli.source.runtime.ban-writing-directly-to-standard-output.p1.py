@@ -3,6 +3,7 @@
 import ast
 import re
 
+from helpers.report_findings import Finding, Violations
 from helpers.scan_source_files_for_patterns import check_content
 
 
@@ -27,7 +28,8 @@ def python_lines(source, path):
     try:
         tree = ast.parse(source)
     except SyntaxError as error:
-        raise ValueError(f"{path}:{error.lineno}  Cannot inspect Python stdout writes.") from error
+        raise Violations([Finding("Cannot inspect Python stdout writes.", str(path), error.lineno,
+                                  "Correct the Python syntax and rerun the check.")]) from error
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue

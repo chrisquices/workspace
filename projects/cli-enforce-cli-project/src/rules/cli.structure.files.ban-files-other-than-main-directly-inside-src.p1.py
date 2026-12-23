@@ -1,5 +1,7 @@
 # @description Only main.<extension> may sit directly inside src. Put all other files in subfolders.
 
+from helpers.report_findings import Finding, Violations
+
 from os import scandir
 
 from helpers.match_directory_entries import has_entry, is_main_file
@@ -16,4 +18,4 @@ def check(root):
         )
 
     if unexpected:
-        raise ValueError(f"Unexpected files directly inside src: {', '.join(unexpected)}")
+        raise Violations(Finding("Unexpected file.", "src/" + name) for name in unexpected)

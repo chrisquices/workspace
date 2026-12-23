@@ -1,5 +1,7 @@
 # @description Symbolic links in the project must resolve to existing targets without forming loops.
 
+from helpers.report_findings import Finding, Violations
+
 import errno
 
 from helpers.find_project_symlinks import project_symlinks
@@ -13,8 +15,8 @@ def check(root):
             path.stat()
         except OSError as error:
             if error.errno not in {errno.ENOENT, errno.ENOTDIR, errno.ELOOP}:
-                raise ValueError(f"Cannot inspect {name} ({error}).") from error
-            findings.append(f"{name} -> {path.readlink()}")
+                raise RuntimeError(f"Cannot inspect {name} ({error}).") from error
+            findings.append(Finding(f"Invalid symbolic link to {path.readlink()}.", str(name)))
 
     if findings:
-        raise ValueError("\n".join(findings) + "\n\nFix: Restore the missing targets or correct the symlinks.")
+        raise Violations(findings)

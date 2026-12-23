@@ -33,7 +33,7 @@ def evaluate(payload):
             input=json.dumps(payload, allow_nan=False), text=True, capture_output=True, timeout=15,
         )
     except subprocess.TimeoutExpired as error:
-        raise ValueError("JSONata contract evaluation timed out.") from error
+        raise RuntimeError("JSONata contract evaluation timed out.") from error
     if result.returncode:
         raise RuntimeError(result.stderr.strip() or "Could not run the JSONata resolver.")
     reply = json.loads(result.stdout)

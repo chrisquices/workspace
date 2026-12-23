@@ -19,7 +19,7 @@ def check_standalone_output(root, trusted_binary, option):
             shutil.copy(binary, copy)
             isolated = invoke(copy, option, cwd=copy.parent)
     except OSError as error:
-        raise ValueError(f"Cannot stage or clean up the standalone executable ({error}).") from error
+        raise RuntimeError(f"Cannot stage or clean up the standalone executable ({error}).") from error
 
     if isolated.returncode or not isolated.stdout.strip():
         raise ValueError(f"{option} must work with only the executable present.")

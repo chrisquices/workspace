@@ -23,7 +23,7 @@ def check(root):
         # lipo also accepts libraries and object files. Check the selected slice's file type.
         header = subprocess.check_output(["/usr/bin/otool", "-arch", "arm64", "-hv", binary], text=True)
     except (OSError, subprocess.CalledProcessError) as error:
-        raise ValueError(f"Cannot inspect {target} ({error}).")
+        raise RuntimeError(f"Cannot inspect {target} ({error}).")
 
     for line in header.splitlines():
         fields = line.split()
