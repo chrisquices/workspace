@@ -9,7 +9,7 @@ def raise_walk_error(error):
     raise error
 
 
-def check_patterns(root, patterns, fix, *, runtime=False):
+def check_content(root, find_offsets, fix, *, runtime=False):
     src = root / "src"
     if src.is_symlink() or not src.is_dir():
         return
@@ -29,9 +29,16 @@ def check_patterns(root, patterns, fix, *, runtime=False):
                     continue
                 stream.seek(0)
                 text = stream.read().decode(errors="replace")
-            text = re.sub(r"(?m)^[ \t]*(?:#|//).*", lambda m: " " * len(m[0]), text)
-            text = text.replace("\\\n", "  ")
-            lines = {text.count("\n", 0, m.start()) + 1 for pattern in patterns for m in pattern.finditer(text)}
+            lines = {text.count("\n", 0, offset) + 1 for offset in find_offsets(text, path)}
             findings.extend(f"{path.relative_to(root)}:{line}" for line in sorted(lines))
     if findings:
         raise ValueError("\n".join(sorted(findings)) + f"\n\nFix: {fix}")
+
+
+def check_patterns(root, patterns, fix, *, runtime=False):
+    def find_offsets(text, path):
+        text = re.sub(r"(?m)^[ \t]*(?:#|//).*", lambda m: " " * len(m[0]), text)
+        text = text.replace("\\\n", "  ")
+        return (match.start() for pattern in patterns for match in pattern.finditer(text))
+
+    check_content(root, find_offsets, fix, runtime=runtime)

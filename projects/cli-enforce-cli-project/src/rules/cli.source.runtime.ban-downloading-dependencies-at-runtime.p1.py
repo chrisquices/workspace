@@ -2,13 +2,9 @@
 
 import re
 
+from helpers.match_download_commands import ARGS, CURL, WGET
 from helpers.scan_source_files_for_patterns import check_patterns
 
-
-# Match command names in shell commands and quoted argument lists.
-CURL = r"""(?<![\w.-])curl(?=[ \t'"])"""
-WGET = r"""(?<![\w.-])wget(?=[ \t'"])"""
-ARGS = r"(?:[^\n;|#&]|&(?!&))*?"
 
 # A generic network request needs evidence that the payload is a dependency.
 RESOURCE = r"(?:models?|weights?|binar(?:y|ies)|dependenc(?:y|ies)|runtime|ffmpeg|ffprobe)"

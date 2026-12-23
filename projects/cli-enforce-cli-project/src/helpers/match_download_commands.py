@@ -1,4 +1,4 @@
-"""Match literal download expressions in tracked source files."""
+"""Match literal download expressions in source files."""
 
 
 # Match command names in shell commands and quoted argument lists.

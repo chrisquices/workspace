@@ -1,9 +1,9 @@
-"""Reject direct pipelines from curl or wget into a script interpreter."""
+# @description Do not pipe curl or wget output directly into a shell or another interpreter.
 
 import re
 
-from helpers.downloads import ARGS, CURL, WGET
-from helpers.scan import check_patterns
+from helpers.match_download_commands import ARGS, CURL, WGET
+from helpers.scan_source_files_for_patterns import check_patterns
 
 
 INTERPRETER = r"(?:sh|bash|zsh|dash|ksh|fish|python(?:[23](?:\.\d+)?)?|ruby|perl|node|php|pwsh)"

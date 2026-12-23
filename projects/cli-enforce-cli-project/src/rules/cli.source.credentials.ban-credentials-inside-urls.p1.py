@@ -1,10 +1,10 @@
-"""Identify credentials in URL authorities and credential query parameters."""
+# @description URLs in source files must not contain passwords or tokens in the address or query string.
 
 import re
 from urllib.parse import unquote
 
-from helpers.credentials import NAME, literal
-from helpers.scan import check_content
+from helpers.match_credential_literals import NAME, literal
+from helpers.scan_source_files_for_patterns import check_content
 
 
 URL = re.compile(r"""\b([a-zA-Z][\w+.-]*)://([^/\s?#"']+)([^\s#"'<>]*)""")

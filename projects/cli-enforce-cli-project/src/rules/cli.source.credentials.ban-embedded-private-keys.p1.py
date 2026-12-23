@@ -1,8 +1,8 @@
-"""Identify private key blocks in tracked source and build files."""
+# @description Source files must not contain private key blocks.
 
 import re
 
-from helpers.scan import check_content
+from helpers.scan_source_files_for_patterns import check_content
 
 
 PRIVATE_KEY = re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")

@@ -1,8 +1,8 @@
-"""Reject commands and APIs that request administrator privileges at runtime."""
+# @description The CLI must not request administrator privileges while it runs.
 
 import re
 
-from helpers.scan import check_runtime
+from helpers.scan_source_files_for_patterns import check_patterns
 
 
 PATTERNS = (
@@ -13,4 +13,4 @@ PATTERNS = (
 
 
 def check(root):
-    return check_runtime(root, PATTERNS, "Run with the caller's permissions and use user-writable paths.")
+    return check_patterns(root, PATTERNS, "Run with the caller's permissions and use user-writable paths.", runtime=True)

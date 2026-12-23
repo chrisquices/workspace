@@ -1,9 +1,9 @@
-"""Reject literal HTTP URLs in download commands and calls."""
+# @description Download commands and calls must not use unencrypted HTTP URLs.
 
 import re
 
-from helpers.downloads import ARGS, CURL, HTTP_CALL, WGET
-from helpers.scan import check_patterns
+from helpers.match_download_commands import ARGS, CURL, HTTP_CALL, WGET
+from helpers.scan_source_files_for_patterns import check_patterns
 
 
 DOWNLOAD = r"\b(?:download|fetch|urlopen|urlretrieve|Request)\s*\("

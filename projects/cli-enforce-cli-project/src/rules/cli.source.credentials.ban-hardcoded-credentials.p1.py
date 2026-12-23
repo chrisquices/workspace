@@ -1,9 +1,9 @@
-"""Identify literal credentials in assignments and HTTP authorization headers."""
+# @description Source files must not hardcode passwords, API keys or tokens in assignments or authorization headers.
 
 import re
 
-from helpers.credentials import NAME, literal
-from helpers.scan import check_content
+from helpers.match_credential_literals import NAME, literal
+from helpers.scan_source_files_for_patterns import check_content
 
 
 ASSIGNMENT = re.compile(
