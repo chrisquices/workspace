@@ -9,4 +9,4 @@ description: "Load and apply the controlling agent protocol. Use when loading a 
 
 ## Instructions
 
-- Read and apply [Agent Protocol](references/agent-protocol.md) completely.
+- Read and apply [Instructions](references/instructions.md) completely.

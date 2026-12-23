@@ -1,4 +1,4 @@
-# Naming and Structure
+# Naming
 
 ## File Layout
 

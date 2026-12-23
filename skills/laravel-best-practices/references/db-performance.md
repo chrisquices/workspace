@@ -1,4 +1,4 @@
-# Database Performance Best Practices
+# Db Performance
 
 ## Eager Load Relationships Before Iterating
 

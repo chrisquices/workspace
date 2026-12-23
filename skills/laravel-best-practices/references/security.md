@@ -1,4 +1,4 @@
-# Security Best Practices
+# Security
 
 ## Control Mass Assignment
 

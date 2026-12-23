@@ -1,4 +1,4 @@
-# Mail Best Practices
+# Mail
 
 ## Queue Slow Mail Delivery
 

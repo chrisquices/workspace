@@ -1,4 +1,4 @@
-# Routing and Controller Best Practices
+# Routing
 
 ## Use Implicit Route Model Binding
 

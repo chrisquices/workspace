@@ -1,4 +1,4 @@
-# Security Tests
+# Security
 
 Test each security boundary where user input affects authorization, rendered output, or query construction. A defect at such a boundary can be difficult to detect because the feature may continue to work.
 

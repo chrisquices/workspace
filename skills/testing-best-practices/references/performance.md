@@ -1,9 +1,8 @@
-# Test Suite Performance
+# Performance
 
 These settings apply to the project and CI, not to individual tests. Read `references/isolation.md` for choices within a test.
 
-Fetch `https://pestphp.com/docs/optimizing-tests` for Pest options that make test runs faster.
-Verify each flag in the documentation before adding it to CI.
+Use the [feature guide](finding-features.md) to choose Pest performance options. Verify each flag with the installed Pest CLI's help before adding it to CI.
 
 Measure before changing a setting. Find the slow test first, and apply a project-wide setting only after identifying the costly work.
 

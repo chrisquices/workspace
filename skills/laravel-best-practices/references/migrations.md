@@ -1,4 +1,4 @@
-# Migration Best Practices
+# Migrations
 
 ## Generate Migrations with Artisan
 

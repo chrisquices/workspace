@@ -1,4 +1,4 @@
-# Agent Protocol
+# Instructions
 
 This document defines the controlling protocol for every agent action and response.
 
@@ -52,13 +52,13 @@ This document defines the controlling protocol for every agent action and respon
 ### Git
 
 - When writing commit message, keep messages short, brief, human-like, straight to the point, avoid overexplaining.
-- When commiting code group code or changes by topic/feature. 
+- When commiting code group code or changes by topic/feature.
 
 ---
 
 ### Code Quality
 
-- Do not create, modify, or directly run tests unless the user explicitly asks for tests. 
+- Do not create, modify, or directly run tests unless the user explicitly asks for tests.
 
 ---
 

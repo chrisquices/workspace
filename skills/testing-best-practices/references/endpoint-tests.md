@@ -2,7 +2,7 @@
 
 ## How to Write the Test
 
-Fetch `https://laravel.com/framework/docs/http-tests` for the request helpers, the authentication helpers, and the response assertions. Confirm the name before you use it, and do not guess an assertion.
+Choose request helpers, authentication helpers and response assertions for the endpoint under test. Confirm each method name against the installed Laravel version before using it.
 
 Choose an assertion based on the subject of the check: the status, a header, a redirect, the JSON body, the session, a validation error, or the view. Laravel provides a named assertion for each subject that identifies the incorrect value.
 

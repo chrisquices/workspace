@@ -1,4 +1,4 @@
-# Laravel Boost Guidelines
+# Instructions
 
 ## Foundational Context
 
@@ -8,9 +8,9 @@ Before relying on a package's API, confirm its installed version:
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
 - JS packages: check `package.json` for the installed versions.
 
-## Skills Activation
+## Applying These Guidelines
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+Before starting work, read the sections below that cover the affected parts of the application.
 
 ## Conventions
 
@@ -92,8 +92,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Deployment
 
-- Laravel can be deployed using [Laravel Cloud](https://cloud.laravel.com/), which is the fastest way to deploy and scale production Laravel applications.
-- Activate the `deploying-to-cloud` skill whenever deploying to Laravel Cloud, configuring Cloud environments or resources, using the Cloud CLI, or troubleshooting Cloud deployments.
+- For Laravel Cloud deployments, confirm the target application, environment and resources before changing configuration. Check the installed Cloud CLI's help for supported options and use deployment logs to diagnose failures.
 
 === tests rules ===
 
@@ -103,7 +102,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Pure copy, styling, and layout-only changes do not require new or updated tests.
 - When test coverage applies, run the affected tests and ensure they pass.
 - Test the changed behavior and its important failure modes, but do not add tests beyond them.
-- Read the `testing-best-practices` skill before writing tests.
+- Before writing tests, identify the observable behavior, relevant failure cases and dependencies that need isolation.
 
 === inertia-laravel/core rules ===
 
@@ -172,7 +171,7 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 
 - This project uses Pest. Create tests with `php artisan make:test --pest {name}`.
 - Do not include the test suite directory in `{name}`. Use `SomeFeatureTest`, not `Feature/SomeFeatureTest`.
-- Read the `testing-best-practices` skill for guidance on coverage, naming, structure, dependency isolation, and review.
+- Name each test for the behavior it covers. Separate setup, action and assertions, isolate external dependencies, and review the failure message for each assertion.
 - Do not delete tests or test files without approval. They are part of the application.
 
 ## Running Tests

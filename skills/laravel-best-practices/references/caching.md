@@ -1,4 +1,4 @@
-# Caching Best Practices
+# Caching
 
 ## Use `Cache::remember()` for Cache-Aside Reads
 
