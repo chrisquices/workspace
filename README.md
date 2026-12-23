@@ -53,5 +53,6 @@ To enable the [pre-commit hook](.githooks/pre-commit), run `git config core.hook
 
 These workflows push changes over SSH and require write access to the destination repositories.
 
+- The [pre-push hook](.githooks/pre-push) publishes the profile before pushing `main` to `origin`.
 - `python3 workflows/publish-github-profile/publish.py` generates and publishes the profile from [profile.json](workflows/publish-github-profile/profile.json).
 - `python3 workflows/publish-public-repos/publish.py` replaces each configured repository's main branch with a single-commit snapshot from `origin/main`. Review [public-repos.json](workflows/publish-public-repos/public-repos.json) first.
