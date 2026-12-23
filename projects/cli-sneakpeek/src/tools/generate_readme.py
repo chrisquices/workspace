@@ -72,7 +72,6 @@ def render(data):
         current.extend([meta["how-to-install"], code("chmod +x " + run["command"] + "\n" + commands["help"]["command"])])
 
     section("Usage")
-    current.append("Run the examples from the project folder. Replace the sample paths with your own.")
     subsection("Commands")
     for spec in commands.values():
         current.extend([spec["description"], code(spec["command"])])

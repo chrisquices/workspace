@@ -69,8 +69,6 @@ chmod +x ./dist/sneakpeek
 
 ## 4. Usage
 
-Run the examples from the project folder. Replace the sample paths with your own.
-
 ### 4.1 Commands
 
 Build SneakPeek.
