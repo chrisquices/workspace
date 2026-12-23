@@ -79,8 +79,10 @@ def discovery(contract, switch):
         lines.append(f'  When --type "{name}"')
         for field in group["options"]:
             show(field, "    ")
-    lines.extend(["", "Examples", "  sneakpeek --input photo.jpg --output thumbnail.webp --overwrite-output false "
-                  "--type static-from-image --width 640 --height auto --fit contain --quality 85"])
+    run = contract.document["commands"]["run"]
+    lines.extend(["", "Examples"])
+    for sample in run["examples"]:
+        lines.append(f'  {Path(run["command"]).name} {sample["arguments"]}')
     return "\n".join(lines) + "\n"
 
 

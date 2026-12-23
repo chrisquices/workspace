@@ -12,6 +12,7 @@ import tempfile
 sys.dont_write_bytecode = True
 
 from generate_contract import Contract, VENDOR, header
+from generate_readme import generate
 from documents import document_flags
 from media import MACOS_MIN, libraries
 
@@ -41,8 +42,9 @@ def build():
     if len(sys.argv) != 1:
         raise SystemExit("Usage: ./build.sh")
     with build_stage() as stage:
+        contract = Contract()
         generated = stage / "contract.hpp"
-        generated.write_text("\n".join(header(Contract())) + "\n", encoding="utf-8")
+        generated.write_text("\n".join(header(contract)) + "\n", encoding="utf-8")
 
         cache = Path.home() / "Library/Caches/cli-sneakpeek"
         prefix = libraries(cache)
@@ -71,6 +73,7 @@ def build():
         subprocess.run(["codesign", "--verify", "--strict", binary], check=True)
         output = ROOT / "dist" / binary.name
         output.parent.mkdir(exist_ok=True)
+        generate(contract.document, ROOT)
         binary.replace(output)
         print(f"{output} ({output.stat().st_size:,} bytes)")
 

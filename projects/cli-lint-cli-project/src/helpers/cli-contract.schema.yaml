@@ -13,6 +13,41 @@ properties:
       id: { type: string, pattern: '^urn:cli-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
       title: { $ref: '#/$defs/text' }
       description: { $ref: '#/$defs/text' }
+  documentation:
+    type: object
+    additionalProperties: false
+    properties:
+      build-setup: { $ref: '#/$defs/bullets' }
+      overview: { $ref: '#/$defs/text' }
+      installation: { $ref: '#/$defs/text' }
+      updating: { $ref: '#/$defs/text' }
+      output: { $ref: '#/$defs/text' }
+      requirements:
+        type: object
+        additionalProperties: false
+        properties:
+          run: { $ref: '#/$defs/bullets' }
+          build: { $ref: '#/$defs/bullets' }
+      badges:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [label, link, image]
+          properties:
+            label: { $ref: '#/$defs/text' }
+            link: { $ref: '#/$defs/text' }
+            image: { $ref: '#/$defs/text' }
+      previews:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [label, image, alt]
+          properties:
+            label: { $ref: '#/$defs/text' }
+            image: { $ref: '#/$defs/text' }
+            alt: { $ref: '#/$defs/text' }
   commands:
     type: object
     required: [build, run]
@@ -23,6 +58,17 @@ properties:
       properties:
         description: { $ref: '#/$defs/text' }
         command: { $ref: '#/$defs/text' }
+        examples:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, arguments]
+            properties:
+              title: { $ref: '#/$defs/text' }
+              arguments: { $ref: '#/$defs/text' }
+              image: { $ref: '#/$defs/text' }
   options:
     type: array
     minItems: 1
@@ -31,6 +77,10 @@ properties:
         - $ref: '#/$defs/option'
         - $ref: '#/$defs/option-group'
 $defs:
+  bullets:
+    type: array
+    minItems: 1
+    items: { $ref: '#/$defs/text' }
   text: { type: string, pattern: '\S' }
   name: { type: string, pattern: '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' }
   file-path:

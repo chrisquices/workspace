@@ -3,14 +3,73 @@ metadata:
   title: SneakPeek
   description: Create one local preview from one file, offline.
 
+documentation:
+  overview: Choose a single frame, skim a video on a contact sheet or watch a short loop. SneakPeek also renders document pages, extracts cover art and turns recordings into waveforms or audio clips. All processing stays on your Mac.
+  badges:
+    - label: C++
+      link: https://isocpp.org/
+      image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+    - label: FFmpeg
+      link: https://ffmpeg.org/
+      image: https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white
+    - label: WebP
+      link: https://developers.google.com/speed/webp
+      image: https://img.shields.io/badge/WebP-013743?style=for-the-badge&logo=google&logoColor=white
+    - label: Apple silicon
+      link: https://developer.apple.com/documentation/apple-silicon
+      image: https://img.shields.io/badge/Apple_Silicon-111111?style=for-the-badge&logo=apple&logoColor=white
+  previews:
+    - label: Single frame
+      image: .github/previews/lake.webp
+      alt: Sun rising over a mountain lake
+    - label: Contact sheet
+      image: .github/previews/sheet.webp
+      alt: Four timestamped frames spanning day and night
+    - label: Animated preview
+      image: .github/previews/day-night.webp
+      alt: Six seconds of the sun and moon crossing the lake
+  requirements:
+    run:
+      - Apple silicon Mac running macOS 26 or later.
+      - About 430 MB for the executable, plus space for temporary files and previews.
+    build:
+      - The full workspace, Xcode Command Line Tools and Homebrew.
+      - Node.js 26, npm 11 and Python 3.9 or later with pip.
+      - Internet access for the first build to download media libraries and document renderers.
+  installation: Place the standalone executable in the project’s `dist` folder and give it execute permission. If you have the source, follow the build instructions below.
+  build-setup:
+    - npm ci --ignore-scripts
+    - python3 -m pip install --upgrade --target vendor/native-cli nlohmann_json==3.12.0
+    - python3 -m pip install --upgrade --target vendor/sneakpeek-build PyYAML==6.0.3
+    - brew install libarchive meson ninja pkgconf cmake
+    - cd projects/cli-sneakpeek
+  updating: Replace the executable with the newer build. If you build from source, refresh your workspace dependencies and rebuild.
+  output: SneakPeek writes the preview to the requested path and prints JSON. Read `result.outputs` to find the generated files. A sprite sheet can span several files when the grid fills up.
+
 commands:
   build:
-    description: Build SneakPeek.
+    description: Run these commands from the workspace root to install dependencies, build the executable and sign it locally.
     command: ./build.sh
 
   run:
-    description: Run SneakPeek.
+    description: Replace the sample paths with your own files. Supply all shared flags in order, then the flags for the selected operation.
     command: ./dist/sneakpeek
+    examples:
+      - title: Create a thumbnail up to 640 pixels wide
+        arguments: '--input "photo.jpg" --output "thumbnail.webp" --overwrite-output false --type static-from-image --width 640 --height auto --fit contain --quality 85'
+      - title: Draw a waveform for the first ten seconds
+        arguments: '--input "music.wav" --output "waveform.webp" --overwrite-output false --type waveform-image-from-audio --width 1200 --height 120 --quality 95 --start-time 0 --end-time 10 --waveform-color "#89FAC6" --background-color "#013743"'
+        image: .github/previews/waveform.webp
+      - title: Capture a frame at 0.6 seconds
+        arguments: '--input "lake.mp4" --output "lake.webp" --overwrite-output false --type static-from-video --width 640 --height auto --fit contain --quality 90 --timestamp 0.6'
+      - title: Make a timestamped contact sheet
+        arguments: '--input "lake.mp4" --output "sheet.webp" --overwrite-output false --type contact-sheet-from-video --tile-width 320 --tile-height 180 --fit contain --quality 88 --tile-rows 2 --tile-columns 2 --include-timestamps true'
+      - title: Animate the first six seconds
+        arguments: '--input "lake.mp4" --output "day-night.webp" --overwrite-output false --type animated-from-video --width 480 --height auto --fit contain --quality 80 --start-time 0 --end-time 6 --cut-count 1 --cut-duration 6 --frames-per-second 12'
+      - title: Preview the first page of a PDF
+        arguments: '--input "report.pdf" --output "cover.webp" --overwrite-output false --type static-from-document --width 600 --height 800 --fit contain --quality 85 --page-number 1'
+      - title: Save a ten-second MP3 sample
+        arguments: '--input "recording.mp3" --output "sample.mp3" --overwrite-output false --type sample-from-audio --start-time 0 --end-time 10 --bitrate 192 --cut-count 1 --cut-duration 10'
 
 options:
   - name: "input"
