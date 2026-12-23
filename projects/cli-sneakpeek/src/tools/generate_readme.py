@@ -98,9 +98,6 @@ def render(data):
     section("Building the Binary")
     build = commands["build"]
     current.extend([build["description"], code("\n".join([*meta.get("how-to-build-the-binary", []), build["command"]]))])
-    if meta.get("how-to-build-the-binary"):
-        current.insert(1, "Start in the workspace root and install the dependencies before building.")
-
     header.extend(['<br />', '<p align="center">\n    ' + ' ·\n    '.join(links) + '\n</p>', '<br />'])
     divider = "\n\n---\n\n"
     return ("\n\n".join(header) + "\n\n" + divider.join("\n\n".join(s) for s in sections)

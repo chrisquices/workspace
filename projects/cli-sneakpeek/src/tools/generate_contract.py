@@ -6,19 +6,13 @@ import re
 import shlex
 import sys
 
+from dependencies import jsonata, packages
+
 TOOLS = Path(__file__).resolve().parent
 PROJECT = TOOLS.parents[1]
-ROOT = PROJECT.parents[1]
-BUILD_DEPS = ROOT / "vendor/sneakpeek-build"
-VENDOR = ROOT / "vendor/native-cli"
-if not (VENDOR / "nlohmann_json-3.12.0.dist-info/licenses/LICENSE").is_file():
-    VENDOR = BUILD_DEPS
-sys.path.insert(0, str(BUILD_DEPS))
-
-try:
-    import yaml
-except ImportError:
-    sys.exit("Install src/tools/requirements.txt into the workspace vendor/sneakpeek-build directory.")
+PACKAGES = packages()
+sys.path.insert(0, str(PACKAGES))
+import yaml
 
 GRAMMAR = json.loads((TOOLS / "command-line.json").read_text())
 EXIT_CODES = GRAMMAR["exit-codes"]
@@ -111,10 +105,7 @@ def response_header():
     ids = {name: "".join(part.capitalize() for part in name.split("-")) for name in ERRORS}
     if len(set(ids.values())) != len(ids):
         raise ValueError("Error IDs must have distinct C++ names.")
-    license_path = VENDOR / "nlohmann_json-3.12.0.dist-info/licenses/LICENSE"
-    if not license_path.is_file():
-        raise ValueError("Install src/tools/requirements.txt into the workspace vendor/sneakpeek-build directory.")
-    license_text = license_path.read_text()
+    license_text = next(PACKAGES.glob("nlohmann_json-*.dist-info/licenses/LICENSE")).read_text()
     yield "#pragma once"
     yield "#include <nlohmann/json.hpp>"
     yield RESPONSE
@@ -153,12 +144,12 @@ def parser_header(contract, flags):
     yield ARGUMENTS
 
     yield "namespace cli_contract::detail {"
-    notice = ROOT / "node_modules" / "jsonata" / "LICENSE"
-    license_text = "JSONata, Copyright IBM Corp. 2016, 2017, 2018. All rights reserved.\n" + notice.read_text(encoding="utf-8")
+    source, notice = jsonata()
+    license_text = "JSONata, Copyright IBM Corp. 2016, 2017, 2018. All rights reserved.\n" + notice
     yield f"[[gnu::used]] inline constexpr char jsonata_license[] = {json.dumps(license_text)};"
     yield "inline std::string resolver_source() {"
     yield "    std::string source;"
-    source = (ROOT / "node_modules/jsonata/jsonata.min.js").read_text() + "\n;" + (TOOLS / "resolve-bounds.js").read_text()
+    source += "\n;" + (TOOLS / "resolve-bounds.js").read_text()
     # Keep each UTF-8 literal below the C++17 string literal size limit.
     yield f"    source.reserve({len(source.encode('utf-8'))});"
     for index in range(0, len(source), 16000):
@@ -266,7 +257,7 @@ private:
 }"""
 
 
-# C++17 runtime embedded in the generated header. The executable needs no workspace files.
+# C++17 runtime embedded in the generated header. The executable is self-contained.
 RESPONSE = r"""#include <atomic>
 #include <cmath>
 #include <cstdio>

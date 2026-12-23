@@ -50,9 +50,9 @@ Choose a single frame, skim a video on a contact sheet or watch a short loop. Sn
 
 ### 2.2 Building from source
 
-- The full workspace, Xcode Command Line Tools and Homebrew.
-- Node.js 26, npm 11 and Python 3.9 or later with pip.
-- Internet access for the first build to download media libraries and document renderers.
+- Xcode Command Line Tools and Homebrew.
+- Python 3.9 or later with pip.
+- Internet access for the first build. Build dependencies are cached in `~/Library/Caches/cli-sneakpeek/`.
 
 ---
 
@@ -71,7 +71,7 @@ chmod +x ./dist/sneakpeek
 
 ### 4.1 Commands
 
-Build SneakPeek.
+Build SneakPeek from the project folder.
 
 ```bash
 ./build.sh
@@ -377,16 +377,10 @@ Export the machine-readable contract.
 
 ## 5. Building the Binary
 
-Start in the workspace root and install the dependencies before building.
-
-Build SneakPeek.
+Build SneakPeek from the project folder.
 
 ```bash
-npm ci --ignore-scripts
-python3 -m pip install --upgrade --target vendor/native-cli nlohmann_json==3.12.0
-python3 -m pip install --upgrade --target vendor/sneakpeek-build PyYAML==6.0.3
 brew install libarchive meson ninja pkgconf cmake
-cd projects/cli-sneakpeek
 ./build.sh
 ```
 
