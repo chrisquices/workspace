@@ -1,4 +1,4 @@
-#include "commands.hpp"
+#include "core/commands.hpp"
 
 int main(int argc, char* argv[]) {
     @autoreleasepool {

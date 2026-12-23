@@ -12,7 +12,7 @@ import tempfile
 from documents import document_flags
 from media import MACOS_MIN, libraries
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 @contextmanager
@@ -36,7 +36,7 @@ def build_stage():
 
 def build():
     if sys.stdin.isatty() or len(sys.argv) != 1:
-        raise SystemExit("Pipe the output of build-contract.py into python3 tools/build.py.")
+        raise SystemExit("Pipe the output of build-contract.py into python3 -B src/tools/build.py.")
     with build_stage() as stage:
         header = stage / "contract.hpp"
         with header.open("wb") as stream:
@@ -57,15 +57,9 @@ def build():
         subprocess.run([
             "clang++", "-std=c++17", "-O2", "-arch", "arm64", "-mmacosx-version-min=" + MACOS_MIN,
             "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-fobjc-arc", "-I", stage,
-            "-isystem", prefix / "include", *headers, "src/main.mm", "src/static-preview.mm",
-            "src/static-from-image.mm", "src/media-decoder.mm", "src/video.mm",
-            "src/static-from-video.mm", "src/animated-from-video.mm",
-            "src/waveform.mm", "src/waveform-image-from-audio.mm", "src/waveform-data-from-audio.mm",
-            "src/audio.mm", "src/mp3.mm", "src/sample-from-audio.mm", "src/artwork-from-audio.mm",
-            "src/contact-sheet-from-video.mm", "src/sprite-sheet-from-video.mm", "src/animated-preview.mm",
-            "src/static-from-document.mm", "src/animated-from-document.mm",
-            "src/document.mm", "src/document-input.mm",
-            "src/document-print.mm", "src/document-workspace.mm",
+            "-isystem", prefix / "include", *headers, "src/main.mm",
+            *sorted((ROOT / "src/core").glob("*.cpp")),
+            *sorted((ROOT / "src/core").glob("*.mm")),
             *(prefix / "lib" / f"lib{name}.a" for name in archives),
             "-lm", "-lz", "-lbz2", "-larchive", "-lcmark-gfm", *document_flags(cache),
             "-framework", "Foundation", "-framework", "CoreGraphics", "-framework", "CoreText", "-framework", "ImageIO",
