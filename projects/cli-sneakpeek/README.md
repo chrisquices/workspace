@@ -13,7 +13,7 @@
     <br />
     <br />
     <br />
-    <a href="https://isocpp.org/"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/cplusplus/3989CA" alt="" /> C++</a> &emsp; <a href="https://ffmpeg.org/"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/ffmpeg/32A648" alt="" /> FFmpeg</a> &emsp; <a href="https://developers.google.com/speed/webp"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/google/4285F4" alt="" /> WebP</a> &emsp; <a href="https://developer.apple.com/documentation/apple-silicon"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/apple/888888" alt="" /> Apple silicon</a>
+    <a href="https://isocpp.org/"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/cplusplus/3989CA" alt="C++" /></a> &emsp; <a href="https://ffmpeg.org/"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/ffmpeg/32A648" alt="FFmpeg" /></a> &emsp; <a href="https://developers.google.com/speed/webp"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/google/4285F4" alt="WebP" /></a> &emsp; <a href="https://developer.apple.com/documentation/apple-silicon"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/apple/888888" alt="Apple silicon" /></a>
 </p>
 
 <br />

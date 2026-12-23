@@ -42,7 +42,7 @@ def render(data):
         intro.extend(['    <br />'] * 3)
         icons = [
             f'<a href="{escape(b["link"])}"><img height="24" align="absmiddle" '
-            f'src="{escape(b["image"])}" alt="" /> {escape(b["label"])}</a>'
+            f'src="{escape(b["image"])}" alt="{escape(b["label"])}" /></a>'
             for b in docs["badges"]
         ]
         intro.append("    " + " &emsp; ".join(icons))
