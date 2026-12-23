@@ -47,7 +47,7 @@ Install the macOS Command Line Tools and Homebrew dependencies. The build uses L
 brew install llvm@21 nlohmann-json libyaml pcre2 zstd
 npm ci --ignore-scripts
 cd projects/cli-enforce-cli-project
-./src/tools/build.sh
+./build.sh
 ```
 
 The build generates the rule registry from filenames and first-line `@description` comments. It replaces `dist/enforce-cli-project` only after verifying the signature.

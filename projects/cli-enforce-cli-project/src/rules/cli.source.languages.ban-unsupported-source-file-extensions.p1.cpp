@@ -1,4 +1,4 @@
-// @description Use .cpp for general C++ logic, .mm for Objective-C++ and Apple framework integration, .hpp for C++ headers and .metal for GPU shaders. Keep build scripts in src/tools.
+// @description Use .cpp for general C++ logic, .mm for Objective-C++ and Apple framework integration, .hpp for C++ headers and .metal for GPU shaders. Keep build helpers in src/tools and build.sh at the project root.
 
 #include "project.hpp"
 

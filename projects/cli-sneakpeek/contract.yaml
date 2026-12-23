@@ -3,6 +3,15 @@ metadata:
   title: SneakPeek
   description: Create one local preview from one file, offline.
 
+commands:
+  build:
+    description: Build SneakPeek.
+    command: ./build.sh
+
+  run:
+    description: Run SneakPeek.
+    command: ./dist/sneakpeek
+
 options:
   - name: "input"
     description: "Path to the source file."

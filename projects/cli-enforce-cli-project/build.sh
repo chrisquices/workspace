@@ -5,7 +5,7 @@ die(){ echo "$*" >&2; exit 1; }
 for tool in clang++ brew codesign strip shasum; do
     command -v "$tool" >/dev/null || die "Missing build tool: $tool"
 done
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 prefix=$(brew --prefix)

@@ -39,7 +39,7 @@ def build_stage():
 
 def build():
     if len(sys.argv) != 1:
-        raise SystemExit("Usage: python3 src/tools/build.py")
+        raise SystemExit("Usage: ./build.sh")
     with build_stage() as stage:
         generated = stage / "contract.hpp"
         generated.write_text("\n".join(header(Contract())) + "\n", encoding="utf-8")

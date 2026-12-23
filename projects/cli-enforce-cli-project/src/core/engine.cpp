@@ -345,21 +345,22 @@ void Project::ignore(bool apply) {
 static string orderedContract(const Document &doc) {
     const auto &data = doc.data;
     const string &raw = doc.text;
-    if (!data.is_object() || data.size() != 2 || !data.contains("metadata") || !data.contains("options") ||
-        !doc.comments.empty())
+    if (!data.is_object() || !data.contains("metadata") || !doc.comments.empty())
         return raw;
     auto rows = lines(raw);
-    int m = doc.keyLines.at("/metadata") - 1, o = doc.keyLines.at("/options") - 1;
-    if (m < 0 || o < 0 || m == o || size_t(max(m, o)) >= rows.size() || trim(rows.at(m)) != "metadata:" ||
-        trim(rows.at(o)) != "options:")
+    size_t m = doc.keyLines.at("/metadata") - 1;
+    if (m >= rows.size() || rows[m] != "metadata:")
         return raw;
-    for (int i = 0; i < min(m, o); i++)
-        if (!trim(rows[i]).empty())
-            return raw;
+    size_t next = rows.size();
+    for (auto &entry : data.items()) {
+        size_t start = doc.keyLines.at("/" + entry.key()) - 1;
+        if (start > m)
+            next = min(next, start);
+    }
     string nl = raw.find("\r\n") == string::npos ? "\n" : "\r\n", end = raw.ends_with('\n') ? nl : "";
     if (join(rows, nl) + end != raw)
         return raw;
-    Strings fields(rows.begin() + m + 1, m < o ? rows.begin() + o : rows.end());
+    Strings fields(rows.begin() + m + 1, rows.begin() + next);
     while (!fields.empty() && trim(fields.back()).empty())
         fields.pop_back();
     if (fields.size() == 3) {
@@ -369,11 +370,10 @@ static string orderedContract(const Document &doc) {
         if (byName.contains("id") && byName.contains("title") && byName.contains("description"))
             fields = {byName["id"], byName["title"], byName["description"]};
     }
-    Strings options(rows.begin() + o, o < m ? rows.begin() + m : rows.end());
-    if (o < m)
-        while (!options.empty() && trim(options.back()).empty())
-            options.pop_back();
-    string out = "metadata:" + nl + join(fields, nl) + nl + nl + join(options, nl) + end;
+    rows.erase(rows.begin() + m, rows.begin() + next);
+    while (!rows.empty() && trim(rows.back()).empty())
+        rows.pop_back();
+    string out = "metadata:" + nl + join(fields, nl) + nl + nl + join(rows, nl) + end;
     return nlohmann::json(parse(out).data) == nlohmann::json(data) ? out : raw;
 }
 // A literal block is safe only when its parsed value is identical to the folded block.

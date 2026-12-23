@@ -3,7 +3,7 @@ $id: urn:cli-standard:contract
 title: CLI contract
 type: object
 additionalProperties: false
-required: [metadata, options]
+required: [metadata, commands, options]
 properties:
   metadata:
     type: object
@@ -13,6 +13,16 @@ properties:
       id: { type: string, pattern: '^urn:cli-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
       title: { $ref: '#/$defs/text' }
       description: { $ref: '#/$defs/text' }
+  commands:
+    type: object
+    required: [build, run]
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      required: [description, command]
+      properties:
+        description: { $ref: '#/$defs/text' }
+        command: { $ref: '#/$defs/text' }
   options:
     type: array
     minItems: 1

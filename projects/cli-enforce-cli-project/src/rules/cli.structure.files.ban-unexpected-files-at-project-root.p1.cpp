@@ -1,4 +1,4 @@
-// @description The only files allowed at the project root are .gitignore, contract.yaml and README.md.
+// @description The only files allowed at the project root are .gitignore, build.sh, contract.yaml and README.md.
 
 #include "project.hpp"
 

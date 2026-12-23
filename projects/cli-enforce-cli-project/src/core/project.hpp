@@ -146,7 +146,7 @@ inline bool assetPath(const string &path) {
            path.starts_with("src/runtimes/");
 }
 inline const Names folders = {"core", "helpers", "img", "models", "rules", "runtimes", "tools"};
-inline const Names rootFiles = {".gitignore", "README.md", "contract.yaml"};
+inline const Names rootFiles = {".gitignore", "README.md", "build.sh", "contract.yaml"};
 inline const string unknown = "--invalid-cli-project-option";
 Strings flags(const string &entry);
 bool invocation(const string &entry, const string &executable);

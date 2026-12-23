@@ -3,6 +3,15 @@ metadata:
   title: Enforce CLI Project
   description: Check a CLI project, apply available fixes automatically and report remaining violations.
 
+commands:
+  build:
+    description: Build Enforce CLI Project.
+    command: ./build.sh
+
+  run:
+    description: Run Enforce CLI Project.
+    command: ./dist/enforce-cli-project
+
 options:
   - name: project
     description: Path to the CLI project folder directly inside workspace/projects.
