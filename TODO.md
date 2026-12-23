@@ -1,57 +1,5 @@
 # TODO
 
-## ESLint review 096: consistent content line breaks
-
-- The proposed rule is `tooling/run-eslint/rules/general.vue.templates.require-consistent-content-line-breaks.p3.js`. Keep it as a specification during the approval review.
-- Allow inline content or fully expanded content. Ban mixed content such as `<div>Hello\n    world</div>`; multiline content must start on a new line after the opening tag and end on a new line before the closing tag.
-- Determine multiline content from the content between tags, excluding opening-tag attribute newlines. Do not force content onto separate lines merely because attributes span lines.
-- Preserve the layout choices in `tooling/run-eslint/helpers/check-component-layout.js`. UI `single-liner` chooses inline content, and UI `multi-liner` chooses expanded content. The helper permits multiline `:class` arrays in otherwise single-line layouts. Counting those attribute newlines would make the new fixer expand content while the UI fixer collapses it.
-- Preserve whitespace-sensitive content and rendered behavior; autofix only when safe. Resolve remaining native exclusions when finalizing the approved specification.
-
-```vue
-<!-- Before: mixed content layout -->
-<div>Hello
-    world</div>
-
-<!-- Valid inline layout -->
-<div>Hello world</div>
-
-<!-- Valid expanded layout -->
-<div>
-    Hello
-    world
-</div>
-
-<!-- Valid UI attribute exception -->
-<DropdownMenuShortcut :class="[
-    'text-muted',
-    shortcutClass,
-]">⌘K</DropdownMenuShortcut>
-```
-
-## ESLint review 111: larger custom attribute-order rule
-
-- Deferred by user: this will become a larger custom rule, not a direct implementation of `vue/attributes-order`. Do not implement during this review or treat the native policy as approved.
-- Native reference: `/Users/christopher/Projects/workspace/node_modules/eslint-plugin-vue/dist/rules/attributes-order.js` (eslint-plugin-vue 10.12.0).
-- The provisional rule name is `general.vue.templates.require-native-attribute-group-order.p2.js`. Final name and expanded policy remain to be defined with the user.
-- Native groups for reference: is → v-for → conditionals → v-once/v-pre → id → refs/keys/slots → v-model → other directives (including v-memo) → ordinary attributes → events → v-html/v-text. Alphabetical and line-length sorting are disabled by default.
-- Reconcile the future policy with `tooling/run-eslint/rules/consumer.vue.attributes.require-approved-order.p2.js` and component-specific attributeOrder declarations. Explicit declarations found during review were under consumer/ui/trash; do not assume archived declarations are active.
-- Preserve values, bindings, modifiers, comments, and formatting. Reordering object v-bind, dynamic names, overlapping prop bindings, or v-model-generated props/listeners can change precedence or handler order. Autofix only when behavior is preserved; otherwise report for manual correction.
-
-**Illustration of native ordering, not an approved final policy**
-
-```vue
-<!-- Before -->
-<Button @click.stop="save" variant="primary" v-if="canSave">
-    Save
-</Button>
-
-<!-- After -->
-<Button v-if="canSave" variant="primary" @click.stop="save">
-    Save
-</Button>
-```
-
 ## Other tasks
 
 - [ ] Paragon Spaces #12 — When no collection is selected, search all collections and folders in the current space, excluding Trash. Show matching items in the grid and restore the existing empty state when the search is cleared.
@@ -104,27 +52,3 @@ GreyMatter already emits the values below. LookAlike and Poser illustrate propos
 | `poser` | `landmarks` | `body` | `ViTPose-H + DWPose` | `vitpose-h-dwpose-body-r1` | Compare poses using joint coordinates and confidence scores per person |
 
 For a photo of two dancers, store GreyMatter’s visual embedding, LookAlike’s file and visual fingerprints, and one Poser landmark record per dancer under the same file ID. Keep the person index on each pose. A second photo of someone in the same pose can match in Poser without being a duplicate in LookAlike.
-
-### BGone performance
-
-On the 18 GiB M3 Pro, the [signed BGone build](https://github.com/chrisquices/cli-bgone/blob/3adbe4b2f48d8f151163b9be18ef42b77f784847/VERIFICATION.md#signed-cutouts-through-the-local-viewer) took 40 min 18 s to cut out the 4096 × 4096 mug in Max. It ran BiRefNet once for the whole image and 25 times for native tiles. Start by reducing the cost of each prediction.
-
-- [ ] **Benchmark BiRefNet** — Compare CPU-only inference, the current Core ML CPU and GPU configuration, and Core ML with the Neural Engine enabled. Use identical images, weights, scheduling priority and tile plans. Verify which devices actually run the model. Record first and subsequent prediction times, total time, peak process memory and system swap separately.
-- [ ] **Try native Core ML** — Convert BiRefNet V1 from PyTorch with `coremltools`. The profiled portrait ran 139 Core ML partitions and 7,262 CPU events per prediction. Measure whether direct conversion reduces transfers and execution time. Compare logits, masks and final cutouts against ONNX Runtime before switching.
-- [ ] **Reduce peak memory** — Profile intermediate tensors, FP16/FP32 conversions and buffer reuse. Measure model compilation and cache reuse separately. Keep jobs sequential, release models on exit and reuse saved cutouts in Paragon.
-- [ ] **Evaluate adaptive Max tiling** — Use the whole-image guide to identify solid foreground and empty background where a tile might be skipped. Check the original pixels for fine edges and texture even where the guide is confident. Keep native resolution for boundaries, uncertain regions and possible openings. Compare against the full grid and retain it whenever skipping risks losing detail.
-- [ ] **Optimize FBA after BiRefNet** — Measure the remaining time per refinement patch and reuse scratch buffers. Preserve the shared trimap, original colors and source transparency.
-
-Check the mug body and handle, basket flowers, bicycle spokes, hair and translucent strands on held-out images. Reject speedups that introduce holes, close real openings, erase detail or leave visible seams.
-
-#### Proposed M3 Pro targets
-
-These are goals for complete CLI runs. Measure 4096 × 4096 separately from UHD.
-
-| Workload | Initial goal | Stretch goal |
-|---|---:|---:|
-| Fast | < 15 s | < 5 s |
-| Balanced | < 30 s | < 15 s |
-| Max, 1920 × 1080 | < 90 s | < 30 s |
-| Max, 3840 × 2160 | < 10 min | < 2 min |
-| Peak process memory | < 10 GB | < 6 GB |
