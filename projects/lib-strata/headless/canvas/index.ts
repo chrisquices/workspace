@@ -494,7 +494,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     if (destroyed) return;
 
                     spacePressed = false;
-                    if (labelEditing) resetLabelEditing(false);
+
+                    if (labelEditing) {
+                        resetLabelEditing(false);
+                    }
 
                     applyGestureCancellation();
 
@@ -5286,9 +5289,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function getSnappedPoint(point: CanvasPoint): CanvasPoint {
-        if (!isGridSnappingEnabled()) return {
-            ...point,
-        };
+        if (!isGridSnappingEnabled()) {
+            return {
+                ...point,
+            };
+        }
 
         return {
             x: Math.round(point.x / configValues.grid.size) * configValues.grid.size,
@@ -5297,9 +5302,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function getGridTranslation(bounds: CanvasBounds, delta: CanvasPoint, axis: "x" | "y" | null): CanvasPoint {
-        if (!isGridSnappingEnabled()) return {
-            ...delta,
-        };
+        if (!isGridSnappingEnabled()) {
+            return {
+                ...delta,
+            };
+        }
 
         const snapped = getSnappedPoint({
             x: bounds.x + delta.x,
@@ -10729,17 +10736,21 @@ function getSegmentIntersectionPoints(a: CanvasPoint, b: CanvasPoint, c: CanvasP
         return [];
     }
 
-    if (position <= tolerance / length) return [
-        {
-            ...a,
-        },
-    ];
+    if (position <= tolerance / length) {
+        return [
+            {
+                ...a,
+            },
+        ];
+    }
 
-    if (position >= 1 - tolerance / length) return [
-        {
-            ...b,
-        },
-    ];
+    if (position >= 1 - tolerance / length) {
+        return [
+            {
+                ...b,
+            },
+        ];
+    }
 
     if (edgePosition <= tolerance / edgeLength) {
         return [
@@ -12186,7 +12197,7 @@ function getAnnotationPlacements(annotations: CanvasAnnotation[], obstacles: Can
                     y: (annotation.connectorAnchor.y - annotation.center.y) * 2,
                 }
             : null;
-        const origins = inward ? [ inward, { x: 0, y: 0 } ] : [ { x: 0, y: 0 } ];
+        const origins = inward ? [inward, { x: 0, y: 0 }] : [{ x: 0, y: 0 }];
         let best = annotation, bestOffset = {
                 x: 0,
                 y: 0,

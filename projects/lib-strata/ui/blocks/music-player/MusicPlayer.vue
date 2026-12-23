@@ -47,7 +47,9 @@ const mediaSession = computed(() => ({
 const artwork = computed(() => props.artwork[0] ?? null);
 
 function createAudioEngine() {
-    if (!audioElement.value || !playerContainer.value) return;
+    if (!audioElement.value || !playerContainer.value) {
+        return;
+    }
 
     audioEngine.value?.destroy();
 

@@ -110,9 +110,7 @@ const shortcutByAnswerId = computed(() => {
         shortcutAnswers
             .slice(0, keys.length)
             .flatMap(function (answer, index) {
-                return (keys[index] ? [
-                    [answer.id, keys[index]!] as const
-                ] : []);
+                return (keys[index] ? [ [answer.id, keys[index]!] as const ] : []);
             }),
     );
 });

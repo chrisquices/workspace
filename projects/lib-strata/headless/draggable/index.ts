@@ -767,10 +767,12 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
     function clampOffset(nextX: number, nextY: number, layoutRect: Pick<DOMRect, "left" | "right" | "top" | "bottom">) {
         const boundsRect = getBoundsRect();
 
-        if (!boundsRect) return {
-            x: nextX,
-            y: nextY,
-        };
+        if (!boundsRect) {
+            return {
+                x: nextX,
+                y: nextY,
+            };
+        }
 
         const minX = boundsRect.left - layoutRect.left;
         const maxX = boundsRect.right - layoutRect.right;

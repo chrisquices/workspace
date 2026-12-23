@@ -852,7 +852,9 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
                     const source = session.source;
 
-                    if (source.type === "remote") return true;
+                    if (source.type === "remote") {
+                        return true;
+                    }
 
                     const items = source.type === "static"
                         ? source.items

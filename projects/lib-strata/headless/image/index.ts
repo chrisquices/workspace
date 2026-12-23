@@ -429,7 +429,10 @@ export function createImage(options: ImageOptions): ImageEngine {
                 if (!configValues.canvasWidth && !configValues.canvasHeight) {
                     configValues.canvasWidth = getNaturalWidth();
                     configValues.canvasHeight = getNaturalHeight();
-                    if (canvasSizeChanged) setDocumentChanged();
+
+                    if (canvasSizeChanged) {
+                        setDocumentChanged();
+                    }
                 }
 
                 if (canvasSizeChanged && !hasStartupView) {
@@ -5558,10 +5561,12 @@ export function createImage(options: ImageOptions): ImageEngine {
     }
 
     function getLayerLiquifyDisplacement(points: ImageTypes.LiquifyPoints, index: number, x: number, y: number, width: number, height: number, scaleX: number, scaleY: number, cache: ImageTypes.LiquifyCache): ImageTypes.Point {
-        if (index < 0) return {
-            x: 0,
-            y: 0,
-        };
+        if (index < 0) {
+            return {
+                x: 0,
+                y: 0,
+            };
+        }
 
         const previous = getLayerLiquifyCached(cache, index, y * width + x);
 

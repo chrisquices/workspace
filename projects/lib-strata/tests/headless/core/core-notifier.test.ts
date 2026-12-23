@@ -393,7 +393,9 @@ for (const initial of ["notify", "notifyFrame"] as const) {
             notifier.subscribe(function (value) { return (calls.push(["later", value])); });
             notifier[initial]();
 
-            if (initial === "notifyFrame") frames.settleFrame();
+            if (initial === "notifyFrame") {
+                frames.settleFrame();
+            }
 
             assert.deepEqual(calls, [
                 ["first", 1],

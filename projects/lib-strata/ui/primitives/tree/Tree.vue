@@ -98,7 +98,9 @@ onMounted(function () {
     watch(
         expandedIds,
         function (ids) {
-            if (!props.persistenceKey || ids === undefined) return;
+            if (!props.persistenceKey || ids === undefined) {
+                return;
+            }
 
             try {
                 window.localStorage.setItem(`workspace.tree.${props.persistenceKey}.expanded`, JSON.stringify(ids));

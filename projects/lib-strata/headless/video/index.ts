@@ -734,7 +734,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 track,
                 "load",
                 function () {
-                    if (revision !== captionRevision) return;
+                    if (revision !== captionRevision) {
+                        return;
+                    }
 
                     syncCaptionTracks();
                     notify();

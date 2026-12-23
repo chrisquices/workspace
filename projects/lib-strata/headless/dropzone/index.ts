@@ -305,7 +305,9 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             element,
             "dragenter",
             function (event) {
-                if (configValues.disabled || collecting) return;
+                if (configValues.disabled || collecting) {
+                    return;
+                }
 
                 if (!hasFiles(event.dataTransfer)) return; // leave non-file drags untouched
 
@@ -320,7 +322,9 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             element,
             "dragover",
             function (event: DragEvent) {
-                if (configValues.disabled || collecting) return;
+                if (configValues.disabled || collecting) {
+                    return;
+                }
 
                 if (!hasFiles(event.dataTransfer)) return; // leave non-file drags untouched
 
@@ -447,7 +451,9 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             element,
             "click",
             function () {
-                if (!configValues.openOnClickEnabled) return; // click-to-open is disabled by config
+                if (!configValues.openOnClickEnabled) {
+                    return; // click-to-open is disabled by config
+                }
 
                 openFilePicker();
             },

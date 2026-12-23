@@ -95,7 +95,9 @@ const mediaSession = computed(() => ({
 }));
 
 function createVideoEngine() {
-    if (!videoElement.value || !playerContainer.value) return;
+    if (!videoElement.value || !playerContainer.value) {
+        return;
+    }
 
     videoEngine.value?.destroy();
 
