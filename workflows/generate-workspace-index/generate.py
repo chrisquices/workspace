@@ -42,6 +42,8 @@ def entry(path):
             if not isinstance(args, list) or not args or not args[0]:
                 raise ValueError(f"Invalid argv for {name}")
             commands[name] = shlex.join(args)
+    if project and "run" in commands:
+        commands.setdefault("help", commands["run"] + " --help")
     if commands:
         item["commands"] = commands
     return item

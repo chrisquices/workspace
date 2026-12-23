@@ -7,18 +7,21 @@ projects:
     commands:
       build: ./projects/cli-lint-cli-project/build.sh
       run: ./projects/cli-lint-cli-project/dist/lint-cli-project
+      help: ./projects/cli-lint-cli-project/dist/lint-cli-project --help
 
   cli-lint-workspace:
     description: Check workspace rules and apply available fixes.
     commands:
       build: ./projects/cli-lint-workspace/build.sh
       run: ./projects/cli-lint-workspace/dist/lint-workspace
+      help: ./projects/cli-lint-workspace/dist/lint-workspace --help
 
   cli-sneakpeek:
     description: Create one local preview from one file, offline.
     commands:
       build: ./projects/cli-sneakpeek/build.sh
       run: ./projects/cli-sneakpeek/dist/sneakpeek
+      help: ./projects/cli-sneakpeek/dist/sneakpeek --help
 
 # Skills
 skills:
