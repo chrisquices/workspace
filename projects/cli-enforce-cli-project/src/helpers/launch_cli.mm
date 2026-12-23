@@ -17,20 +17,17 @@ bool validSignature(const Path &path) {
     CFRelease(code);
     return status == errSecSuccess;
 }
+PrivateFolder::PrivateFolder() {
+    string name = (fs::temp_directory_path() / "cli-project-XXXXXX").string();
+    if (!mkdtemp(name.data()))
+        throw runtime_error("Cannot create temporary directory.");
+    path = name;
+}
+PrivateFolder::~PrivateFolder() {
+    error_code ec;
+    fs::remove_all(path, ec);
+}
 namespace {
-struct PrivateFolder {
-    Path path;
-    PrivateFolder() {
-        string name = (fs::temp_directory_path() / "cli-project-XXXXXX").string();
-        if (!mkdtemp(name.data()))
-            throw runtime_error("Cannot create temporary directory.");
-        path = name;
-    }
-    ~PrivateFolder() {
-        error_code ec;
-        fs::remove_all(path, ec);
-    }
-};
 struct Capture {
     NSPipe *pipe = [NSPipe pipe];
     string value;
@@ -59,14 +56,19 @@ struct Capture {
     }
 };
 }
-Output launch(const Path &binary, const string &arg, bool isolated) {
+Output Project::launch(const string &arg, bool isolated) {
     @autoreleasepool {
-        optional<PrivateFolder> temp;
         auto path = binary;
         if (isolated) {
-            temp.emplace();
-            path = temp->path / binary.filename();
-            fs::copy_file(binary, path);
+            if (!standaloneFolder) {
+                auto &folder = standaloneFolder.emplace();
+                fs::copy_file(binary, folder.path / binary.filename());
+            }
+            path = standaloneFolder->path / binary.filename();
+            // A previous command must not leave dependencies for the next check.
+            for (const auto &entry : fs::directory_iterator(standaloneFolder->path))
+                if (entry.path() != path || !fs::is_regular_file(entry.symlink_status()))
+                    throw Invalid("The standalone folder no longer contains only the executable.");
         }
         Capture out, err;
         NSTask *task = [[NSTask alloc] init];

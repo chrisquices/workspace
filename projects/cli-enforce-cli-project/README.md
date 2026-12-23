@@ -54,11 +54,7 @@ The build generates the rule registry from filenames and first-line `@descriptio
 
 ## Built projects
 
-Without `dist/`, the runner skips binary and behavior checks. When a build exists, the runner inspects the file but only launches it if `CLI_TRUSTED_BINARY` matches its absolute path. For a trusted local build, set this variable for one invocation.
-
-```sh
-CLI_TRUSTED_BINARY="$(cd ../cli-sneakpeek && pwd -P)/dist/sneakpeek" ./dist/enforce-cli-project --project "../cli-sneakpeek"
-```
+Without `dist/`, the runner skips binary and behavior checks. If the expected executable is available, the runner automatically launches it with your permissions to check its behavior. Only check builds you trust.
 
 ## Source
 

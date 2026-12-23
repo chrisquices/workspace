@@ -411,7 +411,7 @@ void Project::repair() {
     inventory();
 }
 
-Json Project::run() {
+Json Project::run(const function<void(size_t, const string &)> &progress) {
     Json fixed = Json::array(), violations = Json::array(), errors = Json::array(), skipped = Json::object();
     auto skip = [&](string reason) { skipped[reason] = skipped.value(reason, 0) + 1; };
     auto problem = [&](string msg, string path, string hint) {
@@ -464,13 +464,10 @@ Json Project::run() {
     bool built = fs::exists(fs::symlink_status(root / "dist"));
     bool inspectable = dir("dist") && file("dist/" + executable) && fs::file_size(binary);
     bool usable = inspectable && fs::file_size(binary) <= maxBinaryBytes && access(binary.c_str(), X_OK) == 0;
-    auto env = getenv("CLI_TRUSTED_BINARY");
-    bool trusted = usable && env && binary.string() == env;
-    if (usable && !trusted)
-        problem("The executable has not been marked as trusted.", "dist/" + executable,
-                "Set CLI_TRUSTED_BINARY to " + binary.string() + " only if you trust this build.");
     int passed = 0;
+    size_t index = 0;
     for (auto &r : rules()) {
+        progress(index++, r.name);
         bool distribution = r.name.starts_with("cli.binary.distribution.");
         bool launches = r.name.starts_with("cli.behavior.") ||
                         r.name.starts_with("cli.binary.distribution.require-standalone-");
@@ -489,10 +486,6 @@ Json Project::run() {
             }
             if ((!inspectable && !distribution) || (!usable && launches)) {
                 skip("No usable executable");
-                continue;
-            }
-            if (launches && !trusted) {
-                skip("No trusted executable supplied");
                 continue;
             }
         }

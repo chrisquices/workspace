@@ -2,6 +2,8 @@
 #include "project.hpp"
 #include "resources.hpp"
 #include <unistd.h>
+#include <sys/ioctl.h>
+#include <cstdio>
 
 namespace cli {
 static int respond(const string &text, int code) {
@@ -48,6 +50,42 @@ static string terminalReport(const Json &result) {
         << "  |  " << result.at("errors").size() << " errors\n";
     return out.str();
 }
+static Json checkProject(const Path &path) {
+    const bool interactive = isatty(STDOUT_FILENO) && isatty(STDERR_FILENO);
+    struct ClearProgress {
+        bool active;
+        ~ClearProgress() {
+            if (active) {
+                fputs("\r\033[K", stderr);
+                fflush(stderr);
+            }
+        }
+    } clear{interactive};
+
+    auto progress = [&](size_t completed, const string &rule) {
+        if (!interactive)
+            return;
+        winsize size{};
+        ioctl(STDERR_FILENO, TIOCGWINSZ, &size);
+        const size_t width = size.ws_col ? size.ws_col - 1 : 79;
+        const size_t total = rules().size();
+        string line = "Checking ";
+        if (width >= 48) {
+            const size_t filled = completed * 18 / total;
+            line += "[" + string(filled, '=') + string(18 - filled, ' ') + "] ";
+        }
+        line += to_string(completed) + "/" + to_string(total) + "  ";
+        string label = rule.substr(rule.rfind('.') + 1);
+        replace(label.begin(), label.end(), '-', ' ');
+        line += label;
+        if (line.size() > width)
+            line.resize(width);
+        fprintf(stderr, "\r\033[K%s", line.c_str());
+        fflush(stderr);
+    };
+    progress(0, "Scanning project and applying fixes");
+    return Project(path).run(progress);
+}
 static int command(Strings args) {
     const auto contract = parse(resources::contract).data;
     if (args == Strings{"--describe"})
@@ -74,7 +112,7 @@ static int command(Strings args) {
     auto path = fs::canonical(args[1], ec);
     if (ec || !fs::is_directory(path))
         return failure("unreadable-input", "Cannot open project folder: " + args[1], 3);
-    auto result = Project(path).run();
+    auto result = checkProject(path);
     int status = !result["errors"].empty() || !result["violations"].empty();
     if (isatty(STDOUT_FILENO))
         return respond(terminalReport(result), status);

@@ -67,7 +67,12 @@ struct Output {
     int status;
     string out, err;
 };
-Output launch(const Path &binary, const string &arg, bool isolated = false);
+struct PrivateFolder {
+    Path path;
+    PrivateFolder();
+    PrivateFolder(const PrivateFolder &) = delete;
+    ~PrivateFolder();
+};
 struct Slice {
     string arch;
     bool arm = false, pie = false, mac = false, stack = false, environment = false;
@@ -93,6 +98,8 @@ struct Project {
     optional<string> binaryError;
     map<string, Syntax> syntax;
     map<string, Output> outputs;
+    optional<PrivateFolder> standaloneFolder;
+    Output launch(const string &arg, bool isolated = false);
     optional<Document> contract;
     optional<vector<Slice>> slices;
     Json findings = Json::array();
@@ -118,7 +125,7 @@ struct Project {
     void standalone(const string &arg);
     void ignore(bool apply);
     void repair();
-    Json run();
+    Json run(const function<void(size_t, const string &)> &progress);
 };
 struct Rule {
     string name;

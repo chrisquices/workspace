@@ -2,7 +2,7 @@
 namespace cli {
 const Output &Project::call(string arg) {
     if (!outputs.contains(arg))
-        outputs.emplace(arg, launch(binary, arg));
+        outputs.emplace(arg, launch(arg));
     return outputs.at(arg);
 }
 Json response(const string &text) {
@@ -25,7 +25,7 @@ void Project::standalone(const string &arg) {
     auto &original = call(arg);
     if (original.status || trim(original.out).empty())
         throw Invalid(arg + " must succeed and return output before comparing the standalone copy.");
-    auto isolated = launch(binary, arg, true);
+    auto isolated = launch(arg, true);
     if (isolated.status || trim(isolated.out).empty())
         throw Invalid(arg + " must work with only the executable present.");
     bool equal = arg == "--describe"
