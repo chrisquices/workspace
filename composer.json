@@ -4,22 +4,7 @@
     "description": "Shared PHP analysis and formatting tools",
     "license": "proprietary",
     "require": {
-        "php": "^8.2",
-        "deptrac/deptrac": "^4.7",
-        "friendsofphp/php-cs-fixer": "^3.95",
-        "illuminate/contracts": "^13.48",
-        "illuminate/database": "^13.48",
-        "illuminate/http": "^13.48",
-        "illuminate/support": "^13.48",
-        "larastan/larastan": "^3.13",
-        "laravel/pint": "^1.32",
-        "nesbot/carbon": "^3.15",
-        "nette/neon": "^3.4",
-        "nikic/php-parser": "^5.10",
-        "phpstan/phpstan": "^2.3",
-        "rector/rector": "^2.8",
-        "symfony/dependency-injection": "^8.2",
-        "symfony/http-foundation": "^8.2"
+        "php": "^8.2"
     },
     "config": {
         "prepend-autoloader": false,
@@ -27,32 +12,10 @@
     },
     "scripts": {
         "publish:chrisquices": "python3 workflows/publish-github-profile/publish.py",
-        "publish:public-repos": "python3 workflows/publish-public-repos/publish.py",
-
-        "check:workspace": "bash tooling/check-workspace/run.sh",
-        "check:cli-project": "bash tooling/check-cli-project/run.sh",
-        "build:cli-project": [
-            "Composer\\Config::disableProcessTimeout",
-            "bash tooling/build-cli-project/run.sh"
-        ],
-        "run:deptrac": "bash tooling/run-deptrac/run.sh",
-        "run:eslint": "bash tooling/run-eslint/run.sh",
-        "run:php-cs-fixer": "bash tooling/run-php-cs-fixer/run.sh",
-        "run:phpstan": "bash tooling/run-phpstan/run.sh",
-        "run:pint": "bash tooling/run-pint/run.sh",
-        "run:rector": "bash tooling/run-rector/run.sh"
+        "publish:public-repos": "python3 workflows/publish-public-repos/publish.py"
     },
     "scripts-descriptions": {
         "publish:chrisquices": "Generate and publish the chrisquices GitHub profile.",
-        "check:workspace": "Check the workspace against its rules.",
-        "check:cli-project": "Check a CLI project against the CLI rules.",
-        "build:cli-project": "Build a CLI project.",
-        "run:deptrac": "Check architecture dependencies with Deptrac.",
-        "run:eslint": "Lint JavaScript and related files with ESLint.",
-        "run:php-cs-fixer": "Apply PHP coding standards with PHP CS Fixer.",
-        "run:phpstan": "Analyze PHP code with PHPStan.",
-        "run:pint": "Format PHP code with Laravel Pint.",
-        "run:rector": "Refactor PHP code with Rector.",
         "publish:public-repos": "Publish the projects listed in public-repos.json as single-commit snapshots."
     }
 }

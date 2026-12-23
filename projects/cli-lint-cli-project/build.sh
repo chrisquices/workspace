@@ -2,13 +2,12 @@
 set -euo pipefail
 export LC_ALL=C
 die(){ echo "$*" >&2; exit 1; }
-for tool in clang++ brew codesign strip shasum; do
+for tool in clang++ brew codesign strip shasum python3 curl tar; do
     command -v "$tool" >/dev/null || die "Missing build tool: $tool"
 done
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-prefix=$(brew --prefix)
 pinned(){
     local path
     path=$(brew --prefix "$1")
@@ -19,12 +18,12 @@ llvm=$(pinned llvm@21 21.1.8)
 yaml=$(pinned libyaml 0.2.5)
 pcre=$(pinned pcre2 10.47_1)
 zstd=$(pinned zstd 1.6.0)
-json_include=${JSON_INCLUDE:-../../vendor/native-cli/nlohmann_json/include}
-if [[ ! -f "$json_include/nlohmann/json.hpp" ]]; then json_include="$prefix/include"; fi
-[[ -f "$json_include/nlohmann/json.hpp" ]] || die "Install nlohmann_json 3.12.0 or set JSON_INCLUDE to its include folder."
-jsonata=../../node_modules/jsonata
-[[ -f "$jsonata/jsonata.min.js" ]] || { echo "Install the workspace dependencies before building." >&2; exit 1; }
-[[ $(shasum -a 256 "$jsonata/jsonata.min.js" | cut -d' ' -f1) == ca7cb1da4e7f898d511e6393e49e5dcb2dbe79fd7f5bec05c28424dfe8a27b79 ]] || die "Expected the locked JSONata 2.3.3 bundle. Run npm ci --ignore-scripts at the workspace root."
+python3 -m pip install --disable-pip-version-check --only-binary=:all: --no-deps --target "$work/packages" nlohmann_json==3.12.0
+json_include="$work/packages/nlohmann_json/include"
+jsonata="$work/package"
+curl -fsSL https://registry.npmjs.org/jsonata/-/jsonata-2.3.3.tgz -o "$work/jsonata.tgz"
+tar -xzf "$work/jsonata.tgz" -C "$work" package/jsonata.min.js
+[[ $(shasum -a 256 "$jsonata/jsonata.min.js" | cut -d' ' -f1) == ca7cb1da4e7f898d511e6393e49e5dcb2dbe79fd7f5bec05c28424dfe8a27b79 ]] || die "Expected the locked JSONata 2.3.3 bundle."
 {
  echo '#pragma once'
  echo 'namespace resources {'
