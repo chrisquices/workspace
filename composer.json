@@ -28,6 +28,7 @@
     "extra": {
         "check-all": [
             "@check:workspace",
+            "@check:cli-projects",
             "@run:rector laravel",
             "@run:pint laravel",
             "@run:php-cs-fixer laravel",
@@ -42,6 +43,7 @@
             "python3 tooling/check-workspace/scripts/check-all.py"
         ],
         "check:workspace": "bash tooling/check-workspace/run.sh",
+        "check:cli-projects": "bash tooling/check-cli-projects/run.sh",
         "run:deptrac": "bash tooling/run-deptrac/run.sh",
         "run:eslint": "bash tooling/run-eslint/run.sh",
         "run:php-cs-fixer": "bash tooling/run-php-cs-fixer/run.sh",
