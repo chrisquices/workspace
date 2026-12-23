@@ -1,6 +1,7 @@
 # @description The Usage section of --help must start with a command that invokes this CLI.
 
-from helpers.read_cli_help_output import trusted_executable, help_entries, is_invocation
+from helpers.invoke_trusted_cli import trusted_executable
+from helpers.read_cli_help_output import help_entries, is_invocation
 
 
 def check(root, *, trusted_binary=None):

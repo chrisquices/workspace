@@ -1,39 +1,9 @@
-"""Read help only from an explicitly trusted local build."""
+"""Read sections and option declarations from CLI help output."""
 
-from functools import cache
 from pathlib import Path
 import re
-import subprocess
 
-from helpers.locate_dist_executable import executable
-
-
-TIMEOUT_SECONDS = 60
-
-
-def trusted_executable(root, trusted_binary):
-    binary = executable(root)
-    if binary is None:
-        return None
-    if trusted_binary is None or Path(trusted_binary).absolute() != binary.absolute():
-        raise ValueError(f"Cannot run --help without a trusted local build at {binary}.")
-    return binary.absolute()
-
-
-@cache
-def invoke(binary, option, *, cwd=None):
-    try:
-        result = subprocess.run(
-            [binary, option], cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=TIMEOUT_SECONDS
-        )
-    except subprocess.TimeoutExpired:
-        raise ValueError(f"{binary} {option} did not exit within {TIMEOUT_SECONDS} seconds.")
-    except OSError as error:
-        raise ValueError(f"Cannot run {binary} ({error}).")
-
-    if result.returncode < 0:
-        raise ValueError(f"{binary} {option} terminated by signal {-result.returncode}.")
-    return result
+from helpers.invoke_trusted_cli import invoke
 
 
 def help_entries(binary, heading):

@@ -1,6 +1,6 @@
 # @description Running the CLI with --help must leave standard error empty.
 
-from helpers.read_cli_help_output import invoke, trusted_executable
+from helpers.invoke_trusted_cli import invoke, trusted_executable
 
 
 def check(root, *, trusted_binary=None):

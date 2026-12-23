@@ -1,6 +1,7 @@
 # @description In --help, each command may list an option only once, including global options.
 
-from helpers.read_cli_help_output import trusted_executable, help_entries, option_flags
+from helpers.invoke_trusted_cli import trusted_executable
+from helpers.read_cli_help_output import help_entries, option_flags
 
 
 def check(root, *, trusted_binary=None):
