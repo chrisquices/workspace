@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Refresh only the tracked index from the exact files being committed."""
+
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+sources = {"projects": "contract.yaml", "skills": "SKILL.md", "workflows": "metadata.yaml"}
+target = Path("workspace.yaml")
+with TemporaryDirectory() as directory:
+    root = Path(directory)
+    for group in sources:
+        (root / group).mkdir()
+
+    # Include folders even when their required declaration was deleted.
+    for record in git("ls-files", "--stage", "-z", "--", *sources).split(b"\0"):
+        if not record:
+            continue
+        info, name = record.split(b"\t", 1)
+        parts = Path(name.decode()).parts
+        if len(parts) < 3 or parts[1].startswith("."):
+            continue
+        group, item = parts[:2]
+        folder = root / group / item
+        folder.mkdir(exist_ok=True)
+        if parts[2:] != (sources[group],):
+            continue
+        mode, blob, stage = info.decode().split()
+        if stage != "0" or not mode.startswith("100"):
+            sys.exit(f"Expected a regular staged file: {name.decode()}")
+        (folder / parts[2]).write_bytes(git("cat-file", "blob", blob))
+
+    result = subprocess.run([sys.executable, "-I", "workflows/generate-workspace-index/generate.py",
+                             "--workspace", directory], stdout=subprocess.DEVNULL)
+    if result.returncode:
+        sys.exit("Cannot generate workspace.yaml from staged files. Commit stopped.")
+
+    output = root / target
+    blob = git("hash-object", "-w", str(output)).decode().strip()
+    tracked = git("ls-files", "--", str(target))
+    if tracked and target.is_file() and not target.is_symlink():
+        current = target.read_bytes()
+        if current == git("show", ":workspace.yaml") and current != output.read_bytes():
+            target.write_bytes(output.read_bytes())
+    git("update-index", "--add", "--cacheinfo", "100644", blob, str(target))
