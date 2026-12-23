@@ -21,44 +21,48 @@
 
 ---
 
-## Overview
+## Install workspace dependencies
 
-Install the shared tools once at the workspace root. Install each project's dependencies in its own directory.
-
----
-
-## Requirements
-
-Git, Python 3.9+, PHP 8.5 with Composer 2, and Node.js 26 with npm 11.
-
-CLI projects also use Ruby with Psych. Checking built executables requires the macOS Command Line Tools.
-
----
-
-## Download
+Run these commands from the workspace root with Node.js 26, npm 11 and Python 3.9+ with pip.
 
 ```bash
-git clone git@github.com:chrisquices/workspace.git
-cd workspace
-composer install
-npm ci
-python3 -m pip install --target vendor/cli-projects -r tooling/check-cli-project/src/config/requirements.txt
-git config --local core.hooksPath .github/hooks
+npm ci --ignore-scripts
+python3 -m pip install --upgrade --target vendor/native-cli nlohmann_json==3.12.0
+python3 -m pip install --upgrade --target vendor/sneakpeek-build PyYAML==6.0.3
 ```
 
----
+- npm installs JSONata in `node_modules/` for the SneakPeek and CLI linter builds.
+- pip installs the shared C++ JSON headers in `vendor/native-cli/`.
+- pip installs PyYAML in `vendor/sneakpeek-build/` for SneakPeek, the workspace index generator and the pre-commit hook.
+
+Composer is only needed for the separate PHP tooling. Running the compiled CLIs requires no npm install.
+
+Rerun `npm ci --ignore-scripts` when `package-lock.json` changes. Keep the pip versions aligned with [requirements.txt](projects/cli-sneakpeek/src/tools/requirements.txt).
+
+## Native build tools
+
+On Apple silicon macOS, install the Xcode Command Line Tools and Homebrew. Install the additional build dependencies with
+
+```bash
+brew install llvm@21 libyaml pcre2 zstd libarchive meson ninja pkgconf cmake
+```
+
+The [CLI linter build](projects/cli-lint-cli-project/build.sh) checks exact Homebrew versions. If Homebrew installs a different version, the build reports which one it expects.
 
 ## Usage
 
+Run the index generator to refresh [workspace.yaml](workspace.yaml), which lists the available commands.
+
 ```bash
-composer check:workspace
-composer check:cli-project cli-sneakpeek
+python3 workflows/generate-workspace-index/generate.py
 ```
 
-The CLI checker launches the selected project’s executable in `dist/` when present. Use trusted builds only.
+Build and check SneakPeek from the workspace root with
 
----
+```bash
+./projects/cli-sneakpeek/build.sh
+./projects/cli-lint-cli-project/build.sh
+./projects/cli-lint-cli-project/dist/lint-cli-project --project "$PWD/projects/cli-sneakpeek"
+```
 
-## Updating
-
-Run `composer install` when `composer.lock` changes and `npm ci` when `package-lock.json` changes.
+The CLI linter launches the selected project’s executable in `dist/` when present. Use trusted builds only.

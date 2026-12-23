@@ -13,11 +13,11 @@ struct Rule {
 int main(int argc, char **argv) try {
     using namespace workspace;
     if (argc == 2 && std::string_view(argv[1]) == "--help") {
-        std::cout << "Usage: enforce-workspace --workspace <folder>\n";
+        std::cout << "Usage: lint-workspace --workspace <folder>\n";
         return 0;
     }
     if (argc != 3 || std::string_view(argv[1]) != "--workspace") {
-        std::cerr << "Usage: enforce-workspace --workspace <folder>\n";
+        std::cerr << "Usage: lint-workspace --workspace <folder>\n";
         return 2;
     }
     auto root = fs::canonical(argv[2]);

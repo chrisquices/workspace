@@ -1,4 +1,4 @@
-# Enforce CLI Project
+# Lint CLI Project
 
 Check one CLI project, apply available fixes automatically and report the changes and remaining violations as JSON.
 
@@ -7,7 +7,7 @@ Check one CLI project, apply available fixes automatically and report the change
 Run the Apple Silicon macOS executable from this folder.
 
 ```sh
-./dist/enforce-cli-project --project "../cli-sneakpeek"
+./dist/lint-cli-project --project "../cli-sneakpeek"
 ```
 
 Only the executable needs to travel. The native binary includes the rules, contract, schema, Clang parser and JSONata library. It uses macOS JavaScriptCore for contract expressions and Security for signature checks. It runs without Python, Node.js or runtime extraction. The local build is ad hoc signed.
@@ -46,11 +46,11 @@ Install the macOS Command Line Tools and Homebrew dependencies. The build uses L
 ```sh
 brew install llvm@21 nlohmann-json libyaml pcre2 zstd
 npm ci --ignore-scripts
-cd projects/cli-enforce-cli-project
+cd projects/cli-lint-cli-project
 ./build.sh
 ```
 
-The build generates the rule registry from filenames and first-line `@description` comments. It replaces `dist/enforce-cli-project` only after verifying the signature.
+The build generates the rule registry from filenames and first-line `@description` comments. It replaces `dist/lint-cli-project` only after verifying the signature.
 
 ## Built projects
 
@@ -59,5 +59,5 @@ Without `dist/`, the runner skips binary and behavior checks. If the expected ex
 ## Source
 
 - [contract.yaml](contract.yaml) defines the command and its required argument.
-- [Rules](src/rules/) each enforce one requirement.
+- [Rules](src/rules/) each check one requirement.
 - [Helpers](src/helpers/) provide shared code for the rules.

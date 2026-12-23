@@ -1,16 +1,16 @@
 metadata:
-  id: urn:cli-enforce-workspace:contract
-  title: Enforce Workspace
+  id: urn:cli-lint-workspace:contract
+  title: Lint Workspace
   description: Check workspace rules and apply available fixes.
 
 commands:
   build:
-    description: Build Enforce Workspace.
+    description: Build Lint Workspace.
     command: ./build.sh
 
   run:
     description: Check the workspace.
-    command: ./dist/enforce-workspace
+    command: ./dist/lint-workspace
 
 options:
   - name: workspace

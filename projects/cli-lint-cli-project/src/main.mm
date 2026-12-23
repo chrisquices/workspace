@@ -24,7 +24,7 @@ static string display(const Json &value) {
 }
 static string terminalReport(const Json &result) {
     ostringstream out;
-    out << "Enforce CLI Project  " << display(result.at("project")) << "\n";
+    out << "Lint CLI Project  " << display(result.at("project")) << "\n";
     for (auto key : {"errors", "violations", "fixed"}) {
         const auto &entries = result.at(key);
         if (entries.empty())
@@ -94,11 +94,11 @@ static int command(Strings args) {
         auto &meta = contract.at("metadata");
         string help =
             meta.at("title").get<string>() + "\n" + meta.at("description").get<string>() +
-            "\n\nUsage\n  enforce-cli-project --project <folder>\n\nOptions\n"
+            "\n\nUsage\n  lint-cli-project --project <folder>\n\nOptions\n"
             "  --help  Show the available options.\n  --describe  Export the machine-readable contract.\n"
             "  --project <folder>  " +
             contract["options"][0]["description"].get<string>() +
-            "\n\nExamples\n  enforce-cli-project --project \"/path/to/workspace/projects/cli-example\"\n";
+            "\n\nExamples\n  lint-cli-project --project \"/path/to/workspace/projects/cli-example\"\n";
         return respond(help, 0);
     }
     for (auto &arg : args)

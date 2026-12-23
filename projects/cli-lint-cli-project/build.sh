@@ -66,13 +66,13 @@ for file in src/core/*.cpp src/main.mm src/helpers/*.mm; do
  compile "$file" -fobjc-arc
 done
 wait "$parser"; wait "$binary"; wait "$rules"
-out="$work/enforce-cli-project"
+out="$work/lint-cli-project"
 clang++ -arch arm64 -Wl,-dead_strip,-lto_library,"$llvm/lib/libLTO.dylib" "$work"/*.o \
  "$llvm"/lib/libclang*.a "$llvm"/lib/libLLVM*.a "$yaml/lib/libyaml.a" "$pcre/lib/libpcre2-8.a" "$zstd/lib/libzstd.a" \
  -lz -lxml2 -lcurses -framework Foundation -framework Security -framework JavaScriptCore -o "$out"
 strip -x "$out"
 codesign --force -s - "$out"
 codesign --verify --strict "$out"
-[[ ! -L dist && ! -L dist/enforce-cli-project && ! -d dist/enforce-cli-project ]]
+[[ ! -L dist && ! -L dist/lint-cli-project && ! -d dist/lint-cli-project ]]
 mkdir -p dist
-mv -f "$out" dist/enforce-cli-project
+mv -f "$out" dist/lint-cli-project

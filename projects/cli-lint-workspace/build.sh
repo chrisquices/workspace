@@ -19,5 +19,5 @@ mkdir -p dist
     echo '}; }'
 } > "$work/rules.hpp"
 clang++ -std=c++20 -O2 -fobjc-arc -I. -Isrc/helpers -I"$work" src/main.cpp \
-    src/helpers/*.cpp src/helpers/*.mm -framework Foundation -o "$work/enforce-workspace"
-mv "$work/enforce-workspace" dist/enforce-workspace
+    src/helpers/*.cpp src/helpers/*.mm -framework Foundation -o "$work/lint-workspace"
+mv "$work/lint-workspace" dist/lint-workspace

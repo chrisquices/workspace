@@ -502,7 +502,7 @@ Json Project::run(const function<void(size_t, const string &)> &progress) {
             } else
                 ++passed;
         } catch (const exception &e) {
-            problem(e.what(), target, "Resolve the check error and rerun the enforcer.");
+            problem(e.what(), target, "Resolve the check error and rerun the linter.");
         }
     }
     rule = nullptr;
