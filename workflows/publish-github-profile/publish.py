@@ -4,6 +4,7 @@
 import base64
 from html import escape
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -15,7 +16,9 @@ from xml.etree import ElementTree
 
 PROFILE = Path(__file__).resolve().with_name("profile.json")
 ROOT = PROFILE.parents[2]
-REMOTE = "git@github.com:chrisquices/chrisquices.git"
+ACTIONS = os.environ.get("GITHUB_ACTIONS") == "true"
+REMOTE = ("https://github.com/chrisquices/chrisquices.git" if ACTIONS
+          else "git@github.com:chrisquices/chrisquices.git")
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 
@@ -143,6 +146,22 @@ def render(profile):
     return files
 
 
+def profile_changed(profile):
+    previous = os.environ["BEFORE"]
+    if not previous.strip("0"):
+        return True
+    paths = [str(PROFILE.parent.relative_to(ROOT))]
+    for group in profile["categories"]:
+        for item in group["items"]:
+            logo = item["logoUrl"]
+            if not logo.startswith("https://"):
+                paths.append(str((ROOT / logo).resolve().relative_to(ROOT)))
+    return bool(subprocess.check_output(
+        ["git", "--literal-pathspecs", "diff", "--name-only", previous,
+         os.environ["GITHUB_SHA"], "--", *paths], cwd=ROOT
+    ))
+
+
 def publish(files):
     # Only Git's objects and refs touch disk. No profile directory or working tree is created.
     with tempfile.TemporaryDirectory(prefix="publish-github-profile-") as directory:
@@ -174,6 +193,8 @@ if __name__ == "__main__":
     if len(sys.argv) != 1:
         sys.exit("Usage: python3 workflows/publish-github-profile/publish.py")
     try:
-        publish(render(json.loads(PROFILE.read_text(encoding="utf-8"))))
+        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        if not ACTIONS or profile_changed(profile):
+            publish(render(profile))
     except (KeyError, TypeError, ValueError, OSError, ElementTree.ParseError, subprocess.CalledProcessError) as error:
         sys.exit(f"Profile publication failed: {error}")

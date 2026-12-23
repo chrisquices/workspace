@@ -12,7 +12,8 @@ import sys
 CONFIG = Path(__file__).resolve().with_name("public-repos.json")
 ROOT = CONFIG.parents[2]
 OWNER = "chrisquices"
-ORIGIN = f"git@github.com:{OWNER}/workspace.git"
+ACTIONS = os.environ.get("GITHUB_ACTIONS") == "true"
+BASE = f"https://github.com/{OWNER}" if ACTIONS else f"git@github.com:{OWNER}"
 MAIN = "refs/heads/main"
 FETCH = ("fetch", "--quiet", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head")
 
@@ -58,7 +59,7 @@ def changed_projects(previous, source):
 
 
 def publish(name, source):
-    destination = f"git@github.com:{OWNER}/{name}.git"
+    destination = f"{BASE}/{name}.git"
     try:
         tree = git("rev-parse", "--verify", "--quiet", f"{source}:projects/{name}")
     except subprocess.CalledProcessError as error:
@@ -72,7 +73,7 @@ def publish(name, source):
     try:
         listing = git("ls-remote", "--refs", destination, MAIN)
     except subprocess.CalledProcessError as error:
-        if not re.search(r"repository(?: .*?)? not found|does not appear to be a git repository",
+        if ACTIONS or not re.search(r"repository(?: .*?)? not found|does not appear to be a git repository",
                          error.stderr, re.IGNORECASE):
             raise
         print(f"Skipping {OWNER}/{name}. Repository not found or inaccessible.")
@@ -98,24 +99,22 @@ def publish(name, source):
 
 
 def main():
-    if Path(git("rev-parse", "--show-toplevel")) != ROOT or git("remote", "get-url", "origin") != ORIGIN:
+    origin = git("remote", "get-url", "origin").removesuffix(".git")
+    if Path(git("rev-parse", "--show-toplevel")) != ROOT or origin != f"{BASE}/workspace":
         raise ValueError("Run this workflow from the workspace repository.")
-    if len(sys.argv) == 1:
+    if ACTIONS:
+        source = os.environ["GITHUB_SHA"]
+        names = changed_projects(os.environ["BEFORE"], source)
+    else:
         names = selected_projects()
         git(*FETCH, "origin", f"{MAIN}:refs/remotes/origin/main")
         source = git("rev-parse", "--verify", "refs/remotes/origin/main")
-    else:
-        previous, source = sys.argv[2:]
-        names = changed_projects(previous, source)
     for name in names:
         publish(name, source)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 1 and not (
-        len(sys.argv) == 4 and sys.argv[1] == "--pre-push"
-        and all(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", oid) for oid in sys.argv[2:])
-    ):
+    if len(sys.argv) != 1:
         sys.exit("Usage: composer publish:public-repos")
     try:
         main()

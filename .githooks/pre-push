@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the outgoing main snapshot before either publication."""
+"""Check the outgoing main snapshot before pushing."""
 
 import json
 import os
@@ -63,10 +63,6 @@ def main():
         for key in subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True).split():
             os.environ.pop(key, None)
         check_push(previous, source)
-        subprocess.run([sys.executable, "workflows/publish-github-profile/publish.py"],
-                       stdin=subprocess.DEVNULL, check=True)
-        subprocess.run([sys.executable, "workflows/publish-public-repos/publish.py",
-                        "--pre-push", previous, source], stdin=subprocess.DEVNULL, check=True)
         return
 
 
