@@ -6,7 +6,7 @@
 <h1 align="center">SneakPeek</h1>
 
 <p align="center">
-    Create thumbnails, animated previews, contact sheets and audio samples offline on your Mac.
+    Turn local files into previews on your Mac, entirely offline.
     <br />
     <br />
     <br />
@@ -24,22 +24,43 @@
     </a>
 </p>
 
+<p align="center">
+    <a href="#quick-start">Quick start</a> ·
+    <a href="#requirements">Requirements</a> ·
+    <a href="#download">Installation</a> ·
+    <a href="#examples">Examples</a> ·
+    <a href="#commands">Commands</a> ·
+    <a href="#building-the-binary">Build</a>
+</p>
+
 ---
 
 ## Overview
 
-SneakPeek turns one local file into a preview. You choose the part worth showing, from a single page of a report to a sequence of clips spread across a recording. The executable includes the media and document tools it needs, so files stay on your Mac.
+Choose one frame, skim a whole video or watch a few seconds on a loop. SneakPeek made all three previews below from the same six-second clip.
+
+| Single frame | Contact sheet | Animated preview |
+| :---: | :---: | :---: |
+| ![Sun rising over a mountain lake](.github/previews/lake.webp) | ![Four timestamped frames spanning day and night](.github/previews/sheet.webp) | ![A six-second loop of the sun and moon crossing the lake](.github/previews/day-night.webp) |
+
+### Quick start
+
+From the project folder, replace `photo.jpg` with a local image and run the following command. If you need the executable, start with [installation](#download).
+
+```bash
+./dist/sneakpeek --input "photo.jpg" --output "thumbnail.webp" \
+    --overwrite-output false --type static-from-image \
+    --width 640 --height auto --fit contain --quality 85
+```
+
+Open `thumbnail.webp` beside the original. The preview keeps the image proportions and caps the width at 640 pixels. Smaller images keep their original size.
 
 ### Supported formats
 
-| Input | Preview | Output |
-| --- | --- | --- |
-| Image | Resized thumbnail | WebP |
-| Video | Single frame, animated excerpts, contact sheet or sprite sheets | WebP |
-| Document | One page or an animation of consecutive pages | WebP |
-| Audio | Embedded artwork or waveform image | WebP |
-| Audio | Minimum and maximum amplitude per time interval | JSON |
-| Audio | Continuous clip or several excerpts joined together | MP3 |
+- **Images** → WebP thumbnails.
+- **Videos** → WebP stills, animations, contact sheets or sprite sheets.
+- **Documents** → a single page or an animated sequence of pages in WebP.
+- **Audio** → cover art or a waveform in WebP, amplitude data in JSON, or a sample in MP3.
 
 ---
 
@@ -47,23 +68,24 @@ SneakPeek turns one local file into a preview. You choose the part worth showing
 
 ### Running SneakPeek
 
-- A Mac with Apple silicon running macOS 26 or later.
-- A readable local file and a writable destination folder.
-- About 430 MB for the executable, plus space for temporary files and previews.
+> [!IMPORTANT]
+> SneakPeek requires an Apple silicon Mac running macOS 26 or later.
+
+Allow about 430 MB for the executable, plus space for temporary files and previews. The binary includes its media and document tools. Once installed, it works offline.
 
 ### Building from source
 
-Use the full workspace with Xcode Command Line Tools, Homebrew, Node.js 26, npm 11 and Python 3.9 or later with pip. The first build needs internet access to download media libraries and document renderers.
+The first build needs the full workspace, Xcode Command Line Tools, Homebrew, Node.js 26, npm 11, Python 3.9 or later with pip, and internet access. [Jump to the build commands](#building-the-binary).
 
 ---
 
 ## Download
 
-If you already have the standalone executable, you can use it without the source tree. If you have the workspace source, follow [Building the Binary](#building-the-binary) to create `dist/sneakpeek`.
-
 ### Installation
 
-Run the executable directly from the project folder. To use the examples below with a downloaded binary, place it at `dist/sneakpeek` and give it execute permission.
+If you have the standalone `sneakpeek` file, put it in a folder named `dist` inside the project. If you have the source code, [build the binary](#building-the-binary) to create that file.
+
+Run these commands from the project folder to make the file executable and list the available operations.
 
 ```bash
 chmod +x ./dist/sneakpeek
@@ -74,28 +96,69 @@ chmod +x ./dist/sneakpeek
 
 ## Usage
 
-Run these examples from the SneakPeek project folder. Replace the sample filenames with paths to your own files. Supply the flags in the order shown, including every flag for the selected operation.
-
 ### Examples
 
-**Create an image thumbnail.** Keep the original proportions and limit the width to 640 pixels without enlarging smaller images.
+Replace the sample filenames with your own paths. Each example writes a new file in the current folder.
+
+> [!TIP]
+> Keep `--overwrite-output false` to protect existing previews. Set it to `true` when you want to replace a file.
+
+**Draw a waveform** for the first ten seconds of audio. The peaks show where the recording is loudest.
+
+![Mint waveform on a deep teal background showing a repeating audio pulse](.github/previews/waveform.webp)
 
 ```bash
-./dist/sneakpeek --input "photo.jpg" --output "thumbnail.webp" \
-    --overwrite-output false --type static-from-image \
-    --width 640 --height auto --fit contain --quality 85
+./dist/sneakpeek --input "music.wav" --output "waveform.webp" \
+    --overwrite-output false --type waveform-image-from-audio \
+    --width 1200 --height 120 --quality 95 --start-time 0 --end-time 10 \
+    --waveform-color "#89FAC6" --background-color "#013743"
 ```
 
-**Review a video at a glance.** Sample up to 12 frames across the full video and label each tile with its timestamp.
+<details>
+<summary><strong>Video · Capture a single frame</strong></summary>
+
+Capture the frame at 0.6 seconds. The timestamp accepts fractions of a second.
 
 ```bash
-./dist/sneakpeek --input "recording.mp4" --output "contact-sheet.webp" \
+./dist/sneakpeek --input "lake.mp4" --output "lake.webp" \
+    --overwrite-output false --type static-from-video \
+    --width 640 --height auto --fit contain --quality 90 --timestamp 0.6
+```
+
+</details>
+
+<details>
+<summary><strong>Video · Make a timestamped contact sheet</strong></summary>
+
+Sample four frames across the entire video. Increase the row or column count for a denser grid.
+
+```bash
+./dist/sneakpeek --input "lake.mp4" --output "sheet.webp" \
     --overwrite-output false --type contact-sheet-from-video \
-    --tile-width 320 --tile-height 180 --fit contain --quality 85 \
-    --tile-rows 3 --tile-columns 4 --include-timestamps true
+    --tile-width 320 --tile-height 180 --fit contain --quality 88 \
+    --tile-rows 2 --tile-columns 2 --include-timestamps true
 ```
 
-**Preview a document cover.** Render the first page inside a 600 × 800 pixel box. Page numbering starts at 1.
+</details>
+
+<details>
+<summary><strong>Video · Animate the first six seconds</strong></summary>
+
+Use a clip at least six seconds long. A single cut keeps the motion continuous.
+
+```bash
+./dist/sneakpeek --input "lake.mp4" --output "day-night.webp" \
+    --overwrite-output false --type animated-from-video \
+    --width 480 --height auto --fit contain --quality 80 \
+    --start-time 0 --end-time 6 --cut-count 1 --cut-duration 6 --frames-per-second 12
+```
+
+</details>
+
+<details>
+<summary><strong>Document · Preview a PDF cover</strong></summary>
+
+Render the first page inside a 600 × 800 pixel box. Page numbering starts at 1.
 
 ```bash
 ./dist/sneakpeek --input "report.pdf" --output "cover.webp" \
@@ -103,7 +166,12 @@ Run these examples from the SneakPeek project folder. Replace the sample filenam
     --width 600 --height 800 --fit contain --quality 85 --page-number 1
 ```
 
-**Extract an audio sample.** Save the first ten seconds of a recording as a 192 kbps MP3. Choose a source at least ten seconds long.
+</details>
+
+<details>
+<summary><strong>Audio · Save a ten-second MP3 sample</strong></summary>
+
+Choose a recording at least ten seconds long. The output bitrate is 192 kbps.
 
 ```bash
 ./dist/sneakpeek --input "recording.mp3" --output "sample.mp3" \
@@ -111,18 +179,33 @@ Run these examples from the SneakPeek project folder. Replace the sample filenam
     --start-time 0 --end-time 10 --bitrate 192 --cut-count 1 --cut-duration 10
 ```
 
+</details>
+
 ### Parameters
 
-Every preview starts with the same four flags. The value of `--type` determines which flags follow.
+Supply all four shared flags in order, followed by the flags for your operation.
 
-| Flag | Value |
-| --- | --- |
-| `--input` | Path to one local source file. |
-| `--output` | Destination path with the extension required by the operation. |
-| `--overwrite-output` | `false` preserves an existing output. Use `true` to replace it. |
-| `--type` | One of the operation names below. |
+<details>
+<summary><strong>Shared flags in command order</strong></summary>
+
+1. `--input` selects one local file.
+2. `--output` sets the destination, including the required file extension.
+3. `--overwrite-output` accepts `true` or `false`.
+4. `--type` selects the operation and determines which flags follow.
+
+</details>
 
 ### Commands
+
+Use `--help` to see the flags in order. Use `--describe` to read the [contract](contract.yaml) as JSON, including allowed values and limits.
+
+```bash
+./dist/sneakpeek --help
+./dist/sneakpeek --describe
+```
+
+<details>
+<summary><strong>All 11 operations</strong></summary>
 
 | Operation | What to choose |
 | --- | --- |
@@ -138,16 +221,14 @@ Every preview starts with the same four flags. The value of `--type` determines 
 | `sample-from-audio` | A time range, bitrate, excerpt count and duration. |
 | `artwork-from-audio` | The size, fit and quality of the embedded cover image. |
 
-Use `--help` for the ordered flags for each operation. Use `--describe` to read the full [contract](contract.yaml) as JSON, including allowed values and limits.
-
-```bash
-./dist/sneakpeek --help
-./dist/sneakpeek --describe
-```
+</details>
 
 ### Output
 
-Open the file at the path supplied to `--output`. A contact sheet fits the selected frames into one image. A sprite sheet keeps the sampling interval fixed and starts another sheet when the grid fills up.
+SneakPeek saves the preview at the requested path and prints a JSON response. For scripts, read `result.outputs` to find the generated files. A sprite sheet can span several files when the grid fills up.
+
+<details>
+<summary><strong>Exit codes</strong></summary>
 
 | Exit code | Meaning |
 | --- | --- |
@@ -159,11 +240,13 @@ Open the file at the path supplied to `--output`. A contact sheet fits the selec
 | `5` | A required helper was unavailable or preview generation failed. |
 | `130` | The operation was cancelled. |
 
+</details>
+
 ---
 
 ## Updating
 
-Replace the executable with the newer build. If you build from source, update the workspace dependencies and rerun `./build.sh`. Review `--describe` before updating scripts that rely on specific flags or limits.
+Replace the executable with the newer build. If you build from source, refresh the workspace dependencies and rerun `./build.sh`. Check `--describe` for changes to the flags your scripts use.
 
 ---
 
@@ -181,3 +264,5 @@ cd projects/cli-sneakpeek
 ```
 
 The build verifies downloaded archives, compiles the native code and signs the executable before replacing `dist/sneakpeek`. It caches dependencies in `~/Library/Caches/cli-sneakpeek/` for later builds.
+
+[Back to overview ↑](#overview)
