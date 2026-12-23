@@ -8,16 +8,16 @@ documentation:
   badges:
     - label: C++
       link: https://isocpp.org/
-      image: https://img.shields.io/badge/C%2B%2B-00599C?style=flat&logo=cplusplus&logoColor=white
+      image: https://cdn.simpleicons.org/cplusplus/3989CA
     - label: FFmpeg
       link: https://ffmpeg.org/
-      image: https://img.shields.io/badge/FFmpeg-007808?style=flat&logo=ffmpeg&logoColor=white
+      image: https://cdn.simpleicons.org/ffmpeg/32A648
     - label: WebP
       link: https://developers.google.com/speed/webp
-      image: https://img.shields.io/badge/WebP-013743?style=flat&logo=google&logoColor=white
+      image: https://cdn.simpleicons.org/google/4285F4
     - label: Apple silicon
       link: https://developer.apple.com/documentation/apple-silicon
-      image: https://img.shields.io/badge/Apple_Silicon-111111?style=flat&logo=apple&logoColor=white
+      image: https://cdn.simpleicons.org/apple/888888
   previews:
     - label: Single frame
       image: .github/previews/lake.webp

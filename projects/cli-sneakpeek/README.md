@@ -13,18 +13,7 @@
     <br />
     <br />
     <br />
-    <a href="https://isocpp.org/">
-        <img height="32" src="https://img.shields.io/badge/C%2B%2B-00599C?style=flat&amp;logo=cplusplus&amp;logoColor=white" alt="C++" />
-    </a>
-    <a href="https://ffmpeg.org/">
-        <img height="32" src="https://img.shields.io/badge/FFmpeg-007808?style=flat&amp;logo=ffmpeg&amp;logoColor=white" alt="FFmpeg" />
-    </a>
-    <a href="https://developers.google.com/speed/webp">
-        <img height="32" src="https://img.shields.io/badge/WebP-013743?style=flat&amp;logo=google&amp;logoColor=white" alt="WebP" />
-    </a>
-    <a href="https://developer.apple.com/documentation/apple-silicon">
-        <img height="32" src="https://img.shields.io/badge/Apple_Silicon-111111?style=flat&amp;logo=apple&amp;logoColor=white" alt="Apple silicon" />
-    </a>
+    <a href="https://isocpp.org/"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/cplusplus/3989CA" alt="" /> C++</a> &emsp; <a href="https://ffmpeg.org/"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/ffmpeg/32A648" alt="" /> FFmpeg</a> &emsp; <a href="https://developers.google.com/speed/webp"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/google/4285F4" alt="" /> WebP</a> &emsp; <a href="https://developer.apple.com/documentation/apple-silicon"><img height="24" align="absmiddle" src="https://cdn.simpleicons.org/apple/888888" alt="" /> Apple silicon</a>
 </p>
 
 <br />
