@@ -7,7 +7,10 @@ import shlex
 def validate_examples(root, executable, text, label, *, markdown=False):
     from helpers.validate_cli_contract import Contract
 
-    command = re.compile(rf"^(?:\$ )?(?:[^\s\x60]*/)?{re.escape(executable)}(?=\s|$)")
+    program = rf"(?:[^\s\x60]*/)?{re.escape(executable)}"
+    if markdown and (root / "src/main.py").is_file():
+        program = rf"(?:{program}(?:\.py)?|(?:\./)?src/main\.py)"
+    command = re.compile(rf"^(?:\$ )?{program}(?=\s|$)")
     contract = None
     continued = ""
     for number, line in enumerate(text.splitlines(), 1):

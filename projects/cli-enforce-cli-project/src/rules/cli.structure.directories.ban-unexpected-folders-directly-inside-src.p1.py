@@ -1,4 +1,4 @@
-# @description Only helpers, img, models, rules, runtimes and tools folders are allowed directly inside src.
+# @description Only core, helpers, img, models, rules, runtimes and tools folders are allowed directly inside src.
 
 from os import scandir
 

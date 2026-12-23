@@ -11,9 +11,9 @@ PROJECT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PROJECT / "src"), str(PROJECT.parents[1] / "vendor/cli-projects")]
 
 
-def respond(output, status=0):
+def respond(output, status=0, *, stream=sys.stdout):
     text = output if isinstance(output, str) else json.dumps(output, ensure_ascii=False, indent=2)
-    sys.stdout.write(text + "\n")
+    stream.write(text + "\n")
     return status
 
 

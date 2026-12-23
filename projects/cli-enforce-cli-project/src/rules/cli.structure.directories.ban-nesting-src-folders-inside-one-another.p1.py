@@ -1,4 +1,4 @@
-# @description Never nest helpers, img, models, rules, runtimes or tools inside any of those folders, even several levels deep.
+# @description Never nest core, helpers, img, models, rules, runtimes or tools inside any of those folders, even several levels deep.
 
 from os import scandir
 from pathlib import Path
