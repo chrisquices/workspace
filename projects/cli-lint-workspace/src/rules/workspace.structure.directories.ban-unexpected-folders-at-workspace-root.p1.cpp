@@ -6,7 +6,7 @@
 namespace workspace {
 void ban_unexpected_folders_at_workspace_root(const Skills &index, const Report &report) {
     static const std::set<Path> allowed = {
-        "projects", "skills", "workflows", "docs", ".git", ".github", ".githooks", "node_modules", "vendor"
+        "projects", "skills", "workflows", "docs", ".git", ".github", ".githooks", ".idea", "node_modules", "vendor"
     };
     for (const auto &[name, type] : index.workspaceEntries) {
         if (type == fs::file_type::directory && !allowed.contains(name))

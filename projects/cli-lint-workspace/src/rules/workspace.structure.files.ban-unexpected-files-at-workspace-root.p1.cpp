@@ -6,7 +6,7 @@
 namespace workspace {
 void ban_unexpected_files_at_workspace_root(const Skills &index, const Report &report) {
     static const std::set<Path> allowed = {
-        ".gitignore", "AGENTS.md", "README.md", "TODO.md", "workspace.yaml",
+        ".deptrac.cache", ".gitignore", "AGENTS.md", "README.md", "TODO.md", "workspace.yaml",
         "composer.json", "composer.lock", "package.json", "package-lock.json"
     };
     for (const auto &[name, type] : index.workspaceEntries) {
