@@ -35,9 +35,11 @@
 
 ---
 
----
-
----
+<br>
+<br>
+<br>
+<br>
+<br>
 
 ## Overview
 
@@ -68,9 +70,11 @@ Open `thumbnail.webp` beside the original. The preview keeps the image proportio
 
 ---
 
----
-
----
+<br>
+<br>
+<br>
+<br>
+<br>
 
 ## Requirements
 
@@ -87,9 +91,11 @@ The first build needs the full workspace, Xcode Command Line Tools, Homebrew, No
 
 ---
 
----
-
----
+<br>
+<br>
+<br>
+<br>
+<br>
 
 ## Download
 
@@ -106,9 +112,11 @@ chmod +x ./dist/sneakpeek
 
 ---
 
----
-
----
+<br>
+<br>
+<br>
+<br>
+<br>
 
 ## Usage
 
@@ -260,9 +268,11 @@ SneakPeek saves the preview at the requested path and prints a JSON response. Fo
 
 ---
 
----
-
----
+<br>
+<br>
+<br>
+<br>
+<br>
 
 ## Updating
 
@@ -270,9 +280,11 @@ Replace the executable with the newer build. If you build from source, refresh t
 
 ---
 
----
-
----
+<br>
+<br>
+<br>
+<br>
+<br>
 
 ## Building the Binary
 
@@ -291,8 +303,10 @@ The build verifies downloaded archives, compiles the native code and signs the e
 
 ---
 
----
-
----
+<br>
+<br>
+<br>
+<br>
+<br>
 
 [Back to overview ↑](#overview)
