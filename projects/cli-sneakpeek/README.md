@@ -38,8 +38,6 @@
     <a href="#6-building-the-binary">Build</a>
 </p>
 
-<br />
-
 ## 1. Overview
 
 Choose one frame, skim a whole video or watch a few seconds on a loop. SneakPeek made all three previews below from the same six-second clip.
