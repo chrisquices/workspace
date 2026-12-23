@@ -38,10 +38,6 @@
     <a href="#6-building-the-binary">Build</a>
 </p>
 
-<br />  
-
----
-
 <br />
 
 ## 1. Overview
