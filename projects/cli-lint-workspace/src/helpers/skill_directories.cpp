@@ -36,6 +36,7 @@ Skills::Skills(const Path &workspace) : root(workspace / "skills") {
     if (!present)
         return;
     children = entries(root);
+    children.erase(".git");
     for (const auto &[name, type] : children) {
         if (type != fs::file_type::directory)
             continue;
