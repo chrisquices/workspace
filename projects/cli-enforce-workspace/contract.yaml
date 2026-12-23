@@ -1,7 +1,7 @@
 metadata:
   id: urn:cli-enforce-workspace:contract
   title: Enforce Workspace
-  description: Check workspace rules, apply available fixes and refresh the command index.
+  description: Check workspace rules and apply available fixes.
 
 commands:
   build:

@@ -9,7 +9,7 @@ projects:
       run: ./projects/cli-enforce-cli-project/dist/enforce-cli-project
 
   cli-enforce-workspace:
-    description: Check workspace rules, apply available fixes and refresh the command index.
+    description: Check workspace rules and apply available fixes.
     commands:
       build: ./projects/cli-enforce-workspace/build.sh
       run: ./projects/cli-enforce-workspace/dist/enforce-workspace
