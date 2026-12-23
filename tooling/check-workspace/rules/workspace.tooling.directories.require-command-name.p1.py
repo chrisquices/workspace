@@ -5,5 +5,5 @@ from helpers.paths import Finding, folders
 def check(workspace):
     for folder in folders(workspace / "tooling"):
         if tool_command(folder.name) is None:
-            yield Finding(folder, "Name this folder check-<name> or action-<name>. Replace only the first hyphen "
-                          "with a colon for its Composer command. The name check-all is reserved for the aggregate.")
+            yield Finding(folder, "Use run-<name> for run:<name> or action-<name> for action:<name>. "
+                          "Keep check-workspace for check:workspace. The aggregate check:all has no folder.")

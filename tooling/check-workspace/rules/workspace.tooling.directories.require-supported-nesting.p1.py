@@ -8,7 +8,7 @@ def check(workspace):
                 continue
             root = tool / section
             # The ESLint loader visits one additional directory per project namespace.
-            parents = folders(root) if (tool.name, section) == ("check-eslint", "rules") else (root,)
+            parents = folders(root) if (tool.name, section) == ("run-eslint", "rules") else (root,)
             for parent in parents:
                 for folder in folders(parent):
                     yield Finding(folder, f"Unsupported nesting below {parent.relative_to(workspace)}/. "

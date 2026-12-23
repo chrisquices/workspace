@@ -11,7 +11,7 @@ from helpers.paths import Finding, folders, has_file
 
 
 FILES = ("composer.json", "composer.lock", "package.json", "package-lock.json")
-TOOL_PREFIXES = ("check", "action")
+TOOL_PREFIXES = ("run", "action")
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,7 @@ def scripts(workspace):
 
 def tool_command(folder_name):
     prefix, _, suffix = folder_name.partition("-")
-    if prefix in TOOL_PREFIXES and suffix and folder_name != "check-all":
+    if folder_name == "check-workspace" or (prefix in TOOL_PREFIXES and suffix):
         return f"{prefix}:{suffix}"
     return None
 
@@ -76,8 +76,12 @@ def tools(workspace):
             if (name := tool_command(folder.name)) is not None}
 
 
+def is_checker(name):
+    return name == "check:workspace" or name.startswith("run:")
+
+
 def checkers(workspace):
-    return {name: folder for name, folder in tools(workspace).items() if name.startswith("check:")}
+    return {name: folder for name, folder in tools(workspace).items() if is_checker(name)}
 
 
 def all_steps(workspace):

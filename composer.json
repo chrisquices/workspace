@@ -28,12 +28,12 @@
     "extra": {
         "check-all": [
             "@check:workspace",
-            "@check:rector laravel",
-            "@check:pint laravel",
-            "@check:php-cs-fixer laravel",
-            "@check:eslint javascript tooling",
-            "@check:deptrac laravel",
-            "@check:phpstan laravel tooling"
+            "@run:rector laravel",
+            "@run:pint laravel",
+            "@run:php-cs-fixer laravel",
+            "@run:eslint javascript tooling",
+            "@run:deptrac laravel",
+            "@run:phpstan laravel tooling"
         ]
     },
     "scripts": {
@@ -41,13 +41,13 @@
             "Composer\\Config::disableProcessTimeout",
             "python3 tooling/check-workspace/scripts/check-all.py"
         ],
-        "check:deptrac": "bash tooling/check-deptrac/run.sh",
-        "check:eslint": "bash tooling/check-eslint/run.sh",
-        "check:php-cs-fixer": "bash tooling/check-php-cs-fixer/run.sh",
-        "check:phpstan": "bash tooling/check-phpstan/run.sh",
-        "check:pint": "bash tooling/check-pint/run.sh",
-        "check:rector": "bash tooling/check-rector/run.sh",
         "check:workspace": "bash tooling/check-workspace/run.sh",
+        "run:deptrac": "bash tooling/run-deptrac/run.sh",
+        "run:eslint": "bash tooling/run-eslint/run.sh",
+        "run:php-cs-fixer": "bash tooling/run-php-cs-fixer/run.sh",
+        "run:phpstan": "bash tooling/run-phpstan/run.sh",
+        "run:pint": "bash tooling/run-pint/run.sh",
+        "run:rector": "bash tooling/run-rector/run.sh",
         "action:publish-repo": "bash tooling/action-publish-repo/run.sh --project"
     }
 }

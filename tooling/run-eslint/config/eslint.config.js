@@ -37,7 +37,7 @@ function filesFor(name, project) {
     }
 
     if (name.startsWith("rules.eslint.")) {
-        return ["tooling/check-eslint/rules/*.js"];
+        return ["tooling/run-eslint/rules/*.js"];
     }
 
     if (name.startsWith("provider.headless.")) {

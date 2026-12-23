@@ -2,10 +2,10 @@
 
 ## ESLint review 096: consistent content line breaks
 
-- The proposed rule is `tooling/check-eslint/rules/general.vue.templates.require-consistent-content-line-breaks.p3.js`. Keep it as a specification during the approval review.
+- The proposed rule is `tooling/run-eslint/rules/general.vue.templates.require-consistent-content-line-breaks.p3.js`. Keep it as a specification during the approval review.
 - Allow inline content or fully expanded content. Ban mixed content such as `<div>Hello\n    world</div>`; multiline content must start on a new line after the opening tag and end on a new line before the closing tag.
 - Determine multiline content from the content between tags, excluding opening-tag attribute newlines. Do not force content onto separate lines merely because attributes span lines.
-- Preserve the layout choices in `tooling/check-eslint/helpers/check-component-layout.js`. UI `single-liner` chooses inline content, and UI `multi-liner` chooses expanded content. The helper permits multiline `:class` arrays in otherwise single-line layouts. Counting those attribute newlines would make the new fixer expand content while the UI fixer collapses it.
+- Preserve the layout choices in `tooling/run-eslint/helpers/check-component-layout.js`. UI `single-liner` chooses inline content, and UI `multi-liner` chooses expanded content. The helper permits multiline `:class` arrays in otherwise single-line layouts. Counting those attribute newlines would make the new fixer expand content while the UI fixer collapses it.
 - Preserve whitespace-sensitive content and rendered behavior; autofix only when safe. Resolve remaining native exclusions when finalizing the approved specification.
 
 ```vue
@@ -35,7 +35,7 @@
 - Native reference: `/Users/christopher/Projects/workspace/node_modules/eslint-plugin-vue/dist/rules/attributes-order.js` (eslint-plugin-vue 10.12.0).
 - The provisional rule name is `general.vue.templates.require-native-attribute-group-order.p2.js`. Final name and expanded policy remain to be defined with the user.
 - Native groups for reference: is → v-for → conditionals → v-once/v-pre → id → refs/keys/slots → v-model → other directives (including v-memo) → ordinary attributes → events → v-html/v-text. Alphabetical and line-length sorting are disabled by default.
-- Reconcile the future policy with `tooling/check-eslint/rules/consumer.vue.attributes.require-approved-order.p2.js` and component-specific attributeOrder declarations. Explicit declarations found during review were under consumer/ui/trash; do not assume archived declarations are active.
+- Reconcile the future policy with `tooling/run-eslint/rules/consumer.vue.attributes.require-approved-order.p2.js` and component-specific attributeOrder declarations. Explicit declarations found during review were under consumer/ui/trash; do not assume archived declarations are active.
 - Preserve values, bindings, modifiers, comments, and formatting. Reordering object v-bind, dynamic names, overlapping prop bindings, or v-model-generated props/listeners can change precedence or handler order. Autofix only when behavior is preserved; otherwise report for manual correction.
 
 **Illustration of native ordering, not an approved final policy**

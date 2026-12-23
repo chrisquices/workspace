@@ -8,7 +8,7 @@ def check_tool(tool, active, files):
     # Report a broken loader once instead of declaring every rule in it orphaned.
     if any("error" in config for config in configs):
         return
-    if tool.name == "check-eslint" and rules not in active:
+    if tool.name == "run-eslint" and rules not in active:
         yield Finding(rules, "The active ESLint configuration does not reference this rules directory. "
                       "Restore the loader path before checking individual rule registrations.")
         return
@@ -19,11 +19,11 @@ def check_tool(tool, active, files):
     for path in descendants(rules):
         if path not in files:
             continue
-        if tool.name == "check-phpstan" and path.suffix == ".php":
+        if tool.name == "run-phpstan" and path.suffix == ".php":
             if path not in active and not (path.parent == rules and path.name.startswith(prefixes)):
                 yield Finding(path, "No active PHPStan ruleFiles() prefix or explicit include selects this rule. "
                               "Check its scope and register the intended prefix in the appropriate PHPStan config.")
-        elif tool.name == "check-php-cs-fixer" and path.suffix == ".php":
+        elif tool.name == "run-php-cs-fixer" and path.suffix == ".php":
             if path not in active:
                 yield Finding(path, "Include this fixer file from the active PHP CS Fixer config before registering it.")
                 continue
@@ -32,7 +32,7 @@ def check_tool(tool, active, files):
                     yield Finding(path, f"Register {name} in registerCustomFixers() in the active PHP CS Fixer config.")
                 elif identifier not in enabled:
                     yield Finding(path, f"Enable {identifier!r} in setRules() in the active PHP CS Fixer config.")
-        elif tool.name == "check-eslint" and path.suffix == ".js" and len(path.relative_to(rules).parts) > 2:
+        elif tool.name == "run-eslint" and path.suffix == ".js" and len(path.relative_to(rules).parts) > 2:
             yield Finding(path, "ESLint discovers rules directly in rules/ or one project namespace below it. "
                           "Preserve the intended namespace when relocating this rule.")
         elif tool.name == "check-workspace" and path.suffix == ".py" and path.parent != rules:

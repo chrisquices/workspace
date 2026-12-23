@@ -159,6 +159,6 @@ Each check applies available fixes and reports remaining violations. The command
 
 The first step, `composer check:workspace`, deletes the workspace root's `.idea/` directory, creates missing tool directories with `.gitkeep`, adds owner execute permission to existing runners, and fixes blank lines in skill routers and reference headers.
 
-The PHP tools check Laravel projects. ESLint checks projects with a `package.json`. Even when there are no projects, ESLint checks and fixes the tooling's JavaScript, and PHPStan checks the tooling's PHP source and rule filenames. To limit a check to one project, pass its directory to an individual command such as `composer check:eslint projects/my-project`.
+The PHP tools check Laravel projects. ESLint checks projects with a `package.json`. Even when there are no projects, ESLint checks and fixes the tooling's JavaScript, and PHPStan checks the tooling's PHP source and rule filenames. To limit a check to one project, pass its directory to an individual command such as `composer run:eslint projects/my-project`.
 
 As the final step, run `php artisan migrate:fresh --seed --no-interaction` from the application root.
