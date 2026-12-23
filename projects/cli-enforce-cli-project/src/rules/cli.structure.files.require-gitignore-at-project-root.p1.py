@@ -1,6 +1,6 @@
 # @description The project root must contain a file named .gitignore.
 
-from helpers.structure import has_entry
+from helpers.match_directory_entries import has_entry
 
 
 def check(root):

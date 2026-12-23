@@ -2,7 +2,7 @@
 
 from os import scandir
 
-from helpers.structure import has_entry
+from helpers.match_directory_entries import has_entry
 
 
 ALLOWED = {"img", "models", "tools"}

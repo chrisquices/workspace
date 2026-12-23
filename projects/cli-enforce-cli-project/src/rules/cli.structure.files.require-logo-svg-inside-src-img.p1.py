@@ -1,6 +1,6 @@
 # @description The src/img folder must contain a file named logo.svg.
 
-from helpers.structure import has_entry
+from helpers.match_directory_entries import has_entry
 
 
 def check(root):

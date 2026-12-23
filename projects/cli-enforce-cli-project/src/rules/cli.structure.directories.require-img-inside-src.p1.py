@@ -1,6 +1,6 @@
 # @description The src folder must contain an img folder.
 
-from helpers.structure import has_entry
+from helpers.match_directory_entries import has_entry
 
 
 def check(root):

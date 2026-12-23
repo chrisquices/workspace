@@ -1,10 +1,10 @@
-"""Check direct library links in every architecture of the final executable."""
+# @description The executable in dist may link directly only to macOS system libraries.
 
 from pathlib import Path
 import re
 import subprocess
 
-from helpers.run import executable
+from helpers.locate_dist_executable import executable
 
 
 SYSTEM_PATHS = ("/usr/lib/", "/System/Library/")
@@ -12,6 +12,8 @@ SYSTEM_PATHS = ("/usr/lib/", "/System/Library/")
 
 def check(root):
     binary = executable(root)
+    if binary is None:
+        return
     target = binary.relative_to(root)
 
     try:

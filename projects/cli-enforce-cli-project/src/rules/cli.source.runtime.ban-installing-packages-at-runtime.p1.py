@@ -1,8 +1,8 @@
-"""Reject package manager installation commands in runtime code."""
+# @description The CLI must not install packages at runtime.
 
 import re
 
-from helpers.scan import check_runtime
+from helpers.scan_source_files_for_patterns import check_patterns
 
 
 # Handle both shell commands and argument lists such as ["pip", "install"].
@@ -15,4 +15,4 @@ PATTERNS = (
 
 
 def check(root):
-    return check_runtime(root, PATTERNS, "Install dependencies at build time and bundle what the CLI needs.")
+    return check_patterns(root, PATTERNS, "Install dependencies at build time and bundle what the CLI needs.", runtime=True)

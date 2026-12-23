@@ -1,10 +1,14 @@
-"""Reject recognizable model, binary and dependency downloads in runtime code."""
+# @description The CLI must not download models, binaries or other dependencies at runtime.
 
 import re
 
-from helpers.downloads import ARGS, CURL, WGET
-from helpers.scan import check_runtime
+from helpers.scan_source_files_for_patterns import check_patterns
 
+
+# Match command names in shell commands and quoted argument lists.
+CURL = r"""(?<![\w.-])curl(?=[ \t'"])"""
+WGET = r"""(?<![\w.-])wget(?=[ \t'"])"""
+ARGS = r"(?:[^\n;|#&]|&(?!&))*?"
 
 # A generic network request needs evidence that the payload is a dependency.
 RESOURCE = r"(?:models?|weights?|binar(?:y|ies)|dependenc(?:y|ies)|runtime|ffmpeg|ffprobe)"
@@ -26,4 +30,4 @@ PATTERNS = (
 
 
 def check(root):
-    return check_runtime(root, PATTERNS, "Fetch required resources during the build and embed them in the executable.")
+    return check_patterns(root, PATTERNS, "Fetch required resources during the build and embed them in the executable.", runtime=True)
