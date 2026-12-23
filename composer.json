@@ -26,6 +26,9 @@
         "sort-packages": true
     },
     "scripts": {
+        "publish:chrisquices": "python3 workflows/publish-github-profile/publish.py",
+        "publish:public-repos": "python3 workflows/publish-public-repos/publish.py",
+
         "check:workspace": "bash tooling/check-workspace/run.sh",
         "check:cli-project": "bash tooling/check-cli-project/run.sh",
         "build:cli-project": [
@@ -37,8 +40,19 @@
         "run:php-cs-fixer": "bash tooling/run-php-cs-fixer/run.sh",
         "run:phpstan": "bash tooling/run-phpstan/run.sh",
         "run:pint": "bash tooling/run-pint/run.sh",
-        "run:rector": "bash tooling/run-rector/run.sh",
-        "publish:public-repos": "bash tooling/publish-public-repos/run.sh",
-        "publish:chrisquices": "bash tooling/publish-chrisquices/run.sh"
+        "run:rector": "bash tooling/run-rector/run.sh"
+    },
+    "scripts-descriptions": {
+        "publish:chrisquices": "Generate and publish the chrisquices GitHub profile.",
+        "check:workspace": "Check the workspace against its rules.",
+        "check:cli-project": "Check a CLI project against the CLI rules.",
+        "build:cli-project": "Build a CLI project.",
+        "run:deptrac": "Check architecture dependencies with Deptrac.",
+        "run:eslint": "Lint JavaScript and related files with ESLint.",
+        "run:php-cs-fixer": "Apply PHP coding standards with PHP CS Fixer.",
+        "run:phpstan": "Analyze PHP code with PHPStan.",
+        "run:pint": "Format PHP code with Laravel Pint.",
+        "run:rector": "Refactor PHP code with Rector.",
+        "publish:public-repos": "Publish the projects listed in public-repos.json as single-commit snapshots."
     }
 }
