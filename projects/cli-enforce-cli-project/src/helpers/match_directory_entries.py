@@ -3,6 +3,9 @@
 from os import scandir
 
 
+SRC_FOLDERS = {"helpers", "img", "models", "rules", "runtimes", "tools"}
+
+
 def has_entry(parent, name, *, directory=False):
     with scandir(parent) as entries:
         for entry in entries:

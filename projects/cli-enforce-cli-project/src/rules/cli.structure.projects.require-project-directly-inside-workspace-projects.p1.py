@@ -3,7 +3,7 @@
 from pathlib import Path
 
 
-PROJECTS = Path(__file__).resolve().parents[4]
+PROJECTS = Path(__file__).resolve().parents[3]
 
 
 def check(root):

@@ -1,11 +1,8 @@
-# @description Only img, models and tools folders are allowed directly inside src.
+# @description Only helpers, img, models, rules, runtimes and tools folders are allowed directly inside src.
 
 from os import scandir
 
-from helpers.match_directory_entries import has_entry
-
-
-ALLOWED = {"img", "models", "tools"}
+from helpers.match_directory_entries import SRC_FOLDERS, has_entry
 
 
 def check(root):
@@ -15,7 +12,7 @@ def check(root):
     with scandir(root / "src") as entries:
         unexpected = sorted(
             entry.name for entry in entries
-            if entry.name not in ALLOWED and entry.is_dir(follow_symlinks=False)
+            if entry.name not in SRC_FOLDERS and entry.is_dir(follow_symlinks=False)
         )
 
     if unexpected:
