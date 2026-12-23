@@ -1,0 +1,5 @@
+description: Generate workspace.yaml from project contracts, skill descriptions and workflow metadata.
+commands:
+  generate:
+    description: Refresh the workspace index.
+    argv: [python3, workflows/generate-workspace-index/generate.py]

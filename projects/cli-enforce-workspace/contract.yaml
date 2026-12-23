@@ -1,0 +1,18 @@
+metadata:
+  id: urn:cli-enforce-workspace:contract
+  title: Enforce Workspace
+  description: Check workspace rules, apply available fixes and refresh the command index.
+
+commands:
+  build:
+    description: Build Enforce Workspace.
+    command: ./build.sh
+
+  run:
+    description: Check the workspace.
+    command: ./dist/enforce-workspace
+
+options:
+  - name: workspace
+    description: Path to the workspace root.
+    type: file-path

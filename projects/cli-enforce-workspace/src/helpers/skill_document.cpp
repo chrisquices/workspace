@@ -104,7 +104,7 @@ std::optional<SkillDocument> readSkillDocument(const Path &path, DocumentKind ki
     return doc;
 }
 
-bool fix_empty_line_5_after_metadata(const Path &path) { return repairSpacing(path, Spacing::Metadata); }
+bool fix_require_empty_line_5_after_metadata(const Path &path) { return repairSpacing(path, Spacing::Metadata); }
 
 bool repairSpacing(const Path &path, Spacing change) {
     struct stat before{}, current{};

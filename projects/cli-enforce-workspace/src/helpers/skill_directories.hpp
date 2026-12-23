@@ -37,7 +37,7 @@ std::optional<SkillDocument> readSkillDocument(const Path &path, DocumentKind ki
 using Documents = std::map<Path, std::optional<SkillDocument>>;
 std::string lowercase(const std::string &value);
 std::string referenceTitle(const Path &file);
-bool fix_empty_line_5_after_metadata(const Path &path);
+bool fix_require_empty_line_5_after_metadata(const Path &path);
 
 struct Skills {
     Path root;
