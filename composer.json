@@ -44,12 +44,16 @@
         ],
         "check:workspace": "bash tooling/check-workspace/run.sh",
         "check:cli-projects": "bash tooling/check-cli-projects/run.sh",
+        "build:cli-project": [
+            "Composer\\Config::disableProcessTimeout",
+            "bash tooling/build-cli-project/run.sh"
+        ],
         "run:deptrac": "bash tooling/run-deptrac/run.sh",
         "run:eslint": "bash tooling/run-eslint/run.sh",
         "run:php-cs-fixer": "bash tooling/run-php-cs-fixer/run.sh",
         "run:phpstan": "bash tooling/run-phpstan/run.sh",
         "run:pint": "bash tooling/run-pint/run.sh",
         "run:rector": "bash tooling/run-rector/run.sh",
-        "action:publish-repo": "bash tooling/action-publish-repo/run.sh --project"
+        "publish:public-repos": "bash tooling/publish-public-repos/run.sh"
     }
 }

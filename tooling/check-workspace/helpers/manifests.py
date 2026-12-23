@@ -11,7 +11,7 @@ from helpers.paths import Finding, folders, has_file
 
 
 FILES = ("composer.json", "composer.lock", "package.json", "package-lock.json")
-TOOL_PREFIXES = ("run", "action")
+TOOL_PREFIXES = ("run", "build", "publish")
 WORKSPACE_CHECKS = ("check:workspace", "check:cli-projects")
 
 
@@ -97,6 +97,8 @@ def all_steps(workspace):
 
 def runner_path(command):
     """Recognize direct script paths and bash commands without evaluating the shell."""
+    if isinstance(command, list) and len(command) == 2 and command[0] == "Composer\\Config::disableProcessTimeout":
+        command = command[1]
     if not isinstance(command, str):
         return None
     try:

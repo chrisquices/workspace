@@ -10,7 +10,7 @@ import subprocess
 
 from helpers.documents import location
 from helpers.manifests import manifest
-from helpers.paths import descendants, folders, is_file
+from helpers.paths import descendants, folders, is_file, kebab
 
 
 def runner_links(path):
@@ -29,6 +29,17 @@ def runner_links(path):
 
 def python_links(path, tool):
     tree = ast.parse(path.read_bytes(), filename=str(path))
+    helper_root = tool
+    # Recognize a sibling tool's helpers without executing the importing script.
+    for statement in tree.body:
+        if not isinstance(statement, ast.Assign) or ast.unparse(statement.targets[0]) != "HELPER_ROOT":
+            continue
+        value = statement.value
+        if (isinstance(value, ast.BinOp) and isinstance(value.op, ast.Div)
+                and ast.unparse(value.left) == "TOOL.parent" and isinstance(value.right, ast.Constant)
+                and isinstance(value.right.value, str) and kebab(value.right.value)):
+            helper_root = tool.parent / value.right.value
+
     for node in ast.walk(tree):
         # TOOL / "config/file" is the Python equivalent of "$here/config/file" in a runner.
         if (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div)
@@ -47,7 +58,7 @@ def python_links(path, tool):
             continue
         for module in modules:
             if module.startswith("helpers."):
-                target = tool.joinpath(*module.split(".")).with_suffix(".py")
+                target = helper_root.joinpath(*module.split(".")).with_suffix(".py")
                 yield node.lineno, os.path.relpath(target, path.parent), False
 
 

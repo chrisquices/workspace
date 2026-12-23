@@ -3,7 +3,7 @@ import jsonata from "jsonata";
 
 // A request carries document data, tagged value paths, and any inputs still to be bound.
 // Keep expression source out of executable JavaScript.
-async function resolveDocument({ document, tags, pending, inputs }) {
+export async function resolveDocument({ document, tags, pending, inputs }) {
     const root = {
         document: document,
     };
@@ -154,16 +154,18 @@ async function resolveDocument({ document, tags, pending, inputs }) {
     return results;
 }
 
-const request = JSON.parse(readFileSync(0, "utf8"));
+if (import.meta.main) {
+    const request = JSON.parse(readFileSync(0, "utf8"));
 
-try {
-    const results = await resolveDocument(request);
+    try {
+        const results = await resolveDocument(request);
 
-    process.stdout.write(JSON.stringify({
-        results: results,
-    }));
-} catch (error) {
-    process.stdout.write(JSON.stringify({
-        error: error.message,
-    }));
+        process.stdout.write(JSON.stringify({
+            results: results,
+        }));
+    } catch (error) {
+        process.stdout.write(JSON.stringify({
+            error: error.message,
+        }));
+    }
 }
