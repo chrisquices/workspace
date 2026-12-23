@@ -41,9 +41,8 @@ def render(data):
     if docs.get("badges"):
         intro.extend(['    <br />'] * 3)
         for badge in docs["badges"]:
-            intro.extend([f'    <a href="{escape(badge["link"])}">',
-                          f'        <img height="32" src="{escape(badge["image"])}" alt="{escape(badge["label"])}" />',
-                          '    </a>'])
+            intro.append(f'    <a href="{escape(badge["link"])}"><img height="32" '
+                         f'src="{escape(badge["image"])}" alt="{escape(badge["label"])}" /></a>')
     header.append("\n".join(intro + ["</p>"]))
 
     sections = []
