@@ -2,7 +2,7 @@
 
 #include "preview.hpp"
 
-#import <CoreGraphics/CoreGraphics.h>
+#include <CoreGraphics/CoreGraphics.h>
 
 #include <webp/mux_types.h>
 

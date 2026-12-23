@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build SneakPeek from the contract header emitted on stdin by build-contract.py."""
+"""Build the standalone SneakPeek executable using the local contract."""
 
 from contextlib import contextmanager, suppress
 import os
@@ -9,6 +9,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.dont_write_bytecode = True
+
+from generate_contract import Contract, VENDOR, header
 from documents import document_flags
 from media import MACOS_MIN, libraries
 
@@ -35,14 +38,11 @@ def build_stage():
 
 
 def build():
-    if sys.stdin.isatty() or len(sys.argv) != 1:
-        raise SystemExit("Pipe the output of build-contract.py into python3 -B src/tools/build.py.")
+    if len(sys.argv) != 1:
+        raise SystemExit("Usage: python3 src/tools/build.py")
     with build_stage() as stage:
-        header = stage / "contract.hpp"
-        with header.open("wb") as stream:
-            shutil.copyfileobj(sys.stdin.buffer, stream)
-        if not header.stat().st_size:
-            raise SystemExit("The contract generator produced no header.")
+        generated = stage / "contract.hpp"
+        generated.write_text("\n".join(header(Contract())) + "\n", encoding="utf-8")
 
         cache = Path.home() / "Library/Caches/cli-sneakpeek"
         prefix = libraries(cache)
@@ -57,7 +57,7 @@ def build():
         subprocess.run([
             "clang++", "-std=c++17", "-O2", "-arch", "arm64", "-mmacosx-version-min=" + MACOS_MIN,
             "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-fobjc-arc", "-I", stage,
-            "-isystem", prefix / "include", *headers, "src/main.mm",
+            "-isystem", VENDOR / "nlohmann_json/include", "-isystem", prefix / "include", *headers, "src/main.mm",
             *sorted((ROOT / "src/core").glob("*.cpp")),
             *sorted((ROOT / "src/core").glob("*.mm")),
             *(prefix / "lib" / f"lib{name}.a" for name in archives),
