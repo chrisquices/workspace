@@ -2,9 +2,6 @@
   "name": "workspace",
   "private": true,
   "type": "module",
-  "imports": {
-    "#eslint/*": "./tooling/run-eslint/*"
-  },
   "devEngines": {
     "runtime": {
       "name": "node",
@@ -16,29 +13,6 @@
     }
   },
   "devDependencies": {
-    "@babel/helper-validator-identifier": "^7.29.7",
-    "@eslint-community/eslint-utils": "^4.10.1",
-    "@html-eslint/eslint-plugin": "^0.68.0",
-    "@stylistic/eslint-plugin": "^5.10.0",
-    "@typescript-eslint/eslint-plugin": "^8.72.1",
-    "@typescript-eslint/scope-manager": "^8.72.1",
-    "@typescript-eslint/utils": "^8.72.1",
-    "@volar/typescript": "^2.4.30",
-    "@vue/language-core": "^3.3.14",
-    "@vue/shared": "^3.5.45",
-    "entities": "^7.0.1",
-    "eslint": "^10.13.0",
-    "eslint-import-resolver-typescript": "^4.4.5",
-    "eslint-plugin-vue": "^10.12.0",
-    "espree": "^10.4.0",
-    "github-slugger": "^2.0.0",
-    "globals": "^17.13.0",
-    "jsonata": "2.3.3",
-    "marked": "^18.4.2",
-    "postcss": "^8.5.32",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.72.1",
-    "vue-eslint-parser": "10.4.2",
-    "xml-name-validator": "^5.0.0"
+    "jsonata": "2.3.3"
   }
 }
