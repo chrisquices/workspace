@@ -1,0 +1,9 @@
+metadata:
+  id: urn:cli-enforce-cli-project:contract
+  title: Enforce CLI Project
+  description: Check a CLI project, apply available fixes automatically and report remaining violations.
+
+options:
+  - name: project
+    description: Path to the CLI project folder directly inside workspace/projects.
+    type: file-path
