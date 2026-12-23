@@ -19,12 +19,12 @@ def check_tip(root, oid):
         for name in ("vendor", "node_modules"):
             if (root / name).is_dir():
                 shutil.copytree(root / name, checkout / name, symlinks=True)
-        subprocess.run(["composer", "--no-plugins", "check:all"], cwd=checkout,
+        subprocess.run(["composer", "--no-plugins", "check:workspace"], cwd=checkout,
                        stdin=subprocess.DEVNULL, check=True)
         changes = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=all"], cwd=checkout)
         if changes:
             sys.stderr.buffer.write(changes)
-            sys.exit("Push blocked. Run composer check:all and commit the repairs before pushing.")
+            sys.exit("Push blocked. Run composer check:workspace and commit the repairs before pushing.")
 
 
 def main():

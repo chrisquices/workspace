@@ -25,25 +25,9 @@
         "prepend-autoloader": false,
         "sort-packages": true
     },
-    "extra": {
-        "check-all": [
-            "@check:workspace",
-            "@check:cli-projects",
-            "@run:rector laravel",
-            "@run:pint laravel",
-            "@run:php-cs-fixer laravel",
-            "@run:eslint javascript tooling",
-            "@run:deptrac laravel",
-            "@run:phpstan laravel tooling"
-        ]
-    },
     "scripts": {
-        "check:all": [
-            "Composer\\Config::disableProcessTimeout",
-            "python3 tooling/check-workspace/scripts/check-all.py"
-        ],
         "check:workspace": "bash tooling/check-workspace/run.sh",
-        "check:cli-projects": "bash tooling/check-cli-projects/run.sh",
+        "check:cli-project": "bash tooling/check-cli-project/run.sh",
         "build:cli-project": [
             "Composer\\Config::disableProcessTimeout",
             "bash tooling/build-cli-project/run.sh"
@@ -54,6 +38,7 @@
         "run:phpstan": "bash tooling/run-phpstan/run.sh",
         "run:pint": "bash tooling/run-pint/run.sh",
         "run:rector": "bash tooling/run-rector/run.sh",
-        "publish:public-repos": "bash tooling/publish-public-repos/run.sh"
+        "publish:public-repos": "bash tooling/publish-public-repos/run.sh",
+        "publish:chrisquices": "bash tooling/publish-chrisquices/run.sh"
     }
 }

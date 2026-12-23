@@ -42,7 +42,7 @@ git clone git@github.com:chrisquices/workspace.git
 cd workspace
 composer install
 npm ci
-python3 -m pip install --target vendor/cli-projects -r tooling/check-cli-projects/config/requirements.txt
+python3 -m pip install --target vendor/cli-projects -r tooling/check-cli-project/src/config/requirements.txt
 git config --local core.hooksPath .github/hooks
 ```
 
@@ -51,10 +51,11 @@ git config --local core.hooksPath .github/hooks
 ## Usage
 
 ```bash
-composer check:all
+composer check:workspace
+composer check:cli-project cli-sneakpeek
 ```
 
-Run `composer check:cli-projects` for CLI projects alone. Both commands launch local executables in `dist/` for behavior checks. Use trusted builds only.
+The CLI checker launches the selected project’s executable in `dist/` when present. Use trusted builds only.
 
 ---
 
