@@ -211,10 +211,15 @@ Run the examples from the project folder. Replace the sample paths with your own
 
 ### 4.2 Parameters
 
+<details>
+<summary><strong>Shared parameters</strong></summary>
+
 - `--input` (file-path) — Path to the source file.
 - `--output` (file-path) — Destination path including the filename.
 - `--overwrite-output` (boolean) — Allow replacing an existing output file.
 - `--type` (string) — Select the preview operation.
+
+</details>
 
 <details>
 <summary><strong>--type static-from-image → webp</strong></summary>

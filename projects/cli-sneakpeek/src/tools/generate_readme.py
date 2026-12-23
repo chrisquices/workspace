@@ -85,7 +85,7 @@ def render(data):
     subsection("Parameters")
     common = [o for o in data["options"] if "name" in o]
     if common:
-        current.append(flags(common))
+        current.append(details("Shared parameters", flags(common)))
     for group in data["options"]:
         if "when-type" in group:
             label = "--type " + group["when-type"]
