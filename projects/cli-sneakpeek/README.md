@@ -35,6 +35,10 @@
 
 ---
 
+---
+
+---
+
 ## Overview
 
 Choose one frame, skim a whole video or watch a few seconds on a loop. SneakPeek made all three previews below from the same six-second clip.
@@ -64,6 +68,10 @@ Open `thumbnail.webp` beside the original. The preview keeps the image proportio
 
 ---
 
+---
+
+---
+
 ## Requirements
 
 ### Running SneakPeek
@@ -79,6 +87,10 @@ The first build needs the full workspace, Xcode Command Line Tools, Homebrew, No
 
 ---
 
+---
+
+---
+
 ## Download
 
 ### Installation
@@ -91,6 +103,10 @@ Run these commands from the project folder to make the file executable and list 
 chmod +x ./dist/sneakpeek
 ./dist/sneakpeek --help
 ```
+
+---
+
+---
 
 ---
 
@@ -244,9 +260,17 @@ SneakPeek saves the preview at the requested path and prints a JSON response. Fo
 
 ---
 
+---
+
+---
+
 ## Updating
 
 Replace the executable with the newer build. If you build from source, refresh the workspace dependencies and rerun `./build.sh`. Check `--describe` for changes to the flags your scripts use.
+
+---
+
+---
 
 ---
 
@@ -264,5 +288,11 @@ cd projects/cli-sneakpeek
 ```
 
 The build verifies downloaded archives, compiles the native code and signs the executable before replacing `dist/sneakpeek`. It caches dependencies in `~/Library/Caches/cli-sneakpeek/` for later builds.
+
+---
+
+---
+
+---
 
 [Back to overview ↑](#overview)
