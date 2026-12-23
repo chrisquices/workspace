@@ -27,8 +27,9 @@ The runner edits only project folders named `cli-*` directly inside this workspa
 - Create missing `src/` and `src/img/` folders.
 - Create a missing `.gitignore` and add `/dist/` when the folder is not already ignored.
 - In simple two-section contracts, put `metadata:` first and `options:` last, order the single-line metadata fields and leave one blank line between sections. Write the result only if the parsed values are unchanged.
+- Convert folded YAML blocks to literal blocks only when the complete parsed contract stays identical. If any block would change a value, leave all folded blocks for manual review.
 
-These repairs cover eight rules. The remaining rules only report violations. The runner leaves unexpected files, permissions and project-specific content alone. Each run returns three lists under `result`.
+These repairs cover nine rules. The remaining rules only report violations. The runner leaves unexpected files, permissions and project-specific content alone. Each run returns three lists under `result`.
 
 - `fixed` lists original findings that passed after repair.
 - `violations` lists unresolved findings, one per location.

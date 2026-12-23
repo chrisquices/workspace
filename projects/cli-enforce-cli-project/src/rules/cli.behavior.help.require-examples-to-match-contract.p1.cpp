@@ -1,4 +1,5 @@
 // @description Each example command in --help must use arguments allowed by contract.yaml.
+// @requires-contract
 
 #include "project.hpp"
 

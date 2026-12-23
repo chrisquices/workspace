@@ -1,4 +1,5 @@
 // @description The Options section of --help must list every option declared in contract.yaml.
+// @requires-contract
 
 #include "project.hpp"
 

@@ -50,6 +50,8 @@ vector<Match> matches(const string &s, const string &pattern, bool firstOnly) {
         auto *re = pcre2_compile((PCRE2_SPTR)pattern.data(), pattern.size(), 0, &err, &offset, nullptr);
         if (!re)
             throw runtime_error("Invalid expression at " + to_string(offset) + ": " + pattern);
+        // Matching remains available through PCRE2's interpreter if JIT is unavailable.
+        pcre2_jit_compile(re, PCRE2_JIT_COMPLETE);
         it = patterns.emplace(pattern, Compiled(re, pcre2_code_free)).first;
     }
     auto *re = it->second.get();
@@ -94,18 +96,19 @@ void Project::inventory() {
     for (fs::recursive_directory_iterator it(root), end; it != end; ++it) {
         auto type = it->symlink_status();
         string name = it->path().lexically_relative(root);
-        if (it->path().filename() == ".git" || it->path().filename() == ".github")
+        if (name == ".git" || name == ".github")
             it.disable_recursion_pending();
         files.push_back({name, fs::is_directory(type), fs::is_regular_file(type), fs::is_symlink(type)});
     }
     sort(files.begin(), files.end(), [](auto &a, auto &b) { return a.path < b.path; });
 }
-bool Project::dir(const string &name) const {
-    return any_of(files.begin(), files.end(), [&](auto &f) { return f.path == name && f.directory; });
+static bool entryIs(const vector<File> &files, const string &name, bool File::*kind) {
+    auto it = lower_bound(files.begin(), files.end(), name,
+                          [](const File &f, const string &path) { return f.path < path; });
+    return it != files.end() && it->path == name && (*it).*kind;
 }
-bool Project::file(const string &name) const {
-    return any_of(files.begin(), files.end(), [&](auto &f) { return f.path == name && f.regular; });
-}
+bool Project::dir(const string &name) const { return entryIs(files, name, &File::directory); }
+bool Project::file(const string &name) const { return entryIs(files, name, &File::regular); }
 void Project::fail(string message, string path, int line, string suggestion) {
     findings.push_back({{"rule", rule->name},
                         {"priority", rule->priority},
@@ -123,20 +126,47 @@ void Project::requireFile(string name) {
 void Project::only(const string &folder, bool dirs) {
     for (auto &f : files)
         if (Path(f.path).parent_path() == folder && !(dirs ? f.directory : f.regular))
-            fail("Unexpected entry.", f.path);
+            fail(folder + (dirs ? " accepts only folders." : " accepts only regular files."), f.path, 0,
+                 dirs ? "Place this entry inside a named subfolder."
+                      : "Move this entry outside " + folder + ".");
 }
 const Document &Project::doc() {
+    if (contractError)
+        throw Invalid(*contractError);
     if (!contract) {
         if (!file("contract.yaml"))
             throw Invalid("Expected a regular contract.yaml file.");
-        contract = parse(read(root / "contract.yaml"));
+        try {
+            contract = parse(read(root / "contract.yaml"));
+        } catch (const Invalid &e) {
+            contractError = e.what();
+            throw;
+        }
     }
     return *contract;
 }
 const vector<Slice> &Project::architectures() {
-    if (!slices)
-        slices = inspectBinary(binary);
+    if (binaryError)
+        throw Invalid(*binaryError);
+    if (!slices) {
+        try {
+            slices = inspectBinary(binary);
+        } catch (const Invalid &e) {
+            binaryError = e.what();
+            throw;
+        }
+    }
     return *slices;
+}
+int Project::lineAt(const File &file, size_t offset) {
+    auto [it, fresh] = lineBreaks.try_emplace(file.path);
+    auto &breaks = it->second;
+    if (fresh) {
+        const auto &raw = text.at(file.path);
+        for (size_t i = raw.find('\n'); i != string::npos; i = raw.find('\n', i + 1))
+            breaks.push_back(i);
+    }
+    return 1 + (lower_bound(breaks.begin(), breaks.end(), offset) - breaks.begin());
 }
 void Project::source(const function<void(const File &, const string &)> &fn, bool runtime) {
     for (auto &f : files) {
@@ -144,18 +174,22 @@ void Project::source(const function<void(const File &, const string &)> &fn, boo
             f.path.starts_with("src/models/") || f.path.starts_with("src/runtimes/") ||
             f.path.ends_with(".md") || (runtime && f.path.starts_with("src/tools/")))
             continue;
-        auto [it, inserted] = text.try_emplace(f.path);
-        if (inserted) {
+        auto it = text.find(f.path);
+        if (it == text.end()) {
             ifstream stream(root / f.path, ios::binary);
             if (!stream)
                 throw runtime_error("Cannot read " + f.path);
             char buf[8192];
             stream.read(buf, sizeof(buf));
-            if (memchr(buf, 0, stream.gcount()))
-                continue;
-            it->second.assign(buf, stream.gcount());
-            if (stream)
-                it->second.append(istreambuf_iterator<char>(stream), {});
+            string contents;
+            if (!memchr(buf, 0, stream.gcount())) {
+                contents.assign(buf, stream.gcount());
+                if (stream)
+                    contents.append(istreambuf_iterator<char>(stream), {});
+            }
+            if (stream.bad())
+                throw runtime_error("Cannot finish reading " + f.path);
+            it = text.emplace(f.path, move(contents)).first;
         }
         if (!it->second.empty())
             fn(f, it->second);
@@ -164,15 +198,22 @@ void Project::source(const function<void(const File &, const string &)> &fn, boo
 void Project::scan(const Strings &patterns, string suggestion, bool runtime) {
     source(
         [&](auto &f, const string &raw) {
-            string s = raw;
-            for (auto &m : matches(s, R"((?m)^[ \t]*(?:#|//).*)"))
-                s.replace(m.offset, m.groups[0].size(), m.groups[0].size(), ' ');
-            for (size_t i = 0; (i = s.find("\\\n", i)) != string::npos;)
-                s.replace(i, 2, "  ");
+            auto [it, fresh] = scanText.try_emplace(f.path);
+            auto &s = it->second;
+            if (fresh) {
+                s = raw;
+                // Preserve C/C++ preprocessor directives and offsets in the original file.
+                const bool cpp = nativeExtensions.contains(Path(f.path).extension());
+                auto comments = cpp ? R"((?m)^[ \t]*//.*)" : R"((?m)^[ \t]*(?:#|//).*)";
+                for (auto &m : matches(s, comments))
+                    fill_n(s.begin() + m.offset, m.groups[0].size(), ' ');
+                for (auto &m : matches(s, R"(\\\r?\n)"))
+                    fill_n(s.begin() + m.offset, m.groups[0].size(), ' ');
+            }
             set<int> found;
             for (auto &pattern : patterns)
                 for (auto &m : matches(s, pattern))
-                    found.insert(1 + count(raw.begin(), raw.begin() + m.offset, '\n'));
+                    found.insert(lineAt(f, m.offset));
             for (int line : found)
                 fail(rule->description, f.path, line, suggestion);
         },
@@ -266,7 +307,7 @@ void Project::ignore(bool apply) {
     string nl = s.find("\r\n") == string::npos ? "\n" : "\r\n";
     publish(path, s, s + (s.empty() || s.ends_with('\n') ? "" : nl) + "/dist/" + nl);
 }
-static string formatted(const Document &doc) {
+static string orderedContract(const Document &doc) {
     const auto &data = doc.data;
     const string &raw = doc.text;
     if (!data.is_object() || data.size() != 2 || !data.contains("metadata") || !data.contains("options") ||
@@ -274,7 +315,8 @@ static string formatted(const Document &doc) {
         return raw;
     auto rows = lines(raw);
     int m = doc.keyLines.at("/metadata") - 1, o = doc.keyLines.at("/options") - 1;
-    if (m < 0 || o < 0 || trim(rows.at(m)) != "metadata:" || trim(rows.at(o)) != "options:")
+    if (m < 0 || o < 0 || m == o || size_t(max(m, o)) >= rows.size() || trim(rows.at(m)) != "metadata:" ||
+        trim(rows.at(o)) != "options:")
         return raw;
     for (int i = 0; i < min(m, o); i++)
         if (!trim(rows[i]).empty())
@@ -299,6 +341,19 @@ static string formatted(const Document &doc) {
     string out = "metadata:" + nl + join(fields, nl) + nl + nl + join(options, nl) + end;
     return nlohmann::json(parse(out).data) == nlohmann::json(data) ? out : raw;
 }
+// A literal block is safe only when its parsed value is identical to the folded block.
+static string formatted(const Document &doc) {
+    if (doc.foldMarkers.empty())
+        return orderedContract(doc);
+    auto candidate = doc.text;
+    for (auto offset : doc.foldMarkers) {
+        if (offset >= candidate.size() || candidate[offset] != '>')
+            return orderedContract(doc);
+        candidate[offset] = '|';
+    }
+    auto literal = parse(candidate);
+    return orderedContract(literal.data == doc.data ? literal : doc);
+}
 void Project::repair() {
     if (!dir("src") && !fs::exists(fs::symlink_status(root / "src")))
         fs::create_directory(root / "src");
@@ -309,10 +364,14 @@ void Project::repair() {
     if (file("contract.yaml")) {
         try {
             auto &d = doc();
-            publish(root / "contract.yaml", d.text, formatted(d));
+            string prefix = d.bom ? "\xef\xbb\xbf" : "";
+            auto updated = formatted(d);
+            if (updated != d.text) {
+                publish(root / "contract.yaml", prefix + d.text, prefix + updated);
+                contract.reset();
+            }
         } catch (const Invalid &) { /* Invalid YAML is report-only. */
         }
-        contract.reset();
     }
     inventory();
 }
@@ -346,9 +405,10 @@ Json Project::run() {
         }
     };
     map<string, Json> original;
+    const bool hasContract = file("contract.yaml");
     if (validRoot() && !executable.empty() && root.filename().string().starts_with("cli-")) {
         for (auto &r : rules())
-            if (r.repairable) {
+            if (r.repairable && (hasContract || !r.needsContract)) {
                 try {
                     evaluate(r);
                     if (!findings.empty())
@@ -366,8 +426,8 @@ Json Project::run() {
             }
     }
     bool built = fs::exists(fs::symlink_status(root / "dist"));
-    bool usable = dir("dist") && file("dist/" + executable) && fs::file_size(binary) &&
-                  access(binary.c_str(), X_OK) == 0;
+    bool inspectable = dir("dist") && file("dist/" + executable) && fs::file_size(binary);
+    bool usable = inspectable && access(binary.c_str(), X_OK) == 0;
     auto env = getenv("CLI_TRUSTED_BINARY");
     bool trusted = usable && env && binary.string() == env;
     if (usable && !trusted)
@@ -378,7 +438,11 @@ Json Project::run() {
         bool distribution = r.name.starts_with("cli.binary.distribution.");
         bool launches = r.name.starts_with("cli.behavior.") ||
                         r.name.starts_with("cli.binary.distribution.require-standalone-");
-        if (r.name.starts_with("cli.source.contract.") && !file("contract.yaml")) {
+        if (contractError && r.needsContract && !r.name.ends_with(".require-contract-to-match-schema")) {
+            skip("Invalid contract.yaml");
+            continue;
+        }
+        if (r.needsContract && !hasContract) {
             skip("No regular contract.yaml");
             continue;
         }
@@ -387,7 +451,7 @@ Json Project::run() {
                 skip("No dist folder");
                 continue;
             }
-            if (!usable && (launches || !distribution)) {
+            if ((!inspectable && !distribution) || (!usable && launches)) {
                 skip("No usable executable");
                 continue;
             }

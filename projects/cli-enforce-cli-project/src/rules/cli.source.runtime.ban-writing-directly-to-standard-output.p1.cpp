@@ -6,12 +6,10 @@ namespace cli {
 void ban_writing_directly_to_standard_output(Project &p) {
     p.source(
         [&](auto &f, auto &s) {
-            const Names native = {".cpp", ".mm",  ".hpp", ".c",  ".h",  ".cc",
-                                  ".cxx", ".hxx", ".m",   ".hh", ".inc"};
-            const Names js = {".js", ".jsx", ".ts", ".tsx", ".cjs", ".mjs", ".cts", ".mts"};
+            static const Names js = {".js", ".jsx", ".ts", ".tsx", ".cjs", ".mjs", ".cts", ".mts"};
             auto ext = Path(f.path).extension().string();
             string pattern;
-            if (native.contains(ext))
+            if (nativeExtensions.contains(ext))
                 pattern =
                     R"re(\b(?:w?cout|stdout|fileHandleWithStandardOutput|standardOutput(?!\s*=(?!=)))\b|\b(?:v?w?printf|puts|putchar|putwchar|putchar_unlocked)\s*\(|\b(?:writev?|v?dprintf)\s*\(\s*(?:1|STDOUT_FILENO)\s*,|\b(?:std|fmt)\s*::\s*print(?:ln)?\s*\(\s*(?!\s*stderr\b))re";
             else if (js.contains(ext))
@@ -32,9 +30,10 @@ void ban_writing_directly_to_standard_output(Project &p) {
                 code.replace(m.offset, m.groups[0].size(), m.groups[0].size(), ' ');
             set<int> found;
             for (auto &m : matches(code, pattern))
-                found.insert(1 + count(s.begin(), s.begin() + m.offset, '\n'));
+                found.insert(p.lineAt(f, m.offset));
             for (int line : found)
-                p.fail(p.rule->description, f.path, line, "Return a Response. Send diagnostics to stderr.");
+                p.fail(p.rule->description, f.path, line,
+                       "Return output through the CLI response writer. Send diagnostics to stderr.");
         },
         true);
 }

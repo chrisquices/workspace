@@ -9,7 +9,9 @@ void ban_nesting_src_folders_inside_one_another(Project &p) {
         if (!f.directory || !f.path.starts_with("src/") || path.parent_path() == "src")
             continue;
         if (folders.contains(*next(path.begin())) && folders.contains(path.filename()))
-            p.fail("Unexpected nested folder.", f.path);
+            p.fail("Reserved src folder nested inside another src folder.", f.path, 0,
+                   "Move its contents to src/" + path.filename().string() +
+                       " without overwriting existing files.");
     }
 }
 }

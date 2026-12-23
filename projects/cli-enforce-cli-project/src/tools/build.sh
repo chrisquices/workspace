@@ -35,9 +35,11 @@ jsonata=../../node_modules/jsonata
    IFS= read -r line < "$file"
    [[ "$line" == '// @description '?* ]] || { echo "Missing description in $file" >&2; exit 1; }
    desc=${line#// @description }
+   contract=false
+   if [[ $rule == cli.source.contract.* ]] || grep -q '^// @requires-contract$' "$file"; then contract=true; fi
    repair=false
    if grep -q '^// @autofix$' "$file"; then repair=true; fi
-   echo "{\"$rule\", $priority, R\"desc($desc)desc\", $function, $repair},"
+   echo "{\"$rule\", $priority, R\"desc($desc)desc\", $function, $repair, $contract},"
  done
  echo '};return all;}}'
 } > "$work/rules.cpp"

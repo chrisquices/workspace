@@ -4,7 +4,7 @@
 
 namespace cli {
 void require_exit_code_2_for_unknown_options(Project &p) {
-    if (p.call(unknown).status != 2)
-        p.fail("Expected exit code 2 for " + unknown + ".");
+    if (int status = p.call(unknown).status; status != 2)
+        p.fail("Expected exit code 2 for " + unknown + ", got " + to_string(status) + ".");
 }
 }

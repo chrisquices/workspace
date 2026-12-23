@@ -62,8 +62,10 @@ struct Reader {
                 throw Invalid("Expanded YAML exceeds size limit.");
             string text((char *)s.value, s.length);
             spans.emplace_back(node->start_mark.index, node->end_mark.index);
-            if (s.style == YAML_FOLDED_SCALAR_STYLE)
+            if (s.style == YAML_FOLDED_SCALAR_STYLE) {
                 result.folded.push_back(node->start_mark.line + 1);
+                result.foldMarkers.push_back(node->start_mark.index);
+            }
             string tag = (char *)node->tag;
             if (tag == "!jsonata") {
                 if (trim(text).empty())
@@ -105,11 +107,16 @@ struct Reader {
         if (extra)
             throw Invalid("Expected a single YAML document.");
         sort(spans.begin(), spans.end());
+        sort(result.foldMarkers.begin(), result.foldMarkers.end());
+        size_t marker = 0;
         size_t span = 0, index = 0;
         int line = 1;
         for (size_t i = 0; i < text.size(); i++) {
             if ((text[i] & 0xc0) == 0x80)
                 continue;
+            // libyaml positions count characters, while edits use byte offsets.
+            while (marker < result.foldMarkers.size() && result.foldMarkers[marker] == index)
+                result.foldMarkers[marker++] = i;
             if (text[i] == '\n')
                 line++;
             if (text[i] == '#' && (!i || isspace((unsigned char)text[i - 1]))) {
@@ -125,19 +132,19 @@ struct Reader {
     }
 };
 bool expression(const Json &j) { return j.is_object() && j.size() == 1 && j.contains("!jsonata"); }
-void validate(const Json &value, const Json &schema, const Json &root, string path) {
+void validate(const Json &value, const Json &schema, const Json &root, const Document &doc, string path) {
     auto require = [&](bool ok, string what) {
         if (!ok)
-            throw Invalid(path + ": " + what);
+            throw Invalid("contract.yaml" + path + " (line " + to_string(doc.line(path)) + "): " + what);
     };
     if (schema.contains("$ref")) {
         auto ref = schema.at("$ref").get<string>();
-        validate(value, root.at(Json::json_pointer(ref.substr(1))), root, path);
+        validate(value, root.at(Json::json_pointer(ref.substr(1))), root, doc, path);
         return;
     }
     if (schema.contains("oneOf")) {
         auto &branches = schema["oneOf"];
-        validate(value, branches[value.contains("when-type") ? 1 : 0], root, path);
+        validate(value, branches[value.contains("when-type") ? 1 : 0], root, doc, path);
         return;
     }
     if (schema.contains("type")) {
@@ -160,7 +167,7 @@ void validate(const Json &value, const Json &schema, const Json &root, string pa
             if (schema.value("uniqueItems", false))
                 require(seen.insert(value[i].dump()).second, "Duplicate value");
             if (schema.contains("items"))
-                validate(value[i], schema["items"], root, path + "/" + to_string(i));
+                validate(value[i], schema["items"], root, doc, path + "/" + to_string(i));
         }
     }
     if (value.is_object()) {
@@ -169,18 +176,18 @@ void validate(const Json &value, const Json &schema, const Json &root, string pa
             require(value.contains(key), "Missing " + key);
         for (auto &[key, child] : value.items()) {
             if (schema.contains("propertyNames"))
-                validate(key, schema["propertyNames"], root, path);
+                validate(key, schema["propertyNames"], root, doc, path);
             if (schema.contains("properties") && schema["properties"].contains(key))
-                validate(child, schema["properties"][key], root, path + "/" + key);
+                validate(child, schema["properties"][key], root, doc, path + "/" + key);
             else if (schema.contains("additionalProperties")) {
                 auto &additional = schema["additionalProperties"];
                 if (additional.is_boolean())
                     require(additional.get<bool>(), "Unexpected property " + key);
                 else
-                    validate(child, additional, root, path + "/" + key);
+                    validate(child, additional, root, doc, path + "/" + key);
             }
             if (schema.contains("dependentSchemas") && schema["dependentSchemas"].contains(key))
-                validate(value, schema["dependentSchemas"][key], root, path);
+                validate(value, schema["dependentSchemas"][key], root, doc, path);
         }
     }
 }
@@ -219,11 +226,14 @@ Json decode(const string &text, const Json &field) {
 }
 }
 Document parse(const string &text) {
-    return Reader().load(text.starts_with("\xef\xbb\xbf") ? text.substr(3) : text);
+    bool bom = text.starts_with("\xef\xbb\xbf");
+    auto document = Reader().load(bom ? text.substr(3) : text);
+    document.bom = bom;
+    return document;
 }
 void validateSchema(const Document &doc) {
     static const Json schema = parse(resources::schema).data;
-    validate(resolve(doc.data), schema, schema, "contract.yaml");
+    validate(resolve(doc.data), schema, schema, doc, "");
 }
 void Project::optionKeys(const Names &keys) {
     auto &d = doc();
@@ -232,8 +242,11 @@ void Project::optionKeys(const Names &keys) {
             return;
         for (auto &key : keys)
             if (item.contains(key))
-                fail("Remove '" + key + "' from " + item.value("name", "option") + ".", "contract.yaml",
-                     d.line(path + "/" + key));
+                fail("Remove '" + key + "' from " +
+                         (item.contains("name") && item["name"].is_string() ? item["name"].get<string>()
+                                                                            : "option") +
+                         ".",
+                     "contract.yaml", d.line(path + "/" + key));
     };
     if (!d.data.contains("options"))
         return;
@@ -260,8 +273,12 @@ void validateExample(const Json &doc, const Strings &args) {
             throw Invalid("Duplicate option " + args[i]);
         values[name] = args[i + 1];
     }
-    for (int pass = 0; pass < 2; pass++) {
-        auto spec = resolve(doc, pass ? values : Json::object());
+    bool dynamic = hasExpressions(doc);
+    for (int pass = 0; pass < (dynamic ? 2 : 1); pass++) {
+        Json resolved;
+        if (dynamic)
+            resolved = resolve(doc, pass ? values : Json::object());
+        const Json &spec = dynamic ? resolved : doc;
         size_t index = 0;
         bool grouped = false, selected = false;
         auto check = [&](const Json &f) {

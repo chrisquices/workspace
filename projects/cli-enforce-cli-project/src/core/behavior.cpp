@@ -23,6 +23,8 @@ Json response(const string &text) {
 }
 void Project::standalone(const string &arg) {
     auto &original = call(arg);
+    if (original.status || trim(original.out).empty())
+        throw Invalid(arg + " must succeed and return output before comparing the standalone copy.");
     auto isolated = launch(binary, arg, true);
     if (isolated.status || trim(isolated.out).empty())
         throw Invalid(arg + " must work with only the executable present.");
@@ -32,7 +34,9 @@ void Project::standalone(const string &arg) {
     if (!equal)
         fail(arg + " output changed when run outside the project.");
 }
-Strings Project::section(const string &label) {
+const Strings &Project::section(const string &label) {
+    if (auto it = helpSections.find(label); it != helpSections.end())
+        return it->second;
     Strings entries;
     bool found = false;
     size_t indent = 0;
@@ -59,7 +63,7 @@ Strings Project::section(const string &label) {
     }
     if (entries.empty())
         throw Invalid("--help must include a nonempty " + label + " section.");
-    return entries;
+    return helpSections.emplace(label, move(entries)).first->second;
 }
 Strings flags(const string &row) {
     Strings out;
@@ -153,6 +157,9 @@ void Project::examples(bool markdown) {
                     continue;
                 words.erase(words.begin());
                 validateExample(doc().data, words);
+            } catch (const Json::exception &) {
+                fail("Cannot check this example against malformed contract options.", path, start,
+                     "Correct the contract schema violations and rerun.");
             } catch (const Invalid &error) {
                 fail(error.what(), path, start);
             }
@@ -200,7 +207,7 @@ void Project::credentials(const Strings &patterns, bool urls) {
                 } else
                     bad = literal(m.groups[1]);
                 if (bad)
-                    locations.insert(1 + count(text.begin(), text.begin() + m.offset, '\n'));
+                    locations.insert(lineAt(f, m.offset));
             }
         }
         for (int line : locations)

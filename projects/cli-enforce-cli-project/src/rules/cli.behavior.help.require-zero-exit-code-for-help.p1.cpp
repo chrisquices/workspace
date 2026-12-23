@@ -4,7 +4,7 @@
 
 namespace cli {
 void require_zero_exit_code_for_help(Project &p) {
-    if (p.call().status)
-        p.fail("--help must exit successfully.");
+    if (int status = p.call().status)
+        p.fail("--help exited with " + to_string(status) + ". Expected 0.");
 }
 }

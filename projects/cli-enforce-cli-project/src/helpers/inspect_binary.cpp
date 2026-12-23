@@ -18,6 +18,8 @@ static Slice inspect(const MachOObjectFile &image) {
             if (offset >= lc.C.cmdsize)
                 throw Invalid("Invalid Mach-O path offset.");
             auto value = string(lc.Ptr + offset, strnlen(lc.Ptr + offset, lc.C.cmdsize - offset));
+            if (value.size() == lc.C.cmdsize - offset)
+                throw Invalid("Unterminated Mach-O path.");
             if (value.empty())
                 throw Invalid("Empty Mach-O path.");
             return value;

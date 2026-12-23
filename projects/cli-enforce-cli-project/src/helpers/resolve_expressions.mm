@@ -2,8 +2,13 @@
 #include "project.hpp"
 #include "resources.hpp"
 namespace cli {
+bool hasExpressions(const Json &value) {
+    if (value.contains("!jsonata"))
+        return true;
+    return value.is_structured() && any_of(value.begin(), value.end(), hasExpressions);
+}
 Json resolve(const Json &doc, const Json &values) {
-    if (doc.dump().find("\"!jsonata\"") == string::npos)
+    if (!hasExpressions(doc))
         return doc;
     @autoreleasepool {
         JSContext *context = [[JSContext alloc] init];

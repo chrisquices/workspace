@@ -38,10 +38,13 @@ struct Document {
     Json data;
     map<string, int> position, keyLines;
     vector<int> comments, folded, properties;
+    vector<size_t> foldMarkers;
     string text;
+    bool bom = false;
     int line(string key) const;
 };
 Document parse(const string &text);
+bool hasExpressions(const Json &value);
 Json resolve(const Json &doc, const Json &values = Json::object());
 void validateSchema(const Document &doc);
 void validateExample(const Json &doc, const Strings &args);
@@ -67,7 +70,10 @@ struct Project {
     string executable, target;
     const Rule *rule = nullptr;
     vector<File> files;
-    map<string, string> text;
+    map<string, string> text, scanText;
+    map<string, Strings> helpSections;
+    optional<string> contractError;
+    optional<string> binaryError;
     map<string, Syntax> syntax;
     map<string, Output> outputs;
     optional<Document> contract;
@@ -75,6 +81,8 @@ struct Project {
     Json findings = Json::array();
     explicit Project(Path project);
     void inventory();
+    int lineAt(const File &file, size_t offset);
+    map<string, vector<size_t>> lineBreaks;
     bool validRoot() const;
     bool dir(const string &name) const;
     bool file(const string &name) const;
@@ -90,7 +98,7 @@ struct Project {
     void optionKeys(const Names &keys);
     const vector<Slice> &architectures();
     const Output &call(string arg = "--help");
-    Strings section(const string &label);
+    const Strings &section(const string &label);
     void standalone(const string &arg);
     void ignore(bool apply);
     void repair();
@@ -101,12 +109,14 @@ struct Rule {
     int priority;
     string description;
     void (*check)(Project &);
-    bool repairable;
+    bool repairable, needsContract;
 };
 const vector<Rule> &rules();
-const Names folders = {"core", "helpers", "img", "models", "rules", "runtimes", "tools"};
-const Names rootFiles = {".gitignore", "README.md", "contract.yaml"};
-const string unknown = "--invalid-cli-project-option";
+inline const Names nativeExtensions = {".cpp", ".mm",  ".hpp", ".c",  ".h",   ".cc",
+                                       ".cxx", ".hxx", ".m",   ".hh", ".inc", ".metal"};
+inline const Names folders = {"core", "helpers", "img", "models", "rules", "runtimes", "tools"};
+inline const Names rootFiles = {".gitignore", "README.md", "contract.yaml"};
+inline const string unknown = "--invalid-cli-project-option";
 Strings flags(const string &entry);
 bool invocation(const string &entry, const string &executable);
 Json response(const string &text);

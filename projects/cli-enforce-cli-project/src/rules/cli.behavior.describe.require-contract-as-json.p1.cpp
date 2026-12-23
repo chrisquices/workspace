@@ -1,4 +1,5 @@
 // @description Running --describe must print the complete contract.yaml document as JSON.
+// @requires-contract
 
 #include "project.hpp"
 
