@@ -1,0 +1,5 @@
+description: Publish configured repositories as snapshots.
+commands:
+  publish:
+    description: Publish configured repositories as snapshots.
+    argv: [python3, workflows/publish-public-repos/publish.py]

@@ -1,0 +1,5 @@
+description: Generate and publish the GitHub profile.
+commands:
+  publish:
+    description: Generate and publish the GitHub profile.
+    argv: [python3, workflows/publish-github-profile/publish.py]

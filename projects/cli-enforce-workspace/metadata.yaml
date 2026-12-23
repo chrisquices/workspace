@@ -1,0 +1,5 @@
+description: Workspace rules and fixes under development.
+commands:
+  build:
+    description: Build enforce-workspace (pending src/main.cpp).
+    argv: [./projects/cli-enforce-workspace/build.sh]
