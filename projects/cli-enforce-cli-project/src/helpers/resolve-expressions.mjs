@@ -154,18 +154,18 @@ export async function resolveDocument({ document, tags, pending, inputs }) {
     return results;
 }
 
+function writeResponse(stream, response) {
+    stream.write(JSON.stringify(response));
+}
+
 if (import.meta.main) {
     const request = JSON.parse(readFileSync(0, "utf8"));
 
     try {
         const results = await resolveDocument(request);
 
-        process.stdout.write(JSON.stringify({
-            results: results,
-        }));
+        writeResponse(process.stdout, { results });
     } catch (error) {
-        process.stdout.write(JSON.stringify({
-            error: error.message,
-        }));
+        writeResponse(process.stdout, { error: error.message });
     }
 }

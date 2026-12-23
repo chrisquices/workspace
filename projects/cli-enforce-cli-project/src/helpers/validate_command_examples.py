@@ -1,0 +1,37 @@
+"""Validate CLI examples as arguments without running the documented commands."""
+
+import re
+import shlex
+
+
+def validate_examples(root, executable, text, label, *, markdown=False):
+    from helpers.validate_cli_contract import Contract
+
+    command = re.compile(rf"^(?:\$ )?(?:[^\s\x60]*/)?{re.escape(executable)}(?=\s|$)")
+    contract = None
+    continued = ""
+    for number, line in enumerate(text.splitlines(), 1):
+        if not continued:
+            start = number
+        if line.endswith("\\"):
+            continued += line[:-1] + " "
+            continue
+        entry = (continued + line).strip()
+        continued = ""
+        candidates = [entry]
+        if markdown:
+            candidates.extend(re.findall(r"\x60([^\x60]+)\x60", entry))
+        for candidate in candidates:
+            match = command.match(candidate)
+            if not match:
+                continue
+            if markdown and not candidate[match.end():].strip() and not candidate.startswith("$ "):
+                continue
+            if contract is None:
+                contract = Contract.from_root(root)
+            try:
+                contract.parse(shlex.split(candidate.removeprefix("$ "))[1:])
+            except ValueError as error:
+                raise ValueError(f"{label}:{start}  {error}") from error
+    if continued and command.match(continued.strip()):
+        raise ValueError(f"{label}:{start}  Incomplete command continuation.")

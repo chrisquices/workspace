@@ -1,10 +1,9 @@
-"""Reserve stdout for the shared response writer and discovery commands."""
+# @description Runtime code must send output through the CLI response writer and diagnostics to standard error.
 
 import ast
 import re
 
-from helpers.paths import RUNTIME_SOURCES
-from helpers.scan import check_content
+from helpers.scan_source_files_for_patterns import check_content
 
 
 C_FAMILY = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inc", ".m", ".mm"}
@@ -18,6 +17,10 @@ DIRECT_OUTPUT = re.compile(
     r"|\b(?:writev?|v?dprintf)\s*\(\s*(?:1|STDOUT_FILENO)\s*,"
     r"|\b(?:std|fmt)\s*::\s*print(?:ln)?\s*\(\s*(?!\s*stderr\b)"
 )
+
+
+JS_OUTPUT = re.compile(r"\b(?:console\s*\.\s*(?:log|info|debug|dir|table)|process\s*\.\s*stdout\s*\.\s*write)\s*\(")
+PHP_OUTPUT = re.compile(r"\b(?:echo\b|print\b|printf\s*\(|f(?:write|printf)\s*\(\s*STDOUT\b)", re.I)
 
 
 def python_lines(source, path):
@@ -45,12 +48,22 @@ def offsets(source, path):
         for number, match in enumerate(re.finditer("^", source, re.M), 1):
             if number in lines:
                 yield match.start()
-    elif path.suffix.lower() in C_FAMILY:
-        code = LITERALS.sub(lambda match: " " * len(match[0]), source)
-        for match in DIRECT_OUTPUT.finditer(code):
-            yield match.start()
+        return
+
+    suffix = path.suffix.lower()
+    if suffix in C_FAMILY:
+        pattern = DIRECT_OUTPUT
+    elif suffix in {".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".tsx", ".jsx"}:
+        pattern = JS_OUTPUT
+    elif suffix == ".php":
+        pattern = PHP_OUTPUT
+    else:
+        return
+    code = LITERALS.sub(lambda match: " " * len(match[0]), source)
+    for match in pattern.finditer(code):
+        yield match.start()
 
 
 def check(root):
     check_content(root, offsets, "Return a Response. Send diagnostics to stderr.",
-                  sources=RUNTIME_SOURCES)
+                  runtime=True)
