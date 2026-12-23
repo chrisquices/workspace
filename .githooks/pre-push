@@ -1,9 +1,77 @@
-#!/bin/sh
-set -eu
-[ "$1" = origin ] || exit 0
-while read -r local_ref local_oid remote_ref remote_oid; do
-    [ "$remote_ref" = refs/heads/main ] || continue
-    [ "$local_ref" != "(delete)" ] || continue
-    unset $(git rev-parse --local-env-vars)
-    exec python3 workflows/publish-github-profile/publish.py </dev/null
-done
+#!/usr/bin/env python3
+"""Check the outgoing main snapshot before either publication."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+def lint(root, changed):
+    report = subprocess.check_output(
+        ["projects/cli-lint-workspace/dist/lint-workspace", "--workspace", root], text=True
+    ).strip()
+    print(f"Workspace: {report}", flush=True)
+    if report != "0 fixed | 0 violations":
+        sys.exit("Push blocked. Run lint-workspace locally and commit the fixes.")
+
+    for folder in sorted((root / "projects").glob("cli-*")):
+        if folder.name not in changed or not folder.is_dir():
+            continue
+        if folder.is_symlink():
+            sys.exit(f"Refusing to lint a linked project: {folder.name}")
+        check = subprocess.run(
+            ["projects/cli-lint-cli-project/dist/lint-cli-project", "--project", folder],
+            stdout=subprocess.PIPE, text=True,
+        )
+        if check.returncode:
+            sys.exit(check.stdout or f"Lint failed for {folder.name}.")
+        result = json.loads(check.stdout)["result"]
+        if result["fixed"]:
+            sys.exit(f"Push blocked. Run lint-cli-project on {folder.name} and commit the fixes.")
+        print(f"{folder.name}: {result['passed']}/{result['total']} passed", flush=True)
+
+
+def check_push(previous, source):
+    with TemporaryDirectory() as directory:
+        root = Path(directory) / "workspace"
+        root.mkdir()
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(directory) / "index"))
+        subprocess.run(["git", "read-tree", source], env=env, check=True)
+        subprocess.run(["git", "checkout-index", "--all", f"--prefix={root}/"], env=env, check=True)
+        if (root / "projects").is_symlink():
+            sys.exit("Refusing to lint a linked projects folder.")
+        if previous.strip("0"):
+            paths = subprocess.check_output(
+                ["git", "diff", "--name-only", "-z", "--no-renames", previous, source, "--", "projects/"]
+            )
+            changed = {os.fsdecode(p.split(b"/", 2)[1]) for p in paths.split(b"\0") if b"/" in p}
+        else:
+            changed = {p.name for p in (root / "projects").iterdir()}
+        lint(root, changed)
+
+
+def main():
+    if sys.argv[1] != "origin":
+        return
+    for line in sys.stdin:
+        ref, source, target, previous = line.split()
+        if target != "refs/heads/main" or ref == "(delete)":
+            continue
+        for key in subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True).split():
+            os.environ.pop(key, None)
+        check_push(previous, source)
+        subprocess.run([sys.executable, "workflows/publish-github-profile/publish.py"],
+                       stdin=subprocess.DEVNULL, check=True)
+        subprocess.run([sys.executable, "workflows/publish-public-repos/publish.py",
+                        "--pre-push", previous, source], stdin=subprocess.DEVNULL, check=True)
+        return
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.CalledProcessError, ValueError) as error:
+        sys.exit(f"Push blocked: {error}")

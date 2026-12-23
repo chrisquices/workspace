@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish selected project trees from origin/main as independent, single-commit snapshots."""
+"""Publish selected project trees as independent, single-commit snapshots."""
 
 import json
 import os
@@ -24,8 +24,9 @@ def git(*args):
     ).strip()
 
 
-def selected_projects():
-    names = json.loads(CONFIG.read_text(encoding="utf-8"))
+def selected_projects(source=None):
+    config = git("show", f"{source}:{CONFIG.relative_to(ROOT)}") if source else CONFIG.read_text(encoding="utf-8")
+    names = json.loads(config)
     if not isinstance(names, list):
         raise ValueError("Expected an array of project names in public-repos.json.")
     projects = ROOT / "projects"
@@ -38,10 +39,22 @@ def selected_projects():
         if name.lower() == "workspace" or name.lower() in seen:
             raise ValueError(f"Reserved or duplicate destination: {name}")
         seen.add(name.lower())
-        folder = projects / name
-        if folder.is_symlink() or not folder.is_dir() or name not in os.listdir(projects):
-            raise ValueError(f"No matching project folder: {name}")
+        if not source:
+            folder = projects / name
+            if folder.is_symlink() or not folder.is_dir() or name not in os.listdir(projects):
+                raise ValueError(f"No matching project folder: {name}")
     return names
+
+
+def changed_projects(previous, source):
+    names = selected_projects(source)
+    if not names or not previous.strip("0"):
+        return names
+    paths = [f"projects/{name}" for name in names]
+    changed = git("diff", "--name-only", "-z", "--no-renames", "--no-ext-diff",
+                  previous, source, "--", *paths)
+    folders = {path.split("/")[1] for path in changed.split("\0") if path}
+    return [name for name in names if name in folders]
 
 
 def publish(name, source):
@@ -51,7 +64,7 @@ def publish(name, source):
     except subprocess.CalledProcessError as error:
         if error.returncode != 1:
             raise
-        print(f"Skipping {name}. Push projects/{name} to workspace origin/main first.")
+        print(f"Skipping {name}. No projects/{name} in the selected commit.")
         return
     if git("cat-file", "-t", tree) != "tree":
         raise ValueError(f"projects/{name} must be a tracked directory.")
@@ -85,20 +98,24 @@ def publish(name, source):
 
 
 def main():
-    names = selected_projects()
-    if not names:
-        print("No projects selected. Edit public-repos.json.")
-        return
     if Path(git("rev-parse", "--show-toplevel")) != ROOT or git("remote", "get-url", "origin") != ORIGIN:
         raise ValueError("Run this workflow from the workspace repository.")
-    git(*FETCH, "origin", f"{MAIN}:refs/remotes/origin/main")
-    source = git("rev-parse", "--verify", "refs/remotes/origin/main")
+    if len(sys.argv) == 1:
+        names = selected_projects()
+        git(*FETCH, "origin", f"{MAIN}:refs/remotes/origin/main")
+        source = git("rev-parse", "--verify", "refs/remotes/origin/main")
+    else:
+        previous, source = sys.argv[2:]
+        names = changed_projects(previous, source)
     for name in names:
         publish(name, source)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 1:
+    if len(sys.argv) != 1 and not (
+        len(sys.argv) == 4 and sys.argv[1] == "--pre-push"
+        and all(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", oid) for oid in sys.argv[2:])
+    ):
         sys.exit("Usage: composer publish:public-repos")
     try:
         main()
