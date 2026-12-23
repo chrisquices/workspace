@@ -9,7 +9,7 @@ void ban_writing_directly_to_standard_output(Project &p) {
             static const Names js = {".js", ".jsx", ".ts", ".tsx", ".cjs", ".mjs", ".cts", ".mts"};
             auto ext = Path(f.path).extension().string();
             string pattern;
-            if (nativeExtensions.contains(ext))
+            if (nativeSource(ext))
                 pattern =
                     R"re(\b(?:w?cout|stdout|fileHandleWithStandardOutput|standardOutput(?!\s*=(?!=)))\b|\b(?:v?w?printf|puts|putchar|putwchar|putchar_unlocked)\s*\(|\b(?:writev?|v?dprintf)\s*\(\s*(?:1|STDOUT_FILENO)\s*,|\b(?:std|fmt)\s*::\s*print(?:ln)?\s*\(\s*(?!\s*stderr\b))re";
             else if (js.contains(ext))

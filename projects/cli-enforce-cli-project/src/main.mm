@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #include "project.hpp"
 #include "resources.hpp"
+#include <unistd.h>
 
 namespace cli {
 static int respond(const string &text, int code) {
@@ -13,6 +14,39 @@ static int jsonResponse(const Json &body, int status) {
 }
 static int failure(string id, string message, int status) {
     return jsonResponse({{"result", nullptr}, {"error", {{"id", id}, {"message", message}}}}, status);
+}
+// Escape untrusted project strings before writing them to a terminal.
+static string display(const Json &value) {
+    auto quoted = value.dump(-1, ' ', false, Json::error_handler_t::replace);
+    return quoted.substr(1, quoted.size() - 2);
+}
+static string terminalReport(const Json &result) {
+    ostringstream out;
+    out << "Enforce CLI Project  " << display(result.at("project")) << "\n";
+    for (auto key : {"errors", "violations", "fixed"}) {
+        const auto &entries = result.at(key);
+        if (entries.empty())
+            continue;
+        out << "\n" << key << " (" << entries.size() << ")\n";
+        for (auto &item : entries) {
+            out << "  " << display(item.at("path"));
+            if (!item.at("line").is_null())
+                out << ":" << item.at("line");
+            out << "  " << display(item.at("message")) << "\n";
+            if (!item.at("fixed").get<bool>())
+                out << "    " << display(item.at("suggestion")) << "\n";
+            if (!item.at("rule").is_null())
+                out << "    " << display(item.at("rule")) << "\n";
+        }
+    }
+    for (auto &[reason, count] : result.at("skipped").items())
+        out << "\n  Skipped " << count << "  " << reason << "\n";
+    out << "\n"
+        << result.at("passed") << "/" << result.at("total") << " rules passed"
+        << "  |  " << result.at("fixed").size() << " fixed"
+        << "  |  " << result.at("violations").size() << " violations"
+        << "  |  " << result.at("errors").size() << " errors\n";
+    return out.str();
 }
 static int command(Strings args) {
     const auto contract = parse(resources::contract).data;
@@ -42,13 +76,21 @@ static int command(Strings args) {
         return failure("unreadable-input", "Cannot open project folder: " + args[1], 3);
     auto result = Project(path).run();
     int status = !result["errors"].empty() || !result["violations"].empty();
+    if (isatty(STDOUT_FILENO))
+        return respond(terminalReport(result), status);
     return jsonResponse({{"result", result}, {"error", nullptr}}, status);
 }
 }
 int main(int argc, char **argv) {
+    signal(SIGINT, [](int signal) { cli::interrupted = signal; });
+    signal(SIGTERM, [](int signal) { cli::interrupted = signal; });
     @autoreleasepool {
         try {
             return cli::command({argv + 1, argv + argc});
+        } catch (const cli::Cancelled &) {
+            return cli::failure("cancelled", "Check interrupted.", 128 + cli::interrupted);
+        } catch (const std::filesystem::filesystem_error &e) {
+            return cli::failure("unreadable-input", e.what(), 3);
         } catch (const std::exception &e) {
             return cli::failure("internal-error", e.what(), 1);
         }

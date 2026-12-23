@@ -1,4 +1,4 @@
-// @description Each CLI option must have one name, including --help.
+// @description In the Options section of --help, document one name per option.
 
 #include "project.hpp"
 
@@ -9,8 +9,5 @@ void ban_multiple_names_for_the_same_option(Project &p) {
         if (Names(list.begin(), list.end()).size() > 1)
             p.fail("Declare only one name per option: " + row);
     }
-    for (auto &arg : Strings{"-h", "--h", "-help"})
-        if (!p.call(arg).status)
-            p.fail("The CLI accepted " + arg + " as an alias.");
 }
 }

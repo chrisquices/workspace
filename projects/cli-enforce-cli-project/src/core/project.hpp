@@ -11,10 +11,25 @@
 #include <algorithm>
 #include <functional>
 #include <sstream>
+#include <csignal>
 #include <utility>
 #include <stdexcept>
 
+static_assert(NLOHMANN_JSON_VERSION_MAJOR == 3 && NLOHMANN_JSON_VERSION_MINOR == 12 &&
+                  NLOHMANN_JSON_VERSION_PATCH == 0,
+              "Install nlohmann_json 3.12.0 for this build.");
 namespace cli {
+inline volatile sig_atomic_t interrupted = 0;
+struct Cancelled {};
+inline void checkCancellation() {
+    if (interrupted)
+        throw Cancelled{};
+}
+inline constexpr size_t MiB = 1024 * 1024;
+inline constexpr size_t maxTextBytes = 32 * MiB;
+inline constexpr size_t maxSourceBytes = 256 * MiB;
+inline constexpr size_t maxOutputBytes = 16 * MiB;
+inline constexpr uint64_t maxBinaryBytes = 4000000000ULL;
 namespace fs = std::filesystem;
 using namespace std;
 using Path = fs::path;
@@ -70,7 +85,9 @@ struct Project {
     string executable, target;
     const Rule *rule = nullptr;
     vector<File> files;
-    map<string, string> text, scanText;
+    size_t sourceBytes = 0;
+    map<string, string> text, scanText, sourceErrors;
+    map<string, vector<size_t>> lineBreaks;
     map<string, Strings> helpSections;
     optional<string> contractError;
     optional<string> binaryError;
@@ -82,7 +99,6 @@ struct Project {
     explicit Project(Path project);
     void inventory();
     int lineAt(const File &file, size_t offset);
-    map<string, vector<size_t>> lineBreaks;
     bool validRoot() const;
     bool dir(const string &name) const;
     bool file(const string &name) const;
@@ -112,8 +128,16 @@ struct Rule {
     bool repairable, needsContract;
 };
 const vector<Rule> &rules();
-inline const Names nativeExtensions = {".cpp", ".mm",  ".hpp", ".c",  ".h",   ".cc",
-                                       ".cxx", ".hxx", ".m",   ".hh", ".inc", ".metal"};
+inline const Names languages = {".cpp", ".mm", ".hpp", ".metal"};
+inline const Names dataExtensions = {".json", ".yaml", ".yml", ".txt", ".md"};
+inline bool nativeSource(const string &ext) {
+    static const Names otherNative = {".c", ".h", ".cc", ".cxx", ".hxx", ".m", ".hh", ".inc"};
+    return languages.contains(ext) || otherNative.contains(ext);
+}
+inline bool assetPath(const string &path) {
+    return path.starts_with("src/img/") || path.starts_with("src/models/") ||
+           path.starts_with("src/runtimes/");
+}
 inline const Names folders = {"core", "helpers", "img", "models", "rules", "runtimes", "tools"};
 inline const Names rootFiles = {".gitignore", "README.md", "contract.yaml"};
 inline const string unknown = "--invalid-cli-project-option";

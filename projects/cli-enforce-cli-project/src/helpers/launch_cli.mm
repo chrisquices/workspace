@@ -2,6 +2,9 @@
 #import <Security/Security.h>
 #include "project.hpp"
 #include <signal.h>
+#include <fcntl.h>
+#include <cerrno>
+#include <chrono>
 
 namespace cli {
 bool validSignature(const Path &path) {
@@ -29,25 +32,30 @@ struct PrivateFolder {
     }
 };
 struct Capture {
-    FILE *stream = tmpfile();
+    NSPipe *pipe = [NSPipe pipe];
+    string value;
+    int fd;
     Capture() {
-        if (!stream)
+        fd = pipe.fileHandleForReading.fileDescriptor;
+        if (!pipe || fcntl(fd, F_SETFL, O_NONBLOCK) == -1)
             throw runtime_error("Cannot capture CLI response.");
     }
-    ~Capture() { fclose(stream); }
-    NSFileHandle *handle() {
-        return [[NSFileHandle alloc] initWithFileDescriptor:fileno(stream) closeOnDealloc:NO];
-    }
-    string contents() {
-        rewind(stream);
-        string value;
-        char buf[16384];
-        while (size_t n = fread(buf, 1, sizeof buf, stream)) {
-            if (value.size() + n > 16777216)
-                throw Invalid("CLI response exceeds 16 MiB.");
-            value.append(buf, n);
+    void drain() {
+        char buffer[16384];
+        for (;;) {
+            checkCancellation();
+            auto n = ::read(fd, buffer, sizeof buffer);
+            if (n == 0 || (n < 0 && errno == EAGAIN))
+                return;
+            if (n < 0) {
+                if (errno == EINTR)
+                    continue;
+                throw runtime_error("Cannot read CLI response.");
+            }
+            if (size_t(n) > maxOutputBytes - value.size())
+                throw Invalid("CLI output stream exceeds " + to_string(maxOutputBytes) + " bytes.");
+            value.append(buffer, n);
         }
-        return value;
     }
 };
 }
@@ -69,8 +77,8 @@ Output launch(const Path &binary, const string &arg, bool isolated) {
             task.currentDirectoryURL = [task.executableURL URLByDeletingLastPathComponent];
         task.arguments = @[ [NSString stringWithUTF8String:arg.c_str()] ];
         task.standardInput = [NSFileHandle fileHandleWithNullDevice];
-        task.standardOutput = out.handle();
-        task.standardError = err.handle();
+        task.standardOutput = out.pipe;
+        task.standardError = err.pipe;
         auto done = dispatch_semaphore_create(0);
         task.terminationHandler = ^(NSTask *) {
           dispatch_semaphore_signal(done);
@@ -78,15 +86,27 @@ Output launch(const Path &binary, const string &arg, bool isolated) {
         NSError *error = nil;
         if (![task launchAndReturnError:&error])
             throw runtime_error(error.localizedDescription.UTF8String);
-        if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 60 * NSEC_PER_SEC))) {
+        auto deadline = chrono::steady_clock::now() + chrono::seconds(60);
+        try {
+            for (;;) {
+                out.drain();
+                err.drain();
+                if (chrono::steady_clock::now() >= deadline)
+                    throw Invalid("CLI timed out after 60 seconds.");
+                if (!dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_MSEC)))
+                    break;
+            }
+            out.drain();
+            err.drain();
+        } catch (...) {
             if (task.running)
                 kill(task.processIdentifier, SIGKILL);
             [task waitUntilExit];
-            throw Invalid("CLI timed out after 60 seconds.");
+            throw;
         }
         if (task.terminationReason != NSTaskTerminationReasonExit)
             throw Invalid("CLI terminated by a signal.");
-        return {task.terminationStatus, out.contents(), err.contents()};
+        return {task.terminationStatus, move(out.value), move(err.value)};
     }
 }
 }

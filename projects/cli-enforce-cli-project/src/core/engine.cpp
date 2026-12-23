@@ -1,6 +1,7 @@
 #include "project.hpp"
 #include <unistd.h>
 #include <sys/stat.h>
+#include <copyfile.h>
 #include <fnmatch.h>
 #include <fcntl.h>
 #include <cerrno>
@@ -8,15 +9,43 @@
 #define PCRE2_CODE_UNIT_WIDTH 8
 #include <pcre2.h>
 namespace cli {
-string read(const Path &path) {
-    ifstream stream(path, ios::binary);
-    if (!stream)
-        throw runtime_error("Cannot read " + path.string());
-    string value(istreambuf_iterator<char>(stream), {});
-    if (stream.bad())
-        throw runtime_error("Cannot read " + path.string());
-    return value;
+namespace {
+struct Descriptor {
+    int fd;
+    explicit Descriptor(int fd) : fd(fd) {}
+    Descriptor(const Descriptor &) = delete;
+    ~Descriptor() {
+        if (fd >= 0)
+            close(fd);
+    }
+};
+string readText(const Path &path, bool source, size_t limit) {
+    Descriptor file(open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
+    struct stat info{};
+    if (file.fd < 0 || fstat(file.fd, &info) || !S_ISREG(info.st_mode))
+        throw runtime_error("Cannot open regular file " + path.string());
+    string value;
+    char buf[16384];
+    for (;;) {
+        checkCancellation();
+        auto n = ::read(file.fd, buf, sizeof(buf));
+        if (n == 0)
+            return value;
+        if (n < 0) {
+            if (errno == EINTR)
+                continue;
+            throw runtime_error("Cannot read " + path.string());
+        }
+        if (source && value.empty() && memchr(buf, 0, n))
+            return {};
+        if (size_t(n) > limit - value.size())
+            throw runtime_error("Text scan exceeds the available " + to_string(limit) + " bytes for " +
+                                path.string());
+        value.append(buf, n);
+    }
 }
+}
+string read(const Path &path) { return readText(path, false, maxTextBytes); }
 string trim(string s) {
     auto first = s.find_first_not_of(" \t\n\r");
     return first == string::npos ? "" : s.substr(first, s.find_last_not_of(" \t\n\r") - first + 1);
@@ -57,6 +86,8 @@ vector<Match> matches(const string &s, const string &pattern, bool firstOnly) {
     auto *re = it->second.get();
     unique_ptr<pcre2_match_data, decltype(&pcre2_match_data_free)> data(
         pcre2_match_data_create_from_pattern(re, nullptr), pcre2_match_data_free);
+    if (!data)
+        throw bad_alloc();
     vector<Match> result;
     for (size_t pos = 0; pos <= s.size();) {
         int n = pcre2_match(re, (PCRE2_SPTR)s.data(), s.size(), pos, 0, data.get(), nullptr);
@@ -64,6 +95,8 @@ vector<Match> matches(const string &s, const string &pattern, bool firstOnly) {
             break;
         if (n < 0)
             throw runtime_error("Expression match failed: " + to_string(n));
+        if (result.size() >= 100000)
+            throw runtime_error("Too many matches in one input.");
         auto *offsets = pcre2_get_ovector_pointer(data.get());
         Match m{offsets[0], {}};
         for (int i = 0; i < n; i++)
@@ -94,6 +127,9 @@ bool Project::validRoot() const {
 void Project::inventory() {
     files.clear();
     for (fs::recursive_directory_iterator it(root), end; it != end; ++it) {
+        checkCancellation();
+        if (files.size() >= 500000)
+            throw runtime_error("Project exceeds the 500000 entry scan limit.");
         auto type = it->symlink_status();
         string name = it->path().lexically_relative(root);
         if (name == ".git" || name == ".github")
@@ -110,6 +146,8 @@ static bool entryIs(const vector<File> &files, const string &name, bool File::*k
 bool Project::dir(const string &name) const { return entryIs(files, name, &File::directory); }
 bool Project::file(const string &name) const { return entryIs(files, name, &File::regular); }
 void Project::fail(string message, string path, int line, string suggestion) {
+    if (findings.size() >= 10000)
+        throw runtime_error("Too many findings for " + rule->name);
     findings.push_back({{"rule", rule->name},
                         {"priority", rule->priority},
                         {"path", path.empty() ? target : path},
@@ -170,26 +208,18 @@ int Project::lineAt(const File &file, size_t offset) {
 }
 void Project::source(const function<void(const File &, const string &)> &fn, bool runtime) {
     for (auto &f : files) {
-        if (!f.regular || !f.path.starts_with("src/") || f.path.starts_with("src/img/") ||
-            f.path.starts_with("src/models/") || f.path.starts_with("src/runtimes/") ||
-            f.path.ends_with(".md") || (runtime && f.path.starts_with("src/tools/")))
+        checkCancellation();
+        if (!f.regular || !f.path.starts_with("src/") || assetPath(f.path) || f.path.ends_with(".md") ||
+            (runtime && f.path.starts_with("src/tools/")))
             continue;
-        auto it = text.find(f.path);
-        if (it == text.end()) {
-            ifstream stream(root / f.path, ios::binary);
-            if (!stream)
-                throw runtime_error("Cannot read " + f.path);
-            char buf[8192];
-            stream.read(buf, sizeof(buf));
-            string contents;
-            if (!memchr(buf, 0, stream.gcount())) {
-                contents.assign(buf, stream.gcount());
-                if (stream)
-                    contents.append(istreambuf_iterator<char>(stream), {});
+        auto [it, fresh] = text.try_emplace(f.path);
+        if (fresh) {
+            try {
+                it->second = readText(root / f.path, true, min(maxTextBytes, maxSourceBytes - sourceBytes));
+                sourceBytes += it->second.size();
+            } catch (const runtime_error &error) {
+                sourceErrors.emplace(f.path, error.what());
             }
-            if (stream.bad())
-                throw runtime_error("Cannot finish reading " + f.path);
-            it = text.emplace(f.path, move(contents)).first;
         }
         if (!it->second.empty())
             fn(f, it->second);
@@ -203,7 +233,7 @@ void Project::scan(const Strings &patterns, string suggestion, bool runtime) {
             if (fresh) {
                 s = raw;
                 // Preserve C/C++ preprocessor directives and offsets in the original file.
-                const bool cpp = nativeExtensions.contains(Path(f.path).extension());
+                const bool cpp = nativeSource(Path(f.path).extension());
                 auto comments = cpp ? R"((?m)^[ \t]*//.*)" : R"((?m)^[ \t]*(?:#|//).*)";
                 for (auto &m : matches(s, comments))
                     fill_n(s.begin() + m.offset, m.groups[0].size(), ' ');
@@ -231,50 +261,55 @@ void Project::native(const string &suffix, const function<void(const string &, c
         true);
 }
 
-// Replace only unchanged, unlinked regular files, never a symlink or a hard link.
-static void publish(const Path &path, const string &original, const string &updated) {
-    if (original == updated)
+// Stage the entire repair beside the target. New files must never replace an existing entry.
+static void publish(const Path &path, const optional<string> &original, const string &updated) {
+    if (original && *original == updated)
         return;
+    Descriptor old(original ? open(path.c_str(), O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC) : -1);
     struct stat before{}, now{};
-    if (lstat(path.c_str(), &before) || !S_ISREG(before.st_mode) || before.st_nlink != 1)
-        return;
+    if (original &&
+        (old.fd < 0 || fstat(old.fd, &before) || !S_ISREG(before.st_mode) || before.st_nlink != 1 ||
+         before.st_uid != geteuid() || (before.st_mode & 07000) || access(path.c_str(), W_OK)))
+        throw runtime_error("Cannot safely edit " + path.string());
     string tmp = path.string() + ".XXXXXX";
-    int fd = mkstemp(tmp.data());
-    if (fd < 0)
+    Descriptor staged(mkstemp(tmp.data()));
+    if (staged.fd < 0)
         throw runtime_error("Cannot stage " + path.string());
     try {
         for (size_t pos = 0; pos < updated.size();) {
-            auto n = write(fd, updated.data() + pos, updated.size() - pos);
+            checkCancellation();
+            auto n = write(staged.fd, updated.data() + pos, updated.size() - pos);
             if (n <= 0)
-                throw runtime_error("Write failed");
+                throw runtime_error("Write failed for " + path.string());
             pos += n;
         }
-        if (fchmod(fd, before.st_mode & 0777) || fsync(fd) || lstat(path.c_str(), &now) ||
-            before.st_ino != now.st_ino || now.st_nlink != 1 || read(path) != original)
-            throw runtime_error("Cannot safely replace " + path.string());
-        fs::rename(tmp, path);
+        if (original &&
+            (fcopyfile(old.fd, staged.fd, nullptr, COPYFILE_ACL | COPYFILE_XATTR) ||
+             fchown(staged.fd, before.st_uid, before.st_gid) || fchmod(staged.fd, before.st_mode & 0777)))
+            throw runtime_error("Cannot preserve metadata for " + path.string());
+        if (fsync(staged.fd))
+            throw runtime_error("Cannot flush " + path.string());
+        checkCancellation();
+        if (original) {
+            if (read(path) != *original || lstat(path.c_str(), &now) || before.st_dev != now.st_dev ||
+                before.st_ino != now.st_ino || now.st_nlink != 1 ||
+                before.st_ctimespec.tv_sec != now.st_ctimespec.tv_sec ||
+                before.st_ctimespec.tv_nsec != now.st_ctimespec.tv_nsec)
+                throw runtime_error("File changed during repair: " + path.string());
+            fs::rename(tmp, path);
+        } else if (renamex_np(tmp.c_str(), path.c_str(), RENAME_EXCL)) {
+            throw runtime_error("Cannot create " + path.string());
+        }
     } catch (...) {
-        close(fd);
         unlink(tmp.c_str());
         throw;
     }
-    close(fd);
 }
 void Project::ignore(bool apply) {
     Path path = root / ".gitignore";
     if (!file(".gitignore")) {
-        if (apply) {
-            int fd = open(path.c_str(), O_CREAT | O_EXCL | O_WRONLY, 0644);
-            if (fd < 0) {
-                if (errno == EEXIST)
-                    return;
-                throw runtime_error("Cannot create .gitignore");
-            }
-            auto n = write(fd, "/dist/\n", 7);
-            close(fd);
-            if (n != 7)
-                throw runtime_error("Cannot write .gitignore");
-        }
+        if (apply && !fs::exists(fs::symlink_status(path)))
+            publish(path, nullopt, "/dist/\n");
         return;
     }
     auto s = read(path);
@@ -389,6 +424,7 @@ Json Project::run() {
                           {"fixed", false}});
     };
     auto evaluate = [&](const Rule &r) {
+        checkCancellation();
         rule = &r;
         findings = Json::array();
         target = ".";
@@ -427,7 +463,7 @@ Json Project::run() {
     }
     bool built = fs::exists(fs::symlink_status(root / "dist"));
     bool inspectable = dir("dist") && file("dist/" + executable) && fs::file_size(binary);
-    bool usable = inspectable && access(binary.c_str(), X_OK) == 0;
+    bool usable = inspectable && fs::file_size(binary) <= maxBinaryBytes && access(binary.c_str(), X_OK) == 0;
     auto env = getenv("CLI_TRUSTED_BINARY");
     bool trusted = usable && env && binary.string() == env;
     if (usable && !trusted)
@@ -476,6 +512,19 @@ Json Project::run() {
             problem(e.what(), target, "Resolve the check error and rerun the enforcer.");
         }
     }
+    rule = nullptr;
+    for (auto &[path, message] : sourceErrors)
+        problem(message, path,
+                "Make the source readable or move large assets into a dedicated asset folder.");
+    auto location = [](const Json &a, const Json &b) {
+        for (auto key : {"priority", "rule", "path", "line", "message"})
+            if (a.at(key) != b.at(key))
+                return a.at(key) < b.at(key);
+        return false;
+    };
+    for (auto list : {&fixed, &violations, &errors})
+        stable_sort(list->begin(), list->end(), location);
+    checkCancellation();
     return {{"project", root.string()}, {"total", rules().size()},  {"passed", passed}, {"skipped", skipped},
             {"fixed", fixed},           {"violations", violations}, {"errors", errors}};
 }
