@@ -3,9 +3,7 @@
     <img src="./src/img/logo.svg" alt="SneakPeek" height="100">
 </div>
 
-<br />
-
-<h1 align="center">SneakPeek</h1>
+<p align="center">SneakPeek</p>
 
 <br />
 
