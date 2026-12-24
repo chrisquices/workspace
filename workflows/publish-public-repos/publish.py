@@ -47,17 +47,6 @@ def selected_projects(source=None):
     return names
 
 
-def changed_projects(previous, source):
-    names = selected_projects(source)
-    if not names or not previous.strip("0"):
-        return names
-    paths = [f"projects/{name}" for name in names]
-    changed = git("diff", "--name-only", "-z", "--no-renames", "--no-ext-diff",
-                  previous, source, "--", *paths)
-    folders = {path.split("/")[1] for path in changed.split("\0") if path}
-    return [name for name in names if name in folders]
-
-
 def publish(name, source):
     destination = f"{BASE}/{name}.git"
     try:
@@ -85,8 +74,7 @@ def publish(name, source):
         if ref != MAIN or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", previous):
             raise ValueError(f"Unexpected remote reference for {name}.")
         git(*FETCH, destination, previous)
-        summary = git("show", "-s", "--format=%T:%P:%B", previous)
-        if re.fullmatch(f"{tree}::Update .+ from the Workspace monorepo", summary):
+        if git("rev-parse", "--verify", f"{previous}^{{tree}}") == tree:
             print(f"{name} is already up to date.")
             return
 
@@ -104,7 +92,7 @@ def main():
         raise ValueError("Run this workflow from the workspace repository.")
     if ACTIONS:
         source = os.environ["GITHUB_SHA"]
-        names = changed_projects(os.environ["BEFORE"], source)
+        names = selected_projects(source)
     else:
         names = selected_projects()
         git(*FETCH, "origin", f"{MAIN}:refs/remotes/origin/main")
@@ -115,7 +103,7 @@ def main():
 
 if __name__ == "__main__":
     if len(sys.argv) != 1:
-        sys.exit("Usage: composer publish:public-repos")
+        sys.exit("Usage: python3 workflows/publish-public-repos/publish.py")
     try:
         main()
     except subprocess.CalledProcessError as error:

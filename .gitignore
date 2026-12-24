@@ -7,73 +7,18 @@ vendor/
 .env.*
 !.env.example
 !.env.*.example
-/auth.json
-/projects/*/auth.json
-/docs/**/auth.json
-/skills/**/auth.json
-/tooling/**/auth.json
+auth.json
 
-# JavaScript build output and caches
+# Build output, logs and caches
 dist/
-dist-ssr/
-.vite/
-.vite-temp/
-.next/
-.nuxt/
-.output/
-.turbo/
-.parcel-cache/
-.eslintcache
-*.tsbuildinfo
-/projects/*/build/
-
-# Logs and analysis output
+.build/
+__pycache__/
+*.py[cod]
 *.log
-coverage/
-.nyc_output/
-.phpunit.cache/
-.phpunit.result.cache
-.php-cs-fixer.cache
-.phpstan.cache
 .deptrac.cache
 
-# Laravel generated assets and runtime files
-/projects/*/bootstrap/ssr/
-/projects/*/bootstrap/cache/*
-!/projects/*/bootstrap/cache/.gitignore
-/projects/*/public/build/
-/projects/*/public/hot
-/projects/*/public/storage
-/projects/*/public/fonts-manifest*.json
-/projects/*/storage/**
-!/projects/*/storage/**/
-!/projects/*/storage/**/.gitignore
-/projects/*/database/*.sqlite*
-/projects/*/resources/js/actions/
-/projects/*/resources/js/routes/
-/projects/*/resources/js/wayfinder/
-/projects/*/_ide_helper.php
-/projects/*/_ide_helper_actions.php
-/projects/*/_ide_helper_models.php
-/projects/*/.phpstorm.meta.php
-.phpactor.json
-Homestead.json
-Homestead.yaml
-
-# NativePHP and IDE-plugin generated output
-/projects/*/nativephp/electron/out/
-.gradle/
-.intellijPlatform/
-
-# Editor and operating-system files
+# Local editor and operating-system files
 .idea/
-.fleet/
-.nova/
-.vscode/
-.zed/
-*.iml
-*.swp
-*.swo
 .DS_Store
 Thumbs.db
 Desktop.ini
