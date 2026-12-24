@@ -1,6 +1,6 @@
 // @description Derive field control IDs and label associations from the form ID and model property.
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { unwrapExpression as unwrapScriptExpression } from "./unwrap-expression.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { unwrapExpression as unwrapScriptExpression } from "#eslint/unwrap-expression.js";
 
 const controls = ["Input", "InputGroupInput", "InputGroupTextarea", "Textarea", "Checkbox", "Switch", "Select", "Combobox", "DatePicker", "NumberField", "Slider", "InputOTP", "TagsInput"];
 

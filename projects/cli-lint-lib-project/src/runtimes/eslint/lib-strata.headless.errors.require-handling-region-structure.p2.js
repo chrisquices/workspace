@@ -1,8 +1,8 @@
 // @description Place Error Handling after Reactive Configuration and create its shared error reporter.
-import { trackHeadlessConfigReferences } from "./track-headless-config-references.js";
-import createHeadlessRegionRule from "./create-headless-region-rule.js";
-import { isSharedErrorReporterFactory } from "./is-shared-error-reporter-factory.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { trackHeadlessConfigReferences } from "#eslint/track-headless-config-references.js";
+import createHeadlessRegionRule from "#eslint/create-headless-region-rule.js";
+import { isSharedErrorReporterFactory } from "#eslint/is-shared-error-reporter-factory.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 const rule = createHeadlessRegionRule({
     description: "Place Error Handling after Reactive Configuration and create its shared error reporter.",

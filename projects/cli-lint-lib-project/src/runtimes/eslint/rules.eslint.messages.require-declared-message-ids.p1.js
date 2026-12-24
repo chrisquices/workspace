@@ -6,10 +6,10 @@
 // Write message text for agents. Identify the violation, describe the expected
 // result, and give a concrete corrective action with relevant preservation details.
 
-import { getUnreassignedVariableInitializer } from "./get-unreassigned-variable-initializer.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { getUnreassignedVariableInitializer } from "#eslint/get-unreassigned-variable-initializer.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

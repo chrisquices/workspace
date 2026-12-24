@@ -1,5 +1,5 @@
 // @description Destructure config once directly inside each headless factory, with defaults in that declaration.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 function unwrap(node) {
     while (node && ["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression"].includes(node.type)) {

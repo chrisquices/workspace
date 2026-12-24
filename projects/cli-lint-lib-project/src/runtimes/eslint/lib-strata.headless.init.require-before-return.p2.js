@@ -1,5 +1,5 @@
 // @description End each headless factory with init, a blank line, and an object return outside regions.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 export default {
     meta: {

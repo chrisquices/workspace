@@ -1,6 +1,6 @@
 // @description Record matching cleanup immediately after listener registration.
-import { isHeadlessFactory } from "./is-headless-factory.js";
-import { getLiteralMemberName } from "./get-static-property-name.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
+import { getLiteralMemberName } from "#eslint/get-static-property-name.js";
 
 function unwrap(node) {
     while (node && ["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression"].includes(node.type)) node = node.expression;

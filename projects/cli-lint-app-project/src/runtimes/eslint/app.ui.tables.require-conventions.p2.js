@@ -1,7 +1,7 @@
 // @description Follow the tables UI component structure and usage conventions.
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import { getTableColumnCommentSource } from "./get-table-column-comment-source.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import { getTableColumnCommentSource } from "#eslint/get-table-column-comment-source.js";
 
 export const structure = [
     {

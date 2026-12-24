@@ -1,9 +1,9 @@
 // @description Require a blank line after a group of consecutive single-line if statements.
 // Consecutive single-line if statements form one group. Separate its end from
 // the next statement, without padding file/block edges or splitting if/else.
-import { createIfStatementFormatter } from "./create-if-statement-formatter.js";
-import { isMultilineIfStatement } from "./is-multi-line-if-statement.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { createIfStatementFormatter } from "#eslint/create-if-statement-formatter.js";
+import { isMultilineIfStatement } from "#eslint/is-multi-line-if-statement.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 function isSingleLineIf(node) {
     return node.type === "IfStatement" && !isMultilineIfStatement(node);

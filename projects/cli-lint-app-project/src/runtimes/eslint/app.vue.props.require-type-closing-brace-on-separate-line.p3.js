@@ -2,10 +2,10 @@
 // Put the inline type's closing brace below its members, including empty types.
 // Change only boundary whitespace and preserve comments and line directives.
 
-import { getLineBreakEdits } from "./get-line-break-edits.js";
-import { getInlinePropsType } from "./get-inline-props-type.js";
-import { getVariableDeclarator } from "./get-variable-declarator.js";
-import { createVuePropsVisitor } from "./create-vue-props-visitor.js";
+import { getLineBreakEdits } from "#eslint/get-line-break-edits.js";
+import { getInlinePropsType } from "#eslint/get-inline-props-type.js";
+import { getVariableDeclarator } from "#eslint/get-variable-declarator.js";
+import { createVuePropsVisitor } from "#eslint/create-vue-props-visitor.js";
 
 export default {
     meta: {

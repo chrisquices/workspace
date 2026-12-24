@@ -1,5 +1,5 @@
 // @description require a named const for Inertia Helper composables
-import { factoryName, consumingDeclarator } from "./inertia-helper.js";
+import { factoryName, consumingDeclarator } from "#eslint/inertia-helper.js";
 
 const description = "require a named const for Inertia Helper composables";
 

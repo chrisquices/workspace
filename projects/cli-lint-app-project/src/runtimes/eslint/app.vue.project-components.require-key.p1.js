@@ -1,6 +1,6 @@
 // @description Require key or :key on project-local Vue components.
 import vueUtils from "eslint-plugin-vue/dist/utils/index.js";
-import { isProjectVueComponent } from "./get-imported-vue-component-roots.js";
+import { isProjectVueComponent } from "#eslint/get-imported-vue-component-roots.js";
 
 const utils = vueUtils.default;
 

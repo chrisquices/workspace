@@ -1,6 +1,6 @@
 // @description Assign defineProps directly as a variable initializer.
-import { getVariableDeclarator } from "./get-variable-declarator.js";
-import { createVuePropsVisitor } from "./create-vue-props-visitor.js";
+import { getVariableDeclarator } from "#eslint/get-variable-declarator.js";
+import { createVuePropsVisitor } from "#eslint/create-vue-props-visitor.js";
 
 export default {
     meta: {

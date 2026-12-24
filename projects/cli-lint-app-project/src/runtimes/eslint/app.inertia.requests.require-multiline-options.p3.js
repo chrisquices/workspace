@@ -4,8 +4,8 @@
 // closing brace on a separate line. Preserve payloads, property contents, comments,
 // and existing line endings. Leave empty objects and referenced options unchanged.
 
-import { createInertiaCallAnalyzer } from "./create-inertia-call-analyzer.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { createInertiaCallAnalyzer } from "#eslint/create-inertia-call-analyzer.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 const lineBreak = /[\r\n\u2028\u2029]/u;
 

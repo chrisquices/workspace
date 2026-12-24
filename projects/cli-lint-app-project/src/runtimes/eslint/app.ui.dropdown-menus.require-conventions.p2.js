@@ -3,12 +3,12 @@
 // one component rule. The shared helpers interpret the definitions below. Add
 // DropdownMenu-specific checks to the combined check map at the end of this file.
 
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import { hasAsChild } from "./match-component-structure.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { isProjectActionOrGroup } from "./get-imported-vue-component-roots.js";
-import { createMenuItemIconRule } from "./create-menu-item-icon-rule.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import { hasAsChild } from "#eslint/match-component-structure.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { isProjectActionOrGroup } from "#eslint/get-imported-vue-component-roots.js";
+import { createMenuItemIconRule } from "#eslint/create-menu-item-icon-rule.js";
 
 const dropdownMenuItemFlags = [
     "optional",

@@ -1,8 +1,8 @@
 // @description Follow the emptys UI component structure and usage conventions.
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import { isProjectActionComponent } from "./get-imported-vue-component-roots.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import { isProjectActionComponent } from "#eslint/get-imported-vue-component-roots.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 export const structure = [
     {

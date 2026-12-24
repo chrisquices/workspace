@@ -5,9 +5,9 @@
 // relative order of imports and executable statements. Executable props moves,
 // comment ownership, and ambiguous automatic-semicolon boundaries stay manual.
 
-import { getVuePropsMacroName } from "./get-vue-props-macro-name.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { getVuePropsMacroName } from "#eslint/get-vue-props-macro-name.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 const sections = ["imports", "types/interfaces", "defineProps", "other statements"];
 

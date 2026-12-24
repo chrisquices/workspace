@@ -1,5 +1,5 @@
 // @description Use generated route helpers for internal native link destinations in Vue templates.
-import { createInertiaCallAnalyzer } from "./create-inertia-call-analyzer.js";
+import { createInertiaCallAnalyzer } from "#eslint/create-inertia-call-analyzer.js";
 
 const unknownString = {
     prefix: "",

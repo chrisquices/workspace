@@ -3,7 +3,7 @@
 // insert spacing between imports or across distinct Vue script blocks. Preserve
 // leading documentation, trailing comments, and line-sensitive directive targets.
 
-import { isLineDirective } from "./is-line-directive.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 const importTypes = new Set(["ImportDeclaration", "TSImportEqualsDeclaration"]);
 

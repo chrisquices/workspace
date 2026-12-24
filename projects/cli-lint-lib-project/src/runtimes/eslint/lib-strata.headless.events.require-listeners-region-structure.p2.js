@@ -1,5 +1,5 @@
 // @description Place the Event Listeners region after Init with its cleanup collection and registration functions.
-import createHeadlessRegionRule from "./create-headless-region-rule.js";
+import createHeadlessRegionRule from "#eslint/create-headless-region-rule.js";
 
 export default createHeadlessRegionRule({
     description: "Place the Event Listeners region after Init with its cleanup collection and registration functions.",

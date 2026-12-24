@@ -1,5 +1,5 @@
 // @description Use inline element and config options in the approved order for createDroppable().
-import createHeadlessOptionsRule from "./create-headless-options-rule.js";
+import createHeadlessOptionsRule from "#eslint/create-headless-options-rule.js";
 
 export default createHeadlessOptionsRule({
     description: "Use inline element and config options in the approved order for createDroppable().",

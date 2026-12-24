@@ -4,11 +4,11 @@
 // layout, and the indentation rule owns indentation. This rule keeps the call
 // opening on the declaration line and its closing }); together. Shape changes
 // remain manual so property evaluation order and unknown spreads are preserved.
-import { isLineDirective } from "./is-line-directive.js";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { isInertiaHelperFormImport } from "./inertia-helper.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/inertia-helper.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

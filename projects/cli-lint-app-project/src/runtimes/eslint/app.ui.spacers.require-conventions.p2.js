@@ -1,8 +1,8 @@
 // @description Follow the spacers UI component structure and usage conventions.
 // Spacer is an empty layout component. Require an explicit side; valid values
 // come from its component props. Never guess a missing side during autofix.
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
 
 export const structure = [
     {

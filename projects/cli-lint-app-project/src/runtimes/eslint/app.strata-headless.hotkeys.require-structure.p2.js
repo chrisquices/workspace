@@ -1,5 +1,5 @@
 // @description Use inline options and the approved configuration order for createHotkeys().
-import createHeadlessOptionsRule from "./create-headless-options-rule.js";
+import createHeadlessOptionsRule from "#eslint/create-headless-options-rule.js";
 
 export default createHeadlessOptionsRule({
     description: "Use inline options and the approved configuration order for createHotkeys().",

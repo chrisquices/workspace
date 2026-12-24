@@ -1,8 +1,8 @@
 // @description Name project-local component refs in camelCase, with an optional PascalCase suffix for distinct instances.
 import vueUtils from "eslint-plugin-vue/dist/utils/index.js";
-import { componentRefName, matchesComponentRef } from "./component-ref-name.js";
-import { getModuleScope } from "./get-module-scope.js";
-import { isProjectVueComponent } from "./get-imported-vue-component-roots.js";
+import { componentRefName, matchesComponentRef } from "#eslint/component-ref-name.js";
+import { getModuleScope } from "#eslint/get-module-scope.js";
+import { isProjectVueComponent } from "#eslint/get-imported-vue-component-roots.js";
 
 function conditionalBranches(element) {
     const branches = new Map();

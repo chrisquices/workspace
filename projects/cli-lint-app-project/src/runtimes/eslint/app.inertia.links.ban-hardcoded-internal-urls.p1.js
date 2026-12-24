@@ -1,8 +1,8 @@
 // @description Use generated route helpers for internal Inertia link destinations.
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { resolveVueTemplateBinding } from "./resolve-vue-template-binding.js";
-import { getModuleScope } from "./get-module-scope.js";
-import { createInertiaCallAnalyzer, inertiaPackages } from "./create-inertia-call-analyzer.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { resolveVueTemplateBinding } from "#eslint/resolve-vue-template-binding.js";
+import { getModuleScope } from "#eslint/get-module-scope.js";
+import { createInertiaCallAnalyzer, inertiaPackages } from "#eslint/create-inertia-call-analyzer.js";
 
 const unknownString = {
     prefix: "",

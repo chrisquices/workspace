@@ -1,6 +1,6 @@
 // @description Ban VueUse createReusableTemplate in app Vue scripts.
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
 
 export default {
     meta: {

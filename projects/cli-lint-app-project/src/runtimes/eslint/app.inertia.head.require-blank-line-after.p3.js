@@ -1,5 +1,5 @@
 // @description Put a blank line immediately after each Inertia Head component.
-import { createInertiaHeadVisitor } from "./create-inertia-head-visitor.js";
+import { createInertiaHeadVisitor } from "#eslint/create-inertia-head-visitor.js";
 
 export default {
     meta: {

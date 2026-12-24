@@ -7,7 +7,7 @@
 // computed properties. Correct manually to preserve event arguments, scope,
 // receiver binding, and evaluation order.
 
-import { unwrapExpression } from "./unwrap-expression.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 const inlineLogic = new Set([
     "AssignmentExpression",

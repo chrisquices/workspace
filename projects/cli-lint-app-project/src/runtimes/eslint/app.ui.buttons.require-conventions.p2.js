@@ -7,11 +7,11 @@
 // Synchronize aria-label and title from the stable static label regardless of
 // whether that span is visible, sr-only, or has no class attribute.
 
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import { getComponentLabel } from "./get-component-label.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { getVueAttributeBindings } from "./get-vue-attribute-bindings.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import { getComponentLabel } from "#eslint/get-component-label.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
 
 export const structure = [
     {

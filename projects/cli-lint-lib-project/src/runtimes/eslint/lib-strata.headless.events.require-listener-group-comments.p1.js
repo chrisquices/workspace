@@ -1,5 +1,5 @@
 // @description Place a standalone comment before each group of listener registrations.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 function unwrap(node) {
     while (node && ["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression"].includes(node.type)) node = node.expression;

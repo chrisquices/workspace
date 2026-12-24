@@ -1,5 +1,5 @@
 // @description Return a flat handle from the headless factory containing direct identifier references.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 export default {
     meta: {

@@ -1,7 +1,7 @@
 // @description Separate multiline if chains from neighboring statements with blank lines outside comments and region markers.
-import { createIfStatementFormatter } from "./create-if-statement-formatter.js";
-import { isMultilineIfStatement } from "./is-multi-line-if-statement.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { createIfStatementFormatter } from "#eslint/create-if-statement-formatter.js";
+import { isMultilineIfStatement } from "#eslint/is-multi-line-if-statement.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

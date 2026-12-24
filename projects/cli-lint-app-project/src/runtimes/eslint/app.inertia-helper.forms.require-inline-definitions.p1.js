@@ -1,10 +1,10 @@
 // @description Define Inertia Helper forms inline with explicit members rather than spreads or unknown computed keys.
 // Keep form fields and methods explicitly visible; unknown members are manual.
-import { createInertiaCallAnalyzer } from "./create-inertia-call-analyzer.js";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { isInertiaHelperFormImport } from "./inertia-helper.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { createInertiaCallAnalyzer } from "#eslint/create-inertia-call-analyzer.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/inertia-helper.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

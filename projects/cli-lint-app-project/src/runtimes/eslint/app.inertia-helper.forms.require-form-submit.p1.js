@@ -1,5 +1,5 @@
 // @description require submit in every Inertia Helper form
-import { propertyName, formDefinition } from "./inertia-helper.js";
+import { propertyName, formDefinition } from "#eslint/inertia-helper.js";
 
 const description = "require submit in every Inertia Helper form";
 

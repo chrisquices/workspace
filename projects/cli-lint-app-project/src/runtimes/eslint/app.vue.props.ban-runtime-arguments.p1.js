@@ -1,7 +1,7 @@
 // @description Use TypeScript type arguments instead of runtime arguments for defineProps.
-import { createVuePropsVisitor } from "./create-vue-props-visitor.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
+import { createVuePropsVisitor } from "#eslint/create-vue-props-visitor.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
 
 const primitiveTypes = new Map([
     ["String", "string"],

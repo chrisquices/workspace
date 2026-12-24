@@ -2,9 +2,9 @@
 // Join only the closing delimiters of a typed defineProps call without runtime
 // arguments. Preserve comments and leave line-sensitive layouts for manual fixes.
 
-import { getLineBreakEdits } from "./get-line-break-edits.js";
-import { getInlinePropsType } from "./get-inline-props-type.js";
-import { createVuePropsVisitor } from "./create-vue-props-visitor.js";
+import { getLineBreakEdits } from "#eslint/get-line-break-edits.js";
+import { getInlinePropsType } from "#eslint/get-inline-props-type.js";
+import { createVuePropsVisitor } from "#eslint/create-vue-props-visitor.js";
 
 export default {
     meta: {

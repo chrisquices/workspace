@@ -1,7 +1,7 @@
 // @description Declare defineProps variables with const.
-import { getVariableDeclarator } from "./get-variable-declarator.js";
-import { createVuePropsVisitor } from "./create-vue-props-visitor.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { getVariableDeclarator } from "#eslint/get-variable-declarator.js";
+import { createVuePropsVisitor } from "#eslint/create-vue-props-visitor.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

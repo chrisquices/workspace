@@ -1,5 +1,5 @@
 // @description Place exported headless factories before module-level helpers.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 export default {
     meta: {

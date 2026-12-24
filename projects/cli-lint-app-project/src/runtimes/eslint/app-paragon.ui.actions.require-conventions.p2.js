@@ -1,7 +1,7 @@
 // @description Require explicit controls, accessible labels, tooltips and title comments on Paragon actions.
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import { isProjectActionComponent } from "./get-imported-vue-component-roots.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import { isProjectActionComponent } from "#eslint/get-imported-vue-component-roots.js";
 
 export const settings = {
     projectActionAttributeOrder: ["v-if", "ref", "key", "type", "title", "aria-label", "tooltip", "disabled", "@trigger"],

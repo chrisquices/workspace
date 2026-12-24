@@ -8,7 +8,7 @@
 // Function-valued top-level variables are owned by the reactive-storage rule.
 // Moving functions is manual because hoisting, initialization, and this can change.
 
-import { unwrapExpression } from "./unwrap-expression.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

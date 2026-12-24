@@ -1,8 +1,8 @@
 // @description Use spaced opening braces and unpadded multiline CSS blocks in Vue styles.
 // PostCSS raws locate real block braces, including nested rules and at-rules.
 // Never scan selector strings or custom-property values for brace characters.
-import { cssStyleMessages, forEachVueStyleBlock } from "./for-each-vue-style-block.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

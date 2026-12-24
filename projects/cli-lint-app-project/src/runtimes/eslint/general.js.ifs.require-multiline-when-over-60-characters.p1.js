@@ -1,6 +1,6 @@
 // @description Expand single-line if chains over 60 characters, including indentation, into multiline braced branches.
-import { createIfStatementFormatter } from "./create-if-statement-formatter.js";
-import { isMultilineIfStatement } from "./is-multi-line-if-statement.js";
+import { createIfStatementFormatter } from "#eslint/create-if-statement-formatter.js";
+import { isMultilineIfStatement } from "#eslint/is-multi-line-if-statement.js";
 
 export default {
     meta: {

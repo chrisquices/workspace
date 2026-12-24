@@ -1,7 +1,7 @@
 // @description Match config presence guards to defaults and optional types.
 import ts from "typescript";
-import { isHeadlessFactory } from "./is-headless-factory.js";
-import { getDestructuredFields } from "./get-destructured-fields.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
+import { getDestructuredFields } from "#eslint/get-destructured-fields.js";
 
 function unwrap(node) {
     while (node && ["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression"].includes(node.type)) node = node.expression;

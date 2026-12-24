@@ -3,8 +3,8 @@
 // Runtime-dependent or unresolved style expressions remain allowed as a whole;
 // do not split static fields out of a mixed dynamic style. Class selection and
 // CSS placement are manual. Unknown keys/spreads are not assumed to contain style.
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 function isStaticStyle(expression) {
     expression = unwrapExpression(expression);

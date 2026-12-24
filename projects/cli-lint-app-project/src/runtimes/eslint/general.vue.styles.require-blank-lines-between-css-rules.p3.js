@@ -1,5 +1,5 @@
 // @description Separate sibling CSS rules and at-rules in Vue style blocks with one blank line.
-import { cssStyleMessages, forEachVueStyleBlock } from "./for-each-vue-style-block.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
 
 export default {
     meta: {

@@ -1,7 +1,7 @@
 // @description Use generated route helpers for internal Inertia request destinations.
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
-import { createInertiaCallAnalyzer } from "./create-inertia-call-analyzer.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { createInertiaCallAnalyzer } from "#eslint/create-inertia-call-analyzer.js";
 
 const routerMethods = new Set(["get", "post", "put", "patch", "delete", "head", "options", "visit", "prefetch", "push", "replace"]);
 const formMethods = new Set(["get", "post", "put", "patch", "delete", "submit"]);

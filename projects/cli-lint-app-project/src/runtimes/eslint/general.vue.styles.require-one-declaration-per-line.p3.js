@@ -1,8 +1,8 @@
 // @description Put CSS declarations on separate consecutive lines in Vue style blocks.
 // Own declaration boundaries only. Brace layout owns the first block child;
 // existing CSS rule spacing owns boundaries between nested rules and at-rules.
-import { cssStyleMessages, forEachVueStyleBlock } from "./for-each-vue-style-block.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

@@ -1,12 +1,12 @@
 // @description Prefix project-local component keys with the kebab-case component name.
 import casing from "eslint-plugin-vue/dist/utils/casing.js";
 import vueUtils from "eslint-plugin-vue/dist/utils/index.js";
-import { getInlinePropsType } from "./get-inline-props-type.js";
-import { isProjectVueComponent } from "./get-imported-vue-component-roots.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { getStaticTemplateValue } from "./get-static-template-value.js";
-import { getUnreassignedVariableInitializer } from "./get-unreassigned-variable-initializer.js";
-import { getVuePropsMacroName } from "./get-vue-props-macro-name.js";
+import { getInlinePropsType } from "#eslint/get-inline-props-type.js";
+import { isProjectVueComponent } from "#eslint/get-imported-vue-component-roots.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { getStaticTemplateValue } from "#eslint/get-static-template-value.js";
+import { getUnreassignedVariableInitializer } from "#eslint/get-unreassigned-variable-initializer.js";
+import { getVuePropsMacroName } from "#eslint/get-vue-props-macro-name.js";
 
 const utils = vueUtils.default;
 const noUndefinedReferences = new Set();

@@ -9,8 +9,8 @@
 // Missing attributes are skipped, never inserted. Unknown keys prevent reordering.
 // Runtime keys/spread contents are not inferred from an approved directive key.
 
-import { isLineDirective } from "./is-line-directive.js";
-import { isProjectActionComponent } from "./get-imported-vue-component-roots.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
+import { isProjectActionComponent } from "#eslint/get-imported-vue-component-roots.js";
 
 const attributeOrder = [
 

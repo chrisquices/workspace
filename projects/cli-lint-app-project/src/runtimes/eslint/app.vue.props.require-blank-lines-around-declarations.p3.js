@@ -1,9 +1,9 @@
 // @description Put blank lines around top-level const defineProps declarations.
 // Separate defineProps declarations from every neighboring statement,
 // including other const declarations. Keep withDefaults part of the same declaration.
-import { getVuePropsMacroName } from "./get-vue-props-macro-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
-import { createVueScriptSpacingVisitor } from "./create-vue-script-spacing-visitor.js";
+import { getVuePropsMacroName } from "#eslint/get-vue-props-macro-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { createVueScriptSpacingVisitor } from "#eslint/create-vue-script-spacing-visitor.js";
 
 export default {
     meta: {

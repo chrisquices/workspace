@@ -1,7 +1,7 @@
 // @description Only call a form submit method as the final statement of its handleSubmit method.
-import { unwrapExpression, propertyName, formDefinition, functionValue, factoryName } from "./inertia-helper.js";
-import { getStaticPropertyName as memberName } from "./get-static-property-name.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
+import { unwrapExpression, propertyName, formDefinition, functionValue, factoryName } from "#eslint/inertia-helper.js";
+import { getStaticPropertyName as memberName } from "#eslint/get-static-property-name.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
 
 const description = "Only call a form submit method as the final statement of its handleSubmit method.";
 

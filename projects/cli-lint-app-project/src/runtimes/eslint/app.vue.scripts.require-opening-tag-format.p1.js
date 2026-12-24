@@ -3,7 +3,7 @@
 // converting their values. Presence and language requirements have their own
 // rules. Preserve raw entities when changing quotes; multiline values stay manual.
 
-import { getVueBlocks } from "./get-vue-blocks.js";
+import { getVueBlocks } from "#eslint/get-vue-blocks.js";
 
 const lineBreak = /[\r\n\u2028\u2029]/u;
 

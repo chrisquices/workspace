@@ -1,6 +1,6 @@
 // @description Use direct defineProps declarations instead of withDefaults.
-import { createVuePropsVisitor } from "./create-vue-props-visitor.js";
-import { getVuePropsMacroName } from "./get-vue-props-macro-name.js";
+import { createVuePropsVisitor } from "#eslint/create-vue-props-visitor.js";
+import { getVuePropsMacroName } from "#eslint/get-vue-props-macro-name.js";
 
 export default {
     meta: {

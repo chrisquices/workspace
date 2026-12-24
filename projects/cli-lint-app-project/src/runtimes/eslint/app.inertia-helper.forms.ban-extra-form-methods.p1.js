@@ -1,5 +1,5 @@
 // @description restrict custom Inertia Helper form method names
-import { propertyName, formDefinition, functionValue } from "./inertia-helper.js";
+import { propertyName, formDefinition, functionValue } from "#eslint/inertia-helper.js";
 
 const description = "restrict custom Inertia Helper form method names";
 

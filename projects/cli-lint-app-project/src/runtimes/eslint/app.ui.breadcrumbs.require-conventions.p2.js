@@ -1,7 +1,7 @@
 // @description Follow the breadcrumbs UI component structure and usage conventions.
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import createComponentRules from "./create-component-rules.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 export const structure = [
     {

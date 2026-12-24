@@ -68,7 +68,7 @@ function createNeverStylePattern(markers) {
     return new RegExp(pattern, "u");
 }
 
-import { isDirectiveComment } from "./is-directive-comment.js";
+import { isDirectiveComment } from "#eslint/is-directive-comment.js";
 
 export default {
     meta: {

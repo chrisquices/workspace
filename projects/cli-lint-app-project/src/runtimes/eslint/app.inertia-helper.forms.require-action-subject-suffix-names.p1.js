@@ -1,7 +1,7 @@
 // @description Name every Inertia Helper form with a camelCase action, subject and suffix.
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { formSuffix, isInertiaHelperFormImport } from "./inertia-helper.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { formSuffix, isInertiaHelperFormImport } from "#eslint/inertia-helper.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

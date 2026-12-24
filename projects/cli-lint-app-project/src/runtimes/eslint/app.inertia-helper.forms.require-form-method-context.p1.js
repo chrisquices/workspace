@@ -1,5 +1,5 @@
 // @description require form methods that support the form this context
-import { propertyName, formDefinition, functionValue } from "./inertia-helper.js";
+import { propertyName, formDefinition, functionValue } from "#eslint/inertia-helper.js";
 
 const description = "require form methods that support the form this context";
 

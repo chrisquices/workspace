@@ -1,5 +1,5 @@
 // @description Use beforeUnmount and unmounted instead of deprecated destroy lifecycle hooks.
-import { getStaticPropertyName } from "./get-static-property-name.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
 import require_index from "eslint-plugin-vue/dist/utils/index.js";
 
 const utils = require_index.default;

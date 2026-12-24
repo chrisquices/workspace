@@ -1,6 +1,6 @@
 // @description Follow the button-groups UI component structure and usage conventions.
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
 
 export const structure = [
     {

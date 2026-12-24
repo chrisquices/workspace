@@ -1,5 +1,5 @@
 // @description Call init once before the final return without aliasing or passing it.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 export default {
     meta: {

@@ -1,10 +1,10 @@
 // @description Match a typed project-local component ref constant to its template ref name, including any instance suffix.
 import { isKeyword, isStrictBindReservedWord } from "@babel/helper-validator-identifier";
 import vueParser from "vue-eslint-parser";
-import { componentRefName, matchesComponentRef } from "./component-ref-name.js";
-import { getModuleScope } from "./get-module-scope.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { isProjectVueImport } from "./get-imported-vue-component-roots.js";
+import { componentRefName, matchesComponentRef } from "#eslint/component-ref-name.js";
+import { getModuleScope } from "#eslint/get-module-scope.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { isProjectVueImport } from "#eslint/get-imported-vue-component-roots.js";
 
 function isVueTemplateRef(callee, source) {
     const member = callee.type === "MemberExpression" && !callee.computed && callee.property.name === "useTemplateRef";

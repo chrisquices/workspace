@@ -1,5 +1,5 @@
 // @description Order Vue blocks as script, template, then style.
-import { getVueBlocks } from "./get-vue-blocks.js";
+import { getVueBlocks } from "#eslint/get-vue-blocks.js";
 
 export default {
     meta: {

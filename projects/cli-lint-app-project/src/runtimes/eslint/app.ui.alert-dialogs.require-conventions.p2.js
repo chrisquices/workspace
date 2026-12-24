@@ -1,10 +1,10 @@
 // @description Follow the alert-dialogs UI component structure and usage conventions.
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import { getStaticTemplateValue } from "./get-static-template-value.js";
-import { getVueAttributeBindings } from "./get-vue-attribute-bindings.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { readLeadingLucideIcon } from "./read-leading-lucide-icon.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import { getStaticTemplateValue } from "#eslint/get-static-template-value.js";
+import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { readLeadingLucideIcon } from "#eslint/read-leading-lucide-icon.js";
 
 export const structure = [
     {

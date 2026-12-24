@@ -1,5 +1,5 @@
 // @description Declare handleSubmit before submit in Inertia Helper form definitions.
-import { formDefinition, propertyName } from "./inertia-helper.js";
+import { formDefinition, propertyName } from "#eslint/inertia-helper.js";
 
 const description = "Declare handleSubmit before submit in Inertia Helper form definitions.";
 

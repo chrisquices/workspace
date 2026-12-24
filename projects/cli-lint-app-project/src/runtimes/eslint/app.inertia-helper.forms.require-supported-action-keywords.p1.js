@@ -4,9 +4,9 @@
 // keywords. Use the approved semantic mappings when correcting a name; never
 // disguise an unsupported operation with a supported word to evade a report.
 
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { isInertiaHelperFormImport } from "./inertia-helper.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/inertia-helper.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 const supportedActions = ["new", "edit", "delete", "rename", "move", "upload", "search", "restore"];
 

@@ -1,7 +1,7 @@
 // @description Separate standalone Vue watch calls from neighboring statements with blank lines.
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { unwrapExpression } from "./unwrap-expression.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

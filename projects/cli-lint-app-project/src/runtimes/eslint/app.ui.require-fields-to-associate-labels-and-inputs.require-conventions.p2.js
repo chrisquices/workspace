@@ -1,5 +1,5 @@
 // @description match existing FieldLabel for and input id values within the same Field, allowing labels in Field or FieldContent
-import { unwrapExpression as unwrapScriptExpression } from "./unwrap-expression.js";
+import { unwrapExpression as unwrapScriptExpression } from "#eslint/unwrap-expression.js";
 
 const isElement = function (node, names) { return (node?.type === "VElement" && names.includes(node.rawName)); };
 

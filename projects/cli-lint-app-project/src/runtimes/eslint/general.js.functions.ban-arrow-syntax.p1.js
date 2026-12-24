@@ -1,7 +1,7 @@
 // @description Use named declarations for assigned arrows and ordinary inline callbacks, except Vue computed accessors.
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

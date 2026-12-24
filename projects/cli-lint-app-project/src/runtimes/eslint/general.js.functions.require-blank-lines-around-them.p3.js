@@ -1,7 +1,7 @@
 // @description Require blank lines before and after function definitions beside other statements or members, including nested and exported functions, function-valued declarations, and object or class methods. Keep documentation attached and TypeScript overloads grouped.
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 const functionTypes = new Set([
     "FunctionDeclaration",

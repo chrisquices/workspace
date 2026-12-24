@@ -1,7 +1,7 @@
 // @description Follow the dialogs UI component structure and usage conventions.
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 function dialogObjectName(node, fallbackToProcessing = false) {
     const attributes = node.startTag.attributes;

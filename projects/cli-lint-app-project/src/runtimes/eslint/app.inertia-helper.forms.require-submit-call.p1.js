@@ -1,5 +1,5 @@
 // @description End handleSubmit with a direct call to the form submit method.
-import { unwrapExpression, propertyName, formDefinition, functionValue } from "./inertia-helper.js";
+import { unwrapExpression, propertyName, formDefinition, functionValue } from "#eslint/inertia-helper.js";
 
 const description = "End handleSubmit with a direct call to the form submit method.";
 

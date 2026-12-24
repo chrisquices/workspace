@@ -1,6 +1,6 @@
 // @description Separate Inertia request statements from neighboring statements with blank lines.
-import { createInertiaCallAnalyzer } from "./create-inertia-call-analyzer.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { createInertiaCallAnalyzer } from "#eslint/create-inertia-call-analyzer.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 const statementLists = new Set(["Program", "BlockStatement", "SwitchCase", "StaticBlock", "TSModuleBlock"]);
 const functionBoundaries = new Set(["ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration", "PropertyDefinition", "AccessorProperty"]);

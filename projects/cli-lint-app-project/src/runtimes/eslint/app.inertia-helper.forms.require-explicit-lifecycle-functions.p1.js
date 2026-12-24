@@ -6,10 +6,10 @@
 // general.js.functions.ban-arrow-syntax handles arrow conversion. References
 // need manual wrappers preserving arguments, return values, and receiver behavior.
 
-import { createInertiaCallAnalyzer } from "./create-inertia-call-analyzer.js";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { isInertiaHelperFormImport } from "./inertia-helper.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { createInertiaCallAnalyzer } from "#eslint/create-inertia-call-analyzer.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/inertia-helper.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 const lifecycleCallbacks = ["onSuccess", "onFinish", "onError"];
 

@@ -2,13 +2,13 @@
 // Keep ContextMenu composition, labels, comments, spacing, and layout in one
 // component rule. Share item flags across direct, grouped, and submenu items.
 
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { isProjectActionComponent, isProjectActionOrGroup } from "./get-imported-vue-component-roots.js";
-import { hasLabelIcon } from "./has-label-icon.js";
-import { createMenuItemIconRule } from "./create-menu-item-icon-rule.js";
-import { getImportedLucideIcons } from "./get-imported-lucide-icons.js";
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { isProjectActionComponent, isProjectActionOrGroup } from "#eslint/get-imported-vue-component-roots.js";
+import { hasLabelIcon } from "#eslint/has-label-icon.js";
+import { createMenuItemIconRule } from "#eslint/create-menu-item-icon-rule.js";
+import { getImportedLucideIcons } from "#eslint/get-imported-lucide-icons.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
 
 const contextMenuItemFlags = [
     "optional",

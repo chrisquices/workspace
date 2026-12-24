@@ -6,9 +6,9 @@
 // markup gaps; text, interpolation, and inline adjacency require manual handling.
 // Preformatted content, v-pre, and SVG text contexts are excluded entirely.
 
-import { hasComponentSpacingPolicy } from "./has-component-spacing-policy.js";
-import { getPreviousNonWhitespaceToken } from "./get-previous-non-whitespace-token.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { hasComponentSpacingPolicy } from "#eslint/has-component-spacing-policy.js";
+import { getPreviousNonWhitespaceToken } from "#eslint/get-previous-non-whitespace-token.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

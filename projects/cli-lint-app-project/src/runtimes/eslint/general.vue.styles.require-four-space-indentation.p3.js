@@ -5,7 +5,7 @@
 // whitespace at AST node boundaries, preserving values, strings, multiline
 // continuations, comment contents, line endings, and declaration placement.
 
-import { cssStyleMessages, forEachVueStyleBlock } from "./for-each-vue-style-block.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
 
 export default {
     meta: {

@@ -1,4 +1,4 @@
 // @description Require style block.
-import { createRequiredVueBlockRule } from "./create-required-vue-block-rule.js";
+import { createRequiredVueBlockRule } from "#eslint/create-required-vue-block-rule.js";
 
 export default createRequiredVueBlockRule("style");

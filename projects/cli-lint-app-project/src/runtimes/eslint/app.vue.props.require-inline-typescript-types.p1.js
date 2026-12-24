@@ -1,8 +1,8 @@
 // @description Use one inline TypeScript object type argument for defineProps.
-import { getInlinePropsType } from "./get-inline-props-type.js";
-import { createVuePropsVisitor } from "./create-vue-props-visitor.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { getInlinePropsType } from "#eslint/get-inline-props-type.js";
+import { createVuePropsVisitor } from "#eslint/create-vue-props-visitor.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

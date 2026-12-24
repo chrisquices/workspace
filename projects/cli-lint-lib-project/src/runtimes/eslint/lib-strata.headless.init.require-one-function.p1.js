@@ -1,5 +1,5 @@
 // @description Declare exactly one init function directly inside each headless factory.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 export default {
     meta: {

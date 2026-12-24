@@ -1,5 +1,5 @@
 // @description Place a blank line before standalone comment groups.
-import { isDirectiveComment } from "./is-directive-comment.js";
+import { isDirectiveComment } from "#eslint/is-directive-comment.js";
 
 export default {
     meta: {

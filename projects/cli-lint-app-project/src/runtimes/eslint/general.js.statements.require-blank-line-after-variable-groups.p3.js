@@ -4,9 +4,9 @@
 // before another const/let. Resolve imports rather than guessing from names.
 // Work on statement lists, never loop headers or file/block edges. Follow the
 // existing interface-spacing rule's handling of comments and Vue script blocks.
-import { isLineDirective } from "./is-line-directive.js";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 function isVariableDeclaration(statement) {
     const declaration = statement.declaration ?? statement;

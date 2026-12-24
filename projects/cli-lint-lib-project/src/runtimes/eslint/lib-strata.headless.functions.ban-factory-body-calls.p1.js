@@ -1,5 +1,5 @@
 // @description Limit calls in the factory body to validation, initialization and variable initializers.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 const allowedCalls = new Set(["validateOptions", "validateConfig", "init"]);
 const functionTypes = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);

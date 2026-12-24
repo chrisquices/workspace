@@ -1,7 +1,7 @@
 // @description Require a newline before every method call, including the first, in chains of two or more methods.
 // Include the first method in chains of two or more.
-import { getChainedMethods } from "./get-chained-methods.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { getChainedMethods } from "#eslint/get-chained-methods.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

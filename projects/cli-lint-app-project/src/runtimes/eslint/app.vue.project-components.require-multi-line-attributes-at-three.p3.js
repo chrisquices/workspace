@@ -1,6 +1,6 @@
 // @description Put attributes on separate lines for project-local components with three or more attributes.
-import { checkAttributeLayout } from "./check-component-layout.js";
-import { isProjectVueComponent } from "./get-imported-vue-component-roots.js";
+import { checkAttributeLayout } from "#eslint/check-component-layout.js";
+import { isProjectVueComponent } from "#eslint/get-imported-vue-component-roots.js";
 
 const entry = {
     attributeMultilineAt: 3,

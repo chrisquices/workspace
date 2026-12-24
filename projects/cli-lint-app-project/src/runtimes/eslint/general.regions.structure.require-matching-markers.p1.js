@@ -1,6 +1,6 @@
 // @description Match each region opening with a closing marker in the same code section.
-import { cssStyleMessages } from "./for-each-vue-style-block.js";
-import { createCodeRegionVisitor } from "./create-code-region-visitor.js";
+import { cssStyleMessages } from "#eslint/for-each-vue-style-block.js";
+import { createCodeRegionVisitor } from "#eslint/create-code-region-visitor.js";
 
 export default {
     meta: {

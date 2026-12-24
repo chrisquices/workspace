@@ -1,5 +1,5 @@
 // @description Remove eligible blank code lines before later formatting priorities restore required spacing.
-import { isLineDirective } from "./is-line-directive.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

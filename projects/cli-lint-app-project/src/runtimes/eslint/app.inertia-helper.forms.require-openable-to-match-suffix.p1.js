@@ -1,8 +1,8 @@
 // @description Require openable to match the Inertia Helper form suffix.
-import { createInertiaCallAnalyzer } from "./create-inertia-call-analyzer.js";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { formSuffix, openableBySuffix, isInertiaHelperFormImport } from "./inertia-helper.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { createInertiaCallAnalyzer } from "#eslint/create-inertia-call-analyzer.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { formSuffix, openableBySuffix, isInertiaHelperFormImport } from "#eslint/inertia-helper.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

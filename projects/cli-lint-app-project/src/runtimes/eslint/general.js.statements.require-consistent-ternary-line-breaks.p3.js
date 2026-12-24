@@ -203,5 +203,5 @@ export default {
         };
     },
 };
-import { getSingleLineTernary } from "./get-single-line-ternary.js";
+import { getSingleLineTernary } from "#eslint/get-single-line-ternary.js";
 

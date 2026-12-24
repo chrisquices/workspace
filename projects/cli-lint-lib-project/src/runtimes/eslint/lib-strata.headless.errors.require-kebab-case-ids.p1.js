@@ -1,8 +1,8 @@
 // @description Use statically known kebab-case IDs for shared error reporter calls.
-import { isSharedErrorReporterFactory } from "./is-shared-error-reporter-factory.js";
-import { unwrapExpression } from "./unwrap-expression.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
+import { isSharedErrorReporterFactory } from "#eslint/is-shared-error-reporter-factory.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
 
 export default {
     meta: {

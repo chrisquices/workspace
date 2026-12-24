@@ -1,5 +1,5 @@
 // @description Place one Init region after Configuration containing one init function.
-import createHeadlessRegionRule from "./create-headless-region-rule.js";
+import createHeadlessRegionRule from "#eslint/create-headless-region-rule.js";
 
 export default createHeadlessRegionRule({
     description: "Place one Init region after Configuration containing one init function.",

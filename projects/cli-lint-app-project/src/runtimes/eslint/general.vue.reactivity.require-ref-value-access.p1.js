@@ -1,7 +1,7 @@
 // @description Use .value when reading or writing refs in scripts.
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 import require_index from "eslint-plugin-vue/dist/utils/ts-utils/index.js";
 import vueUtilities from "eslint-plugin-vue/dist/utils/index.js";
 import require_ref_object_references from "eslint-plugin-vue/dist/utils/ref-object-references.js";

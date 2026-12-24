@@ -2,8 +2,8 @@
 // Consecutive standalone calls form a group, including awaited/optional calls.
 // Separate groups from neighboring statements without adding block-edge padding.
 // Follow existing statement-spacing conventions for comments and Vue scripts.
-import { isLineDirective } from "./is-line-directive.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 function isCallStatement(statement) {
     if (statement.type !== "ExpressionStatement") {

@@ -2,8 +2,8 @@
 // Trim only stylesheet boundary padding. PostCSS root.raws.after excludes
 // whitespace owned by a trailing literal, comment, or custom-property value.
 // Keep inline blocks and existing single line breaks unchanged.
-import { cssStyleMessages, forEachVueStyleBlock } from "./for-each-vue-style-block.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

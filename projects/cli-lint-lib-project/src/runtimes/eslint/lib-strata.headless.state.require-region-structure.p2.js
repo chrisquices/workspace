@@ -1,5 +1,5 @@
 // @description Place State after Event Listeners with subscribe, notify, and getState in order.
-import createHeadlessRegionRule from "./create-headless-region-rule.js";
+import createHeadlessRegionRule from "#eslint/create-headless-region-rule.js";
 
 export default createHeadlessRegionRule({
     description: "Place State after Event Listeners with subscribe, notify, and getState in order.",

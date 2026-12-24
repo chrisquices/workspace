@@ -2,8 +2,8 @@
 // Separate the enclosing call's closing parenthesis when its final argument
 // is a multiline method chain, or a concise arrow/await expression yielding it.
 // Keep method callback closers intact; commas remain owned by comma formatting.
-import { unwrapExpression } from "./unwrap-expression.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

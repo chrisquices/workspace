@@ -1,5 +1,5 @@
 // @description Use lang="ts" on top-level Vue script blocks.
-import { getVueBlocks } from "./get-vue-blocks.js";
+import { getVueBlocks } from "#eslint/get-vue-blocks.js";
 
 export default {
     meta: {

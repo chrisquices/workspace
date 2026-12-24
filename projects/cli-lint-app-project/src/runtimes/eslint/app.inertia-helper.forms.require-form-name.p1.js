@@ -1,5 +1,5 @@
 // @description Require a supported suffix for Inertia Helper form names.
-import { formSuffix, formSuffixes, factoryName, consumingDeclarator } from "./inertia-helper.js";
+import { formSuffix, formSuffixes, factoryName, consumingDeclarator } from "#eslint/inertia-helper.js";
 
 const description = "Require a supported suffix for Inertia Helper form names.";
 

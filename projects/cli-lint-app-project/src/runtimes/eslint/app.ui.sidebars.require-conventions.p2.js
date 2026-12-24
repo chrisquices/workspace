@@ -3,9 +3,9 @@
 // together as one rule. Shared helpers supply structure, props, attributes,
 // comments, spacing, and layout checks for every declared Sidebar root below.
 
-import createComponentRules from "./create-component-rules.js";
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 export const structure = [
     {

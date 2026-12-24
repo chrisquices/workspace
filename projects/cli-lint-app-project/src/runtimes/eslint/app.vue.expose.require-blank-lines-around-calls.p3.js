@@ -3,9 +3,9 @@
 // Only compare statements in the same script setup block: never pad script
 // boundaries or match local functions/methods named defineExpose.
 // Preserve comment ownership and leave line-sensitive moves for manual repair.
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { unwrapExpression } from "./unwrap-expression.js";
-import { createVueScriptSpacingVisitor } from "./create-vue-script-spacing-visitor.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { createVueScriptSpacingVisitor } from "#eslint/create-vue-script-spacing-visitor.js";
 
 export default {
     meta: {

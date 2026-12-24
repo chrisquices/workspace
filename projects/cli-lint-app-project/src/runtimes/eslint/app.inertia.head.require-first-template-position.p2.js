@@ -6,8 +6,8 @@
 // directives manual. Copy the complete Head source without rewriting its contents.
 
 import { isHTMLTag } from "@vue/shared";
-import { createInertiaHeadVisitor } from "./create-inertia-head-visitor.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { createInertiaHeadVisitor } from "#eslint/create-inertia-head-visitor.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 const safeDirectives = new Set(["bind", "on", "show", "model", "cloak"]);
 const lineBreak = /\r\n|[\n\r]/u;

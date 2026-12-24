@@ -2,7 +2,7 @@
 // Reuse import-aware icon detection, including aliases and namespace imports.
 // Only unwrap plain spans or simple v-if/v-else wrappers. Other wrapper behavior,
 // structural directives on the icon, comments, and sensitive content stay manual.
-import { isImportedLucideIcon } from "./is-imported-lucide-icon.js";
+import { isImportedLucideIcon } from "#eslint/is-imported-lucide-icon.js";
 
 export default {
     meta: {

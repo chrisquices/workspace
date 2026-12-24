@@ -1,5 +1,5 @@
 // @description Use $slots instead of the deprecated $scopedSlots property.
-import { resolveVueTemplateBinding } from "./resolve-vue-template-binding.js";
+import { resolveVueTemplateBinding } from "#eslint/resolve-vue-template-binding.js";
 import require_index from "eslint-plugin-vue/dist/utils/index.js";
 
 const utils = require_index.default;

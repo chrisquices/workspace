@@ -1,6 +1,6 @@
 // @description Validate required DOM capabilities instead of DOM constructor instanceof checks.
-import { isHeadlessFactory } from "./is-headless-factory.js";
-import { getLiteralMemberName } from "./get-static-property-name.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
+import { getLiteralMemberName } from "#eslint/get-static-property-name.js";
 
 const domConstructors = new Set([
     "Node",

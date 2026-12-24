@@ -2,7 +2,7 @@
 // Separate all for-loop forms from neighboring sibling statements. For-await-of
 // uses ForOfStatement too. Labels belong to the loop; never insert inside them.
 // Follow existing statement-spacing conventions for comments and script blocks.
-import { isLineDirective } from "./is-line-directive.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 function isForLoop(statement) {
     while (statement.type === "LabeledStatement") statement = statement.body;

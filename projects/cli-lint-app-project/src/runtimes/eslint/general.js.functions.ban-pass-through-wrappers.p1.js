@@ -6,8 +6,8 @@
 // Review public API boundaries and callback contracts before removing a match.
 // Reports guide manual changes because a useful name or API boundary needs judgment.
 
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

@@ -5,8 +5,8 @@
 // remain untouched. Unknown arguments and spreads are not assumed to be empty.
 // Initialization and removal require domain knowledge, so this is report-only.
 
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

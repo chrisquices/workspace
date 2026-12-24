@@ -1,7 +1,7 @@
 // @description Bind defineProps to the identifier props.
-import { getVariableDeclarator } from "./get-variable-declarator.js";
-import { createVuePropsVisitor } from "./create-vue-props-visitor.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
+import { getVariableDeclarator } from "#eslint/get-variable-declarator.js";
+import { createVuePropsVisitor } from "#eslint/create-vue-props-visitor.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
 
 export default {
     meta: {

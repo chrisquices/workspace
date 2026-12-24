@@ -1,8 +1,8 @@
 // @description Use the shared error reporter with the callback under config.events.onError.
-import { isHeadlessFactory } from "./is-headless-factory.js";
-import { trackHeadlessConfigReferences } from "./track-headless-config-references.js";
-import { isSharedErrorReporterFactory } from "./is-shared-error-reporter-factory.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
+import { trackHeadlessConfigReferences } from "#eslint/track-headless-config-references.js";
+import { isSharedErrorReporterFactory } from "#eslint/is-shared-error-reporter-factory.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export default {
     meta: {

@@ -15,12 +15,12 @@
 
 import htmlElements from "eslint-plugin-vue/dist/utils/html-elements.js";
 import vueUtils from "eslint-plugin-vue/dist/utils/index.js";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { isInertiaHelperFormImport } from "./inertia-helper.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
-import { getVuePropsMacroName } from "./get-vue-props-macro-name.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/inertia-helper.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { getVuePropsMacroName } from "#eslint/get-vue-props-macro-name.js";
 
 const htmlTags = new Set(htmlElements.default);
 const utils = vueUtils.default;

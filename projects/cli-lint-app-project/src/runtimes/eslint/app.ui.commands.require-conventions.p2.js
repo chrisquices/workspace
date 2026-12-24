@@ -1,6 +1,6 @@
 // @description Follow the commands UI component structure and usage conventions.
-import { createUiConventionRule } from "./combine-ui-rules.js";
-import createComponentRules from "./create-component-rules.js";
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import createComponentRules from "#eslint/create-component-rules.js";
 
 // Command and CommandDialog share slotted input/list markup; CommandDialog creates its own Command internally.
 export const structure = [

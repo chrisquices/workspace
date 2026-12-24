@@ -1,8 +1,8 @@
 // @description Keep Vue style opening tags on one line with single attribute spacing and double-quoted values.
 // Format existing style attributes without adding scoped, lang, or module.
 // Preserve attribute order, encoded values, and the stylesheet itself.
-import { getVueBlocks } from "./get-vue-blocks.js";
-import { isLineDirective } from "./is-line-directive.js";
+import { getVueBlocks } from "#eslint/get-vue-blocks.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {

@@ -1,5 +1,5 @@
 // @description Put Configuration first, with validation and destructuring statements in the required order.
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 function isCall(statement, name) {
     const call = statement?.type === "ExpressionStatement" ? statement.expression : null;

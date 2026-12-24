@@ -1,5 +1,5 @@
 // @description Keep processing checks in handleSubmit instead of submit.
-import { unwrapExpression, propertyName, formDefinition, functionValue } from "./inertia-helper.js";
+import { unwrapExpression, propertyName, formDefinition, functionValue } from "#eslint/inertia-helper.js";
 
 const description = "Keep processing checks in handleSubmit instead of submit.";
 
