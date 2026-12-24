@@ -1,13 +1,15 @@
-import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { PdfReactiveConfig, PdfConfigInputFields } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { PdfConfigFields, PdfConfig, PdfSource, PdfFit, PdfState, PdfOptions, PdfEngine, PdfRenderTask, PdfDocument, PdfLoadingTask, PdfWorker, PdfLibrary } from "./types.js";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { PdfReactiveConfig, PdfConfigInputFields } from "#headless/pdf/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { PdfConfigFields, PdfSource, PdfFit, PdfState, PdfOptions, PdfEngine, PdfRenderTask, PdfDocument, PdfLoadingTask, PdfWorker, PdfLibrary } from "#headless/pdf/types.js";
 
-export type { PdfConfigSnapshot, PdfReactiveConfig, PdfSource, PdfFit, PdfError, PdfState, PdfConfig, PdfOptions, PdfEngine } from "./types.js";
+type PdfResourceRequest = { kind: string, filename: string };
+
+export type { PdfConfigSnapshot, PdfReactiveConfig, PdfSource, PdfFit, PdfError, PdfState, PdfConfig, PdfOptions, PdfEngine } from "#headless/pdf/types.js";
 
 export function createPdf(options: PdfOptions): PdfEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: canvas, config: config } = options;
@@ -59,7 +61,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -70,7 +72,23 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
             const { key: key, value: value } = update;
             const candidate = {
-                ...configValues,
+                password: configValues.password,
+                httpHeaders: configValues.httpHeaders,
+                pixelRatio: configValues.pixelRatio,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
+                keyboardShortcutsEnabled: configValues.keyboardShortcutsEnabled,
+                viewport: configValues.viewport,
+                rotation: configValues.rotation,
+                zoom: configValues.zoom,
+                minZoom: configValues.minZoom,
+                maxZoom: configValues.maxZoom,
+                zoomStep: configValues.zoomStep,
+                source: configValues.source,
+                page: configValues.page,
+                fit: configValues.fit,
+                withCredentials: configValues.withCredentials,
+                maxCanvasPixels: configValues.maxCanvasPixels,
                 ...(update.values as Partial<PdfConfigFields>),
                 [key]: value,
             };
@@ -100,7 +118,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
                     }
                 }
 
-                if (key === "minZoom" && (value as number) > candidate.maxZoom || key === "maxZoom" && (value as number) < candidate.minZoom) {
+                if ((key === "minZoom" && (value as number) > candidate.maxZoom) || (key === "maxZoom" && (value as number) < candidate.minZoom)) {
                     throw new TypeError(`viewport.zoom.min cannot exceed viewport.zoom.max.`);
                 }
             }
@@ -244,7 +262,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument = canvas.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
 
@@ -345,7 +363,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
             configValues.viewport?.scrollTo(0, 0);
 
             // Both launch paths use one external worker asset.
-            const workerUrl = new URL("../../vendor/pdfjs/pdf.worker.mjs?no-inline", import.meta.url);
+            const workerUrl = new URL("pdfjs-dist/build/pdf.worker.mjs?no-inline", import.meta.url);
             const { Worker: Worker } = defaultView as Window & typeof globalThis;
 
             try {
@@ -395,7 +413,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: Array<() => void> = [];
     let viewportCleanup: (() => void) | null = null;
 
@@ -449,7 +467,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
     const subscribers = new WeakMap<(state: PdfState) => void, (state: PdfState) => void>();
     let lastState: PdfState | null = null;
@@ -469,7 +487,37 @@ export function createPdf(options: PdfOptions): PdfEngine {
         if (!wrapped) {
             function callListener(state: PdfState) {
                 listener({
-                    ...state,
+                    config: state.config,
+                    status: state.status,
+                    loading: state.loading,
+                    ready: state.ready,
+                    bytesLoaded: state.bytesLoaded,
+                    bytesTotal: state.bytesTotal,
+                    loadedPercent: state.loadedPercent,
+                    passwordRequired: state.passwordRequired,
+                    passwordIncorrect: state.passwordIncorrect,
+                    pageNumber: state.pageNumber,
+                    pageCount: state.pageCount,
+                    canPreviousPage: state.canPreviousPage,
+                    canNextPage: state.canNextPage,
+                    rendering: state.rendering,
+                    renderFailed: state.renderFailed,
+                    renderedPageNumber: state.renderedPageNumber,
+                    width: state.width,
+                    height: state.height,
+                    zoom: state.zoom,
+                    zoomPercent: state.zoomPercent,
+                    minZoomPercent: state.minZoomPercent,
+                    maxZoomPercent: state.maxZoomPercent,
+                    canZoomIn: state.canZoomIn,
+                    canZoomOut: state.canZoomOut,
+                    fit: state.fit,
+                    rotation: state.rotation,
+                    keyboardShortcuts: state.keyboardShortcuts,
+                    downloading: state.downloading,
+                    extracting: state.extracting,
+                    extractedText: state.extractedText,
+                    textPageNumber: state.textPageNumber,
                 });
             }
 
@@ -540,7 +588,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<PdfConfigFields, PdfReactiveConfig>({
         layout: configurationLayout,
         applyOrder: ["viewport", "minZoom", "maxZoom", "rotation", "fit", "zoom"],
@@ -596,7 +644,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     function handleWorkerError(event: Event) {
@@ -627,7 +675,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Document Loading ---------------------------------------------------------------------------------------
+    // region --- Document Loading -------------------------------------------------------------------------------------
     function resolveOperation<T>(pending: Promise<T>): Promise<T> {
         return Promise.race([pending, workerFailure, destruction, documentChanged]);
     }
@@ -655,7 +703,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
     }
 
     function setPassword(value: string | undefined) {
-        if (destroyed || value === configValues.password && !updatePassword) {
+        if (destroyed || (value === configValues.password && !updatePassword)) {
             return;
         }
 
@@ -703,8 +751,8 @@ export function createPdf(options: PdfOptions): PdfEngine {
             }
 
             const [pdf, resources] = await resolveOperation(Promise.all([
-                import("../../vendor/pdfjs/pdf.mjs"),
-                import("../../vendor/pdfjs/assets.js"),
+                import("pdfjs-dist"),
+                import("virtual:pdf-assets"),
             ]));
 
             if (destroyed || workerFailed || revision !== documentRevision) {
@@ -920,7 +968,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
         };
     }
 
-    async function loadBinaryData({ kind: kind, filename: filename }: { kind: string, filename: string }) {
+    async function loadBinaryData({ kind: kind, filename: filename }: PdfResourceRequest) {
         if (destroyed) {
             throw new Error(`The PDF engine has been destroyed.`);
         }
@@ -965,7 +1013,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function setSource(value: PdfSource) {
         if (destroyed || workerFailed || Object.is(value, configValues.source)) {
             return;
@@ -1013,10 +1061,10 @@ export function createPdf(options: PdfOptions): PdfEngine {
     function setHttpHeaders(value: PdfConfigInputFields["httpHeaders"]) {
         const previous = configValues.httpHeaders;
 
-        if (value === previous || value && previous && Object.keys(value).length === Object.keys(previous).length
+        if (value === previous || (value && previous && Object.keys(value).length === Object.keys(previous).length
             && Object
                 .keys(value)
-                .every(function (key) { return value[key] === previous[key]; })) {
+                .every(function (key) { return value[key] === previous[key]; }))) {
             return;
         }
 
@@ -1090,9 +1138,9 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Page and View Controls ---------------------------------------------------------------------------------
+    // region --- Page and View Controls -------------------------------------------------------------------------------
     function setPage(value: number) {
-        if (destroyed || workerFailed || document && value > pageCount || value === configValues.page) {
+        if (destroyed || workerFailed || (document && value > pageCount) || value === configValues.page) {
             return false;
         }
 
@@ -1194,7 +1242,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
+    // region --- Keyboard Shortcuts -----------------------------------------------------------------------------------
     function setKeyboardShortcuts(value: boolean) {
         if (destroyed || configValues.keyboardShortcutsEnabled === value) {
             return;
@@ -1337,7 +1385,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Rendering ----------------------------------------------------------------------------------------------
+    // region --- Rendering --------------------------------------------------------------------------------------------
     async function applyRender(): Promise<boolean> {
         if (destroyed || workerFailed || !document) {
             return false;
@@ -1490,7 +1538,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Text and Download --------------------------------------------------------------------------------------
+    // region --- Text and Download ------------------------------------------------------------------------------------
     async function collectText(): Promise<boolean> {
         if (destroyed || workerFailed || status !== "ready" || extracting) {
             return false;
@@ -1559,7 +1607,11 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
             return content.items
                 .map(function (item) {
-                    return typeof item.str === "string" ? item.str + (item.hasEOL ? "\n" : "") : "";
+                    if (typeof item.str === "string") {
+                        return item.str + (item.hasEOL ? "\n" : "");
+                    }
+
+                    return "";
                 })
                 .join("");
         } catch (error) {
@@ -1690,7 +1742,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): Promise<void> {
         if (destroyPromise) return destroyPromise;
 

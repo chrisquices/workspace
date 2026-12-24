@@ -1,5 +1,5 @@
-import { captureEngineConfig } from "../core/index.js";
-import type { HotkeysConfig, HotkeysConfigFields, HotkeysPlatform, HotkeysTarget } from "./types.js";
+import { captureEngineConfig } from "#headless/core/index.js";
+import type { HotkeysConfig, HotkeysConfigFields, HotkeysPlatform, HotkeysTarget } from "#headless/hotkeys/types.js";
 
 export const configurationLayout = {
     target: {
@@ -24,7 +24,7 @@ export const configurationLayout = {
     },
 } as const;
 
-export function captureHotkeysConfig(input: HotkeysConfig): HotkeysConfig {
+function readHotkeysConfig(input: HotkeysConfig): HotkeysConfig {
     const config = captureEngineConfig(input, configurationLayout);
 
     validateHotkeysConfig({
@@ -39,13 +39,17 @@ export function captureHotkeysConfig(input: HotkeysConfig): HotkeysConfig {
     return config;
 }
 
+export function isHotkeysTarget(target: Partial<HotkeysTarget> | null): boolean {
+    return target === null || (typeof target === "object"
+        && [1, 9, 11].includes(target.nodeType ?? 0)
+        && typeof target.addEventListener === "function" && typeof target.removeEventListener === "function"
+        && (target.nodeType !== 11 || "host" in target));
+}
+
 export function validateHotkeysConfig(values: Partial<Record<keyof HotkeysConfigFields, unknown>>): void {
     const target = values.target as Partial<HotkeysTarget> | null | undefined;
 
-    if (target !== undefined && target !== null && (typeof target !== "object"
-        || ![1, 9, 11].includes(target.nodeType ?? 0)
-        || typeof target.addEventListener !== "function" || typeof target.removeEventListener !== "function"
-        || (target.nodeType === 11 && !("host" in target)))) {
+    if (target !== undefined && !isHotkeysTarget(target)) {
         throw new TypeError(`input.target must be a Document, HTMLElement, ShadowRoot, or null.`);
     }
 
@@ -74,3 +78,5 @@ export function resolvePlatform(target: HotkeysTarget | null, platform: HotkeysP
 
     return /Mac|iPhone|iPad|iPod/iu.test(environment?.platform ?? "") ? "mac" : "standard";
 }
+
+export { readHotkeysConfig as captureHotkeysConfig };

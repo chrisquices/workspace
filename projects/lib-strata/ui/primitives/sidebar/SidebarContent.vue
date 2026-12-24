@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import { ScrollArea } from "../scroll-area/index.js";
-import { cn } from "../../utils.js";
+import { ScrollArea } from "#ui/primitives/scroll-area/index.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

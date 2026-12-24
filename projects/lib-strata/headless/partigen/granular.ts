@@ -1,4 +1,4 @@
-import type { MovingPaintGrain } from "./types.js";
+import type { MovingPaintGrain } from "#headless/partigen/types.js";
 
 /** Nearby loose grains transfer some momentum and spread laterally when a swipe packs them together. */
 export function getGranularField(width: number, height: number) {

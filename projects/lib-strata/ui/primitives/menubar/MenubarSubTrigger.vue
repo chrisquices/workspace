@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "vue";
 import { ChevronRight } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { MenubarSubTrigger, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<MenubarSubTriggerProps & { class?: HTMLAttributes["class"], inset?: boolean }>();
 

@@ -113,26 +113,13 @@ export interface VirtualizerReactiveConfigEvents<T = never> {
 
 export interface VirtualizerReactiveConfig<T = never> {
     get items(): VirtualizerReactiveConfigItems<T>
-    set items(value: {
-        data?: VirtualizerConfigInputFields<T>["data"]
-        count?: VirtualizerConfigInputFields<T>["count"]
-        getItemKey?: VirtualizerConfigInputFields<T>["getItemKey"]
-    })
+    set items(value: NonNullable<VirtualizerConfig<T>["items"]>)
     get layout(): VirtualizerReactiveConfigLayout
-    set layout(value: {
-        strategy?: VirtualizerConfigInputFields<T>["strategy"]
-        threshold?: VirtualizerConfigInputFields<T>["threshold"]
-    })
+    set layout(value: NonNullable<VirtualizerConfig<T>["layout"]>)
     get viewport(): VirtualizerReactiveConfigViewport
-    set viewport(value: {
-        scrollElement?: VirtualizerConfigInputFields<T>["scrollElement"]
-        overscan?: VirtualizerConfigInputFields<T>["overscan"]
-    })
+    set viewport(value: NonNullable<VirtualizerConfig<T>["viewport"]>)
     get events(): VirtualizerReactiveConfigEvents<T>
-    set events(value: {
-        onChange?: VirtualizerConfigInputFields<T>["onChange"]
-        onError?: VirtualizerConfigInputFields<T>["onError"]
-    })
+    set events(value: NonNullable<VirtualizerConfig<T>["events"]>)
 }
 
 export type VirtualizerConfigSnapshot<T = never> = Readonly<Omit<VirtualizerReactiveConfig<T>, "events" | "document" | "source" | "src" | "sources">>;

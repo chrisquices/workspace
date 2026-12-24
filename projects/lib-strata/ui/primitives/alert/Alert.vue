@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { AlertVariants } from "./index.js";
-import { cn } from "../../utils.js";
-import { alertVariants } from "./index.js";
+import type { AlertVariants } from "#ui/primitives/alert/index.js";
+import { cn } from "#ui/utils.js";
+import { alertVariants } from "#ui/primitives/alert/index.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

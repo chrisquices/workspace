@@ -15,7 +15,13 @@ const filledControlHoverVariants = {
 export const filledControlVariants = Object.keys(filledControlHoverVariants) as (keyof typeof filledControlHoverVariants)[];
 
 export const controlHoverVariants = {
-    ...filledControlHoverVariants,
+    primary: filledControlHoverVariants.primary,
+    secondary: filledControlHoverVariants.secondary,
+    accent: filledControlHoverVariants.accent,
+    success: filledControlHoverVariants.success,
+    info: filledControlHoverVariants.info,
+    warning: filledControlHoverVariants.warning,
+    destructive: filledControlHoverVariants.destructive,
     ghost: [transparentControlHoverClasses, "hover:border-transparent"],
     link: [transparentControlHoverClasses, "hover:border-transparent"],
 };

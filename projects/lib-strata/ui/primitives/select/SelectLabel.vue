@@ -2,7 +2,7 @@
 import type { SelectLabelProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { SelectLabel } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<SelectLabelProps & { class?: HTMLAttributes["class"] }>();
 </script>

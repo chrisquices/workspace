@@ -177,10 +177,7 @@ export interface ClipboardReactiveConfigEvents {
 
 export interface ClipboardReactiveConfig {
     get events(): ClipboardReactiveConfigEvents
-    set events(value: {
-        onChange?: ClipboardConfigInputFields["onChange"]
-        onError?: ClipboardConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<ClipboardConfig["events"]>)
 }
 
 export type ClipboardConfigSnapshot = Readonly<Omit<ClipboardReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

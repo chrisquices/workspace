@@ -1,8 +1,8 @@
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { isInertiaHelperFormImport } from "./inertia-helper.js";
-import { getUnreassignedVariableInitializer } from "./get-unreassigned-variable-initializer.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { isInertiaHelperFormImport } from "#eslint/inertia-helper.js";
+import { getUnreassignedVariableInitializer } from "#eslint/get-unreassigned-variable-initializer.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export const inertiaPackages = new Set(["@inertiajs/core", "@inertiajs/vue3", "@inertiajs/react", "@inertiajs/svelte"]);
 

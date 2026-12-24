@@ -1,18 +1,18 @@
-import { cva, type VariantProps } from "../../utils.js";
+import { cva, type VariantProps } from "#ui/utils.js";
 
-export { default as Grid } from "./Grid.vue";
+export { default as Grid } from "#ui/primitives/grid/Grid.vue";
 
-export { default as GridItem } from "./GridItem.vue";
+export { default as GridItem } from "#ui/primitives/grid/GridItem.vue";
 
-export { default as GridItemAction } from "./GridItemAction.vue";
+export { default as GridItemAction } from "#ui/primitives/grid/GridItemAction.vue";
 
-export { default as GridItemActionRemove } from "./GridItemActionRemove.vue";
+export { default as GridItemActionRemove } from "#ui/primitives/grid/GridItemActionRemove.vue";
 
-export { default as GridItemContent } from "./GridItemContent.vue";
+export { default as GridItemContent } from "#ui/primitives/grid/GridItemContent.vue";
 
-export { default as GridItemLabel } from "./GridItemLabel.vue";
+export { default as GridItemLabel } from "#ui/primitives/grid/GridItemLabel.vue";
 
-export { default as GridItemOverlay } from "./GridItemOverlay.vue";
+export { default as GridItemOverlay } from "#ui/primitives/grid/GridItemOverlay.vue";
 
 export const gridVariants = cva(
     "min-w-0 outline-none",

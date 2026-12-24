@@ -1,7 +1,6 @@
-import { callConsumer, createErrorReporter, createNotifier, createReactiveConfig } from "../core/index.js";
-import { createLockIcon } from "../../vendor/lucide/lucide.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { CanvasPulseConfig, CanvasAnnotationTextConfig, CanvasLabelEditing, CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasEllipseGeometry, CanvasPolygonMergeSegment, CanvasLineSegment, CanvasLineGraphEdge, CanvasLineGraphStep, CanvasLineFace, CanvasLineTopology, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasStrokePaintCache, CanvasBounds, CanvasCamera, CanvasStyle, CanvasShapesConfig, CanvasConfigSnapshot, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasGroup, CanvasDocumentInput, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasLineDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from "./types.js";
+import { callConsumer, createErrorReporter, createNotifier, createReactiveConfig } from "lib-strata/headless/core";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { CanvasShapeChange, CanvasPulseConfig, CanvasAnnotationTextConfig, CanvasLabelEditing, CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasEllipseGeometry, CanvasPolygonMergeSegment, CanvasLineSegment, CanvasLineGraphEdge, CanvasLineGraphStep, CanvasLineFace, CanvasLineTopology, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasStrokePaintCache, CanvasBounds, CanvasCamera, CanvasStyle, CanvasShapesConfig, CanvasConfigSnapshot, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasGroup, CanvasDocumentInput, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasLineDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from "#headless/canvas/types.js";
 
 export type {
     CanvasPulseConfig,
@@ -38,11 +37,11 @@ export type {
     CanvasExportOptions,
     CanvasOptions,
     CanvasEngine,
-} from "./types.js";
+} from "#headless/canvas/types.js";
 
 export function createCanvas(options: CanvasOptions): CanvasEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: canvas, config: config } = options;
@@ -173,7 +172,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const next = getMergedConfigValue(configValues[key], value, key, path);
         const values = {
-            ...configValues,
+            readOnly: configValues.readOnly,
+            viewport: configValues.viewport,
+            tools: configValues.tools,
+            grid: configValues.grid,
+            alignment: configValues.alignment,
+            selection: configValues.selection,
+            shapes: configValues.shapes,
+            measurements: configValues.measurements,
+            shortcuts: configValues.shortcuts,
+            history: configValues.history,
+            limits: configValues.limits,
+            events: configValues.events,
             [key]: next,
         };
 
@@ -201,7 +211,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument = canvas.ownerDocument;
     const ownerWindow = ownerDocument.defaultView;
     const reducedMotion = ownerWindow?.matchMedia?.("(prefers-reduced-motion: reduce)") ?? null;
@@ -368,7 +378,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: Array<() => void> = [];
 
     function registerEventListener<K extends keyof (HTMLElementEventMap & DocumentEventMap)>(target: EventTarget, type: K, handler: (event: (HTMLElementEventMap & DocumentEventMap)[K]) => void, options?: AddEventListenerOptions) {
@@ -560,7 +570,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const subscriptions = new Map<(state: CanvasState) => void, () => void>();
     const notifier = createNotifier(getNotificationState);
 
@@ -586,28 +596,83 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             if (initializing) return;
 
             callConsumer(listener, {
-                ...state,
+                shapes: state.shapes,
+                tool: state.tool,
+                readOnly: state.readOnly,
+                labelsEnabled: state.labelsEnabled,
+                groupLabelsEnabled: state.groupLabelsEnabled,
+                background: state.background,
+                interaction: state.interaction,
+                hoveredId: state.hoveredId,
+                editingId: state.editingId,
+                vertexEditingId: state.vertexEditingId,
+                selectedVertexIndex: state.selectedVertexIndex,
+                grid: state.grid,
+                snapping: state.snapping,
+                keyboardShortcuts: state.keyboardShortcuts,
+                canUndo: state.canUndo,
+                canRedo: state.canRedo,
+                undoCount: state.undoCount,
+                redoCount: state.redoCount,
+                inTransaction: state.inTransaction,
                 groups: getCopy(state.groups),
                 selectedIds: state.selectedIds.slice(),
                 camera: {
-                    ...state.camera,
+                    zoom: state.camera.zoom,
+                    x: state.camera.x,
+                    y: state.camera.y,
                 },
                 viewport: {
-                    ...state.viewport,
+                    width: state.viewport.width,
+                    height: state.viewport.height,
+                    pixelRatio: state.viewport.pixelRatio,
                 },
                 config: structuredClone(state.config),
                 style: {
-                    ...state.style,
+                    stroke: state.style.stroke,
+                    textColor: state.style.textColor,
+                    fill: state.style.fill,
+                    strokeWidth: state.style.strokeWidth,
+                    dash: state.style.dash,
+                    fontFamily: state.style.fontFamily,
+                    fontSize: state.style.fontSize,
+                    fontWeight: state.style.fontWeight,
+                    textAlign: state.style.textAlign,
+                    lineHeight: state.style.lineHeight,
                 },
                 measurement: getCopy(state.measurement),
-                selectionBounds: state.selectionBounds ? { ...state.selectionBounds } : null,
-                documentBounds: state.documentBounds ? { ...state.documentBounds } : null,
-                marquee: state.marquee ? { ...state.marquee } : null,
+                selectionBounds: state.selectionBounds
+                    ? {
+                            width: state.selectionBounds.width,
+                            height: state.selectionBounds.height,
+                            x: state.selectionBounds.x,
+                            y: state.selectionBounds.y,
+                        }
+                    : null,
+                documentBounds: state.documentBounds
+                    ? {
+                            width: state.documentBounds.width,
+                            height: state.documentBounds.height,
+                            x: state.documentBounds.x,
+                            y: state.documentBounds.y,
+                        }
+                    : null,
+                marquee: state.marquee
+                    ? {
+                            width: state.marquee.width,
+                            height: state.marquee.height,
+                            x: state.marquee.x,
+                            y: state.marquee.y,
+                        }
+                    : null,
                 lineDraft: state.lineDraft ? getCopy(state.lineDraft) : null,
                 arrowDraft: state.arrowDraft ? getCopy(state.arrowDraft) : null,
                 snapLines: state.snapLines.map(function (line) {
                     return ({
-                        ...line,
+                        axis: line.axis,
+                        value: line.value,
+                        from: line.from,
+                        to: line.to,
                     });
                 }),
             });
@@ -652,7 +717,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createReactiveConfig<CanvasReactiveConfig>({
         values: configValues,
         validate: validateConfig,
@@ -713,12 +778,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(initialEvents.onError);
 
     // endregion
 
-    // region ----- State Snapshots ----------------------------------------------------------------------------------------
+    // region --- State Snapshots --------------------------------------------------------------------------------------
     function getRetainedShapes(): CanvasShape[][] {
         return [
             shapes,
@@ -743,6 +808,14 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (configValues.events.onChange) {
             callConsumer(configValues.events.onChange, state);
         }
+    }
+
+    function getInteraction(): CanvasInteraction {
+        if (gesture) return gesture.mode;
+        if (vertexEditingId) return "vertex-editing";
+        if (lineDraft) return "line-drawing";
+
+        return arrowDraft ? "arrow-drawing" : "idle";
     }
 
     function getNotificationState(): CanvasState {
@@ -783,10 +856,14 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             selectionBounds: cachedSelectionBounds,
             documentBounds: cachedDocumentBounds,
             camera: {
-                ...configValues.viewport.camera,
+                zoom: configValues.viewport.camera.zoom,
+                x: configValues.viewport.camera.x,
+                y: configValues.viewport.camera.y,
             },
             viewport: {
-                ...viewport,
+                width: viewport.width,
+                height: viewport.height,
+                pixelRatio: viewport.pixelRatio,
             },
             config: getConfigSnapshot(),
             tool: configValues.tools.activeTool,
@@ -796,17 +873,27 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             measurement: getFrozenCopy(configValues.measurements),
             style: getShapeStyle(),
             background: documentBackground,
-            interaction: gesture?.mode ?? (vertexEditingId ? "vertex-editing" : lineDraft ? "line-drawing" : arrowDraft ? "arrow-drawing" : "idle"),
+            interaction: getInteraction(),
             hoveredId: hoveredId,
             editingId: editingId,
             vertexEditingId: vertexEditingId,
             selectedVertexIndex: selectedVertexIndex,
             lineDraft: lineDraft ? getCopy(lineDraft) : null,
             arrowDraft: arrowDraft ? getCopy(arrowDraft) : null,
-            marquee: marquee ? { ...marquee } : null,
+            marquee: marquee
+                ? {
+                        width: marquee.width,
+                        height: marquee.height,
+                        x: marquee.x,
+                        y: marquee.y,
+                    }
+                : null,
             snapLines: snapLines.map(function (line) {
                 return ({
-                    ...line,
+                    axis: line.axis,
+                    value: line.value,
+                    from: line.from,
+                    to: line.to,
                 });
             }),
             grid: configValues.grid.enabled,
@@ -822,7 +909,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Document -----------------------------------------------------------------------------------------------
+    // region --- Document ---------------------------------------------------------------------------------------------
     function addShape(input: CanvasShapeConfig): string | false {
         const ids = addShapes([input]);
 
@@ -886,10 +973,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         ]);
     }
 
-    function setShapes(updates: Array<{
-        id: string
-        changes: CanvasShapeUpdate
-    }>): boolean {
+    function setShapes(updates: CanvasShapeChange[]): boolean {
         if (!isMutable() || gesture || editingId || labelEditing || vertexEditingId || lineDraft || arrowDraft) {
             return false;
         }
@@ -985,6 +1069,16 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return id;
     }
 
+    function getDefaultHeight(type: CanvasShape["type"]): number {
+        if (type === "note") return 200;
+
+        if (type === "text") {
+            return configValues.shapes.text.fontSize * configValues.shapes.text.lineHeight;
+        }
+
+        return 80;
+    }
+
     function parseShape(input: CanvasShapeConfig): CanvasShape {
         if (!input || typeof input !== "object" || Array.isArray(input)) {
             throw new TypeError(`createCanvas: a shape must be an object.`);
@@ -1010,17 +1104,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             x: input.x ?? 0,
             y: input.y ?? 0,
             width: input.width ?? (input.type === "note" ? 200 : 120),
-            height: input.height ?? (input.type === "note" ? 200 : input.type === "text" ? configValues.shapes.text.fontSize * configValues.shapes.text.lineHeight : 80),
+            height: input.height ?? getDefaultHeight(input.type),
             rotation: input.rotation ?? 0,
             opacity: input.opacity ?? 1,
             visible: input.visible ?? true,
             locked: input.locked ?? false,
             groupId: input.groupId ?? null,
-            style: {
-                ...getShapeStyle(),
-                ...(input.type === "note" ? { fill: "#fef08a" } : {}),
-                ...getDefinedStyle(input.style ?? {}),
-            },
+            style: getUpdatedStyle(getShapeStyle(), input.style, input.type === "note"),
             points: [],
             text: input.text ?? "",
             label: input.label ?? "Label",
@@ -1075,20 +1165,26 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const preset = ["rectangle", "diamond", "triangle"].includes(shape.type);
-        const points: NonNullable<CanvasShapeConfig["points"]> = preset
-            ? getLocalShapePolygon(shape)
-            : input.points ?? ((shape.type === "line" || shape.type === "arrow")
-                ? [
-                        {
-                            x: 0,
-                            y: 0,
-                        },
-                        {
-                            x: shape.width,
-                            y: shape.height,
-                        },
-                    ]
-                : []);
+        let points: NonNullable<CanvasShapeConfig["points"]>;
+
+        if (preset) {
+            points = getLocalShapePolygon(shape);
+        } else if (input.points != null) {
+            points = input.points;
+        } else if (shape.type === "line" || shape.type === "arrow") {
+            points = [
+                {
+                    x: 0,
+                    y: 0,
+                },
+                {
+                    x: shape.width,
+                    y: shape.height,
+                },
+            ];
+        } else {
+            points = [];
+        }
 
         if (preset) shape.type = "polygon";
 
@@ -1096,7 +1192,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             throw new TypeError(`createCanvas: points must be an array of at most ${configValues.limits.maxPointsPerShape} points.`);
         }
 
-        if (shape.type === "draw" && !points.length || ["line", "arrow"].includes(shape.type) && points.length !== 2) {
+        if ((shape.type === "draw" && !points.length) || (["line", "arrow"].includes(shape.type) && points.length !== 2)) {
             throw new TypeError(`createCanvas: strokes require points, and lines and arrows require two endpoints.`);
         }
 
@@ -1162,10 +1258,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const next = {
             ...shape,
             ...defined,
-            style: {
-                ...shape.style,
-                ...getDefinedStyle(changes.style ?? {}),
-            },
+            style: getUpdatedStyle(shape.style, changes.style),
         };
 
         if (changes.points === undefined && (changes.width !== undefined || changes.height !== undefined)) {
@@ -1209,9 +1302,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return false;
         }
 
-        const deferOverlap = preview && (overlapPreview !== null || !configValues.shapes.overlap.enabled && next.some(function (shape) {
+        const deferOverlap = preview && (overlapPreview !== null || (!configValues.shapes.overlap.enabled && next.some(function (shape) {
             return isOverlapShape(shape) && !hasSameOverlapGeometry(shape, shapesById.get(shape.id));
-        }));
+        })));
         const overlapFailure = configValues.shapes.overlap.enabled || deferOverlap ? null : getOverlapFailure(next, overlapOrigins);
 
         if (overlapFailure) {
@@ -1327,9 +1420,19 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (cached !== undefined) return cached;
 
-        const area = first.type === "ellipse"
-            ? second.type === "ellipse" ? getEllipseOverlapArea(getEllipseGeometry(first), getEllipseGeometry(second), budget) : getEllipsePolygonOverlapArea(getEllipseGeometry(first), getPolygonGeometry(second), budget)
-            : second.type === "ellipse" ? getEllipsePolygonOverlapArea(getEllipseGeometry(second), getPolygonGeometry(first), budget) : getPolygonOverlapArea(getPolygonGeometry(first), getPolygonGeometry(second), budget);
+        let area;
+
+        if (first.type === "ellipse") {
+            if (second.type === "ellipse") {
+                area = getEllipseOverlapArea(getEllipseGeometry(first), getEllipseGeometry(second), budget);
+            } else {
+                area = getEllipsePolygonOverlapArea(getEllipseGeometry(first), getPolygonGeometry(second), budget);
+            }
+        } else if (second.type === "ellipse") {
+            area = getEllipsePolygonOverlapArea(getEllipseGeometry(second), getPolygonGeometry(first), budget);
+        } else {
+            area = getPolygonOverlapArea(getPolygonGeometry(first), getPolygonGeometry(second), budget);
+        }
 
         if (area === null) return null;
 
@@ -1401,7 +1504,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                 if (!second) continue;
 
-                if (first === second || changed.has(second.id) && first.id > second.id) {
+                if (first === second || (changed.has(second.id) && first.id > second.id)) {
                     continue;
                 }
 
@@ -1518,7 +1621,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- History ------------------------------------------------------------------------------------------------
+    // region --- History ----------------------------------------------------------------------------------------------
     function startTransaction(): boolean {
         if (!isMutable() || transaction || gesture || editingId || labelEditing || vertexEditingId || lineDraft || arrowDraft) {
             return false;
@@ -1609,7 +1712,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function clearHistory(): boolean {
-        if (!isMutable() || transaction || !undoStack.length && !redoStack.length) {
+        if (!isMutable() || transaction || (!undoStack.length && !redoStack.length)) {
             return false;
         }
 
@@ -1628,7 +1731,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             groups: shapeGroups.slice(),
             background: documentBackground,
             selectedIds: selectedIds.slice(),
-            lineStart: lineDraft ? { ...lineDraft.start } : null,
+            lineStart: lineDraft ? { x: lineDraft.start.x, y: lineDraft.start.y } : null,
         };
     }
 
@@ -1641,10 +1744,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         lineDraft = configValues.tools.activeTool === "line" && snapshot.lineStart
             ? {
                     start: {
-                        ...snapshot.lineStart,
+                        x: snapshot.lineStart.x,
+                        y: snapshot.lineStart.y,
                     },
                     preview: {
-                        ...snapshot.lineStart,
+                        x: snapshot.lineStart.x,
+                        y: snapshot.lineStart.y,
                     },
                 }
             : null;
@@ -1686,7 +1791,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Document Serialization ---------------------------------------------------------------------------------
+    // region --- Document Serialization -------------------------------------------------------------------------------
     function getSerializedDocument(): CanvasSerializedDocument {
         return {
             version: 1,
@@ -1746,7 +1851,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     ...shape.style,
                     textColor: shape.style.textColor === undefined ? shape.style.stroke : shape.style.textColor,
                 },
-                label: shape.label === undefined || typeof shape.label === "string" && !shape.label.trim() ? "Label" : shape.label,
+                label: shape.label === undefined || (typeof shape.label === "string" && !shape.label.trim()) ? "Label" : shape.label,
             });
 
             if (ids.has(parsed.id)) {
@@ -1818,7 +1923,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Coordinates and Bounds ---------------------------------------------------------------------------------
+    // region --- Coordinates and Bounds -------------------------------------------------------------------------------
     function getCanvasPointFromViewport(x: number, y: number): CanvasPoint {
         validatePoint({
             x: x,
@@ -1874,7 +1979,16 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function getShapeBounds(id: string): CanvasBounds | null {
         const shape = shapesById.get(id);
 
-        return shape ? { ...getBounds(shape) } : null;
+        if (!shape) return null;
+
+        const bounds = getBounds(shape);
+
+        return {
+            x: bounds.x,
+            y: bounds.y,
+            width: bounds.width,
+            height: bounds.height,
+        };
     }
 
     function getBounds(shape: CanvasShape): CanvasBounds {
@@ -1899,7 +2013,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const points = shape.type === "arrow"
                 ? shape.points.concat(getArrowHead(shape).map(function (point) {
                         return ({
-                            ...point,
+                            x: point.x,
+                            y: point.y,
                             pressure: 0.5,
                         });
                     }))
@@ -1937,7 +2052,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Shape Labels -------------------------------------------------------------------------------------------
+    // region --- Shape Labels -----------------------------------------------------------------------------------------
     function getShapeLabel(shape: CanvasShape, groups = groupsById, preview = false): CanvasShapeLabel | null {
         if (destroyed) return null;
 
@@ -1975,7 +2090,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const cached = shapeLabelCache.get(shape);
 
-        if (cached === null || cached && cached.text === text && cached.groupText === groupText) {
+        if (cached === null || (cached && cached.text === text && cached.groupText === groupText)) {
             return cached;
         }
 
@@ -2053,10 +2168,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         } finally {
             context.restore();
         }
-        const iconWidth = iconEnabled ? shapeLabelIconSize + (text ? shapeLabelIconGap : 0) : 0;
+        const iconGap = text ? shapeLabelIconGap : 0;
+        const iconWidth = iconEnabled ? shapeLabelIconSize + iconGap : 0;
         const nameWidth = width + iconWidth;
         const hasFirstRow = !!text || iconEnabled;
-        const nameHeight = Math.max(text ? configValues.shapes.label.text.fontSize * configValues.shapes.label.text.lineHeight : 0, iconEnabled ? shapeLabelIconSize : 0);
+        const textHeight = text ? configValues.shapes.label.text.fontSize * configValues.shapes.label.text.lineHeight : 0;
+        const nameHeight = Math.max(textHeight, iconEnabled ? shapeLabelIconSize : 0);
         const groupHeight = groupText ? configValues.shapes.groupLabel.text.fontSize * configValues.shapes.groupLabel.text.lineHeight : 0;
         const groupOffset = hasFirstRow && groupText ? (nameHeight + groupHeight) / 2 + 2 : 0;
         const label: CanvasShapeLabel = {
@@ -2108,7 +2225,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const offset = clearance + (Math.abs(nx) * label.width / 2 + Math.abs(ny) * (label.height - label.firstHeight / 2 + label.iconRise) + 6) / zoom;
 
         return {
-            ...label,
+            text: label.text,
+            groupText: label.groupText,
+            nameWidth: label.nameWidth,
+            groupWidth: label.groupWidth,
+            nameHeight: label.nameHeight,
+            groupHeight: label.groupHeight,
+            firstHeight: label.firstHeight,
+            groupOffset: label.groupOffset,
+            iconWidth: label.iconWidth,
+            iconRise: label.iconRise,
+            width: label.width,
+            height: label.height,
             center: {
                 x: label.center.x + nx * offset,
                 y: label.center.y + ny * offset,
@@ -2201,7 +2329,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         let icon = shapeLabelIcons.get(shape.locked);
 
         if (label.iconWidth && !icon) {
-            icon = createLockIcon(shape.locked);
+
+            // Lucide lock and lock-open share the same body.
+            icon = new Path2D(shape.locked ? "M7 11V7a5 5 0 0 1 10 0v4" : "M7 11V7a5 5 0 0 1 9.9-1");
+
+            icon.roundRect(3, 11, 18, 11, 2);
 
             shapeLabelIcons.set(shape.locked, icon);
         }
@@ -2250,7 +2382,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Spatial Index ------------------------------------------------------------------------------------------
+    // region --- Spatial Index ----------------------------------------------------------------------------------------
     function getCellKeys(bounds: CanvasBounds): string[] | null {
         const left = Math.floor(bounds.x / 256), right = Math.floor((bounds.x + bounds.width) / 256);
         const top = Math.floor(bounds.y / 256), bottom = Math.floor((bounds.y + bounds.height) / 256);
@@ -2336,7 +2468,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Hit Testing --------------------------------------------------------------------------------------------
+    // region --- Hit Testing ------------------------------------------------------------------------------------------
     /** Coordinates are in document units; tolerance is in viewport CSS pixels. */
 
     function getShapeAtPoint(x: number, y: number, tolerance = 6): string | null {
@@ -2542,7 +2674,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return (shape.type === "arrow" || shape.style.strokeWidth > 0) && isColorVisible(shape.style.stroke);
         }
 
-        if (shape.type !== "text" && shape.style.strokeWidth > 0 && isColorVisible(shape.style.stroke) || (shape.type === "text" || !!shape.text) && isColorVisible(shape.style.textColor)) {
+        if ((shape.type !== "text" && shape.style.strokeWidth > 0 && isColorVisible(shape.style.stroke)) || ((shape.type === "text" || !!shape.text) && isColorVisible(shape.style.textColor))) {
             return true;
         }
 
@@ -2589,7 +2721,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return false;
         }
 
-        const filled = (shape.type !== "text" && isColorVisible(shape.style.fill)) || (shape.type === "text" || !!shape.text) && isColorVisible(shape.style.textColor);
+        const filled = (shape.type !== "text" && isColorVisible(shape.style.fill)) || ((shape.type === "text" || !!shape.text) && isColorVisible(shape.style.textColor));
         const edgeMargin = tolerance + (hasStroke ? shape.style.strokeWidth / 2 : 0);
 
         if (shape.type === "ellipse") {
@@ -2637,7 +2769,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         if (shape.type === "polygon") {
             const polygon = getShapePolygon(shape);
             const corners = getBoundsCorners(bounds);
-            const filled = isColorVisible(shape.style.fill) || !!shape.text && isColorVisible(shape.style.textColor);
+            const filled = isColorVisible(shape.style.fill) || (!!shape.text && isColorVisible(shape.style.textColor));
 
             if (filled && (polygon.some(function (point) { return isPointInBounds(point, bounds); }) || corners.some(function (point) { return isPointInPolygon(point, polygon); }))) {
                 return true;
@@ -2678,11 +2810,17 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const path = ["draw", "line", "arrow"].includes(shape.type);
-        const points = path
-            ? (shape.type === "arrow" && !radius ? [] : shape.type === "draw" ? getStrokeSamples(shape) : shape.points).map(function (point) {
-                    return getWorldPoint(shape, point);
-                })
-            : getShapePolygon(shape);
+        let points: CanvasPoint[];
+
+        if (!path) {
+            points = getShapePolygon(shape);
+        } else if (shape.type === "arrow" && !radius) {
+            points = [];
+        } else {
+            const samples = shape.type === "draw" ? getStrokeSamples(shape) : shape.points;
+
+            points = samples.map(function (point) { return getWorldPoint(shape, point); });
+        }
 
         if (points.some(function (point) {
             return isPointInBounds(point, bounds);
@@ -2749,7 +2887,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function getInitialConfig(): CanvasConfigValues {
         const values = getMergedConfigValue(getDefaultConfig(), {
             readOnly: initialReadOnly,
@@ -2775,7 +2913,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function getConfigSnapshot(): CanvasConfigSnapshot {
-        const { events: _events, ...snapshot } = configValues;
+        const snapshot: CanvasConfigSnapshot & { events?: CanvasConfigValues["events"] } = Object.assign({}, configValues);
+
+        delete snapshot.events;
 
         return getFrozenCopy(snapshot);
     }
@@ -2846,7 +2986,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const navigation = configValues.viewport;
             const requestedCamera = navigation.camera;
 
-            if (gesture?.mode === "panning" && (!navigation.pan.enabled || !navigation.pan.dragPan.enabled) || gesture?.mode === "pinching" && (!navigation.zoom.enabled || !navigation.zoom.pinch.enabled)) {
+            if ((gesture?.mode === "panning" && (!navigation.pan.enabled || !navigation.pan.dragPan.enabled)) || (gesture?.mode === "pinching" && (!navigation.zoom.enabled || !navigation.zoom.pinch.enabled))) {
                 applyGestureCancellation();
 
                 if (!isEqual(previousCamera, requestedCamera)) {
@@ -2864,7 +3004,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 };
 
                 gesture.camera = {
-                    ...navigation.camera,
+                    zoom: navigation.camera.zoom,
+                    x: navigation.camera.x,
+                    y: navigation.camera.y,
                 };
                 gesture.origin = midpoint;
                 gesture.start = getCanvasPointFromViewport(midpoint.x, midpoint.y);
@@ -2927,7 +3069,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Camera -------------------------------------------------------------------------------------------------
+    // region --- Camera -----------------------------------------------------------------------------------------------
     function setCamera(value: Partial<CanvasCamera>): boolean {
         if (!isMutable()) return false;
 
@@ -2960,8 +3102,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const point = getCanvasPointFromViewport(x, y);
         const next = Math.max(configValues.viewport.zoom.min, Math.min(configValues.viewport.zoom.max, zoom));
 
+        const pan = getClampedPan(x - point.x * next, y - point.y * next);
+
         return setCamera({
-            ...getClampedPan(x - point.x * next, y - point.y * next),
+            x: pan.x,
+            y: pan.y,
             zoom: next,
         });
     }
@@ -3015,7 +3160,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Tools and Style ----------------------------------------------------------------------------------------
+    // region --- Tools and Style --------------------------------------------------------------------------------------
     function setTool(value: CanvasTool | null): boolean {
         if (!isMutable()) return false;
 
@@ -3070,11 +3215,21 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         return true;
     }
 
-    function getDefinedStyle(value: Partial<CanvasStyle>): Partial<CanvasStyle> {
-        return Object.fromEntries(Object
-            .entries(value)
-            .filter(function ([, value]) { return value !== undefined; }),
-        );
+    function getUpdatedStyle(base: CanvasStyle, patch: Partial<CanvasStyle> = {}, note = false): CanvasStyle {
+        const fill = note ? "#fef08a" : base.fill;
+
+        return {
+            stroke: patch.stroke ?? base.stroke,
+            textColor: patch.textColor ?? base.textColor,
+            fill: patch.fill ?? fill,
+            strokeWidth: patch.strokeWidth ?? base.strokeWidth,
+            dash: patch.dash ?? base.dash,
+            fontFamily: patch.fontFamily ?? base.fontFamily,
+            fontSize: patch.fontSize ?? base.fontSize,
+            fontWeight: patch.fontWeight ?? base.fontWeight,
+            textAlign: patch.textAlign ?? base.textAlign,
+            lineHeight: patch.lineHeight ?? base.lineHeight,
+        };
     }
 
     function getShapeStyle(): CanvasStyle {
@@ -3083,7 +3238,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Measurements -------------------------------------------------------------------------------------------
+    // region --- Measurements -----------------------------------------------------------------------------------------
     function formatMeasurement(value: number, unit?: CanvasMeasurementUnit): CanvasMeasurement | null {
         validateNumber(value, "measurement value", 0, Number.MAX_VALUE);
 
@@ -3194,7 +3349,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Annotation Placement -----------------------------------------------------------------------------------
+    // region --- Annotation Placement ---------------------------------------------------------------------------------
     function getAnnotationLayout(exporting = false): CanvasAnnotationLayout {
         if (destroyed) {
             return {
@@ -3322,7 +3477,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 const label = labels.get(annotation.shapeId)!;
 
                 layout.labels.set(annotation.shapeId, {
-                    ...label,
+                    text: label.text,
+                    groupText: label.groupText,
+                    nameWidth: label.nameWidth,
+                    groupWidth: label.groupWidth,
+                    nameHeight: label.nameHeight,
+                    groupHeight: label.groupHeight,
+                    firstHeight: label.firstHeight,
+                    groupOffset: label.groupOffset,
+                    iconWidth: label.iconWidth,
+                    iconRise: label.iconRise,
+                    width: label.width,
+                    height: label.height,
                     center: {
                         x: annotation.center.x / zoom,
                         y: (annotation.center.y - (label.height - label.firstHeight - label.iconRise) / 2) / zoom,
@@ -3500,7 +3666,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             });
         }
 
-        addAnnotationEdges(obstacles, points, !open, shape.style.strokeWidth * (shape.type === "draw" ? 2 : 1), zoom, shape.type === "polygon" ? shape.id : undefined);
+        const strokeScale = shape.type === "draw" ? 2 : 1;
+
+        addAnnotationEdges(obstacles, points, !open, shape.style.strokeWidth * strokeScale, zoom, shape.type === "polygon" ? shape.id : undefined);
 
         if (shape.type === "arrow" && stroke) {
             const head = getArrowHead(shape).map(function (point) { return getWorldPoint(shape, point); });
@@ -3573,7 +3741,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Grid ---------------------------------------------------------------------------------------------------
+    // region --- Grid -------------------------------------------------------------------------------------------------
     function applyGrid(target: CanvasRenderingContext2D) {
         const spacing = configValues.grid.size * configValues.viewport.camera.zoom;
         const { start: start, end: end } = configValues.grid.fade;
@@ -3607,7 +3775,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Snapping -----------------------------------------------------------------------------------------------
+    // region --- Snapping ---------------------------------------------------------------------------------------------
     function getSnappedDelta(bounds: CanvasBounds, delta: CanvasPoint, excluded: Set<string>, axis: "x" | "y" | null): CanvasPoint {
         snapLines = [];
         const { x: x, y: y } = getGridTranslation(bounds, delta, axis);
@@ -3620,13 +3788,15 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const moved = {
-            ...bounds,
+            width: bounds.width,
+            height: bounds.height,
             x: bounds.x + x,
             y: bounds.y + y,
         };
+        const horizontalGuides = axis === "y" ? [] : [moved.x, moved.x + moved.width / 2, moved.x + moved.width];
         const adjustment = getAlignmentDelta(
             moved,
-            axis === "y" ? [] : [moved.x, moved.x + moved.width / 2, moved.x + moved.width],
+            horizontalGuides,
             axis === "x" ? [] : [moved.y, moved.y + moved.height / 2, moved.y + moved.height],
             excluded,
             {
@@ -3741,7 +3911,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Selection ----------------------------------------------------------------------------------------------
+    // region --- Selection --------------------------------------------------------------------------------------------
     function setSelection(ids: string[]): boolean {
         if (!isMutable() || gesture || editingId || labelEditing || vertexEditingId || lineDraft || arrowDraft) {
             return false;
@@ -3876,7 +4046,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const id = createId("group");
         const next = shapes.map(function (shape) {
-            return members.has(shape.id) ? { ...shape, groupId: id } : shape;
+            return members.has(shape.id) ? createShapeCopy(shape, { groupId: id }) : shape;
         });
 
         return applyDocument(next, documentBackground, true, undefined, false, shapeGroups.concat({
@@ -3900,7 +4070,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const groups = shapeGroups.map(function (group) {
-            return group.id === id ? { ...group, label: label } : group;
+            return group.id === id
+                ? {
+                        id: group.id,
+                        shapeIds: group.shapeIds,
+                        label: label,
+                    }
+                : group;
         });
 
         return applyDocument(shapes, documentBackground, true, undefined, false, groups);
@@ -3916,7 +4092,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const next = shapes.map(function (shape) {
-            return shape.groupId === id ? { ...shape, groupId: null } : shape;
+            return shape.groupId === id ? createShapeCopy(shape, { groupId: null }) : shape;
         });
 
         return applyDocument(next, documentBackground, true, undefined, false, shapeGroups.filter(function (group) { return group.id !== id; }));
@@ -3940,9 +4116,17 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const next = shapes.map(function (shape) {
-            const groupId = members.has(shape.id) ? id : shape.groupId === id ? null : shape.groupId;
+            let groupId;
 
-            return groupId === shape.groupId ? shape : { ...shape, groupId: groupId };
+            if (members.has(shape.id)) {
+                groupId = id;
+            } else if (shape.groupId === id) {
+                groupId = null;
+            } else {
+                groupId = shape.groupId;
+            }
+
+            return groupId === shape.groupId ? shape : createShapeCopy(shape, { groupId: groupId });
         });
 
         return applyDocument(next);
@@ -4211,21 +4395,21 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                 if (binding && ids.has(binding.shapeId)) {
                     bindings[end] = {
-                        ...binding,
+                        anchorX: binding.anchorX,
+                        anchorY: binding.anchorY,
                         shapeId: ids.get(binding.shapeId)!,
                     };
                 }
             }
 
-            return {
-                ...shape,
+            return createShapeCopy(shape, {
                 id: ids.get(shape.id)!,
                 x: shape.x + offset.x,
                 y: shape.y + offset.y,
                 locked: false,
                 groupId: shape.groupId ? groups.get(shape.groupId)! : null,
                 bindings: bindings,
-            };
+            });
         });
 
         if (!isMutable()) return false;
@@ -4335,11 +4519,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         for (const offset of offsets.slice(0, 256)) {
             const moved = offset.x || offset.y
                 ? copies.map(function (shape) {
-                        return {
-                            ...shape,
+                        return createShapeCopy(shape, {
                             x: shape.x + offset.x,
                             y: shape.y + offset.y,
-                        };
+                        });
                     })
                 : copies;
             const next = getBoundShapes(shapes.concat(moved));
@@ -4371,7 +4554,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Selection Overlays -------------------------------------------------------------------------------------
+    // region --- Selection Overlays -----------------------------------------------------------------------------------
     function getSelectionFrame(): {
         bounds: CanvasBounds
         rotation: number
@@ -4584,7 +4767,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         target.strokeStyle = resolveColor(guide.color);
         target.lineWidth = guide.width / configValues.viewport.camera.zoom;
 
-        target.setLineDash((guide.dash === "dashed" ? [4, 3] : guide.dash === "dotted" ? [1, 3] : []).map(function (value) { return value / configValues.viewport.camera.zoom; }));
+        const pattern = guide.dash === "dashed" ? [4, 3] : [1, 3];
+        const dash = guide.dash === "dashed" || guide.dash === "dotted" ? pattern : [];
+
+        target.setLineDash(dash.map(function (value) { return value / configValues.viewport.camera.zoom; }));
 
         target.lineCap = guide.dash === "dotted" ? "round" : "butt";
         target.globalAlpha = getPulseOpacity(guide.pulse);
@@ -4611,7 +4797,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Arrow Bindings -----------------------------------------------------------------------------------------
+    // region --- Arrow Bindings ---------------------------------------------------------------------------------------
     function setArrowBinding(id: string, end: "start" | "end", binding: CanvasBinding | null): boolean {
         if (!isMutable()) return false;
 
@@ -4627,7 +4813,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         return setShape(id, {
             bindings: {
-                ...shape.bindings,
+                start: shape.bindings.start,
+                end: shape.bindings.end,
                 [end]: binding,
             },
         });
@@ -4672,12 +4859,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }));
 
         return next.map(function (shape) {
-            if (shape.type !== "arrow" || !shape.bindings.start && !shape.bindings.end) {
+            if (shape.type !== "arrow" || (!shape.bindings.start && !shape.bindings.end)) {
                 return shape;
             }
 
             const bindings = {
-                ...shape.bindings,
+                start: shape.bindings.start,
+                end: shape.bindings.end,
             };
 
             if (shape.locked) {
@@ -4689,7 +4877,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     }
                 }
 
-                return isEqual(shape.bindings, bindings) ? shape : { ...shape, bindings: bindings };
+                return isEqual(shape.bindings, bindings)
+                    ? shape
+                    : createShapeCopy(shape, {
+                            bindings: bindings,
+                        });
             }
 
             const points = shape.points.map(function (point) {
@@ -4725,7 +4917,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                     bindings[end] = anchorX >= 0 && anchorX <= 1 && anchorY >= 0 && anchorY <= 1
                         ? {
-                                ...binding,
+                                shapeId: binding.shapeId,
                                 anchorX: anchorX,
                                 anchorY: anchorY,
                             }
@@ -4734,9 +4926,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
 
             const bounds = getPointBounds(points);
-            const updated = {
-                ...shape,
-                ...bounds,
+            const updated = createShapeCopy(shape, {
+                x: bounds.x,
+                y: bounds.y,
                 width: Math.max(0.01, bounds.width),
                 height: Math.max(0.01, bounds.height),
                 rotation: 0,
@@ -4748,7 +4940,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                         pressure: 0.5,
                     });
                 }),
-            };
+            });
 
             return isEqual(shape, updated) ? shape : updated;
         });
@@ -4756,7 +4948,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Rendering ----------------------------------------------------------------------------------------------
+    // region --- Rendering --------------------------------------------------------------------------------------------
     function isPulseAnimated(pulse: CanvasPulseConfig): boolean {
         return !reducedMotion?.matches && !!ownerWindow?.requestAnimationFrame && pulse.minOpacity < 1;
     }
@@ -5149,7 +5341,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             target.lineCap = "round";
             target.lineJoin = "round";
 
-            target.setLineDash(shape.style.dash === "dashed" ? [shape.style.strokeWidth * 4, shape.style.strokeWidth * 3] : shape.style.dash === "dotted" ? [0, shape.style.strokeWidth * 2] : []);
+            if (shape.style.dash === "dashed") {
+                target.setLineDash([shape.style.strokeWidth * 4, shape.style.strokeWidth * 3]);
+            } else if (shape.style.dash === "dotted") {
+                target.setLineDash([0, shape.style.strokeWidth * 2]);
+            } else {
+                target.setLineDash([]);
+            }
 
             if (shape.type === "draw") {
                 applyStroke(target, shape);
@@ -5188,12 +5386,20 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                 const interactive = target === context;
                 const selected = interactive && selectedPaintIds.has(shape.id);
-                const fill = selected ? configValues.shapes.selected.fill ?? shape.style.fill : interactive && hoveredId === shape.id ? configValues.shapes.hover.fill ?? shape.style.fill : shape.style.fill;
+                let fill;
+
+                if (selected) {
+                    fill = configValues.shapes.selected.fill ?? shape.style.fill;
+                } else if (interactive && hoveredId === shape.id) {
+                    fill = configValues.shapes.hover.fill ?? shape.style.fill;
+                } else {
+                    fill = shape.style.fill;
+                }
 
                 target.fillStyle = resolveColor(fill);
 
                 if (fill !== "transparent") {
-                    if ((selected || interactive && hoveredId === shape.id) && isColorVisible(fill)) {
+                    if ((selected || (interactive && hoveredId === shape.id)) && isColorVisible(fill)) {
                         const pulse = selected ? configValues.shapes.selected.pulse : configValues.shapes.hover.pulse;
 
                         target.globalAlpha = shape.opacity * getPulseOpacity(pulse);
@@ -5226,7 +5432,16 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 target.textBaseline = "top";
                 target.textAlign = shape.style.textAlign;
                 target.fillStyle = resolveColor(shape.style.textColor);
-                const x = shape.style.textAlign === "left" ? padding : shape.style.textAlign === "center" ? shape.width / 2 : shape.width - padding;
+                let x;
+
+                if (shape.style.textAlign === "left") {
+                    x = padding;
+                } else if (shape.style.textAlign === "center") {
+                    x = shape.width / 2;
+                } else {
+                    x = shape.width - padding;
+                }
+
                 const lines = getTextLines(target, shape);
 
                 if (shape.type === "polygon") {
@@ -5279,7 +5494,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Polygon Editing ----------------------------------------------------------------------------------------
+    // region --- Polygon Editing --------------------------------------------------------------------------------------
     function isGridSnappingEnabled(): boolean {
         return configValues.grid.enabled && configValues.grid.snapping.enabled;
     }
@@ -5291,7 +5506,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function getSnappedPoint(point: CanvasPoint): CanvasPoint {
         if (!isGridSnappingEnabled()) {
             return {
-                ...point,
+                x: point.x,
+                y: point.y,
             };
         }
 
@@ -5304,7 +5520,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     function getGridTranslation(bounds: CanvasBounds, delta: CanvasPoint, axis: "x" | "y" | null): CanvasPoint {
         if (!isGridSnappingEnabled()) {
             return {
-                ...delta,
+                x: delta.x,
+                y: delta.y,
             };
         }
 
@@ -5358,7 +5575,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const snapped = shape.points.map(function (vertex) { return getSnappedPoint(getWorldPoint(shape, vertex)); });
 
-        if (!snapped.every(isDocumentPoint) || shape.type === "polygon" && !isValidPolygon(snapped)) {
+        if (!snapped.every(isDocumentPoint) || (shape.type === "polygon" && !isValidPolygon(snapped))) {
             return null;
         }
 
@@ -5376,7 +5593,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         next.points = next.points.map(function (vertex, index) {
             return {
-                ...vertex,
+                x: vertex.x,
+                y: vertex.y,
                 pressure: shape.points[index].pressure,
             };
         });
@@ -5384,33 +5602,37 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function hasGridGeometry(shape: CanvasShape): boolean {
-        const points = shape.points.length
-            ? shape.points
-            : ["text", "note"].includes(shape.type)
-                    ? [
-                            {
-                                x: 0,
-                                y: 0,
-                            },
-                        ]
-                    : [
-                            {
-                                x: 0,
-                                y: 0,
-                            },
-                            {
-                                x: shape.width,
-                                y: 0,
-                            },
-                            {
-                                x: shape.width,
-                                y: shape.height,
-                            },
-                            {
-                                x: 0,
-                                y: shape.height,
-                            },
-                        ];
+        let points;
+
+        if (shape.points.length) {
+            points = shape.points;
+        } else if (["text", "note"].includes(shape.type)) {
+            points = [
+                {
+                    x: 0,
+                    y: 0,
+                },
+            ];
+        } else {
+            points = [
+                {
+                    x: 0,
+                    y: 0,
+                },
+                {
+                    x: shape.width,
+                    y: 0,
+                },
+                {
+                    x: shape.width,
+                    y: shape.height,
+                },
+                {
+                    x: 0,
+                    y: shape.height,
+                },
+            ];
+        }
 
         return points.every(function (point) {
             const world = getWorldPoint(shape, point);
@@ -5460,7 +5682,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (!(configValues.alignment.enabled && configValues.alignment.snapping.enabled)) {
             return {
-                ...point,
+                x: point.x,
+                y: point.y,
             };
         }
 
@@ -5479,7 +5702,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         for (const id of candidates) {
             const shape = shapesById.get(id)!;
 
-            if (!shape.visible || shape.type !== "polygon" && shape.type !== "line") {
+            if (!shape.visible || (shape.type !== "polygon" && shape.type !== "line")) {
                 continue;
             }
 
@@ -5513,7 +5736,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         return vertex ?? edge ?? {
-            ...point,
+            x: point.x,
+            y: point.y,
         };
     }
 
@@ -5538,7 +5762,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                 const shape = shapesById.get(id)!;
 
-                if (!shape.visible || shape.type !== "line" && shape.type !== "polygon") {
+                if (!shape.visible || (shape.type !== "line" && shape.type !== "polygon")) {
                     continue;
                 }
 
@@ -5653,7 +5877,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const line = parseShape({
             type: "line",
-            ...bounds,
+            x: bounds.x,
+            y: bounds.y,
             width: Math.max(0.01, bounds.width),
             height: Math.max(0.01, bounds.height),
             points: [start, end].map(function (point) {
@@ -5716,7 +5941,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
             const polygon = parseShape({
                 type: "polygon",
-                ...faceBounds,
+                x: faceBounds.x,
+                y: faceBounds.y,
                 width: Math.max(0.01, faceBounds.width),
                 height: Math.max(0.01, faceBounds.height),
                 points: face.points.map(function (point) {
@@ -5760,10 +5986,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
 
             replacements.set(id, remainders.map(function (points) {
-                const result = getRebasedPolygon({
-                    ...source,
+                const result = getRebasedPolygon(createShapeCopy(source, {
                     id: createId(),
-                }, points.map(function (point) { return getLocalPoint(source, point); }));
+                }), points.map(function (point) { return getLocalPoint(source, point); }));
                 const first = getWorldPoint(source, source.points[0]), last = getWorldPoint(source, source.points[1]);
                 const lengthSquared = (last.x - first.x) ** 2 + (last.y - first.y) ** 2;
 
@@ -5771,7 +5996,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     const fraction = Math.max(0, Math.min(1, ((points[vertex].x - first.x) * (last.x - first.x) + (points[vertex].y - first.y) * (last.y - first.y)) / lengthSquared));
 
                     return {
-                        ...point,
+                        x: point.x,
+                        y: point.y,
                         pressure: source.points[0].pressure + (source.points[1].pressure - source.points[0].pressure) * fraction,
                     };
                 });
@@ -5793,7 +6019,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return false;
         }
 
-        lineDraft = polygons.length ? null : { start: { ...end }, preview: { ...end } };
+        lineDraft = polygons.length
+            ? null
+            : {
+                    start: {
+                        x: end.x,
+                        y: end.y,
+                    },
+                    preview: {
+                        x: end.x,
+                        y: end.y,
+                    },
+                };
         return true;
     }
 
@@ -5816,7 +6053,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             lineDraft = {
                 start: next,
                 preview: {
-                    ...next,
+                    x: next.x,
+                    y: next.y,
                 },
             };
             return;
@@ -5930,7 +6168,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function addPolygonVertex(id: string, edgeIndex: number, point?: CanvasPoint): boolean {
-        if (!isMutable() || gesture || editingId || labelEditing || lineDraft || arrowDraft || vertexEditingId && vertexEditingId !== id) {
+        if (!isMutable() || gesture || editingId || labelEditing || lineDraft || arrowDraft || (vertexEditingId && vertexEditingId !== id)) {
             return false;
         }
 
@@ -5966,7 +6204,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const points = shape.points.slice();
 
         points.splice(edgeIndex + 1, 0, {
-            ...vertex,
+            x: vertex.x,
+            y: vertex.y,
             pressure: 0.5,
         });
 
@@ -5984,7 +6223,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function removePolygonVertex(id: string, vertexIndex: number): boolean {
-        if (!isMutable() || gesture || editingId || labelEditing || lineDraft || arrowDraft || vertexEditingId && vertexEditingId !== id) {
+        if (!isMutable() || gesture || editingId || labelEditing || lineDraft || arrowDraft || (vertexEditingId && vertexEditingId !== id)) {
             return false;
         }
 
@@ -6040,7 +6279,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Shape Splitting and Merging ----------------------------------------------------------------------------
+    // region --- Shape Splitting and Merging --------------------------------------------------------------------------
     function validateSplitTarget(shape: CanvasShape | undefined): boolean {
         if (!shape || !shape.visible || shape.locked) {
             reportError("split-target-unavailable", "Only visible, unlocked shapes can be split.");
@@ -6120,7 +6359,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const points = getMergedPolygon(sources.map(function (shape) { return getPolygonGeometry(shape).points; }), budget);
 
         if (typeof points === "string") {
-            reportError(points === "limit" ? "merge-check-limit" : "invalid-shape-merge", points === "limit" ? "These shapes are too complex to merge. Simplify their outlines first." : "Select shapes connected by shared edges that form one outline without holes or self-contact.");
+            const errorId = points === "limit" ? "merge-check-limit" : "invalid-shape-merge";
+
+            reportError(errorId, points === "limit" ? "These shapes are too complex to merge. Simplify their outlines first." : "Select shapes connected by shared edges that form one outline without holes or self-contact.");
 
             return false;
         }
@@ -6139,10 +6380,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const bounds = getPointBounds(points);
 
-        if (!hasValidGeometry({
-            ...sources[0],
-            ...bounds,
-        }) || points.some(function (point) { return !isDocumentPoint(point); })) {
+        if (!hasValidGeometry(createShapeCopy(sources[0], {
+            x: bounds.x,
+            y: bounds.y,
+            width: bounds.width,
+            height: bounds.height,
+        })) || points.some(function (point) { return !isDocumentPoint(point); })) {
             reportError("geometry-limit", "The merged outline exceeds the canvas document limits.");
 
             return false;
@@ -6150,7 +6393,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const merged = parseShape({
             type: "polygon",
-            ...bounds,
+            x: bounds.x,
+            y: bounds.y,
+            width: bounds.width,
+            height: bounds.height,
             points: points.map(function (point) {
                 return {
                     x: point.x - bounds.x,
@@ -6195,7 +6441,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function applyShapeSplit(id: string, start: CanvasPoint, end: CanvasPoint, snapToGrid = false, lineAction = false): [string, string] | false {
-        if (!isMutable() || gesture || editingId || labelEditing || vertexEditingId || lineDraft && !lineAction || arrowDraft) {
+        if (!isMutable() || gesture || editingId || labelEditing || vertexEditingId || (lineDraft && !lineAction) || arrowDraft) {
             return false;
         }
 
@@ -6211,7 +6457,15 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const result = getPolygonSplit(getLocalShapePolygon(shape), getLocalPoint(shape, start), getLocalPoint(shape, end));
 
         if (typeof result === "string") {
-            const message = result === "incomplete" ? "Draw the cut from one boundary or outside edge to another, crossing the shape twice." : result === "ambiguous" ? "This cut touches an edge or vertex ambiguously, overlaps the boundary, or crosses it more than twice. Choose a different cut." : "This cut would create a collapsed or too-small polygon. Choose a different cut.";
+            let message;
+
+            if (result === "incomplete") {
+                message = "Draw the cut from one boundary or outside edge to another, crossing the shape twice.";
+            } else if (result === "ambiguous") {
+                message = "This cut touches an edge or vertex ambiguously, overlaps the boundary, or crosses it more than twice. Choose a different cut.";
+            } else {
+                message = "This cut would create a collapsed or too-small polygon. Choose a different cut.";
+            }
 
             reportError("invalid-shape-split", message);
 
@@ -6243,12 +6497,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
 
         const output = result.map(function (points) {
-            return getRebasedPolygon({
-                ...shape,
+            return getRebasedPolygon(createShapeCopy(shape, {
                 type: "polygon",
                 id: createId(),
                 groupId: null,
-            }, points);
+            }), points);
         });
 
         if (output.some(function (polygon) { return !hasValidGeometry(polygon); })) {
@@ -6285,7 +6538,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Shape Drawing ------------------------------------------------------------------------------------------
+    // region --- Shape Drawing ----------------------------------------------------------------------------------------
     function applyDrawPoints(events: PointerEvent[]) {
         const shape = shapesById.get(gesture!.shapeId!)!;
         const gridSize = gesture!.drawGridSize;
@@ -6328,7 +6581,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 addGridStrokePoints(added, last, point, lastPressure, pressure, gridSize, configValues.limits.maxPointsPerShape - shape.points.length);
             } else {
                 added.push({
-                    ...point,
+                    x: point.x,
+                    y: point.y,
                     pressure: pressure,
                 });
             }
@@ -6358,14 +6612,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             });
         }
 
-        const next = {
-            ...shape,
+        const next = createShapeCopy(shape, {
             x: x,
             y: y,
             width: Math.max(0.01, right - x),
             height: Math.max(0.01, bottom - y),
             points: points,
-        };
+        });
 
         applyDocument(shapes.map(function (current) {
             return current.id === next.id ? next : current;
@@ -6381,7 +6634,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         // Follow crossed grid cells with one axis per step; exact corner ties take the horizontal edge first.
         while ((stepsX < countX || stepsY < countY) && points.length < limit) {
-            if (stepsY === countY || stepsX < countX && (stepsX + 0.5) * countY <= (stepsY + 0.5) * countX) {
+            if (stepsY === countY || (stepsX < countX && (stepsX + 0.5) * countY <= (stepsY + 0.5) * countX)) {
                 stepsX++;
             } else {
                 stepsY++;
@@ -6421,9 +6674,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return null;
         }
 
-        const next = getBoundShapes(shapes.concat({
-            ...draft,
-            ...bounds,
+        const next = getBoundShapes(shapes.concat(createShapeCopy(draft, {
+            x: bounds.x,
+            y: bounds.y,
             width: Math.max(0.01, bounds.width),
             height: Math.max(0.01, bounds.height),
             points: [start, end].map(function (vertex) {
@@ -6434,10 +6687,10 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 };
             }),
             bindings: {
-                ...draft.bindings,
+                start: draft.bindings.start,
                 end: target ? getInteractiveBinding(target.id, end) : null,
             },
-        }), true).at(-1)!;
+        })), true).at(-1)!;
 
         return hasValidGeometry(next) ? next : null;
     }
@@ -6587,17 +6840,17 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 y: y,
             },
         ]);
-        const next = {
-            ...shape,
-            ...bounds,
+        const next = createShapeCopy(shape, {
+            x: bounds.x,
+            y: bounds.y,
             width: Math.max(0.01, bounds.width),
             height: Math.max(0.01, bounds.height),
-        };
+        });
 
         if (shape.type === "polygon") {
             next.points = shape.points.map(function (vertex) {
                 return {
-                    ...vertex,
+                    pressure: vertex.pressure,
                     x: vertex.x / shape.width * next.width,
                     y: vertex.y / shape.height * next.height,
                 };
@@ -6625,7 +6878,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         const entries = shapesById.has(snapped.id)
             ? shapes.map(function (old) {
-                    return old.id === snapped.id ? snapped : old;
+                    if (old.id === snapped.id) {
+                        return snapped;
+                    }
+
+                    return old;
                 })
             : shapes.concat(snapped);
 
@@ -6684,14 +6941,24 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Selection Transforms -----------------------------------------------------------------------------------
+    // region --- Selection Transforms ---------------------------------------------------------------------------------
     function applyDrag(point: CanvasPoint, event: PointerEvent) {
         const current = gesture!;
         let delta = {
             x: point.x - current.start.x,
             y: point.y - current.start.y,
         };
-        const axis = event.shiftKey ? (Math.abs(delta.x) >= Math.abs(delta.y) ? "x" : "y") : null;
+        let axis: "x" | "y" | null;
+
+        if (event.shiftKey) {
+            if (Math.abs(delta.x) >= Math.abs(delta.y)) {
+                axis = "x";
+            } else {
+                axis = "y";
+            }
+        } else {
+            axis = null;
+        }
 
         if (event.shiftKey) {
             if (axis === "x") {
@@ -6719,12 +6986,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const updates = new Map(movable.map(function (shape) {
             return [
                 shape.id,
-                {
-                    ...shape,
+                createShapeCopy(shape, {
                     x: shape.x + delta.x,
                     y: shape.y + delta.y,
                     bindings: getTransformBindings(shape, transformed),
-                },
+                }),
             ];
         }));
 
@@ -6753,7 +7019,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             points[index] = endpoint;
             const box = getPointBounds(points);
             const bindings = {
-                ...shape.bindings,
+                start: shape.bindings.start,
+                end: shape.bindings.end,
                 [handle]: null,
             };
 
@@ -6770,9 +7037,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 }
             }
 
-            const next = {
-                ...shape,
-                ...box,
+            const next = createShapeCopy(shape, {
+                x: box.x,
+                y: box.y,
                 width: Math.max(0.01, box.width),
                 height: Math.max(0.01, box.height),
                 rotation: 0,
@@ -6784,7 +7051,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                         pressure: 0.5,
                     });
                 }),
-            };
+            });
             const changed = applyDocument(shapes.map(function (old) {
                 return old.id === shape.id ? next : old;
             }), documentBackground, false);
@@ -6807,9 +7074,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             y: bounds.y + bounds.height / 2,
         };
         const horizontal = handle.includes("w") || handle.includes("e"), vertical = handle.includes("n") || handle.includes("s");
-        const proportional = event.shiftKey || event.ctrlKey || event.metaKey || !single && current.shapes.some(function (shape) {
+        const proportional = event.shiftKey || event.ctrlKey || event.metaKey || (!single && current.shapes.some(function (shape) {
             return shape.rotation % 90 !== 0;
-        });
+        }));
         const local = getRotatedPoint(point, center, -rotation), start = getRotatedPoint(current.start, center, -rotation);
         const dx = local.x - start.x, dy = local.y - start.y;
         let left = bounds.x, top = bounds.y, right = bounds.x + bounds.width, bottom = bounds.y + bounds.height;
@@ -6851,7 +7118,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         let scaleX = (right - left) / Math.max(0.01, bounds.width), scaleY = (bottom - top) / Math.max(0.01, bounds.height);
 
         if (proportional) {
-            const scale = Math.max(horizontal && vertical ? Math.max(Math.abs(scaleX), Math.abs(scaleY)) : Math.abs(horizontal ? scaleX : scaleY), 0.0001);
+            const axisScale = horizontal ? scaleX : scaleY;
+            const scale = Math.max(horizontal && vertical ? Math.max(Math.abs(scaleX), Math.abs(scaleY)) : Math.abs(axisScale), 0.0001);
 
             scaleX = (scaleX < 0 ? -1 : 1) * scale;
             scaleY = (scaleY < 0 ? -1 : 1) * scale;
@@ -6884,8 +7152,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (isGridSnappingEnabled()) {
             const active = {
-                x: handle.includes("w") ? left : handle.includes("e") ? right : (left + right) / 2,
-                y: handle.includes("n") ? top : handle.includes("s") ? bottom : (top + bottom) / 2,
+                x: getHandlePosition(handle, "w", "e", left, right, (left + right) / 2),
+                y: getHandlePosition(handle, "n", "s", top, bottom, (top + bottom) / 2),
             };
             const world = getRotatedPoint(active, center, rotation);
 
@@ -6923,8 +7191,8 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 const anchor = event.altKey
                     ? center
                     : {
-                            x: handle.includes("w") ? bounds.x + bounds.width : handle.includes("e") ? bounds.x : center.x,
-                            y: handle.includes("n") ? bounds.y + bounds.height : handle.includes("s") ? bounds.y : center.y,
+                            x: getHandlePosition(handle, "w", "e", bounds.x + bounds.width, bounds.x, center.x),
+                            y: getHandlePosition(handle, "n", "s", bounds.y + bounds.height, bounds.y, center.y),
                         };
                 const origin = getRotatedPoint(anchor, center, rotation);
                 const distance = Math.hypot(world.x - origin.x, world.y - origin.y);
@@ -7011,8 +7279,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 nextRotation = (nextRotation + 180) % 360;
             }
 
-            let next: CanvasShape = {
-                ...shape,
+            let next: CanvasShape = createShapeCopy(shape, {
                 x: nextCenter.x - width / 2,
                 y: nextCenter.y - height / 2,
                 width: width,
@@ -7020,7 +7287,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 rotation: nextRotation,
                 points: points,
                 bindings: getTransformBindings(shape, transformed),
-            };
+            });
 
             const snapped = getGridSnappedShape(next);
 
@@ -7073,8 +7340,29 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 x: frame.x + frame.width / 2,
                 y: frame.y + frame.height / 2,
             };
-            const x = horizontal ? (handle.includes("w") !== flipHorizontal ? frame.x : frame.x + frame.width) : center.x;
-            const y = vertical ? (handle.includes("n") !== flipVertical ? frame.y : frame.y + frame.height) : center.y;
+            let x;
+
+            if (horizontal) {
+                if (handle.includes("w") !== flipHorizontal) {
+                    x = frame.x;
+                } else {
+                    x = frame.x + frame.width;
+                }
+            } else {
+                x = center.x;
+            }
+
+            let y;
+
+            if (vertical) {
+                if (handle.includes("n") !== flipVertical) {
+                    y = frame.y;
+                } else {
+                    y = frame.y + frame.height;
+                }
+            } else {
+                y = center.y;
+            }
 
             point = getRotatedPoint({
                 x: x,
@@ -7082,14 +7370,16 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }, center, selection.rotation);
             const radians = selection.rotation * Math.PI / 180;
 
-            changesX = horizontal && Math.abs(Math.cos(radians)) > 1e-10 || vertical && Math.abs(Math.sin(radians)) > 1e-10;
-            changesY = horizontal && Math.abs(Math.sin(radians)) > 1e-10 || vertical && Math.abs(Math.cos(radians)) > 1e-10;
+            changesX = (horizontal && Math.abs(Math.cos(radians)) > 1e-10) || (vertical && Math.abs(Math.sin(radians)) > 1e-10);
+            changesY = (horizontal && Math.abs(Math.sin(radians)) > 1e-10) || (vertical && Math.abs(Math.cos(radians)) > 1e-10);
         }
 
         // Resize guides require coincidence; alignment never changes resize geometry.
+        const xGuides = changesX ? [point.x] : [];
+
         getAlignmentDelta(
             bounds,
-            changesX ? [point.x] : [],
+            xGuides,
             changesY ? [point.y] : [],
             excluded,
             {
@@ -7139,13 +7429,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                 return [
                     shape.id,
-                    {
-                        ...shape,
+                    createShapeCopy(shape, {
                         x: nextCenter.x - shape.width / 2,
                         y: nextCenter.y - shape.height / 2,
                         rotation: getNormalizedRotation(shape.rotation + angle),
                         bindings: getTransformBindings(shape, transformed),
-                    },
+                    }),
                 ] as const;
             }));
 
@@ -7165,9 +7454,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Pointer Gestures ---------------------------------------------------------------------------------------
+    // region --- Pointer Gestures -------------------------------------------------------------------------------------
     function resetInteraction(): boolean {
-        if (!isMutable() || !gesture && !lineDraft && !arrowDraft && !vertexEditingId && !labelEditing) {
+        if (!isMutable() || (!gesture && !lineDraft && !arrowDraft && !vertexEditingId && !labelEditing)) {
             return false;
         }
 
@@ -7199,10 +7488,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         notify();
     }
 
-    function getViewportPoint(event: {
-        clientX: number
-        clientY: number
-    }): CanvasPoint {
+    function getViewportPoint(event: Pick<MouseEvent, "clientX" | "clientY">): CanvasPoint {
         const rect = canvas.getBoundingClientRect();
 
         return {
@@ -7250,7 +7536,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 selectedIds = current.selectedIds.slice();
             } else if (current?.mode === "pinching") {
                 configValues.viewport.camera = {
-                    ...current.camera,
+                    zoom: current.camera.zoom,
+                    x: current.camera.x,
+                    y: current.camera.y,
                 };
             }
         }
@@ -7271,12 +7559,27 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         }
     }
 
+    function getHandlePosition(handle: CanvasHandle, start: string, end: string, first: number, last: number, center: number): number {
+        if (handle.includes(start)) return first;
+
+        return handle.includes(end) ? last : center;
+    }
+
     function getHandleCursor(handle: CanvasHandle, rotation: number): string {
         if (handle === "start" || handle === "end" || handle === "rotate") {
             return "crosshair";
         }
 
-        const angle = rotation + (handle === "n" || handle === "s" ? 90 : handle === "e" || handle === "w" ? 0 : handle === "nw" || handle === "se" ? 45 : 135);
+        let angle = rotation;
+
+        if (handle === "n" || handle === "s") {
+            angle += 90;
+        } else if (handle === "nw" || handle === "se") {
+            angle += 45;
+        } else if (handle !== "e" && handle !== "w") {
+            angle += 135;
+        }
+
         const direction = (Math.round(angle / 45) % 4 + 4) % 4;
 
         return ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"][direction];
@@ -7301,7 +7604,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const point = cursorPoint ? getCanvasPointFromViewport(cursorPoint.x, cursorPoint.y) : null;
             const handle = point && !getShapeLabelIconAtPoint(point) && !getLabelTextAtPoint(point) ? getHandleAtPoint(point) : null;
 
-            canvas.style.cursor = handle ? getHandleCursor(handle, getSelectionFrame()!.rotation) : hoveredId ? configValues.readOnly || shapesById.get(hoveredId)?.locked ? "pointer" : "move" : "default";
+            if (handle) {
+                canvas.style.cursor = getHandleCursor(handle, getSelectionFrame()!.rotation);
+            } else if (hoveredId) {
+                canvas.style.cursor = configValues.readOnly || shapesById.get(hoveredId)?.locked ? "pointer" : "move";
+            } else {
+                canvas.style.cursor = "default";
+            }
         } else {
             canvas.style.cursor = configValues.tools.activeTool === null || configValues.tools.activeTool === "hand" ? "default" : "crosshair";
         }
@@ -7317,14 +7626,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             pointerId: event.pointerId,
             pointerType: event.pointerType,
             start: {
-                ...point,
+                x: point.x,
+                y: point.y,
             },
             last: {
-                ...point,
+                x: point.x,
+                y: point.y,
             },
             origin: getViewportPoint(event),
             camera: {
-                ...configValues.viewport.camera,
+                zoom: configValues.viewport.camera.zoom,
+                x: configValues.viewport.camera.x,
+                y: configValues.viewport.camera.y,
             },
             shapes: getSelectionShapes(),
             selectedIds: selectedIds.slice(),
@@ -7363,7 +7676,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        if (gesture?.pointerType === "pen" && event.pointerType === "touch" || gesture?.mode === "pinching" && pointers.size >= 2) {
+        if ((gesture?.pointerType === "pen" && event.pointerType === "touch") || (gesture?.mode === "pinching" && pointers.size >= 2)) {
             return;
         }
 
@@ -7439,7 +7752,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        if (configValues.tools.activeTool === null || configValues.tools.activeTool === "hand" || spacePressed || event.button === 1 || event.button === 5 && !configValues.tools.eraser.enabled) {
+        if (configValues.tools.activeTool === null || configValues.tools.activeTool === "hand" || spacePressed || event.button === 1 || (event.button === 5 && !configValues.tools.eraser.enabled)) {
             if (event.pointerType !== "touch" || (!configValues.viewport.zoom.enabled || !configValues.viewport.zoom.pinch.enabled)) {
                 pointers.delete(event.pointerId);
                 clearPointerCapture(event.pointerId);
@@ -7530,7 +7843,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             return;
         }
 
-        if (configValues.tools.activeTool === "select" && event.button !== 5 || configValues.readOnly) {
+        if ((configValues.tools.activeTool === "select" && event.button !== 5) || configValues.readOnly) {
             const handle = labelIcon || labelText ? null : getHandleAtPoint(point);
 
             if (handle) {
@@ -7759,8 +8072,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     }
                 : current.origin;
 
+            const pan = getClampedPan(midpoint.x - current.start.x * zoom, midpoint.y - current.start.y * zoom);
+
             configValues.viewport.camera = {
-                ...getClampedPan(midpoint.x - current.start.x * zoom, midpoint.y - current.start.y * zoom),
+                x: pan.x,
+                y: pan.y,
                 zoom: zoom,
             };
 
@@ -7775,9 +8091,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         event.preventDefault();
 
         if (current.mode === "panning") {
+            const pan = getClampedPan(current.camera.x + viewportPoint.x - current.origin.x, current.camera.y + viewportPoint.y - current.origin.y);
+
             configValues.viewport.camera = {
-                ...current.camera,
-                ...getClampedPan(current.camera.x + viewportPoint.x - current.origin.x, current.camera.y + viewportPoint.y - current.origin.y),
+                zoom: current.camera.zoom,
+                x: pan.x,
+                y: pan.y,
             };
 
             notify();
@@ -7887,7 +8206,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         marquee = null;
         snapLines = [];
-        const shape = current.shapeId ? shapesById.get(current.shapeId) ?? (current.mode === "creating" ? current.shapes[0] : null) : null;
+        let shape = current.shapeId ? shapesById.get(current.shapeId) ?? null : null;
+
+        if (!shape && current.shapeId && current.mode === "creating") {
+            shape = current.shapes[0];
+        }
 
         if (current.mode === "vertex-dragging") {
             const overlapFailure = applyOverlapPreview();
@@ -7926,7 +8249,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
                     const entries = shapesById.has(next.id)
                         ? shapes.map(function (old) {
-                                return old.id === next.id ? next : old;
+                                if (old.id === next.id) {
+                                    return next;
+                                }
+
+                                return old;
                             })
                         : shapes.concat(next);
 
@@ -7981,13 +8308,21 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const pinching = event.ctrlKey || event.metaKey;
         const zooming = pinching || configValues.viewport.wheel.mode === "zoom";
 
-        if (zooming && (!configValues.viewport.zoom.enabled || pinching && !configValues.viewport.zoom.pinch.enabled) || !zooming && !configValues.viewport.pan.enabled) {
+        if ((zooming && (!configValues.viewport.zoom.enabled || (pinching && !configValues.viewport.zoom.pinch.enabled))) || (!zooming && !configValues.viewport.pan.enabled)) {
             return;
         }
 
         event.preventDefault();
 
-        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.height : 1;
+        let unit;
+
+        if (event.deltaMode === 1) {
+            unit = 16;
+        } else if (event.deltaMode === 2) {
+            unit = viewport.height;
+        } else {
+            unit = 1;
+        }
 
         if (zooming) {
             const point = getViewportPoint(event);
@@ -8106,7 +8441,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 return;
             }
 
-            if (configValues.readOnly || shape.locked || vertexEditingId && vertexEditingId !== id) {
+            if (configValues.readOnly || shape.locked || (vertexEditingId && vertexEditingId !== id)) {
                 return;
             }
 
@@ -8162,7 +8497,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Label Editing ------------------------------------------------------------------------------------------
+    // region --- Label Editing ----------------------------------------------------------------------------------------
     function createLabelEditor() {
         if (destroyed || !ownerDocument.body || typeof ownerDocument.createElement !== "function") {
             return;
@@ -8242,7 +8577,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const shape = shapesById.get(labelEditing.shapeId);
         const enabled = labelEditing.groupId ? configValues.shapes.groupLabel.enabled : configValues.shapes.label.enabled;
 
-        if (!shape || !shape.visible || shape.opacity <= 0 || shape.locked || configValues.readOnly || !enabled || labelEditing.groupId && shape.groupId !== labelEditing.groupId) {
+        if (!shape || !shape.visible || shape.opacity <= 0 || shape.locked || configValues.readOnly || !enabled || (labelEditing.groupId && shape.groupId !== labelEditing.groupId)) {
             resetLabelEditing(false);
 
             return;
@@ -8270,11 +8605,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             lineHeight: `${bounds.height * zoom}px`,
             color: resolveColor(text.color),
             opacity: String(shape.opacity),
-            clipPath: getTextEditorClip({
-                ...shape,
-                ...bounds,
+            clipPath: getTextEditorClip(createShapeCopy(shape, {
+                x: bounds.x,
+                y: bounds.y,
+                width: bounds.width,
+                height: bounds.height,
                 rotation: 0,
-            }, rect),
+            }), rect),
         });
     }
 
@@ -8366,7 +8703,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Text Editing -------------------------------------------------------------------------------------------
+    // region --- Text Editing -----------------------------------------------------------------------------------------
     function startTextEditing(id: string): boolean {
         if (!isMutable() || configValues.tools.activeTool === null || configValues.readOnly || gesture || transaction || editingId || labelEditing || vertexEditingId || lineDraft || arrowDraft) {
             return false;
@@ -8619,15 +8956,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
         const text = textEditor.value
             .slice(0, configValues.limits.maxTextLength)
             .replace(/\r\n?/g, "\n");
-        const height = Math.max(shape.type === "note" ? shape.height : 0.01, getTextHeight({
-            ...shape,
+        const height = Math.max(shape.type === "note" ? shape.height : 0.01, getTextHeight(createShapeCopy(shape, {
             text: text,
-        }));
-        const next = {
-            ...shape,
+        })));
+        const next = createShapeCopy(shape, {
             text: text,
             height: height,
-        };
+        });
 
         applyDocument(shapes.map(function (old) {
             return old.id === shape.id ? next : old;
@@ -8698,7 +9033,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
+    // region --- Keyboard Shortcuts -----------------------------------------------------------------------------------
     function listKeyboardShortcuts(): Array<{
         key: string
         description: string
@@ -8914,12 +9249,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
         if (gesture) return;
 
-        if (configValues.readOnly && (command && key !== "a" && key !== "c" || !command && !["v", "h", "+", "=", "-", "0", "1", "2"].includes(key))) {
+        if (configValues.readOnly && ((command && key !== "a" && key !== "c") || (!command && !["v", "h", "+", "=", "-", "0", "1", "2"].includes(key)))) {
             return;
         }
 
         if (arrowDraft) {
-            if (!event.altKey && (command && key === "z" && !event.shiftKey || !command && key === "backspace")) {
+            if (!event.altKey && ((command && key === "z" && !event.shiftKey) || (!command && key === "backspace"))) {
                 event.preventDefault();
                 applyUndo();
 
@@ -8931,7 +9266,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             }
         }
 
-        if (lineDraft || configValues.tools.activeTool === "line" && !vertexEditingId) {
+        if (lineDraft || (configValues.tools.activeTool === "line" && !vertexEditingId)) {
             if (command && !event.altKey && (key === "z" || key === "y")) {
                 event.preventDefault();
 
@@ -9021,7 +9356,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 return !shape.locked;
             });
 
-            if (!selected.length || transaction && !keyboardTransaction) {
+            if (!selected.length || (transaction && !keyboardTransaction)) {
                 return;
             }
 
@@ -9034,11 +9369,18 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
             pressedArrowKeys.add(key);
 
-            const step = (event.shiftKey ? 10 : 1) * (isGridSnappingEnabled() ? configValues.grid.size : 1);
+            const stepMultiplier = event.shiftKey ? 10 : 1;
+            const step = stepMultiplier * (isGridSnappingEnabled() ? configValues.grid.size : 1);
             const delta = {
-                x: key === "arrowleft" ? -step : key === "arrowright" ? step : 0,
-                y: key === "arrowup" ? -step : key === "arrowdown" ? step : 0,
+                x: 0,
+                y: 0,
             };
+
+            if (key === "arrowleft") delta.x = -step;
+            if (key === "arrowright") delta.x = step;
+            if (key === "arrowup") delta.y = -step;
+            if (key === "arrowdown") delta.y = step;
+
             const { x: x, y: y } = getGridTranslation(getTranslationBounds(selected), delta, delta.x ? "x" : "y");
             const transformed = new Set(selected.map(function (shape) {
                 return shape.id;
@@ -9046,12 +9388,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const updates = new Map(selected.map(function (shape) {
                 return [
                     shape.id,
-                    {
-                        ...shape,
+                    createShapeCopy(shape, {
                         x: shape.x + x,
                         y: shape.y + y,
                         bindings: getTransformBindings(shape, transformed),
-                    },
+                    }),
                 ];
             }));
 
@@ -9083,7 +9424,11 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             const backward = key === "[" || key === "{";
             const edge = event.shiftKey || key === "{" || key === "}";
 
-            setSelectionOrder(backward ? (edge ? "back" : "backward") : (edge ? "front" : "forward"));
+            if (backward) {
+                setSelectionOrder(edge ? "back" : "backward");
+            } else {
+                setSelectionOrder(edge ? "front" : "forward");
+            }
 
             return;
         }
@@ -9206,7 +9551,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Clipboard ----------------------------------------------------------------------------------------------
+    // region --- Clipboard --------------------------------------------------------------------------------------------
     function getClipboard(): CanvasSerializedDocument {
         const selectedSet = new Set(selectedIds);
         const selected = getCopy(getPublishedShapes().filter(function (shape) { return selectedSet.has(shape.id) && shape.visible; }));
@@ -9265,7 +9610,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     }
 
     function handleCopy(event: ClipboardEvent, cut: boolean) {
-        if (!isMutable() || cut && (configValues.readOnly || configValues.tools.activeTool === null) || editingId || labelEditing || vertexEditingId || lineDraft || arrowDraft || gesture || event.defaultPrevented || !event.clipboardData || !selectedIds.length) {
+        if (!isMutable() || (cut && (configValues.readOnly || configValues.tools.activeTool === null)) || editingId || labelEditing || vertexEditingId || lineDraft || arrowDraft || gesture || event.defaultPrevented || !event.clipboardData || !selectedIds.length) {
             return;
         }
 
@@ -9310,7 +9655,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
             data = null;
         }
 
-        if (custom || data && typeof data === "object" && (data as CanvasSerializedDocument).version === 1 && typeof (data as CanvasSerializedDocument).background === "string" && Array.isArray((data as CanvasSerializedDocument).shapes)) {
+        if (custom || (data && typeof data === "object" && (data as CanvasSerializedDocument).version === 1 && typeof (data as CanvasSerializedDocument).background === "string" && Array.isArray((data as CanvasSerializedDocument).shapes))) {
             const same = clipboard && isEqual(clipboard, data);
             const bounds = clipboard?.shapes.length ? getTranslationBounds(clipboard.shapes) : null;
             const offset = getCopyOffset();
@@ -9360,7 +9705,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Image Export -------------------------------------------------------------------------------------------
+    // region --- Image Export -----------------------------------------------------------------------------------------
     async function createImageExport(options: CanvasExportOptions = {}): Promise<Blob | null> {
         if (!isMutable()) return null;
 
@@ -9388,7 +9733,13 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                     .flatMap(function (shape) {
                         const labelBounds = getShapeLabelBounds(shape, 1, layout);
 
-                        return getBoundsCorners(getPaintBounds(shape)).concat(labelBounds ? getBoundsCorners(labelBounds) : []);
+                        const corners = getBoundsCorners(getPaintBounds(shape));
+
+                        if (labelBounds) {
+                            return corners.concat(getBoundsCorners(labelBounds));
+                        }
+
+                        return corners;
                     })
                     .concat(layout.measurements.flatMap(function (label) { return getBoundsCorners(getAnnotationBounds(label)); })),
                 )
@@ -9473,7 +9824,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Viewport -----------------------------------------------------------------------------------------------
+    // region --- Viewport ---------------------------------------------------------------------------------------------
     function syncViewport() {
         if (destroyed) return;
 
@@ -9519,7 +9870,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
         if (overlapPreview) applySnapshot(overlapPreview);
@@ -9714,7 +10065,7 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
     };
 }
 
-// region ----- Geometry and Value Helpers -----------------------------------------------------------------------------
+// region --- Geometry and Value Helpers -------------------------------------------------------------------------------
 
 function getCopy<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
@@ -9989,7 +10340,11 @@ function getMergedConfigValue(current: unknown, patch: unknown, path: string, mu
             throw new TypeError(`createCanvas: required configuration property '${child}' cannot be deleted.`);
         }
 
-        result[key] = Object.hasOwn(update, key) ? getMergedConfigValue(before[key], update[key], child, mutationPath) : mutationPath.join(".") === child ? undefined : before[key];
+        if (Object.hasOwn(update, key)) {
+            result[key] = getMergedConfigValue(before[key], update[key], child, mutationPath);
+        } else {
+            result[key] = mutationPath.join(".") === child ? undefined : before[key];
+        }
     }
 
     return result;
@@ -10721,7 +11076,8 @@ function getSegmentIntersectionPoints(a: CanvasPoint, b: CanvasPoint, c: CanvasP
         for (const point of [a, b, c, d]) {
             if (getSegmentDistance(point, a, b) <= tolerance && getSegmentDistance(point, c, d) <= tolerance && contacts.every(function (other) { return Math.hypot(point.x - other.x, point.y - other.y) > tolerance; })) {
                 contacts.push({
-                    ...point,
+                    x: point.x,
+                    y: point.y,
                 });
             }
         }
@@ -10739,7 +11095,8 @@ function getSegmentIntersectionPoints(a: CanvasPoint, b: CanvasPoint, c: CanvasP
     if (position <= tolerance / length) {
         return [
             {
-                ...a,
+                x: a.x,
+                y: a.y,
             },
         ];
     }
@@ -10747,7 +11104,8 @@ function getSegmentIntersectionPoints(a: CanvasPoint, b: CanvasPoint, c: CanvasP
     if (position >= 1 - tolerance / length) {
         return [
             {
-                ...b,
+                x: b.x,
+                y: b.y,
             },
         ];
     }
@@ -10755,7 +11113,8 @@ function getSegmentIntersectionPoints(a: CanvasPoint, b: CanvasPoint, c: CanvasP
     if (edgePosition <= tolerance / edgeLength) {
         return [
             {
-                ...c,
+                x: c.x,
+                y: c.y,
             },
         ];
     }
@@ -10763,7 +11122,8 @@ function getSegmentIntersectionPoints(a: CanvasPoint, b: CanvasPoint, c: CanvasP
     if (edgePosition >= 1 - tolerance / edgeLength) {
         return [
             {
-                ...d,
+                x: d.x,
+                y: d.y,
             },
         ];
     }
@@ -10875,7 +11235,8 @@ function getLineTopology(segments: CanvasLineSegment[], lineId: string, budget: 
                 vertex = vertices.length;
 
                 vertices.push({
-                    ...point,
+                    x: point.x,
+                    y: point.y,
                 });
             }
 
@@ -11076,9 +11437,9 @@ function isOverlapShape(shape: CanvasShape | undefined): shape is CanvasShape {
 }
 
 function hasSameOverlapGeometry(shape: CanvasShape, previous: CanvasShape | undefined): boolean {
-    return previous?.type === shape.type && shape.x === previous.x && shape.y === previous.y && shape.width === previous.width && shape.height === previous.height && shape.rotation === previous.rotation && (shape.type === "ellipse" || shape.points === previous.points || shape.points.length === previous.points.length && shape.points.every(function (point, index) {
+    return previous?.type === shape.type && shape.x === previous.x && shape.y === previous.y && shape.width === previous.width && shape.height === previous.height && shape.rotation === previous.rotation && (shape.type === "ellipse" || shape.points === previous.points || (shape.points.length === previous.points.length && shape.points.every(function (point, index) {
         return point.x === previous.points[index].x && point.y === previous.points[index].y;
-    }));
+    })));
 }
 
 function getEllipseUnitVector(ellipse: CanvasEllipseGeometry, point: CanvasPoint): CanvasPoint {
@@ -11487,7 +11848,7 @@ function isPolygonEdgeIntersection(a: CanvasPoint, b: CanvasPoint, c: CanvasPoin
     const sideC = getLineSide(c, a, b), sideD = getLineSide(d, a, b);
     const sideA = getLineSide(a, c, d), sideB = getLineSide(b, c, d);
 
-    if ((sideC > tolerance && sideD < -tolerance || sideC < -tolerance && sideD > tolerance) && (sideA > tolerance && sideB < -tolerance || sideA < -tolerance && sideB > tolerance)) {
+    if (((sideC > tolerance && sideD < -tolerance) || (sideC < -tolerance && sideD > tolerance)) && ((sideA > tolerance && sideB < -tolerance) || (sideA < -tolerance && sideB > tolerance))) {
         return true;
     }
 
@@ -11561,8 +11922,7 @@ function getRebasedPolygon(shape: CanvasShape, points: CanvasPoint[]): CanvasSha
         y: bounds.y + height / 2,
     });
 
-    return {
-        ...shape,
+    return createShapeCopy(shape, {
         x: center.x - width / 2,
         y: center.y - height / 2,
         width: width,
@@ -11574,7 +11934,7 @@ function getRebasedPolygon(shape: CanvasShape, points: CanvasPoint[]): CanvasSha
                 pressure: 0.5,
             };
         }),
-    };
+    });
 }
 
 function getMergedPolygon(polygons: CanvasPoint[][], budget: CanvasOverlapBudget): CanvasPoint[] | "invalid" | "limit" {
@@ -11799,7 +12159,8 @@ function getPolygonSplit(points: CanvasPoint[], start: CanvasPoint, end: CanvasP
 
             intersections.push({
                 point: {
-                    ...a,
+                    x: a.x,
+                    y: a.y,
                 },
                 edgeIndex: i,
                 edgePosition: 0,
@@ -11851,7 +12212,8 @@ function getPolygonSplit(points: CanvasPoint[], start: CanvasPoint, end: CanvasP
 
     for (let i = 0; i < points.length; i++) {
         expanded.push({
-            ...points[i],
+            x: points[i].x,
+            y: points[i].y,
         });
 
         for (const intersection of intersections) {
@@ -11881,7 +12243,7 @@ function getPolygonSplit(points: CanvasPoint[], start: CanvasPoint, end: CanvasP
 
 // endregion
 
-// region ----- Annotation Helpers -------------------------------------------------------------------------------------
+// region --- Annotation Helpers ---------------------------------------------------------------------------------------
 function getAnnotationBounds(annotation: CanvasAnnotation): CanvasBounds {
     return {
         x: annotation.center.x - annotation.width / 2,
@@ -12197,7 +12559,20 @@ function getAnnotationPlacements(annotations: CanvasAnnotation[], obstacles: Can
                     y: (annotation.connectorAnchor.y - annotation.center.y) * 2,
                 }
             : null;
-        const origins = inward ? [inward, { x: 0, y: 0 }] : [{ x: 0, y: 0 }];
+        const origins = inward
+            ? [
+                    inward,
+                    {
+                        x: 0,
+                        y: 0,
+                    },
+                ]
+            : [
+                    {
+                        x: 0,
+                        y: 0,
+                    },
+                ];
         let best = annotation, bestOffset = {
                 x: 0,
                 y: 0,
@@ -12217,13 +12592,49 @@ function getAnnotationPlacements(annotations: CanvasAnnotation[], obstacles: Can
                 : alternatives));
 
             for (const offset of candidates) {
-                const candidate = {
-                    ...annotation,
+                const candidate: CanvasAnnotation = {
+                    key: annotation.key,
+                    shapeId: annotation.shapeId,
+                    kind: annotation.kind,
+                    text: annotation.text,
+                    width: annotation.width,
+                    height: annotation.height,
+                    color: annotation.color,
+                    opacity: annotation.opacity,
                     center: {
                         x: annotation.center.x + offset.x,
                         y: annotation.center.y + offset.y,
                     },
                 };
+
+                if (Object.hasOwn(annotation, "connectorAnchor")) {
+                    candidate.connectorAnchor = annotation.connectorAnchor;
+                }
+
+                if (Object.hasOwn(annotation, "connectorColor")) {
+                    candidate.connectorColor = annotation.connectorColor;
+                }
+
+                if (Object.hasOwn(annotation, "normal")) {
+                    candidate.normal = annotation.normal;
+                }
+
+                if (Object.hasOwn(annotation, "interior")) {
+                    candidate.interior = annotation.interior;
+                }
+
+                if (Object.hasOwn(annotation, "polygon")) {
+                    candidate.polygon = annotation.polygon;
+                }
+
+                if (Object.hasOwn(annotation, "edge")) {
+                    candidate.edge = annotation.edge;
+                }
+
+                if (Object.hasOwn(annotation, "edgeRadius")) {
+                    candidate.edgeRadius = annotation.edgeRadius;
+                }
+
                 const outside = annotation.interior && !isPointInBounds(candidate.center, annotation.interior) ? 2 : 0;
                 const placementScore = outside + Math.hypot(offset.x - origin.x, offset.y - origin.y) * 0.01;
 
@@ -12276,7 +12687,7 @@ function getAnnotationPlacements(annotations: CanvasAnnotation[], obstacles: Can
 
 // endregion
 
-// region ----- Measurement Helpers ------------------------------------------------------------------------------------
+// region --- Measurement Helpers --------------------------------------------------------------------------------------
 function getMeasurementUnits(system: "metric" | "imperial"): CanvasMeasurementUnit[] {
     return system === "metric" ? ["mm", "cm", "m", "km"] : ["in", "ft", "yd", "mi"];
 }
@@ -12307,7 +12718,7 @@ function validateMeasurement(value: unknown, ownerDocument: Document): asserts v
 
     const units = getMeasurementUnits(measurement.system);
 
-    if (!units.includes(measurement.baseUnit) || measurement.display !== "auto" && !units.includes(measurement.display)) {
+    if (!units.includes(measurement.baseUnit) || (measurement.display !== "auto" && !units.includes(measurement.display))) {
         throw new TypeError(`createCanvas: measurements units must belong to the configured system.`);
     }
 
@@ -12326,3 +12737,33 @@ function validateMeasurement(value: unknown, ownerDocument: Document): asserts v
 
 // endregion
 
+
+function createShapeCopy(shape: CanvasShape, changes: Partial<CanvasShape>): CanvasShape {
+    const copy: CanvasShape = {
+        id: changes.id ?? shape.id,
+        type: changes.type ?? shape.type,
+        x: changes.x ?? shape.x,
+        y: changes.y ?? shape.y,
+        width: changes.width ?? shape.width,
+        height: changes.height ?? shape.height,
+        rotation: changes.rotation ?? shape.rotation,
+        opacity: changes.opacity ?? shape.opacity,
+        visible: changes.visible ?? shape.visible,
+        locked: changes.locked ?? shape.locked,
+        groupId: changes.groupId === undefined ? shape.groupId : changes.groupId,
+        style: changes.style ?? shape.style,
+        points: changes.points ?? shape.points,
+        text: changes.text ?? shape.text,
+        label: changes.label ?? shape.label,
+        data: changes.data === undefined ? shape.data : changes.data,
+        bindings: changes.bindings ?? shape.bindings,
+    };
+
+    if (Object.hasOwn(changes, "strokeSmoothing")) {
+        copy.strokeSmoothing = changes.strokeSmoothing;
+    } else if (Object.hasOwn(shape, "strokeSmoothing")) {
+        copy.strokeSmoothing = shape.strokeSmoothing;
+    }
+
+    return copy;
+}

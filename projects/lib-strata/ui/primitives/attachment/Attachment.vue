@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { AttachmentVariants } from "./index.js";
-import { cn } from "../../utils.js";
-import { attachmentVariants } from "./index.js";
+import type { AttachmentVariants } from "#ui/primitives/attachment/index.js";
+import { cn } from "#ui/utils.js";
+import { attachmentVariants } from "#ui/primitives/attachment/index.js";
 
 interface Props {
     size?: AttachmentVariants["size"]

@@ -1,5 +1,5 @@
-import { getNumber, getRecord, getTriangles, parsePartigenShape, parseOutline, parseTransition, validateKeys, validateOutline } from "./geometry.js";
-import type { PartigenBounds, PartigenInterval, PartigenIntervalMatrix, PartigenMatrix, PartigenPartTransform, PartigenPoint, PartigenPreparedPart, PartigenPreparedScene, PartigenRenderPart, PartigenSamplePart, PartigenSampleTriangle, PartigenShapeAnimation, PartigenSurfacePath } from "./types.js";
+import { getNumber, getRecord, getTriangles, parsePartigenShape, parseOutline, parseTransition, validateKeys, validateOutline } from "#headless/partigen/geometry.js";
+import type { PartigenBounds, PartigenInterval, PartigenIntervalMatrix, PartigenMatrix, PartigenPartTransform, PartigenPoint, PartigenPreparedPart, PartigenPreparedScene, PartigenRenderPart, PartigenSamplePart, PartigenSampleTriangle, PartigenShapeAnimation, PartigenSurfacePath } from "#headless/partigen/types.js";
 
 /** Both wire formats compile into the same generic scene. */
 export function parsePartigenScene(input: unknown): PartigenPreparedScene {
@@ -187,10 +187,11 @@ export function parsePartigenScene(input: unknown): PartigenPreparedScene {
         throw new TypeError(`The drawing must contain at least one body path.`);
     }
 
+    const scale = size === "small" ? 0.5 : 1;
     const scene: PartigenPreparedScene = {
         parts: parts,
         size: size,
-        factor: size === "small" ? 0.5 : size === "large" ? 2 : 1,
+        factor: size === "large" ? 2 : scale,
         transition: parseTransition(record.transition),
         animation: record.animation === undefined ? null : parseAnimation(record.animation, parts, names),
         bounds: {
@@ -365,7 +366,8 @@ export function getPartigenSceneParticles(parts: readonly PartigenRenderPart[], 
 
         if (isVisibleOwner(point, triangle.part, triangle.path)) {
             result.push({
-                ...point,
+                x: point.x,
+                y: point.y,
                 color: sampleParts[triangle.part].paths[triangle.path].color,
             });
         }
@@ -495,7 +497,11 @@ function parseAnimation(input: unknown, parts: PartigenPreparedPart[], names: Ma
 
             part.keyframes.push({
                 at: at,
-                ...transform,
+                x: transform.x,
+                y: transform.y,
+                rotation: transform.rotation,
+                scaleX: transform.scaleX,
+                scaleY: transform.scaleY,
             });
         }
 
@@ -675,7 +681,8 @@ function getIntervalSum(...values: PartigenInterval[]): PartigenInterval {
 function getTrigRange(first: number, last: number, cosine: boolean): PartigenInterval {
     const low = Math.min(first, last) * Math.PI / 180;
     const high = Math.max(first, last) * Math.PI / 180;
-    const values = [cosine ? Math.cos(low) : Math.sin(low), cosine ? Math.cos(high) : Math.sin(high)];
+    const project = cosine ? Math.cos : Math.sin;
+    const values = [project(low), project(high)];
     const offset = cosine ? 0 : Math.PI / 2;
 
     for (let index = Math.ceil((low - offset) / Math.PI); offset + index * Math.PI <= high; index++) {

@@ -2,9 +2,9 @@
 import type { HTMLAttributes } from "vue";
 import { computed } from "vue";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "@lucide/vue";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
-import { tableSizes } from "./index.js";
+import { tableSizes } from "#ui/primitives/table/index.js";
 
 const props = withDefaults(defineProps<{
     class?: HTMLAttributes["class"]
@@ -14,6 +14,15 @@ const props = withDefaults(defineProps<{
     sortDirection?: "asc" | "desc"
 }>(), {
     size: "default",
+});
+const ariaSort = computed(() => {
+    if (!props.sortable) return undefined;
+
+    if (!props.sorted || !props.sortDirection) {
+        return "none";
+    }
+
+    return props.sortDirection === "asc" ? "ascending" : "descending";
 });
 const sortIcon = computed(function () {
     if (!props.sorted) return ChevronsUpDown;
@@ -27,7 +36,7 @@ const sortIcon = computed(function () {
 <template>
     <th
         data-slot="table-head"
-        :aria-sort="sortable ? (sorted && sortDirection ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none') : undefined"
+        :aria-sort="ariaSort"
         :class="cn(
             'text-foreground-subtle uppercase text-2xs font-bold px-4 text-left align-middle tracking-widest whitespace-nowrap [&:has([role=checkbox])]:pr-0 *:[[role=checkbox]]:translate-y-0.5',
             props.sortable && 'cursor-pointer select-none transition-colors hover:text-accent/80',

@@ -1,4 +1,4 @@
-import type { PartigenBounds, PartigenMorph, PartigenParticle, PartigenParticleMotion, PartigenPoint } from "./types.js";
+import type { PartigenBounds, PartigenMorph, PartigenParticle, PartigenParticleMotion, PartigenPoint } from "#headless/partigen/types.js";
 
 /** Allocate once per morph; no per-frame particle objects or neighbor searches. */
 export function getPartigenParticleMotion(from: readonly PartigenPoint[], durationMs: number): PartigenParticleMotion {

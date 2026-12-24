@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import { Caption } from "../caption/index.js";
+import { Caption } from "#ui/primitives/caption/index.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

@@ -223,13 +223,9 @@ export interface SpeechToTextReactiveConfigRecognitionInterimResults {
 export interface SpeechToTextReactiveConfigRecognition {
     lang: SpeechToTextConfigFields["lang"]
     get continuous(): SpeechToTextReactiveConfigRecognitionContinuous
-    set continuous(value: {
-        enabled?: SpeechToTextConfigInputFields["continuous"]
-    })
+    set continuous(value: NonNullable<NonNullable<SpeechToTextConfig["recognition"]>["continuous"]>)
     get interimResults(): SpeechToTextReactiveConfigRecognitionInterimResults
-    set interimResults(value: {
-        enabled?: SpeechToTextConfigInputFields["interimResults"]
-    })
+    set interimResults(value: NonNullable<NonNullable<SpeechToTextConfig["recognition"]>["interimResults"]>)
     maxAlternatives: SpeechToTextConfigFields["maxAlternatives"]
 }
 
@@ -240,21 +236,9 @@ export interface SpeechToTextReactiveConfigEvents {
 
 export interface SpeechToTextReactiveConfig {
     get recognition(): SpeechToTextReactiveConfigRecognition
-    set recognition(value: {
-        lang?: SpeechToTextConfigInputFields["lang"]
-        continuous?: {
-            enabled?: SpeechToTextConfigInputFields["continuous"]
-        }
-        interimResults?: {
-            enabled?: SpeechToTextConfigInputFields["interimResults"]
-        }
-        maxAlternatives?: SpeechToTextConfigInputFields["maxAlternatives"]
-    })
+    set recognition(value: NonNullable<SpeechToTextConfig["recognition"]>)
     get events(): SpeechToTextReactiveConfigEvents
-    set events(value: {
-        onChange?: SpeechToTextConfigInputFields["onChange"]
-        onError?: SpeechToTextConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<SpeechToTextConfig["events"]>)
 }
 
 export type SpeechToTextConfigSnapshot = Readonly<Omit<SpeechToTextReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

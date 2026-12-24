@@ -1,3 +1,4 @@
+
 // A request carries document data, tagged value paths, and any inputs still to be bound.
 // Keep expression source out of executable JavaScript.
 async function resolveDocument({ document, tags, pending, inputs }) {
@@ -152,33 +153,63 @@ async function resolveDocument({ document, tags, pending, inputs }) {
 }
 
 async function resolveContract(request) {
-    const {document, values} = request;
+    const { document, values } = request;
     const tags = [], inputs = [], pending = [];
+
     function visit(item, path, active) {
         if (!item || typeof item !== "object") return;
+
         if (Object.hasOwn(item, "!jsonata")) {
-            tags.push({path, source: item["!jsonata"], active});
+            tags.push({
+                path: path,
+                source: item["!jsonata"],
+                active: active,
+            });
+
             return;
         }
-        if (item["when-type"] && values.type && values.type !== item["when-type"]) active = false;
-        if (item.name && path.at(-2) === "options") {
-            const slot = [...path,"value"];
-            if (active && Object.hasOwn(values,item.name)) inputs.push([slot,values[item.name]]);
-            else pending.push(slot);
+
+        if (item["when-type"] && values.type && values.type !== item["when-type"]) {
+            active = false;
         }
+
+        if (item.name && path.at(-2) === "options") {
+            const slot = [...path, "value"];
+
+            if (active && Object.hasOwn(values, item.name)) {
+                inputs.push([slot, values[item.name]]);
+            } else {
+                pending.push(slot);
+            }
+        }
+
         for (const key of Object.keys(item)) {
             visit(item[key], [...path, Array.isArray(item) ? Number(key) : key], active);
         }
     }
+
     visit(document, [], true);
+
     const result = structuredCloneForContract(document);
-    for (const [path, value] of await resolveDocument({document,tags,pending,inputs})) {
+
+    for (const [path, value] of await resolveDocument({
+        document: document,
+        tags: tags,
+        pending: pending,
+        inputs: inputs,
+    })) {
         let target = result;
-        for (const part of path.slice(0,-1)) target = target[part];
+
+        for (const part of path.slice(0, -1)) target = target[part];
+
         target[path.at(-1)] = value;
     }
+
     return result;
 }
+
 function structuredCloneForContract(document) {
     return JSON.parse(JSON.stringify(document));
 }
+
+globalThis.resolveContract = resolveContract;

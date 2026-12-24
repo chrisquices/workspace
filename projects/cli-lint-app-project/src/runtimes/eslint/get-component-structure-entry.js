@@ -1,5 +1,5 @@
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { getVueTemplateRoot } from "./get-vue-template-root.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { getVueTemplateRoot } from "#eslint/get-vue-template-root.js";
 
 // A partial's single root can own a declared subtree when that declaration is
 // unambiguous. Caller-owned comments/placement do not move into the definition.

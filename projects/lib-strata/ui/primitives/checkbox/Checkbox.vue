@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "vue";
 import { Check } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { CheckboxIndicator, CheckboxRoot, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<CheckboxRootProps & { class?: HTMLAttributes["class"] }>();
 const emits = defineEmits<CheckboxRootEmits>();

@@ -3,9 +3,9 @@ import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { Primitive } from "reka-ui";
 import { computed, inject, useAttrs } from "vue";
-import { cn } from "../../utils.js";
-import { gridItemVariants } from "./index.js";
-import { gridVirtualizedKey } from "./context.js";
+import { cn } from "#ui/utils.js";
+import { gridItemVariants } from "#ui/primitives/grid/index.js";
+import { gridVirtualizedKey } from "#ui/primitives/grid/context.js";
 
 defineOptions({
     inheritAttrs: false,
@@ -40,7 +40,10 @@ const inert = computed(function () {
 });
 
 const resolvedAs = computed(function () {
-    return props.as ?? (attrs.href != null ? "a" : interactive.value ? "button" : "div");
+    if (props.as != null) return props.as;
+    if (attrs.href != null) return "a";
+
+    return interactive.value ? "button" : "div";
 });
 
 const virtualized = computed(function () {
@@ -71,7 +74,7 @@ function suppressKeysWhenInert(event: KeyboardEvent) {
         :type="!props.asChild && resolvedAs === 'button' ? 'button' : undefined"
         :disabled="!props.asChild && resolvedAs === 'button' && props.disabled ? true : undefined"
         :tabindex="!props.asChild && resolvedAs === 'a' && inert ? 0 : attrs.tabindex as HTMLAttributes['tabindex']"
-        :aria-disabled="resolvedAs === 'button' ? (props.loading && !props.disabled ? 'true' : undefined) : inert ? 'true' : undefined"
+        :aria-disabled="((resolvedAs === 'button' && props.loading && !props.disabled) || (resolvedAs !== 'button' && inert)) ? 'true' : undefined"
         :aria-busy="props.loading || undefined"
         :data-interactive="interactive || undefined"
         :data-selected="props.selected || undefined"

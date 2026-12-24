@@ -1,4 +1,4 @@
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 const supportedFlags = new Set(["required", "optional", "forbidden", "repeatable", "one-of", "comment-source", "title-case", "single-liner", "single-liner:unless-child-elements", "multi-liner", "single-liner-attributes", "multi-liner-attributes", "self-closing", "blank-line-between-children", "blank-line-after-if-next-sibling", "no-blank-line-between-children", "no-direct-child-comments", "non-empty", "unordered", "first-in-parent", "top-level", "last-in-template", "once-per-file", "label-required", "label-after-first-icon", "label-sr-only-when-dynamic"]);
 const countedAttributeLayout = /^single-liner-attributes-otherwise-multi-liner-at-([1-9]\d*)$/;

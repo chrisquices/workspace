@@ -5,8 +5,8 @@ import { reactiveOmit } from "@vueuse/core";
 import { useForwardPropsEmits } from "reka-ui";
 import { defineComponent, provide, toRef } from "vue";
 import { OTPInput } from "vue-input-otp";
-import { cn } from "../../utils.js";
-import { inputOTPSlotsKey } from "./context.js";
+import { cn } from "#ui/utils.js";
+import { inputOTPSlotsKey } from "#ui/primitives/input-otp/context.js";
 
 // Keep the library's scoped slot state reactive and available through layout wrappers.
 const InputOTPProvider = defineComponent({

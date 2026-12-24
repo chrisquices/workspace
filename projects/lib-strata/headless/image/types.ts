@@ -623,17 +623,11 @@ export interface ImageReactiveConfigViewportZoom {
     max: ImageConfigFields["maxZoom"]
     step: ImageConfigFields["zoomStep"]
     get wheel(): ImageReactiveConfigViewportZoomWheel
-    set wheel(value: {
-        enabled?: ImageConfigInputFields["wheelZoomEnabled"]
-    })
+    set wheel(value: NonNullable<NonNullable<NonNullable<ImageConfig["viewport"]>["zoom"]>["wheel"]>)
     get pinch(): ImageReactiveConfigViewportZoomPinch
-    set pinch(value: {
-        enabled?: ImageConfigInputFields["pinchZoomEnabled"]
-    })
+    set pinch(value: NonNullable<NonNullable<NonNullable<ImageConfig["viewport"]>["zoom"]>["pinch"]>)
     get doubleClick(): ImageReactiveConfigViewportZoomDoubleClick
-    set doubleClick(value: {
-        enabled?: ImageConfigInputFields["doubleClickZoomEnabled"]
-    })
+    set doubleClick(value: NonNullable<NonNullable<NonNullable<ImageConfig["viewport"]>["zoom"]>["doubleClick"]>)
 }
 
 export interface ImageReactiveConfigViewportPanDragPan {
@@ -645,9 +639,7 @@ export interface ImageReactiveConfigViewportPan {
     set offset(value: Partial<ImageConfigFields["pan"]>)
     bounds: ImageConfigFields["panBounds"]
     get dragPan(): ImageReactiveConfigViewportPanDragPan
-    set dragPan(value: {
-        enabled?: ImageConfigInputFields["dragPanEnabled"]
-    })
+    set dragPan(value: NonNullable<NonNullable<NonNullable<ImageConfig["viewport"]>["pan"]>["dragPan"]>)
 }
 
 export interface ImageReactiveConfigViewportRotation {
@@ -665,56 +657,22 @@ export interface ImageReactiveConfigViewportFlipVertical {
 
 export interface ImageReactiveConfigViewportFlip {
     get horizontal(): ImageReactiveConfigViewportFlipHorizontal
-    set horizontal(value: {
-        enabled?: ImageConfigInputFields["flipHorizontalEnabled"]
-    })
+    set horizontal(value: NonNullable<NonNullable<NonNullable<ImageConfig["viewport"]>["flip"]>["horizontal"]>)
     get vertical(): ImageReactiveConfigViewportFlipVertical
-    set vertical(value: {
-        enabled?: ImageConfigInputFields["flipVerticalEnabled"]
-    })
+    set vertical(value: NonNullable<NonNullable<NonNullable<ImageConfig["viewport"]>["flip"]>["vertical"]>)
 }
 
 export interface ImageReactiveConfigViewport {
     element: ImageConfigFields["viewport"]
     fit: ImageConfigFields["fitMode"]
     get zoom(): ImageReactiveConfigViewportZoom
-    set zoom(value: {
-        value?: ImageConfigInputFields["zoom"]
-        min?: ImageConfigInputFields["minZoom"]
-        max?: ImageConfigInputFields["maxZoom"]
-        step?: ImageConfigInputFields["zoomStep"]
-        wheel?: {
-            enabled?: ImageConfigInputFields["wheelZoomEnabled"]
-        }
-        pinch?: {
-            enabled?: ImageConfigInputFields["pinchZoomEnabled"]
-        }
-        doubleClick?: {
-            enabled?: ImageConfigInputFields["doubleClickZoomEnabled"]
-        }
-    })
+    set zoom(value: NonNullable<NonNullable<ImageConfig["viewport"]>["zoom"]>)
     get pan(): ImageReactiveConfigViewportPan
-    set pan(value: {
-        offset?: Partial<ImageConfigFields["pan"]>
-        bounds?: ImageConfigInputFields["panBounds"]
-        dragPan?: {
-            enabled?: ImageConfigInputFields["dragPanEnabled"]
-        }
-    })
+    set pan(value: NonNullable<NonNullable<ImageConfig["viewport"]>["pan"]>)
     get rotation(): ImageReactiveConfigViewportRotation
-    set rotation(value: {
-        value?: ImageConfigInputFields["rotation"]
-        step?: ImageConfigInputFields["rotationStep"]
-    })
+    set rotation(value: NonNullable<NonNullable<ImageConfig["viewport"]>["rotation"]>)
     get flip(): ImageReactiveConfigViewportFlip
-    set flip(value: {
-        horizontal?: {
-            enabled?: ImageConfigInputFields["flipHorizontalEnabled"]
-        }
-        vertical?: {
-            enabled?: ImageConfigInputFields["flipVerticalEnabled"]
-        }
-    })
+    set flip(value: NonNullable<NonNullable<ImageConfig["viewport"]>["flip"]>)
 }
 
 export interface ImageReactiveConfigDocument {
@@ -734,60 +692,14 @@ export interface ImageReactiveConfigEvents {
 
 export interface ImageReactiveConfig {
     get viewport(): ImageReactiveConfigViewport
-    set viewport(value: {
-        element?: ImageConfigInputFields["viewport"]
-        fit?: ImageConfigInputFields["fitMode"]
-        zoom?: {
-            value?: ImageConfigInputFields["zoom"]
-            min?: ImageConfigInputFields["minZoom"]
-            max?: ImageConfigInputFields["maxZoom"]
-            step?: ImageConfigInputFields["zoomStep"]
-            wheel?: {
-                enabled?: ImageConfigInputFields["wheelZoomEnabled"]
-            }
-            pinch?: {
-                enabled?: ImageConfigInputFields["pinchZoomEnabled"]
-            }
-            doubleClick?: {
-                enabled?: ImageConfigInputFields["doubleClickZoomEnabled"]
-            }
-        }
-        pan?: {
-            offset?: Partial<ImageConfigFields["pan"]>
-            bounds?: ImageConfigInputFields["panBounds"]
-            dragPan?: {
-                enabled?: ImageConfigInputFields["dragPanEnabled"]
-            }
-        }
-        rotation?: {
-            value?: ImageConfigInputFields["rotation"]
-            step?: ImageConfigInputFields["rotationStep"]
-        }
-        flip?: {
-            horizontal?: {
-                enabled?: ImageConfigInputFields["flipHorizontalEnabled"]
-            }
-            vertical?: {
-                enabled?: ImageConfigInputFields["flipVerticalEnabled"]
-            }
-        }
-    })
+    set viewport(value: NonNullable<ImageConfig["viewport"]>)
     src: ImageConfigFields["src"]
     get document(): ImageReactiveConfigDocument
-    set document(value: {
-        width?: ImageConfigInputFields["canvasWidth"]
-        height?: ImageConfigInputFields["canvasHeight"]
-        background?: ImageConfigInputFields["canvasBackgroundColor"]
-    })
+    set document(value: NonNullable<ImageConfig["document"]>)
     get shortcuts(): ImageReactiveConfigShortcuts
-    set shortcuts(value: {
-        enabled?: ImageConfigInputFields["keyboardShortcutsEnabled"]
-    })
+    set shortcuts(value: NonNullable<ImageConfig["shortcuts"]>)
     get events(): ImageReactiveConfigEvents
-    set events(value: {
-        onChange?: ImageConfigInputFields["onChange"]
-        onError?: ImageConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<ImageConfig["events"]>)
 }
 
 export type ImageConfigSnapshot = Readonly<Omit<ImageReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

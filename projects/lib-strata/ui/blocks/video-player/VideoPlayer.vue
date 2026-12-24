@@ -3,20 +3,22 @@ import type { Component, HTMLAttributes } from "vue";
 import { AlertTriangle, Captions, ExternalLink, Keyboard, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, RotateCcw, RotateCw, Settings, Video, Volume1, Volume2, VolumeX } from "@lucide/vue";
 import { useEventListener, useTimeoutFn } from "@vueuse/core";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch } from "vue";
-import { createVideo, type VideoCaption, type VideoConfig, type VideoEngine, type VideoError, type VideoMediaSession, type VideoSource } from "../../../headless/video/index.js";
-import { cn } from "../../utils.js";
-import { Button } from "../../primitives/button/index.js";
-import { Caption } from "../../primitives/caption/index.js";
-import { ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "../../primitives/context-menu/index.js";
-import { Field, FieldTitle } from "../../primitives/field/index.js";
-import { Kbd, KbdGroup } from "../../primitives/kbd/index.js";
-import { Label } from "../../primitives/label/index.js";
-import { RadioGroup, RadioGroupItem } from "../../primitives/radio-group/index.js";
-import { Separator } from "../../primitives/separator/index.js";
-import { Slider } from "../../primitives/slider/index.js";
-import { Switch } from "../../primitives/switch/index.js";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../../primitives/sheet/index.js";
-import { Card, CardContent } from "../../primitives/card/index.js";
+import { createVideo, type VideoCaption, type VideoConfig, type VideoEngine, type VideoError, type VideoMediaSession, type VideoSource } from "#headless/video/index.js";
+import { cn } from "#ui/utils.js";
+import { Button } from "#ui/primitives/button/index.js";
+import { Caption } from "#ui/primitives/caption/index.js";
+import { ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuLabelContainer, ContextMenuSeparator, ContextMenuTrigger } from "#ui/primitives/context-menu/index.js";
+import { Field } from "#ui/primitives/field/index.js";
+import { Kbd, KbdGroup } from "#ui/primitives/kbd/index.js";
+import { Label } from "#ui/primitives/label/index.js";
+import { RadioGroup, RadioGroupItem } from "#ui/primitives/radio-group/index.js";
+import { Separator } from "#ui/primitives/separator/index.js";
+import { Slider } from "#ui/primitives/slider/index.js";
+import { Switch } from "#ui/primitives/switch/index.js";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "#ui/primitives/sheet/index.js";
+import { Card, CardContent } from "#ui/primitives/card/index.js";
+
+type CaptionLabel = { language?: string, label?: string };
 
 defineOptions({
     inheritAttrs: false,
@@ -250,6 +252,17 @@ const isFullscreenSupported = computed(() => !!state.value?.fullscreenSupported)
 const isPictureInPicture = computed(() => !!state.value?.pictureInPicture);
 const isPictureInPictureSupported = computed(() => !!state.value?.pictureInPictureSupported);
 const abLoopPhase = computed(() => state.value?.abLoopPhase ?? "idle");
+const abLoopLabel = computed(() => {
+    if (abLoopPhase.value === "idle") {
+        return "Set A-B loop start";
+    }
+
+    if (abLoopPhase.value === "pending") {
+        return "Set A-B loop end";
+    }
+
+    return "Clear A-B loop";
+});
 const currentTimeFormatted = computed(() => state.value?.currentTimeFormatted ?? "0:00");
 const duration = computed(() => state.value?.duration ?? 0);
 const durationFormatted = computed(() => state.value?.durationFormatted ?? "0:00");
@@ -458,8 +471,10 @@ watch(
         }
 
         if (lastStatusSnapshot.muted !== nextSnapshot.muted) {
+            const icon = nextSnapshot.muted ? VolumeX : getVolumeIcon(nextSnapshot.volume);
+
             showStatusOverlay(
-                nextSnapshot.muted ? VolumeX : getVolumeIcon(nextSnapshot.volume),
+                icon,
                 nextSnapshot.muted ? undefined : `${nextSnapshot.volume}%`,
             );
         } else if (lastStatusSnapshot.volume !== nextSnapshot.volume) {
@@ -503,7 +518,7 @@ watch(
     },
 );
 
-function captionDisplayCode(caption: { language?: string, label?: string }) {
+function captionDisplayCode(caption: CaptionLabel) {
     const language = caption.language?.trim();
 
     if (language) {
@@ -595,12 +610,6 @@ function startOverWatchProgress() {
     suppressSeekStatusOverlay = true;
 
     videoEngine.value?.seek(0);
-}
-
-function resetPersistedSettings() {
-    if (videoEngine.value?.clearPersistedSettings()) {
-        showStatusOverlay(RotateCcw, "Settings reset");
-    }
 }
 
 function resetPlaybackRate() {
@@ -934,8 +943,8 @@ useEventListener(["pointerup", "pointercancel"], releaseControls, {
                             <Button
                                 :variant="abLoopPhase === 'idle' ? 'ghost' : 'secondary'"
                                 size="sm"
-                                :aria-label="abLoopPhase === 'idle' ? 'Set A-B loop start' : abLoopPhase === 'pending' ? 'Set A-B loop end' : 'Clear A-B loop'"
-                                :title="abLoopPhase === 'idle' ? 'Set A-B loop start' : abLoopPhase === 'pending' ? 'Set A-B loop end' : 'Clear A-B loop'"
+                                :aria-label="abLoopLabel"
+                                :title="abLoopLabel"
                                 @click="cycleAB"
                             >
                                 A·B

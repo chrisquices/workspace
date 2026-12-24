@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { computed } from "vue";
-import { cn } from "../../utils.js";
-import { Skeleton } from "../skeleton/index.js";
+import { cn } from "#ui/utils.js";
+import { Skeleton } from "#ui/primitives/skeleton/index.js";
 
 const props = defineProps<{
     showIcon?: boolean

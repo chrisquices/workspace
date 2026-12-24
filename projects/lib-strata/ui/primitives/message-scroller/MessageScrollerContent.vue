@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { onBeforeUnmount, onMounted, useTemplateRef } from "vue";
-import { cn } from "../../utils.js";
-import { useMessageScrollerContext } from "./useMessageScroller.js";
+import { cn } from "#ui/utils.js";
+import { useMessageScrollerContext } from "#ui/primitives/message-scroller/useMessageScroller.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

@@ -4,8 +4,8 @@ import type { HTMLAttributes } from "vue";
 import { X } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { DialogContent, DialogOverlay, DialogPortal, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
-import DialogClose from "./DialogClose.vue";
+import { cn } from "#ui/utils.js";
+import DialogClose from "#ui/primitives/dialog/DialogClose.vue";
 
 defineOptions({
     inheritAttrs: false,

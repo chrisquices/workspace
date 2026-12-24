@@ -1,7 +1,9 @@
-import { getPreparedPainting } from "./painting.js";
-import type { PaintPlan, PaintResolution, PartigenRaster } from "./types.js";
+import { getPreparedPainting } from "#headless/partigen/painting.js";
+import type { PaintPlan, PaintResolution, PartigenRaster } from "#headless/partigen/types.js";
 
-self.onmessage = function (event: MessageEvent<{ plan: PaintPlan, source?: PartigenRaster, resolution: PaintResolution }>) {
+type PaintingWorkerRequest = { plan: PaintPlan, source?: PartigenRaster, resolution: PaintResolution };
+
+self.onmessage = function (event: MessageEvent<PaintingWorkerRequest>) {
     try {
         const { plan: plan, source: source, resolution: resolution } = event.data;
         const data = getPreparedPainting(

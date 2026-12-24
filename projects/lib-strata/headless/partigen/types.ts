@@ -663,26 +663,14 @@ export interface PartigenReactiveConfigEvents {
 
 export interface PartigenReactiveConfig {
     get rendering(): PartigenReactiveConfigRendering
-    set rendering(value: {
-        resolution?: PartigenConfigInputFields["paintResolution"]
-        background?: PartigenConfigInputFields["backgroundColor"]
-    })
+    set rendering(value: Omit<PartigenConfig["rendering"], "factory">)
     get brush(): PartigenReactiveConfigBrush
-    set brush(value: {
-        radius?: PartigenConfigInputFields["brushRadius"]
-        depth?: PartigenConfigInputFields["brushDepth"]
-        mode?: PartigenConfigInputFields["brushMode"]
-    })
+    set brush(value: NonNullable<PartigenConfig["brush"]>)
     get character(): PartigenReactiveConfigCharacter
-    set character(value: {
-        color?: PartigenConfigInputFields["characterColor"]
-    })
+    set character(value: NonNullable<PartigenConfig["character"]>)
     readonly limits: PartigenReactiveConfigLimits
     get events(): PartigenReactiveConfigEvents
-    set events(value: {
-        onChange?: PartigenConfigInputFields["onChange"]
-        onError?: PartigenConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<PartigenConfig["events"]>)
 }
 
 export type PartigenConfigSnapshot = Readonly<Omit<PartigenReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

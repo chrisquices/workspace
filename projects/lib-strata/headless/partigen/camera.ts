@@ -1,5 +1,5 @@
-import { getPaintPlacement } from "./painting.js";
-import type { PaintCameraPoint, PartigenPaintFrame, PartigenRaster } from "./types.js";
+import { getPaintPlacement } from "#headless/partigen/painting.js";
+import type { PaintCameraPoint, PartigenPaintFrame, PartigenRaster } from "#headless/partigen/types.js";
 
 /** Frame an opaque grain raster into a fixed film gate. Sampling keeps the camera path independent of Pixi and DOM. */
 export function getPaintCamera(width: number, height: number) {
@@ -18,7 +18,9 @@ export function getPaintCamera(width: number, height: number) {
         }
 
         const { scale: scale, left: x0, top: y0 } = getPaintPlacement(width, height, {
-            ...frame,
+            width: frame.width,
+            height: frame.height,
+            fit: frame.fit,
             view: point,
         });
         const sw = frame.width * scale, sh = frame.height * scale;

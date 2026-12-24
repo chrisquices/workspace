@@ -4,7 +4,7 @@ import type { Ref } from "vue";
 import { reactiveOmit, useVModel } from "@vueuse/core";
 import { DialogRoot, useForwardProps } from "reka-ui";
 import { provide, toRef } from "vue";
-import { dialogDismissibleKey, dialogProcessingKey } from "./context.js";
+import { dialogDismissibleKey, dialogProcessingKey } from "#ui/primitives/dialog/context.js";
 
 const props = withDefaults(defineProps<DialogRootProps & {
     dismissible?: boolean

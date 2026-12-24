@@ -132,12 +132,7 @@ export interface DraggableReactiveConfigDrag {
     handle: DraggableConfigFields["handle"]
     axis: DraggableConfigFields["axis"]
     get bounds(): DraggableConfigFields["bounds"]
-    set bounds(value: DraggableBounds | Partial<{
-        top: number
-        left: number
-        right: number
-        bottom: number
-    }>)
+    set bounds(value: NonNullable<NonNullable<DraggableConfig["drag"]>["bounds"]>)
     threshold: DraggableConfigFields["threshold"]
 }
 
@@ -152,12 +147,7 @@ export interface DraggableReactiveConfigResize {
     enabled: DraggableConfigFields["resizeEnabled"]
     handles: DraggableConfigFields["resizeHandles"]
     get limits(): DraggableReactiveConfigResizeLimits
-    set limits(value: {
-        minWidth?: DraggableConfigInputFields["minWidth"]
-        minHeight?: DraggableConfigInputFields["minHeight"]
-        maxWidth?: DraggableConfigInputFields["maxWidth"]
-        maxHeight?: DraggableConfigInputFields["maxHeight"]
-    })
+    set limits(value: NonNullable<NonNullable<DraggableConfig["resize"]>["limits"]>)
     aspectRatio: DraggableConfigFields["aspectRatio"]
     edgeSize: DraggableConfigFields["resizeEdgeSize"]
 }
@@ -169,42 +159,18 @@ export interface DraggableReactiveConfigEvents {
 
 export interface DraggableReactiveConfig {
     get snap(): { enabled: boolean }
-    set snap(value: { enabled?: boolean })
+    set snap(value: NonNullable<DraggableConfig["snap"]>)
     get position(): DraggableConfigFields["position"]
     set position(value: Partial<DraggablePosition>)
     get size(): DraggableConfigFields["size"]
     set size(value: Partial<DraggableSize>)
     get drag(): DraggableReactiveConfigDrag
-    set drag(value: {
-        handle?: DraggableConfigInputFields["handle"]
-        axis?: DraggableConfigInputFields["axis"]
-        bounds?: DraggableBounds | Partial<{
-            top: number
-            left: number
-            right: number
-            bottom: number
-        }>
-        threshold?: DraggableConfigInputFields["threshold"]
-    })
+    set drag(value: NonNullable<DraggableConfig["drag"]>)
     enabled: DraggableConfigFields["disabled"]
     get resize(): DraggableReactiveConfigResize
-    set resize(value: {
-        enabled?: DraggableConfigInputFields["resizeEnabled"]
-        handles?: DraggableConfigInputFields["resizeHandles"]
-        limits?: {
-            minWidth?: DraggableConfigInputFields["minWidth"]
-            minHeight?: DraggableConfigInputFields["minHeight"]
-            maxWidth?: DraggableConfigInputFields["maxWidth"]
-            maxHeight?: DraggableConfigInputFields["maxHeight"]
-        }
-        aspectRatio?: DraggableConfigInputFields["aspectRatio"]
-        edgeSize?: DraggableConfigInputFields["resizeEdgeSize"]
-    })
+    set resize(value: NonNullable<DraggableConfig["resize"]>)
     get events(): DraggableReactiveConfigEvents
-    set events(value: {
-        onChange?: DraggableConfigInputFields["onChange"]
-        onError?: DraggableConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<DraggableConfig["events"]>)
 }
 
 export type DraggableConfigSnapshot = Readonly<Omit<DraggableReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

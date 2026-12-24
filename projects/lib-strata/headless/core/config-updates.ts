@@ -1,4 +1,4 @@
-import type { ConfigUpdate, ConfigUpdaterOptions } from "./types.js";
+import type { ConfigUpdate, ConfigUpdaterOptions } from "#headless/core/types.js";
 
 export function createConfigUpdater<TKey extends string>(options: ConfigUpdaterOptions<TKey>) {
     const protectedGroups = new Map<string, number>();
@@ -32,14 +32,16 @@ export function createConfigUpdater<TKey extends string>(options: ConfigUpdaterO
         options.apply(update);
     }
 
-    function protect(group: string) {
-        if (destroyed) return function release() {};
+    function startProtection(group: string) {
+        if (destroyed) {
+            return function removeProtection() {};
+        }
 
         protectedGroups.set(group, (protectedGroups.get(group) ?? 0) + 1);
 
         let released = false;
 
-        return function release() {
+        return function removeProtection() {
             if (released || destroyed) return;
 
             released = true;
@@ -96,7 +98,7 @@ export function createConfigUpdater<TKey extends string>(options: ConfigUpdaterO
 
     return {
         apply: apply,
-        protect: protect,
+        protect: startProtection,
         getPending: getPending,
         getRevision: getRevision,
         destroy: destroy,

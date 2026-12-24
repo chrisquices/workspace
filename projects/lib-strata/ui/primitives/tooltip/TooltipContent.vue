@@ -2,8 +2,8 @@
 import type { TooltipContentEmits, TooltipContentProps, TooltipPortalProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
-import { TooltipArrow, TooltipContent, TooltipPortal, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
+import { TooltipContent, TooltipPortal, useForwardPropsEmits } from "reka-ui";
+import { cn } from "#ui/utils.js";
 
 defineOptions({
     inheritAttrs: false,

@@ -1,4 +1,4 @@
-import { getVueTemplateRoot } from "./get-vue-template-root.js";
+import { getVueTemplateRoot } from "#eslint/get-vue-template-root.js";
 import { readFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, sep } from "node:path";
 import { SourceCode } from "eslint";
@@ -7,7 +7,7 @@ import typescript from "typescript";
 import parser from "@typescript-eslint/parser";
 import vueParser from "vue-eslint-parser";
 import { capitalize, camelize } from "@vue/shared";
-import { resolveVueTemplateBinding } from "./resolve-vue-template-binding.js";
+import { resolveVueTemplateBinding } from "#eslint/resolve-vue-template-binding.js";
 
 // Resolution belongs to one linted SourceCode, so another fix pass reads fresh files.
 // Imported ASTs are used only to identify roots, never to report or fix caller text.
@@ -79,7 +79,7 @@ function readComponent(filename, state) {
         const text = readFileSync(filename, "utf8");
         const parsed = vueParser.parseForESLint(text, {
             filePath: filename,
-            parser,
+            parser: parser,
             ecmaVersion: "latest",
             sourceType: "module",
             loc: true,
@@ -160,6 +160,7 @@ export function isProjectVueImport(context, specifier) {
     if (!target) return false;
 
     const parts = relative(context.cwd, target).split(sep);
+
     return parts[0] !== ".." && !parts.includes("node_modules") && !parts.includes("vendor");
 }
 

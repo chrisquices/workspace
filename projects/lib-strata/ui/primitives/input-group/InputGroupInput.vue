@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { inject } from "vue";
-import { cn } from "../../utils.js";
-import { Input, type InputVariants } from "../input/index.js";
-import { inputGroupSizeKey } from "./context.js";
+import { cn } from "#ui/utils.js";
+import { Input, type InputVariants } from "#ui/primitives/input/index.js";
+import { inputGroupSizeKey } from "#ui/primitives/input-group/context.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

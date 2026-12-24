@@ -1,10 +1,10 @@
-import { getSandBridge } from "./bridge.js";
-import { getPaintCamera } from "./camera.js";
-import { getPaintingRuntime } from "./painting.js";
-import { parsePaintPlan } from "./paint-plan.js";
-import type { PaintCameraPoint, PaintingClip, PaintResolution, PaintSurface, PartigenRaster, PaintStory, StoryShot } from "./types.js";
+import { getSandBridge } from "#headless/partigen/bridge.js";
+import { getPaintCamera } from "#headless/partigen/camera.js";
+import { getPaintingRuntime } from "#headless/partigen/painting.js";
+import { parsePaintPlan } from "#headless/partigen/paint-plan.js";
+import type { PaintCameraPoint, PaintingClip, PaintResolution, PaintSurface, PartigenRaster, PaintStory, StoryShot } from "#headless/partigen/types.js";
 
-export type { PaintStory, StoryShot } from "./types.js";
+export type { PaintStory, StoryShot } from "#headless/partigen/types.js";
 
 export const maxStoryShots = 24;
 

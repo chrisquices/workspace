@@ -3,8 +3,8 @@ import type { NavigationMenuRootEmits, NavigationMenuRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { NavigationMenuRoot, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
-import NavigationMenuViewport from "./NavigationMenuViewport.vue";
+import { cn } from "#ui/utils.js";
+import NavigationMenuViewport from "#ui/primitives/navigation-menu/NavigationMenuViewport.vue";
 
 const props = withDefaults(defineProps<NavigationMenuRootProps & {
     class?: HTMLAttributes["class"]

@@ -40,7 +40,7 @@ import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { Primitive } from "reka-ui";
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from "vue";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 export interface Props extends PrimitiveProps {
     class?: HTMLAttributes["class"]

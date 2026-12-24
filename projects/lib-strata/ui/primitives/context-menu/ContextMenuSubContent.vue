@@ -3,7 +3,7 @@ import type { ContextMenuSubContentEmits, ContextMenuSubContentProps } from "rek
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { ContextMenuSubContent, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<ContextMenuSubContentProps & { class?: HTMLAttributes["class"] }>();
 const emits = defineEmits<ContextMenuSubContentEmits>();

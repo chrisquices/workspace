@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { ToggleEmits, ToggleProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import type { ToggleVariants } from "./index.js";
+import type { ToggleVariants } from "#ui/primitives/toggle/index.js";
 import { reactiveOmit } from "@vueuse/core";
 import { Toggle, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
-import { toggleVariants } from "./index.js";
+import { cn } from "#ui/utils.js";
+import { toggleVariants } from "#ui/primitives/toggle/index.js";
 
 const props = withDefaults(defineProps<ToggleProps & {
     class?: HTMLAttributes["class"]

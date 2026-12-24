@@ -3,7 +3,7 @@ import type { EditableRootEmits, EditableRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { EditableRoot, useForwardExpose, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = withDefaults(defineProps<EditableRootProps & { class?: HTMLAttributes["class"] }>(), {
     submitMode: "both",

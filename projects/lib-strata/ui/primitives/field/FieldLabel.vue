@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import { cn } from "../../utils.js";
-import { Label } from "../label/index.js";
+import { cn } from "#ui/utils.js";
+import { Label } from "#ui/primitives/label/index.js";
 
 const props = defineProps<{
     for: string

@@ -1,13 +1,13 @@
-import { createErrorReporter, createNotifier, createEngineConfig } from "../core/index.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { UploadAddResult, UploadConfigFields, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadProgress, UploadProgressInput, UploadQueueStatus, UploadReactiveConfig, UploadRejection, UploadState } from "./types.js";
-import { captureUploadConfig, configurationLayout, validateUploadConfigFields } from "./configuration.js";
-import { captureEntries, collectHandles, parentPaths, rejectEntry, validateCandidate } from "./intake.js";
-import type { UploadCandidate } from "./intake.js";
-import { createMeter, createProgress, emptyProgress, measureRate } from "./progress.js";
-import type { TransferMeter } from "./progress.js";
+import { captureEngineConfig, createErrorReporter, createNotifier, createEngineConfig } from "lib-strata/headless/core";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { UploadAddResult, UploadConfigFields, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadProgress, UploadProgressInput, UploadQueueStatus, UploadReactiveConfig, UploadRejection, UploadState } from "#headless/upload/types.js";
+import { configurationLayout, isFilePattern, validateUploadConfigFields } from "#headless/upload/configuration.js";
+import { captureEntries, collectHandles, parentPaths, rejectEntry, validateCandidate } from "#headless/upload/intake.js";
+import type { EntryRejection, UploadCandidate } from "#headless/upload/intake.js";
+import { createMeter, createProgress, emptyProgress, measureRate } from "#headless/upload/progress.js";
+import type { TransferMeter } from "#headless/upload/progress.js";
 
-export type { UploadAddResult, UploadConfig, UploadConfigSnapshot, UploadContext, UploadDirectoryEntry, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadEvents, UploadFileConfig, UploadFileEntry, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadParent, UploadProgress, UploadProgressInput, UploadQueueConfig, UploadQueueStatus, UploadReactiveConfig, UploadRejection, UploadState, UploadTransport } from "./types.js";
+export type { UploadAddResult, UploadConfig, UploadConfigSnapshot, UploadContext, UploadDirectoryEntry, UploadEngine, UploadEntry, UploadError, UploadErrorMetadata, UploadEvents, UploadFileConfig, UploadFileEntry, UploadHandle, UploadInput, UploadItem, UploadOptions, UploadParent, UploadProgress, UploadProgressInput, UploadQueueConfig, UploadQueueStatus, UploadReactiveConfig, UploadRejection, UploadState, UploadTransport } from "#headless/upload/types.js";
 
 interface UploadAttempt {
     id: string
@@ -49,42 +49,121 @@ const queueStatusLabels: Record<UploadQueueStatus, string> = {
 export function createUpload<TResult = unknown>(options: UploadOptions<TResult>): UploadEngine<TResult> {
 
     // region --- Configuration ----------------------------------------------------------------------------------------
-    if (!options || typeof options !== "object" || Array.isArray(options)) {
-        throw new TypeError(`createUpload: 'options' must be an object.`);
-    }
+    validateOptions();
 
-    let transport: UploadOptions<TResult>["transport"] | undefined = options.transport;
-
-    if (typeof transport !== "function") {
-        throw new TypeError(`createUpload: 'transport' must be a function.`);
-    }
-
-    const input = captureUploadConfig(options.config);
+    const { transport: initialTransport, config: config } = options;
     const {
         queue: { enabled: enabled = false, concurrency: concurrency = 3 } = {},
         files: { accept: accept, exclude: exclude, minSize: minSize, maxSize: maxSize } = {},
         events: { onChange: onChange, onError: onError } = {},
-    } = input;
+    } = config;
+
+    validateConfig();
+
+    function validateOptions(): void {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
+            throw new TypeError(`createUpload: 'options' must be an object.`);
+        }
+
+        if (typeof options.transport !== "function") {
+            throw new TypeError(`createUpload: 'transport' must be a function.`);
+        }
+
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
+            throw new TypeError(`createUpload: 'config' must be an options object.`);
+        }
+
+        options = {
+            transport: options.transport,
+            config: captureEngineConfig(options.config, configurationLayout),
+        };
+    }
+
+    function validateConfig(update?: ConfigUpdate<keyof UploadConfigFields<TResult>>): boolean {
+        if (update) {
+            if (destroyed) return false;
+
+            validateUploadConfigFields(update.values ?? configValues);
+
+            return true;
+        }
+
+        if (typeof enabled !== "boolean") {
+            throw new TypeError(`queue.enabled must be a boolean.`);
+        }
+
+        if (!Number.isSafeInteger(concurrency) || concurrency <= 0) {
+            throw new TypeError(`queue.concurrency must be a positive safe integer.`);
+        }
+
+        if (accept !== undefined && (!Array.isArray(accept) || !accept.every(isFilePattern))) {
+            throw new TypeError(`files.accept must contain extensions, MIME types, or MIME wildcards.`);
+        }
+
+        if (exclude !== undefined && (!Array.isArray(exclude) || !exclude.every(isFilePattern))) {
+            throw new TypeError(`files.exclude must contain extensions, MIME types, or MIME wildcards.`);
+        }
+
+        if (minSize !== undefined && (!Number.isSafeInteger(minSize) || minSize < 0)) {
+            throw new TypeError(`files.minSize must be a nonnegative safe integer of bytes.`);
+        }
+
+        if (maxSize !== undefined && (!Number.isSafeInteger(maxSize) || maxSize < 0)) {
+            throw new TypeError(`files.maxSize must be a nonnegative safe integer of bytes.`);
+        }
+
+        if (onChange !== undefined && typeof onChange !== "function") {
+            throw new TypeError(`events.onChange must be a function when provided.`);
+        }
+
+        if (onError !== undefined && typeof onError !== "function") {
+            throw new TypeError(`events.onError must be a function when provided.`);
+        }
+
+        if (minSize !== undefined && maxSize !== undefined && minSize > maxSize) {
+            throw new TypeError(`files.minSize cannot exceed files.maxSize.`);
+        }
+
+        return true;
+    }
+
+    // endregion
+
+    // region --- Init -------------------------------------------------------------------------------------------------
+    let transport: UploadOptions<TResult>["transport"] | undefined = initialTransport;
     const configValues: UploadConfigFields<TResult> = {
         enabled: enabled,
         concurrency: concurrency,
-        accept: accept,
-        exclude: exclude,
+        accept: accept?.slice(),
+        exclude: exclude?.slice(),
         minSize: minSize,
         maxSize: maxSize,
         onChange: onChange,
         onError: onError,
     };
     let destroyed = false;
+
+    function init(): void {
+        lastNotifiedState = getState();
+
+        registerAllEventListeners();
+    }
+
+    // endregion
+
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: Array<() => void> = [];
 
-    function validateConfig(update?: ConfigUpdate<keyof UploadConfigFields<TResult>>): boolean {
-        if (destroyed) return false;
-
-        validateUploadConfigFields(update?.values ?? configValues);
-
-        return true;
+    function registerEventListener(listener: (state: UploadState<TResult>) => void): void {
+        cleanups.push(notifier.subscribe(listener));
     }
+
+    function registerAllEventListeners(): void {
+
+        // State — forward changes to the configured callback
+        registerEventListener(function (state) { configValues.onChange?.(state); });
+    }
+
     // endregion
 
     // region --- State ------------------------------------------------------------------------------------------------
@@ -95,49 +174,8 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     let callbackDepth = 0;
     const notifier = createNotifier(getState);
 
-    function getState(): UploadState<TResult> {
-        const config = configuration.getSnapshot();
-
-        itemSnapshot ??= Object.freeze([...items.values()]);
-
-        if (!stateSnapshot || stateSnapshot.config !== config || stateSnapshot.items !== itemSnapshot
-            || stateSnapshot.activeCount !== active.size || stateSnapshot.destroyed !== destroyed
-            || stateSnapshot.progress.elapsedSeconds !== queueElapsedMs / 1000) {
-            const summary = summarizeQueue(itemSnapshot);
-
-            stateSnapshot = Object.freeze({
-                config: config,
-                items: itemSnapshot,
-                status: summary.status,
-                statusFormatted: queueStatusLabels[summary.status],
-                statusSummaryFormatted: summary.statusSummaryFormatted,
-                progress: summary.progress,
-                activeCount: active.size,
-                destroyed: destroyed,
-            });
-        }
-
-        return stateSnapshot;
-    }
-
     function subscribe(listener: (state: UploadState<TResult>) => void): () => void {
         return notifier.subscribe(listener);
-    }
-
-    function setItem(item: WithoutStatusLabel<UploadItem<TResult>>): void {
-
-        // Keep directory results for their children. Only pending and running files reserve a path.
-        if (item.entry.kind === "directory" || item.status === "queued") {
-            paths.set(tracking.get(item.id)!.pathKey, item.id);
-        } else if (item.status !== "uploading") {
-            clearPathReservation(item.id);
-        }
-
-        items.set(item.id, Object.freeze(Object.assign({}, item, {
-            statusFormatted: itemStatusLabels[item.status],
-        })));
-
-        itemSnapshot = null;
     }
 
     function notify(): void {
@@ -159,24 +197,38 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         lastNotifiedState = state;
 
-        deliver(function () { notifier.notify(); });
+        callCallback(function () { notifier.notify(); });
 
         // Admission filters are visible settings, but changing them cannot start pending work.
-        if (queueChanged) schedule();
+        if (queueChanged) startQueuedTransfers();
     }
 
-    function deliver(callback: () => void): void {
-        callbackDepth++;
-        try {
-            callback();
-        } finally {
-            callbackDepth--;
 
-            if (!callbackDepth && scheduleRequested) {
-                schedule();
-            }
+    function getState(): UploadState<TResult> {
+        const config = configuration.getSnapshot();
+
+        itemSnapshot ??= Object.freeze([...items.values()]);
+
+        if (!stateSnapshot || stateSnapshot.config !== config || stateSnapshot.items !== itemSnapshot
+            || stateSnapshot.activeCount !== active.size || stateSnapshot.destroyed !== destroyed
+            || stateSnapshot.progress.elapsedSeconds !== queueElapsedMs / 1000) {
+            const summary = getQueueSummary(itemSnapshot);
+
+            stateSnapshot = Object.freeze({
+                config: config,
+                items: itemSnapshot,
+                status: summary.status,
+                statusFormatted: queueStatusLabels[summary.status],
+                statusSummaryFormatted: summary.statusSummaryFormatted,
+                progress: summary.progress,
+                activeCount: active.size,
+                destroyed: destroyed,
+            });
         }
+
+        return stateSnapshot;
     }
+
     // endregion
 
     // region --- Reactive Configuration -------------------------------------------------------------------------------
@@ -184,6 +236,12 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         layout: configurationLayout,
         values: configValues,
         validate: validateConfig,
+        apply: {
+            onError: function (value) {
+                configValues.onError = value;
+                reportError = createErrorReporter<UploadErrorMetadata>(value);
+            },
+        },
 
         canApply: function () { return !destroyed; },
 
@@ -191,24 +249,23 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         reportFailure: function (_update, cause) {
             if (!destroyed) {
-                reportError("config-update-failed", "An upload setting could not be updated.", Object.freeze({
-                    cause: cause,
-                }));
+                callCallback(function () {
+                    reportError("config-update-failed", "An upload setting could not be updated.", Object.freeze({
+                        cause: cause,
+                    }));
+                });
             }
         },
 
         cleanups: cleanups,
     });
+    const reactiveConfig = configuration.config;
     // endregion
 
-    // region --- Errors -----------------------------------------------------------------------------------------------
-    const reportError = createErrorReporter<UploadErrorMetadata>(function (error) {
-        if (!destroyed) {
-            deliver(function () { configValues.onError?.(error); });
-        }
-    });
+    // region --- Error Handling ---------------------------------------------------------------------------------------
+    let reportError = createErrorReporter<UploadErrorMetadata>(onError);
 
-    function createFailure(attempt: UploadAttempt, cause: unknown): UploadError {
+    function createFailure(attempt: UploadAttempt, cause: unknown): UploadError & { readonly id: "upload-failed" } {
         let message = "The upload failed.";
 
         try {
@@ -245,6 +302,35 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     let scheduling = false;
     let scheduleRequested = false;
 
+    function setItem(item: WithoutStatusLabel<UploadItem<TResult>>): void {
+
+        // Keep directory results for their children. Only pending and running files reserve a path.
+        if (item.entry.kind === "directory" || item.status === "queued") {
+            paths.set(tracking.get(item.id)!.pathKey, item.id);
+        } else if (item.status !== "uploading") {
+            clearPathReservation(item.id);
+        }
+
+        items.set(item.id, Object.freeze(Object.assign({}, item, {
+            statusFormatted: itemStatusLabels[item.status],
+        })));
+
+        itemSnapshot = null;
+    }
+
+    function callCallback(callback: () => void): void {
+        callbackDepth++;
+        try {
+            callback();
+        } finally {
+            callbackDepth--;
+
+            if (!callbackDepth && scheduleRequested) {
+                startQueuedTransfers();
+            }
+        }
+    }
+
     function clearPathReservation(id: string): void {
         const pathKey = tracking.get(id)!.pathKey;
 
@@ -260,7 +346,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         });
     }
 
-    function requireDestination(destination: string): void {
+    function validateDestination(destination: string): void {
         if (typeof destination !== "string" || !destination.trim()) {
             throw new TypeError(`Upload destination must be a nonempty string.`);
         }
@@ -290,23 +376,23 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     function addEntries(entries: UploadInput | readonly UploadInput[], destination: string): UploadAddResult {
         if (destroyed) return addResult();
 
-        requireDestination(destination);
+        validateDestination(destination);
 
         const generation = intakeGeneration;
         const candidates = captureEntries(entries);
 
         // Caller-owned getters can clear or destroy the engine while inputs are captured.
-        return destroyed || generation !== intakeGeneration ? addResult() : admit(candidates, destination);
+        return destroyed || generation !== intakeGeneration ? addResult() : addCandidate(candidates, destination);
     }
 
     async function addHandles(handles: UploadHandle | readonly UploadHandle[], destination: string): Promise<UploadAddResult> {
         if (destroyed) return addResult();
 
-        requireDestination(destination);
+        validateDestination(destination);
 
         const generation = intakeGeneration;
 
-        const isCurrent = function () { return !destroyed && generation === intakeGeneration; };
+        function isCurrent() { return !destroyed && generation === intakeGeneration; }
 
         const collection = await collectHandles(handles, isCurrent);
 
@@ -314,16 +400,16 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         const candidates = captureEntries(collection.entries);
 
-        return isCurrent() ? admit(candidates, destination, collection.rejected) : addResult();
+        return isCurrent() ? addCandidate(candidates, destination, collection.rejected) : addResult();
     }
 
-    function admit(candidates: UploadCandidate[], destination: string, rejected: UploadRejection[] = []): UploadAddResult {
+    function addCandidate(candidates: UploadCandidate[], destination: string, rejected: EntryRejection[] = []): UploadAddResult {
         const staged: UploadCandidate[] = [];
         const stagedPaths = new Map<string, UploadEntry["kind"]>();
         const prefix = JSON.stringify(destination) + "/";
         let canCommit = rejected.length === 0;
 
-        function kindAt(path: string): UploadEntry["kind"] | undefined {
+        function getKindAt(path: string): UploadEntry["kind"] | undefined {
             return stagedPaths.get(path) ?? items.get(paths.get(prefix + path) ?? "")?.entry.kind;
         }
 
@@ -341,7 +427,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             }
 
             const ancestors = parentPaths(entry.path);
-            const existingKind = kindAt(entry.path);
+            const existingKind = getKindAt(entry.path);
 
             if (entry.kind === "file" && existingKind === "file") {
                 rejected.push(rejectEntry(entry.path, entry, "path-conflict", `"${entry.path}" is already queued or uploading.`));
@@ -349,7 +435,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                 continue;
             }
 
-            if ((existingKind && existingKind !== entry.kind) || ancestors.some(function (path) { return kindAt(path) === "file"; })) {
+            if ((existingKind && existingKind !== entry.kind) || ancestors.some(function (path) { return getKindAt(path) === "file"; })) {
                 canCommit = false;
 
                 rejected.push(rejectEntry(entry.path, entry, "path-conflict", "A file and directory would share a path."));
@@ -373,7 +459,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             for (const path of parentPaths(entry.path)) {
                 const pathKey = prefix + path;
 
-                parentId = paths.get(pathKey) ?? enqueue(Object.freeze({
+                parentId = paths.get(pathKey) ?? addToQueue(Object.freeze({
                     kind: "directory",
                     path: path,
                 }), parentId, pathKey);
@@ -381,7 +467,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
             const pathKey = prefix + entry.path;
 
-            accepted.push(paths.get(pathKey) ?? enqueue(entry, parentId, pathKey, candidate.size));
+            accepted.push(paths.get(pathKey) ?? addToQueue(entry, parentId, pathKey, candidate.size));
         }
 
         // Commit the complete batch before any external code can inspect or mutate it.
@@ -389,7 +475,9 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         const changed = items.size !== before;
 
         for (const rejection of rejected) {
-            reportError(rejection.error.id, rejection.error.message, rejection.error.metadata);
+            if (!destroyed) {
+                callCallback(function () { reportError(rejection.error.id, rejection.error.message, rejection.error.metadata); });
+            }
         }
 
         if (changed) notify();
@@ -397,9 +485,9 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         return result;
     }
 
-    function enqueue(entry: UploadEntry, parentId: string | null, pathKey: string, size = 0): string {
+    function addToQueue(entry: UploadEntry, parentId: string | null, pathKey: string, size = 0): string {
         const id = `upload-${++nextId}`;
-        const blockedBy = blockingAncestor(parentId);
+        const blockedBy = getBlockingAncestor(parentId);
         const fields = {
             id: id,
             entry: entry,
@@ -429,7 +517,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         return id;
     }
 
-    function blockingAncestor(parentId: string | null): string | undefined {
+    function getBlockingAncestor(parentId: string | null): string | undefined {
         while (parentId) {
             const parent = items.get(parentId)!;
 
@@ -451,7 +539,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         }
     }
 
-    function schedule(): void {
+    function startQueuedTransfers(): void {
         scheduleRequested = true;
 
         if (callbackDepth || scheduling || destroyed || configuration.isApplying()) {
@@ -469,7 +557,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                 for (const candidate of pending) {
                     const item = items.get(candidate)!;
 
-                    if ((!item.parentId || items.get(item.parentId)?.status === "succeeded") && !pathIsActive(tracking.get(item.id)!.pathKey)) {
+                    if ((!item.parentId || items.get(item.parentId)?.status === "succeeded") && !isPathActive(tracking.get(item.id)!.pathKey)) {
                         id = candidate;
                         break;
                     }
@@ -477,7 +565,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
                 if (id === undefined) break;
 
-                beginAttempt(id);
+                startAttempt(id);
             }
         } finally {
             scheduling = false;
@@ -485,7 +573,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         }
     }
 
-    function pathIsActive(pathKey: string): boolean {
+    function isPathActive(pathKey: string): boolean {
         for (const attempt of active.values()) {
             if (attempt.pathKey === pathKey
                 || attempt.pathKey.startsWith(`${pathKey}/`)
@@ -497,7 +585,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         return false;
     }
 
-    function subtree(root: UploadItem<TResult>): UploadItem<TResult>[] {
+    function collectSubtree(root: UploadItem<TResult>): UploadItem<TResult>[] {
         const prefix = tracking.get(root.id)!.pathKey + "/";
 
         return [...items.values()].filter(function (item) {
@@ -507,14 +595,14 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         });
     }
 
-    function cancel(id: string): boolean {
+    function handleCancellation(id: string): boolean {
         if (destroyed) return false;
 
         const item = items.get(id);
 
         if (!item) return false;
 
-        const targets = subtree(item).filter(function (child) { return child.status === "queued" || child.status === "uploading" || child.status === "blocked"; });
+        const targets = collectSubtree(item).filter(function (child) { return child.status === "queued" || child.status === "uploading" || child.status === "blocked"; });
 
         if (!targets.length) return false;
 
@@ -528,7 +616,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                 entry: child.entry,
                 parentId: child.parentId,
                 attempt: child.attempt,
-                progress: itemProgress(child, now, "cancelled"),
+                progress: getItemProgress(child, now, "cancelled"),
                 status: "cancelled",
             });
 
@@ -554,13 +642,13 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         const item = items.get(id);
 
-        if (!item || blockingAncestor(item.parentId)) {
+        if (!item || getBlockingAncestor(item.parentId)) {
             return false;
         }
 
         const before = pending.size;
 
-        for (const child of subtree(item)) {
+        for (const child of collectSubtree(item)) {
             if (child.status !== "failed" && child.status !== "cancelled" && child.status !== "blocked") {
                 continue;
             }
@@ -596,7 +684,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
 
         const attempts: UploadAttempt[] = [];
 
-        for (const child of subtree(item)) {
+        for (const child of collectSubtree(item)) {
             items.delete(child.id);
             clearPathReservation(child.id);
             tracking.delete(child.id);
@@ -642,7 +730,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     // endregion
 
     // region --- Attempts ---------------------------------------------------------------------------------------------
-    function beginAttempt(id: string): void {
+    function startAttempt(id: string): void {
         const item = items.get(id)!;
         const now = performance.now();
         const attempt: UploadAttempt = {
@@ -662,7 +750,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             id: item.id,
             entry: item.entry,
             parentId: item.parentId,
-            progress: itemProgress(item, now, "uploading"),
+            progress: getItemProgress(item, now, "uploading"),
             status: "uploading",
             attempt: attempt.number,
         });
@@ -745,7 +833,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                     attempt: item.attempt,
                     status: "succeeded",
                     result: outcome.result,
-                    progress: itemProgress(item, now, "succeeded"),
+                    progress: getItemProgress(item, now, "succeeded"),
                 });
             } else if (error) {
                 setItem({
@@ -753,13 +841,13 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                     entry: item.entry,
                     parentId: item.parentId,
                     attempt: item.attempt,
-                    progress: itemProgress(item, now, "failed"),
+                    progress: getItemProgress(item, now, "failed"),
                     status: "failed",
                     error: error,
                 });
 
                 if (item.entry.kind === "directory") {
-                    for (const child of subtree(item)) {
+                    for (const child of collectSubtree(item)) {
                         if (child.status !== "queued") {
                             continue;
                         }
@@ -785,7 +873,9 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         syncClock(now);
 
         if (current && error) {
-            reportError(error.id, error.message, error.metadata);
+            if (!destroyed) {
+                callCallback(function () { reportError(error.id, error.message, error.metadata); });
+            }
         }
 
         notify();
@@ -825,7 +915,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
                         const item = items.get(attempt.id)!;
 
                         setItem(Object.assign({}, item, {
-                            progress: itemProgress(item, time),
+                            progress: getItemProgress(item, time),
                         }));
                     }
 
@@ -843,7 +933,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         }
     }
 
-    function itemProgress(item: UploadItem<TResult>, now: number, status = item.status, bytes: Pick<UploadProgress, "loaded" | "total" | "ratio"> = item.progress): UploadProgress {
+    function getItemProgress(item: UploadItem<TResult>, now: number, status = item.status, bytes: Pick<UploadProgress, "loaded" | "total" | "ratio"> = item.progress): UploadProgress {
         const value = tracking.get(item.id)!;
         const meter = value.meter;
         const uploading = status === "uploading" && item.entry.kind === "file";
@@ -875,7 +965,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             && (bytes.total !== null ? bytes.loaded === bytes.total : tracking.get(item.id)!.size === 0);
     }
 
-    function summarizeQueue(values: readonly UploadItem<TResult>[]): Pick<UploadState<TResult>, "status" | "statusSummaryFormatted" | "progress"> {
+    function getQueueSummary(values: readonly UploadItem<TResult>[]): Pick<UploadState<TResult>, "status" | "statusSummaryFormatted" | "progress"> {
         let loaded = 0;
         let total = 0;
         let speed = 0;
@@ -1049,7 +1139,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
             parentId: item.parentId,
             attempt: item.attempt,
             status: "uploading",
-            progress: itemProgress(item, now, "uploading", {
+            progress: getItemProgress(item, now, "uploading", {
                 loaded: loaded,
                 total: total,
                 ratio: total === null ? null : loaded / total,
@@ -1060,7 +1150,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     }
     // endregion
 
-    // region --- Destruction ------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -1084,6 +1174,7 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
         transport = undefined;
         configValues.onChange = undefined;
         configValues.onError = undefined;
+        reportError = createErrorReporter<UploadErrorMetadata>(undefined);
 
         for (const cleanup of cleanups) cleanup();
 
@@ -1093,19 +1184,17 @@ export function createUpload<TResult = unknown>(options: UploadOptions<TResult>)
     }
     // endregion
 
-    lastNotifiedState = getState();
-
-    notifier.subscribe(function (state) { configValues.onChange?.(state); });
+    init();
 
     return {
-        config: configuration.config,
+        config: reactiveConfig,
         getState: getState,
         subscribe: subscribe,
         addFiles: addFiles,
         addEntries: addEntries,
         addHandles: addHandles,
         start: start,
-        cancel: cancel,
+        cancel: handleCancellation,
         retry: retry,
         remove: remove,
         clear: clear,

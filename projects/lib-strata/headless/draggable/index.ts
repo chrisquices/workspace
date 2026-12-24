@@ -1,13 +1,13 @@
-import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { DraggableReactiveConfig, DraggableSnapTarget, DraggableSnapZone } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { DraggableConfigFields, DraggablePosition, DraggableSize, DraggableState, DraggableResizeSide, DraggableOptions, DraggableEngine } from "./types.js";
+import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { DraggableReactiveConfig, DraggableSnapTarget, DraggableSnapZone } from "#headless/draggable/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { DraggableConfigFields, DraggableSize, DraggableState, DraggableResizeSide, DraggableOptions, DraggableEngine } from "#headless/draggable/types.js";
 
-export type { DraggableConfigSnapshot, DraggableReactiveConfig, DraggableAxis, DraggableBounds, DraggableResizeSide, DraggableSnapTarget, DraggableSnapZone, DraggableState, DraggableError, DraggableConfig, DraggableOptions, DraggableEngine } from "./types.js";
+export type { DraggableConfigSnapshot, DraggableReactiveConfig, DraggableAxis, DraggableBounds, DraggableResizeSide, DraggableSnapTarget, DraggableSnapZone, DraggableState, DraggableError, DraggableConfig, DraggableOptions, DraggableEngine } from "#headless/draggable/types.js";
 
 export function createDraggable(options: DraggableOptions): DraggableEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: element, config: config } = options;
@@ -61,7 +61,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         const rect = options.element.getBoundingClientRect();
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout, {
                 size: {
                     width: rect.width,
@@ -76,7 +76,24 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
+                position: configValues.position,
+                size: configValues.size,
+                handle: configValues.handle,
+                axis: configValues.axis,
+                bounds: configValues.bounds,
+                threshold: configValues.threshold,
+                disabled: configValues.disabled,
+                resizeEnabled: configValues.resizeEnabled,
+                snapEnabled: configValues.snapEnabled,
+                resizeHandles: configValues.resizeHandles,
+                minWidth: configValues.minWidth,
+                minHeight: configValues.minHeight,
+                maxWidth: configValues.maxWidth,
+                maxHeight: configValues.maxHeight,
+                aspectRatio: configValues.aspectRatio,
+                resizeEdgeSize: configValues.resizeEdgeSize,
                 ...(update.values as Partial<DraggableConfigFields>),
                 [update.key]: update.value,
             };
@@ -243,7 +260,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const configValues: DraggableConfigFields = {
         position: {
             x: 0,
@@ -257,7 +274,10 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         axis: axis,
         bounds: (typeof bounds === "object" && !("getBoundingClientRect" in bounds)
             ? {
-                    ...bounds,
+                    top: bounds.top,
+                    left: bounds.left,
+                    right: bounds.right,
+                    bottom: bounds.bottom,
                 }
             : bounds) as DraggableConfigFields["bounds"],
         threshold: threshold,
@@ -310,7 +330,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
     const handleCleanups: (() => void)[] = [];
@@ -378,6 +398,8 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         );
 
         if (configValues.snapEnabled) {
+
+            // Finish the drag when the handle loses pointer capture.
             registerEventListener(
                 handleElement,
                 "lostpointercapture",
@@ -389,25 +411,37 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             );
 
             if (typeof defaultView.addEventListener === "function") {
-                registerEventListener(defaultView, "resize", reflowSnap);
+
+                // Recalculate the snap position after a window resize.
+                registerEventListener(defaultView, "resize", syncSnapPosition);
             }
 
             const bounds = configValues.bounds;
-            const container = bounds === "parent" ? element.parentElement : typeof bounds === "object" && "getBoundingClientRect" in bounds ? bounds : null;
+            let container;
+
+            if (bounds === "parent") {
+                container = element.parentElement;
+            } else if (typeof bounds === "object" && "getBoundingClientRect" in bounds) {
+                container = bounds;
+            } else {
+                container = null;
+            }
 
             if (container && defaultView.ResizeObserver) {
-                const observer = new defaultView.ResizeObserver(reflowSnap);
+                const observer = new defaultView.ResizeObserver(syncSnapPosition);
 
                 observer.observe(container);
 
-                const disconnect = function () { return (observer.disconnect()); };
+                function removeObserver() { observer.disconnect(); }
 
-                cleanups.push(disconnect);
-                handleCleanups.push(disconnect);
+                cleanups.push(removeObserver);
+                handleCleanups.push(removeObserver);
             }
         }
 
         if (handleElement !== element && configValues.resizeEnabled) {
+
+            // Handle edge resizing separately from the drag handle.
             registerEventListener(
                 element,
                 "pointerdown",
@@ -440,7 +474,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
 
     const subscriptions = new WeakMap<(state: DraggableState) => void, (state: DraggableState) => void>();
@@ -460,7 +494,24 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         if (!wrapped) {
             function callListener(state: DraggableState) {
                 listener({
-                    ...state,
+                    config: state.config,
+                    x: state.x,
+                    y: state.y,
+                    dragging: state.dragging,
+                    axis: state.axis,
+                    disabled: state.disabled,
+                    canDrag: state.canDrag,
+                    boundsMode: state.boundsMode,
+                    resizable: state.resizable,
+                    resizing: state.resizing,
+                    resizeSide: state.resizeSide,
+                    width: state.width,
+                    height: state.height,
+                    canResize: state.canResize,
+                    snapPreview: state.snapPreview,
+                    snappedZone: state.snappedZone,
+                    cursor: state.cursor,
+                    transform: state.transform,
                 });
             }
 
@@ -490,13 +541,32 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         }
 
         lastPublished = {
-            ...state,
+            config: state.config,
+            x: state.x,
+            y: state.y,
+            dragging: state.dragging,
+            axis: state.axis,
+            disabled: state.disabled,
+            canDrag: state.canDrag,
+            boundsMode: state.boundsMode,
+            resizable: state.resizable,
+            resizing: state.resizing,
+            resizeSide: state.resizeSide,
+            width: state.width,
+            height: state.height,
+            canResize: state.canResize,
+            snapPreview: state.snapPreview,
+            snappedZone: state.snappedZone,
+            cursor: state.cursor,
+            transform: state.transform,
         };
 
         notifier.notify();
     }
 
     function getState(): DraggableState {
+        const cursorSide = resizing ? resizeSide : hoverSide;
+
         return {
             config: configuration.getSnapshot(),
             x: getRoundedValue(configValues.position.x, 2),
@@ -514,14 +584,14 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             canResize: configValues.resizeEnabled && !configValues.disabled,
             snapPreview: snapPreview,
             snappedZone: snappedZone,
-            cursor: resizing ? getResizeCursor(resizeSide!) : hoverSide ? getResizeCursor(hoverSide) : "",
+            cursor: cursorSide ? getResizeCursor(cursorSide) : "",
             transform: getTransform(),
         };
     }
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<DraggableConfigFields, DraggableReactiveConfig>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -627,12 +697,12 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function resolveHandle(value = configValues.handle) {
         if (value === null) return element;
 
@@ -721,7 +791,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Drag State ---------------------------------------------------------------------------------------------
+    // region --- Drag State -------------------------------------------------------------------------------------------
     let dragging = false; // true once a press has moved past the threshold
 
     function getTransform() {
@@ -787,7 +857,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Window Snapping ----------------------------------------------------------------------------------------
+    // region --- Window Snapping --------------------------------------------------------------------------------------
     let snapPreview: Readonly<DraggableSnapTarget> | null = null;
     let snappedZone: DraggableSnapZone | null = null;
     let restoreSize: DraggableSize | null = null;
@@ -845,11 +915,28 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         }
 
         const edge = Math.min(24, (bounds.right - bounds.left) / 4, (bounds.bottom - bounds.top) / 4);
-        const side = clientX <= bounds.left + edge ? "left" : clientX >= bounds.right - edge ? "right" : null;
+        let side: "left" | "right" | null;
+
+        if (clientX <= bounds.left + edge) {
+            side = "left";
+        } else if (clientX >= bounds.right - edge) {
+            side = "right";
+        } else {
+            side = null;
+        }
 
         if (!side) return null;
 
-        const zone: DraggableSnapZone = clientY <= bounds.top + edge ? `top-${side}` : clientY >= bounds.bottom - edge ? `bottom-${side}` : side;
+        let zone: DraggableSnapZone;
+
+        if (clientY <= bounds.top + edge) {
+            zone = `top-${side}`;
+        } else if (clientY >= bounds.bottom - edge) {
+            zone = `bottom-${side}`;
+        } else {
+            zone = side;
+        }
+
         const target = getSnapTarget(zone, bounds);
 
         if (!target) return null;
@@ -879,7 +966,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         }
     }
 
-    function reflowSnap() {
+    function syncSnapPosition() {
         if (!destroyed && configValues.snapEnabled && !isGestureActive()) {
             syncConstraints();
         }
@@ -887,9 +974,8 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Gesture Core -------------------------------------------------------------------------------------------
+    // region --- Gesture Core -----------------------------------------------------------------------------------------
     let activePointerId: number | null = null; // the pointer currently driving a drag; others are ignored
-    let pressed = false; // pointer is down on the handle, but maybe not yet past the threshold
     let startClientX = 0; // pointer position where the press began
     let startClientY = 0;
     let originX = 0; // the x/y offset at the moment of the press; deltas add to this
@@ -945,7 +1031,6 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             readSize();
         }
 
-        pressed = true;
         activePointerId = event.pointerId;
         startClientX = event.clientX;
         startClientY = event.clientY;
@@ -990,7 +1075,8 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             const grabHeight = clamp(startClientY - layout.top - originY, 0, restoreSize.height);
 
             configValues.size = {
-                ...restoreSize,
+                width: restoreSize.width,
+                height: restoreSize.height,
             };
             originX = startClientX - layout.left - restoreSize.width * grabFraction;
             originY = startClientY - layout.top - grabHeight;
@@ -1025,7 +1111,8 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
             if (target) {
                 restoreSize = {
-                    ...configValues.size,
+                    width: configValues.size.width,
+                    height: configValues.size.height,
                 };
 
                 applySnapTarget(target, grabLayout!);
@@ -1039,7 +1126,6 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             handleElement.releasePointerCapture(event.pointerId);
         }
 
-        pressed = false;
         grabLayout = null;
 
         if (resizing) {
@@ -1071,7 +1157,6 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             handleElement.releasePointerCapture(pointerId);
         }
 
-        pressed = false;
         dragging = false;
         resizing = false;
         resizeSide = null;
@@ -1082,7 +1167,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Move Controls ------------------------------------------------------------------------------------------
+    // region --- Move Controls ----------------------------------------------------------------------------------------
     function setPosition(nextX: number, nextY: number): void {
         if (destroyed) return;
 
@@ -1090,7 +1175,9 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
             throw new TypeError(`setPosition: 'x' and 'y' must both be finite numbers.`);
         }
 
-        const clamped = clampOffset(configValues.axis === "y" ? configValues.position.x : nextX, configValues.axis === "x" ? configValues.position.y : nextY, getLayoutRect());
+        const horizontal = configValues.axis === "y" ? configValues.position.x : nextX;
+        const vertical = configValues.axis === "x" ? configValues.position.y : nextY;
+        const clamped = clampOffset(horizontal, vertical, getLayoutRect());
         const changed = getRoundedValue(configValues.position.x, 2) !== getRoundedValue(clamped.x, 2) || getRoundedValue(configValues.position.y, 2) !== getRoundedValue(clamped.y, 2);
 
         if (changed) clearSnap();
@@ -1113,7 +1200,8 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         const layout = getLayoutRect();
 
         configValues.size = {
-            ...restoreSize,
+            width: restoreSize.width,
+            height: restoreSize.height,
         };
         layout.right = layout.left + restoreSize.width;
         layout.bottom = layout.top + restoreSize.height;
@@ -1143,7 +1231,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Resize Controls ----------------------------------------------------------------------------------------
+    // region --- Resize Controls --------------------------------------------------------------------------------------
     let resizing = false; // true while a resize gesture is in progress
     let resizeSide: DraggableResizeSide | null = null; // the edge driving the resize ("se", "n", ...), or null
     let hoverSide: string | null = null; // the edge the idle pointer is over, for cursor feedback
@@ -1173,14 +1261,18 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         }
     }
 
-    function handleResizeMove(event: { clientX: number, clientY: number }) {
+    function handleResizeMove(event: Pick<MouseEvent, "clientX" | "clientY">) {
         const deltaX = event.clientX - resizeStartClientX;
         const deltaY = event.clientY - resizeStartClientY;
         const movesEast = resizeSide!.includes("e");
         const movesWest = resizeSide!.includes("w");
         const movesSouth = resizeSide!.includes("s");
         const movesNorth = resizeSide!.includes("n");
-        const resizedDimensions = applyAspectAndClamp(startWidth + (movesEast ? deltaX : movesWest ? -deltaX : 0), startHeight + (movesSouth ? deltaY : movesNorth ? -deltaY : 0));
+        const horizontalDelta = movesEast ? deltaX : 0;
+        const verticalDelta = movesSouth ? deltaY : 0;
+        const width = movesWest ? startWidth - deltaX : startWidth + horizontalDelta;
+        const height = movesNorth ? startHeight - deltaY : startHeight + verticalDelta;
+        const resizedDimensions = applyAspectAndClamp(width, height);
         const nextX = movesWest ? resizeStartX + (startWidth - resizedDimensions.width) : resizeStartX;
         const nextY = movesNorth ? resizeStartY + (startHeight - resizedDimensions.height) : resizeStartY;
         const clamped = clampResizeToBounds(resizedDimensions.width, resizedDimensions.height, nextX, nextY);
@@ -1292,7 +1384,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -1351,8 +1443,26 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function getResizeSide(rect: DOMRect, clientX: number, clientY: number, edge: number, allowed: DraggableResizeSide[]) {
-    const vertical = clientY - rect.top <= edge ? "n" : rect.bottom - clientY <= edge ? "s" : "";
-    const horizontal = clientX - rect.left <= edge ? "w" : rect.right - clientX <= edge ? "e" : "";
+    let vertical;
+
+    if (clientY - rect.top <= edge) {
+        vertical = "n";
+    } else if (rect.bottom - clientY <= edge) {
+        vertical = "s";
+    } else {
+        vertical = "";
+    }
+
+    let horizontal;
+
+    if (clientX - rect.left <= edge) {
+        horizontal = "w";
+    } else if (rect.right - clientX <= edge) {
+        horizontal = "e";
+    } else {
+        horizontal = "";
+    }
+
     const side = (vertical + horizontal) as DraggableResizeSide;
 
     return side && allowed.includes(side) ? side : null;

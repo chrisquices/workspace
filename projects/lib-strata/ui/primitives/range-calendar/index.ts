@@ -1,23 +1,23 @@
-export { default as RangeCalendar } from "./RangeCalendar.vue";
+export { default as RangeCalendar } from "#ui/primitives/range-calendar/RangeCalendar.vue";
 
-export { default as RangeCalendarCell } from "./RangeCalendarCell.vue";
+export { default as RangeCalendarCell } from "#ui/primitives/range-calendar/RangeCalendarCell.vue";
 
-export { default as RangeCalendarCellTrigger } from "./RangeCalendarCellTrigger.vue";
+export { default as RangeCalendarCellTrigger } from "#ui/primitives/range-calendar/RangeCalendarCellTrigger.vue";
 
-export { default as RangeCalendarGrid } from "./RangeCalendarGrid.vue";
+export { default as RangeCalendarGrid } from "#ui/primitives/range-calendar/RangeCalendarGrid.vue";
 
-export { default as RangeCalendarGridBody } from "./RangeCalendarGridBody.vue";
+export { default as RangeCalendarGridBody } from "#ui/primitives/range-calendar/RangeCalendarGridBody.vue";
 
-export { default as RangeCalendarGridHead } from "./RangeCalendarGridHead.vue";
+export { default as RangeCalendarGridHead } from "#ui/primitives/range-calendar/RangeCalendarGridHead.vue";
 
-export { default as RangeCalendarGridRow } from "./RangeCalendarGridRow.vue";
+export { default as RangeCalendarGridRow } from "#ui/primitives/range-calendar/RangeCalendarGridRow.vue";
 
-export { default as RangeCalendarHeadCell } from "./RangeCalendarHeadCell.vue";
+export { default as RangeCalendarHeadCell } from "#ui/primitives/range-calendar/RangeCalendarHeadCell.vue";
 
-export { default as RangeCalendarHeader } from "./RangeCalendarHeader.vue";
+export { default as RangeCalendarHeader } from "#ui/primitives/range-calendar/RangeCalendarHeader.vue";
 
-export { default as RangeCalendarHeading } from "./RangeCalendarHeading.vue";
+export { default as RangeCalendarHeading } from "#ui/primitives/range-calendar/RangeCalendarHeading.vue";
 
-export { default as RangeCalendarNextButton } from "./RangeCalendarNextButton.vue";
+export { default as RangeCalendarNextButton } from "#ui/primitives/range-calendar/RangeCalendarNextButton.vue";
 
-export { default as RangeCalendarPrevButton } from "./RangeCalendarPrevButton.vue";
+export { default as RangeCalendarPrevButton } from "#ui/primitives/range-calendar/RangeCalendarPrevButton.vue";

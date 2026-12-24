@@ -1,4 +1,4 @@
-import { unwrapExpression } from "./unwrap-expression.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export { unwrapExpression };
 
@@ -12,10 +12,11 @@ export const openableBySuffix = Object.freeze({
     Sheet: true,
     Drawer: true,
 });
+
 export const formSuffixes = Object.keys(openableBySuffix);
 
 export function formSuffix(name) {
-    return formSuffixes.find(suffix => name.endsWith(suffix));
+    return formSuffixes.find(function (suffix) { return (name.endsWith(suffix)); });
 }
 
 export function isInertiaHelperFormImport(binding) {

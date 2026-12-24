@@ -1,8 +1,8 @@
-import { getPigmentBrush } from "./brush.js";
-import { getPaintCurrent, getFlightTime } from "./current.js";
-import { parsePaintPass, parsePaintPlan } from "./paint-plan.js";
-import { applyGrainColor, applyHomeLayers, getPreparedPass, getReferencePlane } from "./pigment.js";
-import type { PaintingClip, PreparedPainting, PaintBrushMode, PaintPlan, PaintResolution, PaintState, PartigenPaintFrame, PartigenRaster, PreparedPass } from "./types.js";
+import { getPigmentBrush } from "#headless/partigen/brush.js";
+import { getPaintCurrent, getFlightTime } from "#headless/partigen/current.js";
+import { parsePaintPass, parsePaintPlan } from "#headless/partigen/paint-plan.js";
+import { applyGrainColor, applyHomeLayers, getPreparedPass, getReferencePlane } from "#headless/partigen/pigment.js";
+import type { PaintingClip, PreparedPainting, PaintBrushMode, PaintPlan, PaintResolution, PaintState, PartigenPaintFrame, PartigenRaster, PreparedPass } from "#headless/partigen/types.js";
 
 /** The same centered cover transform is used to display the paper and to locate input on it. */
 export function getPaintPlacement(width: number, height: number, paper: Pick<PartigenPaintFrame, "width" | "height" | "fit" | "view">) {
@@ -118,14 +118,18 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
             return layer;
         });
 
+        const view = frame.view ?? {
+            x: 50,
+            y: 50,
+            zoom: 1,
+        };
+
         return {
             inspectedLayer: inspected,
             view: {
-                ...(frame.view ?? {
-                    x: 50,
-                    y: 50,
-                    zoom: 1,
-                }),
+                x: view.x,
+                y: view.y,
+                zoom: view.zoom,
             },
             fit: frame.fit ?? "cover",
             layers: layers,
@@ -143,10 +147,20 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
     }
 
     function getPlan(): PaintPlan {
-        return {
-            ...plan,
+        const snapshot: PaintPlan = {
+            schema: plan.schema,
+            title: plan.title,
+            size: plan.size,
+            paper: plan.paper,
+            seed: plan.seed,
             passes: passes.map(function (pass) { return pass.instruction; }),
         };
+
+        if (Object.hasOwn(plan, "fit")) {
+            snapshot.fit = plan.fit;
+        }
+
+        return snapshot;
     }
 
     function applyPigment(pass: PreparedPass, end: number): void {
@@ -350,7 +364,15 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
 
             soloBytes = new Uint8ClampedArray(solo.buffer);
             const pass = passes[layer];
-            const count = layer < index ? pass.order.length : layer === index ? deposited : 0;
+            let count;
+
+            if (layer < index) {
+                count = pass.order.length;
+            } else if (layer === index) {
+                count = deposited;
+            } else {
+                count = 0;
+            }
 
             for (let slot = 0; slot < count; slot++) {
                 const p = pass.order[slot] * 4;
@@ -446,10 +468,20 @@ function getPaintPlayback(plan: PaintPlan, passes: PreparedPass[], width: number
             );
         }
 
-        return {
-            ...frame,
+        const coverage: PartigenPaintFrame = {
+            width: frame.width,
+            height: frame.height,
+            fit: frame.fit,
+            revision: frame.revision,
+            grains: frame.grains,
             pixels: pixels,
         };
+
+        if (Object.hasOwn(frame, "view")) {
+            coverage.view = frame.view;
+        }
+
+        return coverage;
     }
 
     function createClip(): PaintingClip {

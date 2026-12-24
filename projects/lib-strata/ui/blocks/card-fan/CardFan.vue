@@ -1,7 +1,9 @@
 <script setup lang="ts" generic="T">
 import { computed } from "vue";
-import { Badge } from "../../primitives/badge/index.js";
-import { GridItem, GridItemOverlay } from "../../primitives/grid/index.js";
+import { Badge } from "#ui/primitives/badge/index.js";
+import { GridItem, GridItemOverlay } from "#ui/primitives/grid/index.js";
+
+type CardSlotProps<T> = { item: T, index: number };
 
 const props = withDefaults(defineProps<{
     items: T[]
@@ -15,7 +17,7 @@ const props = withDefaults(defineProps<{
 });
 
 defineSlots<{
-    default(props: { item: T, index: number }): unknown
+    default(props: CardSlotProps<T>): unknown
 }>();
 
 const cards = computed(function () {

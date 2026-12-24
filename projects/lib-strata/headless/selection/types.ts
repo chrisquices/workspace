@@ -1,3 +1,7 @@
+type SelectionClickContext = { index: number, event?: MouseEvent };
+type SelectionEnterContext<TKey> = { state: SelectionState<TKey>, event: KeyboardEvent };
+type SelectionFocusContext = { index: number, event: KeyboardEvent };
+
 export type SelectionMode = "single" | "multi";
 
 export interface SelectionRect {
@@ -78,13 +82,13 @@ export interface SelectionConfigInputFields<TKey = string | number> {
     getItemIndex?: ((element: Element) => number) | null
 
     /** Notifies the consumer of an accepted item click, after any selection toggle. Ignored clicks do not notify. */
-    onItemClick?: (context: { index: number, event?: MouseEvent }) => void
+    onItemClick?: (context: SelectionClickContext) => void
 
     /** Handles Enter without changing selection; the consumer chooses the action. */
-    onEnter?: (context: { state: SelectionState<TKey>, event: KeyboardEvent }) => void
+    onEnter?: (context: SelectionEnterContext<TKey>) => void
 
     /** Called after arrow navigation and native item focus. Without itemSelector, the consumer renders and focuses the logical item. */
-    onFocusRequest?: (context: { index: number, event: KeyboardEvent }) => void
+    onFocusRequest?: (context: SelectionFocusContext) => void
     onChange?: (state: SelectionState<TKey>) => void
     onError?: (error: SelectionError) => void
 }
@@ -236,10 +240,7 @@ export interface SelectionReactiveConfigShortcutsPage<TKey = string | number> {
 export interface SelectionReactiveConfigShortcuts<TKey = string | number> {
     enabled: SelectionConfigFields<TKey>["keyboardShortcutsEnabled"]
     get page(): SelectionReactiveConfigShortcutsPage<TKey>
-    set page(value: {
-        enabled?: SelectionConfigInputFields<TKey>["pageShortcutsEnabled"]
-        defaultTarget?: SelectionConfigInputFields<TKey>["defaultShortcutTarget"]
-    })
+    set page(value: NonNullable<NonNullable<SelectionConfig<TKey>["shortcuts"]>["page"]>)
 }
 
 export interface SelectionReactiveConfigClick<TKey = string | number> {
@@ -263,42 +264,16 @@ export interface SelectionReactiveConfigEvents<TKey = string | number> {
 
 export interface SelectionReactiveConfig<TKey = string | number> {
     get items(): SelectionReactiveConfigItems<TKey>
-    set items(value: {
-        count?: SelectionConfigInputFields<TKey>["count"]
-        getItemKey?: SelectionConfigInputFields<TKey>["getItemKey"]
-        calculateColumnCount?: SelectionConfigInputFields<TKey>["calculateColumnCount"]
-        getVerticalTarget?: SelectionConfigInputFields<TKey>["getVerticalTarget"]
-        selector?: SelectionConfigInputFields<TKey>["itemSelector"]
-        getItemIndex?: SelectionConfigInputFields<TKey>["getItemIndex"]
-    })
+    set items(value: NonNullable<SelectionConfig<TKey>["items"]>)
     mode: SelectionConfigFields<TKey>["mode"]
     get shortcuts(): SelectionReactiveConfigShortcuts<TKey>
-    set shortcuts(value: {
-        enabled?: SelectionConfigInputFields<TKey>["keyboardShortcutsEnabled"]
-        page?: {
-            enabled?: SelectionConfigInputFields<TKey>["pageShortcutsEnabled"]
-            defaultTarget?: SelectionConfigInputFields<TKey>["defaultShortcutTarget"]
-        }
-    })
+    set shortcuts(value: NonNullable<SelectionConfig<TKey>["shortcuts"]>)
     get click(): SelectionReactiveConfigClick<TKey>
-    set click(value: {
-        toggleWhenSelected?: SelectionConfigInputFields<TKey>["toggleOnClickWhenSelected"]
-        clearOnEmpty?: SelectionConfigInputFields<TKey>["clearOnEmptyClick"]
-        delegate?: SelectionConfigInputFields<TKey>["delegateClicks"]
-    })
+    set click(value: NonNullable<SelectionConfig<TKey>["click"]>)
     get marquee(): SelectionReactiveConfigMarquee<TKey>
-    set marquee(value: {
-        enabled?: SelectionConfigInputFields<TKey>["marqueeEnabled"]
-        collectIndicesInRect?: SelectionConfigInputFields<TKey>["collectIndicesInRect"]
-    })
+    set marquee(value: NonNullable<SelectionConfig<TKey>["marquee"]>)
     get events(): SelectionReactiveConfigEvents<TKey>
-    set events(value: {
-        onItemClick?: SelectionConfigInputFields<TKey>["onItemClick"]
-        onEnter?: SelectionConfigInputFields<TKey>["onEnter"]
-        onFocusRequest?: SelectionConfigInputFields<TKey>["onFocusRequest"]
-        onChange?: SelectionConfigInputFields<TKey>["onChange"]
-        onError?: SelectionConfigInputFields<TKey>["onError"]
-    })
+    set events(value: NonNullable<SelectionConfig<TKey>["events"]>)
 }
 
 export type SelectionConfigSnapshot<TKey = string | number> = Readonly<Omit<SelectionReactiveConfig<TKey>, "events" | "document" | "source" | "src" | "sources">>;

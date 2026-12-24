@@ -1,1 +1,1 @@
-export { default as IconPicker } from "./IconPicker.vue";
+export { default as IconPicker } from "#ui/blocks/icon-picker/IconPicker.vue";

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import { cn } from "../../utils.js";
-import { useSidebar } from "./utils.js";
+import { cn } from "#ui/utils.js";
+import { useSidebar } from "#ui/primitives/sidebar/utils.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

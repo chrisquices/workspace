@@ -1,6 +1,6 @@
-import { unwrapExpression } from "./unwrap-expression.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
 
 export function trackHeadlessConfigReferences(context, factory) {
     const source = context.sourceCode;

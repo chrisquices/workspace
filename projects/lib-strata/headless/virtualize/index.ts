@@ -1,13 +1,13 @@
-import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { VirtualizerReactiveConfig } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { VirtualizerItem, VirtualizerKeyItem, VirtualizerConfigFields, VirtualizerState, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect } from "./types.js";
+import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { VirtualizerReactiveConfig } from "#headless/virtualize/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { VirtualizerItem, VirtualizerKeyItem, VirtualizerConfigFields, VirtualizerState, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect } from "#headless/virtualize/types.js";
 
-export type { VirtualizerConfigSnapshot, VirtualizerReactiveConfig, VirtualizerStrategy, VirtualizerItem, VirtualizerState, VirtualizerConfig, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect } from "./types.js";
+export type { VirtualizerConfigSnapshot, VirtualizerReactiveConfig, VirtualizerStrategy, VirtualizerItem, VirtualizerState, VirtualizerConfig, VirtualizerOptions, VirtualizerEngine, VirtualizerItemRect, VirtualizerRect } from "#headless/virtualize/types.js";
 
 export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): VirtualizerEngine<T> {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: gridElement, config: config } = options;
@@ -47,7 +47,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -57,7 +57,15 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                threshold: configValues.threshold,
+                count: configValues.count,
+                getItemKey: configValues.getItemKey,
+                strategy: configValues.strategy,
+                scrollElement: configValues.scrollElement,
+                overscan: configValues.overscan,
+                data: configValues.data,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
                 ...(update.values as Partial<VirtualizerConfigFields<T>>),
                 [update.key]: update.value,
             };
@@ -141,7 +149,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const configValues: VirtualizerConfigFields<T> = {
         data: data,
         count: count,
@@ -183,7 +191,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
     let removeScrollListener: (() => void) | null = null;
@@ -272,7 +280,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     let lastLayout: ReturnType<typeof getLayout> | null = null;
 
     let lastKeys: (string | number)[] = [];
@@ -295,21 +303,44 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
         if (!wrapped) {
             function callListener(state: VirtualizerState<T>) {
-                listener({
-                    ...state,
+                const copy: VirtualizerState<T> = {
+                    config: state.config,
+                    strategy: state.strategy,
+                    totalSize: state.totalSize,
+                    columns: state.columns,
+                    cellWidth: state.cellWidth,
+                    cellHeight: state.cellHeight,
+                    count: state.count,
                     items: state.items.map(function (item) {
-                        return {
-                            ...item,
+                        const entry: VirtualizerItem<never> & { item?: T } = {
+                            key: item.key,
+                            index: item.index,
+                            start: item.start,
+                            size: item.size,
                             style: {
                                 ...item.style,
                             },
                         };
+
+                        if ("item" in item) {
+                            entry.item = item.item as T;
+                        }
+
+                        return entry as VirtualizerItem<T>;
                     }),
                     containerStyle: {
                         ...state.containerStyle,
                     },
-                    ...(state.range ? { range: { ...state.range } } : {}),
-                });
+                };
+
+                if (state.range) {
+                    copy.range = {
+                        startIndex: state.range.startIndex,
+                        endIndex: state.range.endIndex,
+                    };
+                }
+
+                listener(copy);
             }
 
             wrapped = callListener;
@@ -348,7 +379,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<VirtualizerConfigFields<T>, VirtualizerReactiveConfig<T>>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -402,12 +433,12 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function setLayoutConfig<K extends "data" | "count" | "getItemKey" | "strategy" | "threshold" | "overscan">(key: K, value: VirtualizerConfigFields<T>[K], update: ConfigUpdate<keyof VirtualizerConfigFields<T>>) {
         if (Object.is(configValues[key], value)) {
             return;
@@ -415,7 +446,15 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
         const revision = ++preparationRevision;
         const values = {
-            ...configValues,
+            threshold: configValues.threshold,
+            count: configValues.count,
+            getItemKey: configValues.getItemKey,
+            strategy: configValues.strategy,
+            scrollElement: configValues.scrollElement,
+            overscan: configValues.overscan,
+            data: configValues.data,
+            onChange: configValues.onChange,
+            onError: configValues.onError,
             ...(update.values as Partial<VirtualizerConfigFields<T>>),
             [key]: value,
         };
@@ -465,7 +504,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Snapshots ----------------------------------------------------------------------------------------------
+    // region --- Snapshots --------------------------------------------------------------------------------------------
     function getKeys(layout: ReturnType<typeof getLayout>, revision?: number, values = configValues) {
         const keys = [];
 
@@ -496,7 +535,11 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
         }
 
         return {
-            ...entry,
+            key: key,
+            index: index,
+            start: null,
+            size: null,
+            style: style,
             item: configValues.data[index],
         } as VirtualizerItem<T>;
     }
@@ -528,7 +571,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Geometry -----------------------------------------------------------------------------------------------
+    // region --- Geometry ---------------------------------------------------------------------------------------------
     let columns = 1; // how many columns the grid resolved to (1 = a plain list)
     let cellWidth = 0; // a cell's current width, from the resolved track (responsive)
     let cellHeight = 0; // a cell's current height, derived from width × the measured aspect
@@ -624,16 +667,8 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- CSS Strategy -------------------------------------------------------------------------------------------
+    // region --- CSS Strategy -----------------------------------------------------------------------------------------
     function createCssState(layout: ReturnType<typeof getLayout>, keys: (string | number)[]): VirtualizerState<T> {
-        const itemStyle: Record<string, string | number> = layout.hasIntrinsicSize
-            ? {
-                    contentVisibility: "auto",
-                    containIntrinsicSize: layout.cellWidth + "px " + layout.cellHeight + "px",
-                }
-            : {
-                    contentVisibility: "auto",
-                };
 
         // Pin the grid's row height so off-screen (size-contained) rows can't collapse and overlap.
         const containerStyle: Record<string, string | number> = layout.hasAutoRows
@@ -642,7 +677,17 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
                 }
             : {};
         const items = keys.map(function (key, index) {
-            return createItem(key, index, layout.measuring ? {} : { ...itemStyle });
+            const style: Record<string, string | number> = {};
+
+            if (!layout.measuring) {
+                style.contentVisibility = "auto";
+
+                if (layout.hasIntrinsicSize) {
+                    style.containIntrinsicSize = layout.cellWidth + "px " + layout.cellHeight + "px";
+                }
+            }
+
+            return createItem(key, index, style);
         });
 
         return {
@@ -660,7 +705,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Virtual Strategy ---------------------------------------------------------------------------------------
+    // region --- Virtual Strategy -------------------------------------------------------------------------------------
     function resolveStrategy(values = configValues) {
         if (values.strategy !== "auto") {
             return values.strategy;
@@ -685,6 +730,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
         const visibleRows = rowHeight > 0 ? Math.ceil(Math.max(0, viewportHeight + Math.min(0, gridScrollTop)) / rowHeight) : 0;
         const startRow = Math.max(0, firstRow - values.overscan);
         const endRow = Math.min(totalRows - 1, firstRow + visibleRows + values.overscan);
+        const totalHeight = totalRows ? totalRows * rowHeight - rowGap : 0;
         const layout = {
             measuring: measuring,
             strategy: currentStrategy,
@@ -696,7 +742,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
             hasAutoRows: currentStrategy === "virtual" || !!(cellAspect && cellHeight),
             startIndex: currentStrategy === "virtual" ? startRow * columns : 0,
             endIndex: currentStrategy === "virtual" ? Math.min(count - 1, (endRow + 1) * columns - 1) : count - 1,
-            totalSize: currentStrategy === "virtual" ? getRoundedValue(totalRows ? totalRows * rowHeight - rowGap : 0, 2) : null,
+            totalSize: currentStrategy === "virtual" ? getRoundedValue(totalHeight, 2) : null,
             paddingTop: currentStrategy === "virtual" ? getRoundedValue(startRow * rowHeight, 2) : 0,
             paddingBottom: currentStrategy === "virtual" ? getRoundedValue(Math.max(0, totalRows - 1 - endRow) * rowHeight, 2) : 0,
         };
@@ -742,7 +788,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Scroll Controls ----------------------------------------------------------------------------------------
+    // region --- Scroll Controls --------------------------------------------------------------------------------------
     function scrollToOffset(offset: number): void {
         if (destroyed) return;
 
@@ -767,7 +813,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Positioning --------------------------------------------------------------------------------------------
+    // region --- Positioning ------------------------------------------------------------------------------------------
     function getItemRect(index: number): VirtualizerItemRect {
         const rowHeight = cellHeight + rowGap;
         const colWidth = cellWidth + colGap;
@@ -816,7 +862,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 

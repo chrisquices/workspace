@@ -1,4 +1,4 @@
-import { isImportedLucideIcon } from "./is-imported-lucide-icon.js";
+import { isImportedLucideIcon } from "#eslint/is-imported-lucide-icon.js";
 
 export function readLeadingLucideIcon(node, source) {
     const [icon, next] = node.children.filter(function (child) {

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import type { SidebarMenuButtonVariants } from "./index.js";
+import type { SidebarMenuButtonVariants } from "#ui/primitives/sidebar/index.js";
 import { Primitive } from "reka-ui";
-import { cn } from "../../utils.js";
-import { sidebarMenuButtonVariants } from "./index.js";
+import { cn } from "#ui/utils.js";
+import { sidebarMenuButtonVariants } from "#ui/primitives/sidebar/index.js";
 
 export interface SidebarMenuButtonProps extends PrimitiveProps {
     variant?: SidebarMenuButtonVariants["variant"]

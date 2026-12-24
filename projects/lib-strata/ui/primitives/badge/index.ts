@@ -1,7 +1,7 @@
-import { cva, type VariantProps } from "../../utils.js";
-import { controlHoverVariants, filledControlHoverClasses, filledControlVariants } from "../control-hover-variants.js";
+import { cva, type VariantProps } from "#ui/utils.js";
+import { controlHoverVariants, filledControlHoverClasses, filledControlVariants } from "#ui/primitives/control-hover-variants.js";
 
-export { default as Badge } from "./Badge.vue";
+export { default as Badge } from "#ui/primitives/badge/Badge.vue";
 
 const filledBadgeClasses = "solid-surface noise-texture shadow-sm";
 
@@ -29,7 +29,14 @@ export const badgeVariants = cva(
                 link: "bg-transparent border-transparent text-foreground",
             },
             variantOnHover: {
-                ...controlHoverVariants,
+                ghost: controlHoverVariants.ghost,
+                primary: controlHoverVariants.primary,
+                secondary: controlHoverVariants.secondary,
+                accent: controlHoverVariants.accent,
+                success: controlHoverVariants.success,
+                info: controlHoverVariants.info,
+                warning: controlHoverVariants.warning,
+                destructive: controlHoverVariants.destructive,
                 neutral: [filledControlHoverClasses, "hover:bg-neutral hover:border-neutral-foreground/7 hover:text-neutral-foreground"],
                 red: [filledControlHoverClasses, "hover:bg-red hover:border-red-foreground/7 hover:text-red-foreground"],
                 orange: [filledControlHoverClasses, "hover:bg-orange hover:border-orange-foreground/7 hover:text-orange-foreground"],

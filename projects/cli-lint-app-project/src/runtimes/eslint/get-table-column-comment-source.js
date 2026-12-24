@@ -1,5 +1,5 @@
-import { getVueAttributeBindings } from "./get-vue-attribute-bindings.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 // Families opt into column matching; ordinary comment references do not use table layout.
 export function getTableColumnCommentSource({ sourceCode, instance, candidates, scope }) {

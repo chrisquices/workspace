@@ -1,3 +1,3 @@
-export { default as ActionControl } from "./ActionControl.vue";
+export { default as ActionControl } from "#ui/primitives/action-control/ActionControl.vue";
 
-export type { ActionControlType } from "./action-controls.js";
+export type { ActionControlType } from "#ui/primitives/action-control/action-controls.js";

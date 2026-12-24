@@ -1,5 +1,5 @@
-export { default as ResizableHandle } from "./ResizableHandle.vue";
+export { default as ResizableHandle } from "#ui/primitives/resizable/ResizableHandle.vue";
 
-export { default as ResizablePanel } from "./ResizablePanel.vue";
+export { default as ResizablePanel } from "#ui/primitives/resizable/ResizablePanel.vue";
 
-export { default as ResizablePanelGroup } from "./ResizablePanelGroup.vue";
+export { default as ResizablePanelGroup } from "#ui/primitives/resizable/ResizablePanelGroup.vue";

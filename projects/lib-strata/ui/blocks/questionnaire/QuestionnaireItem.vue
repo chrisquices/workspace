@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { AnswerControlRegistration, QuestionnaireItemStatus } from "./useQuestionnaire.js";
+import type { AnswerControlRegistration, QuestionnaireItemStatus } from "#ui/blocks/questionnaire/useQuestionnaire.js";
 import { computed, onBeforeUnmount, ref, shallowRef, useAttrs, watch } from "vue";
-import { cn } from "../../utils.js";
-import { compareDocumentOrder, getShortcutByChoiceValue, getShortcutKeys, injectQuestionnaireRootContext, isAnswerFilled, isEmptyNavigableInput, isRadioTarget, isTextEntryTarget, provideQuestionnaireItemContext } from "./useQuestionnaire.js";
+import { cn } from "#ui/utils.js";
+import { compareDocumentOrder, getShortcutByChoiceValue, getShortcutKeys, injectQuestionnaireRootContext, isAnswerFilled, isEmptyNavigableInput, isRadioTarget, isTextEntryTarget, provideQuestionnaireItemContext } from "#ui/blocks/questionnaire/useQuestionnaire.js";
 
 defineOptions({
     inheritAttrs: false,
@@ -110,7 +110,11 @@ const shortcutByAnswerId = computed(() => {
         shortcutAnswers
             .slice(0, keys.length)
             .flatMap(function (answer, index) {
-                return (keys[index] ? [ [answer.id, keys[index]!] as const ] : []);
+                return (keys[index]
+                    ? [
+                            [answer.id, keys[index]!] as const,
+                        ]
+                    : []);
             }),
     );
 });
@@ -130,9 +134,9 @@ const keyShortcuts = computed(() =>
     [
         attrs["aria-keyshortcuts"],
         active.value ? "Meta+Enter Control+Enter" : undefined,
-        active.value && answers.value.length ? "ArrowUp ArrowDown" : undefined,
-        active.value && !root.first.value ? "ArrowLeft" : undefined,
-        active.value && !root.last.value && status.value !== "unanswered" ? "ArrowRight" : undefined,
+        active.value && answers.value.length && "ArrowUp ArrowDown",
+        active.value && !root.first.value && "ArrowLeft",
+        active.value && !root.last.value && status.value !== "unanswered" && "ArrowRight",
     ]
         .filter(Boolean)
         .join(" ") || undefined);
@@ -385,14 +389,11 @@ function moveAnswerFocus(currentElement: Element, direction: "next" | "previous"
         return false;
     }
 
-    const nextAnswer
-        = currentIndex < 0
-            ? (answers.value.find(isAnswerFilled)
-                ?? (direction === "next" ? answers.value[0] : answers.value[answers.value.length - 1]))
-            : answers.value[
-                (currentIndex + (direction === "next" ? 1 : -1) + answers.value.length)
-                % answers.value.length
-            ];
+    const offset = direction === "next" ? 1 : -1;
+    const edge = direction === "next" ? 0 : answers.value.length - 1;
+    const nextAnswer = currentIndex < 0
+        ? answers.value.find(isAnswerFilled) ?? answers.value[edge]
+        : answers.value[(currentIndex + offset + answers.value.length) % answers.value.length];
 
     if (!nextAnswer || nextAnswer.element === currentElement) {
         return false;

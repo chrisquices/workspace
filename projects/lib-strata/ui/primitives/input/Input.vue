@@ -2,9 +2,9 @@
 import type { HTMLAttributes } from "vue";
 import { useVModel } from "@vueuse/core";
 import { computed, useAttrs } from "vue";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/index.js";
-import { cn } from "../../utils.js";
-import { inputVariants, type InputVariants } from "./index.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#ui/primitives/tooltip/index.js";
+import { cn } from "#ui/utils.js";
+import { inputVariants, type InputVariants } from "#ui/primitives/input/index.js";
 
 const props = defineProps<{
     defaultValue?: string | number

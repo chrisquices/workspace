@@ -1,8 +1,11 @@
 
 /// <reference lib="dom.asynciterable" />
 
-import type { UploadEntry, UploadFileConfig, UploadHandle, UploadInput, UploadRejection } from "./types.js";
-import { isDSStore } from "../core/index.js";
+import type { UploadEntry, UploadFileConfig, UploadHandle, UploadInput, UploadRejection } from "#headless/upload/types.js";
+import { isDSStore } from "#headless/core/index.js";
+
+type RejectionId = "invalid-path" | "unsupported-type" | "excluded-type" | "file-too-small" | "file-too-large" | "read-failed" | "path-conflict";
+export type EntryRejection = UploadRejection & { readonly error: { readonly id: RejectionId } };
 
 export interface UploadCandidate {
     entry: UploadEntry
@@ -12,19 +15,19 @@ export interface UploadCandidate {
 
 interface UploadCollection {
     entries: UploadEntry[]
-    rejected: UploadRejection[]
+    rejected: EntryRejection[]
 }
 
 const backslashMessage = "File or folder names can't contain a backslash (\\).";
 
 /** Capture all caller-owned values before mutating the queue. */
-export function captureEntries(input: UploadInput | readonly UploadInput[]): UploadCandidate[] {
+function collectEntries(input: UploadInput | readonly UploadInput[]): UploadCandidate[] {
     const values = Array.isArray(input) ? Array.from(input) : [input];
 
     return values
         .map(function (value): UploadCandidate {
             if (typeof File !== "undefined" && value instanceof File) {
-                return captureFile(value, value.webkitRelativePath || value.name);
+                return readFileEntry(value, value.webkitRelativePath || value.name);
             }
 
             if (!value || typeof value !== "object") {
@@ -55,7 +58,7 @@ export function captureEntries(input: UploadInput | readonly UploadInput[]): Upl
                 throw new TypeError(`A file entry must contain a File; directory entries must use kind: directory.`);
             }
 
-            return captureFile(file, path);
+            return readFileEntry(file, path);
         })
         .filter(function (candidate) {
             return candidate.entry.kind !== "file" || (!isDSStore(candidate.entry.file.name) && !isDSStore(candidate.entry.path
@@ -65,7 +68,7 @@ export function captureEntries(input: UploadInput | readonly UploadInput[]): Upl
         });
 }
 
-function captureFile(file: File, path: unknown): UploadCandidate {
+function readFileEntry(file: File, path: unknown): UploadCandidate {
     const size = file.size;
     const type = file.type;
 
@@ -91,7 +94,7 @@ export function isRelativePath(path: string): boolean {
             .every(function (part) { return part.length > 0 && part !== "." && part !== ".."; });
 }
 
-export function parentPaths(path: string): string[] {
+function getParentPaths(path: string): string[] {
     const parts = path.split("/");
 
     return parts
@@ -103,7 +106,7 @@ export function parentPaths(path: string): string[] {
         });
 }
 
-export function rejectEntry(path: string, entry: UploadEntry | null, id: string, message: string, cause?: unknown): UploadRejection {
+export function rejectEntry(path: string, entry: UploadEntry | null, id: RejectionId, message: string, cause?: unknown): EntryRejection {
     return Object.freeze({
         path: path,
         entry: entry,
@@ -119,7 +122,7 @@ export function rejectEntry(path: string, entry: UploadEntry | null, id: string,
     });
 }
 
-export function validateCandidate(candidate: UploadCandidate, config: UploadFileConfig): UploadRejection | undefined {
+export function validateCandidate(candidate: UploadCandidate, config: UploadFileConfig): EntryRejection | undefined {
     const entry = candidate.entry;
 
     if (!isRelativePath(entry.path)) {
@@ -132,11 +135,11 @@ export function validateCandidate(candidate: UploadCandidate, config: UploadFile
 
     if (entry.kind === "directory") return;
 
-    if (config.accept?.length && !config.accept.some(function (pattern) { return matches(candidate, pattern); })) {
+    if (config.accept?.length && !config.accept.some(function (pattern) { return isMatch(candidate, pattern); })) {
         return rejectEntry(entry.path, entry, "unsupported-type", "This file does not match the accepted file types.");
     }
 
-    if (config.exclude?.some(function (pattern) { return matches(candidate, pattern); })) {
+    if (config.exclude?.some(function (pattern) { return isMatch(candidate, pattern); })) {
         return rejectEntry(entry.path, entry, "excluded-type", "This file matches an excluded file type.");
     }
 
@@ -149,7 +152,7 @@ export function validateCandidate(candidate: UploadCandidate, config: UploadFile
     }
 }
 
-function matches(candidate: UploadCandidate, pattern: string): boolean {
+function isMatch(candidate: UploadCandidate, pattern: string): boolean {
     const value = pattern.toLowerCase();
 
     if (value.startsWith(".")) {
@@ -182,7 +185,7 @@ export async function collectHandles(input: UploadHandle | readonly UploadHandle
         rejected: [],
     };
 
-    async function visit(handle: UploadHandle, parent: string): Promise<void> {
+    async function collectHandle(handle: UploadHandle, parent: string): Promise<void> {
         if (!isCurrent()) return;
 
         let path = parent;
@@ -222,7 +225,7 @@ export async function collectHandles(input: UploadHandle | readonly UploadHandle
                 for await (const child of (handle as FileSystemDirectoryHandle).values()) {
                     if (!isCurrent()) return;
 
-                    await visit(child as UploadHandle, path);
+                    await collectHandle(child as UploadHandle, path);
                 }
             } else {
                 collection.rejected.push(rejectEntry(path, null, "read-failed", "The selected entry is neither a file nor a directory."));
@@ -237,8 +240,10 @@ export async function collectHandles(input: UploadHandle | readonly UploadHandle
     for (const handle of handles) {
         if (!isCurrent()) break;
 
-        await visit(handle, "");
+        await collectHandle(handle, "");
     }
 
     return collection;
 }
+
+export { collectEntries as captureEntries, getParentPaths as parentPaths };

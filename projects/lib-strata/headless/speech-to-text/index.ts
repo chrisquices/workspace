@@ -1,9 +1,9 @@
-import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { SpeechToTextReactiveConfig } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { SpeechToTextEngine, SpeechToTextFailure, SpeechToTextFailureId, SpeechToTextHostOptions, SpeechToTextNativeConstructor, SpeechToTextNativeErrorEvent, SpeechToTextNativeResultEvent, SpeechToTextNativeWindow, SpeechToTextOptions, SpeechToTextConfigFields, SpeechToTextResult, SpeechToTextSession, SpeechToTextState, SpeechToTextStatus } from "./types.js";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { SpeechToTextReactiveConfig } from "#headless/speech-to-text/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { SpeechToTextEngine, SpeechToTextFailure, SpeechToTextFailureId, SpeechToTextHostOptions, SpeechToTextNativeConstructor, SpeechToTextNativeErrorEvent, SpeechToTextNativeResultEvent, SpeechToTextNativeWindow, SpeechToTextOptions, SpeechToTextConfigFields, SpeechToTextResult, SpeechToTextSession, SpeechToTextState, SpeechToTextStatus } from "#headless/speech-to-text/types.js";
 
-export type { SpeechToTextConfigSnapshot, SpeechToTextAlternative, SpeechToTextConfig, SpeechToTextEngine, SpeechToTextError, SpeechToTextOptions, SpeechToTextReactiveConfig, SpeechToTextResult, SpeechToTextSettings, SpeechToTextState, SpeechToTextStatus } from "./types.js";
+export type { SpeechToTextConfigSnapshot, SpeechToTextAlternative, SpeechToTextConfig, SpeechToTextEngine, SpeechToTextError, SpeechToTextOptions, SpeechToTextReactiveConfig, SpeechToTextResult, SpeechToTextSettings, SpeechToTextState, SpeechToTextStatus } from "#headless/speech-to-text/types.js";
 
 /**
  * One controller owns one fresh native microphone recognizer per session.
@@ -13,7 +13,7 @@ export type { SpeechToTextConfigSnapshot, SpeechToTextAlternative, SpeechToTextC
  */
 export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: element, config: config } = options;
@@ -73,7 +73,12 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             if (destroyed || hostLost) return false;
 
             const values = {
-                ...configValues,
+                lang: configValues.lang,
+                continuous: configValues.continuous,
+                interimResults: configValues.interimResults,
+                maxAlternatives: configValues.maxAlternatives,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
                 ...(update.values as Partial<SpeechToTextConfigFields>),
                 [update.key]: update.value,
             };
@@ -116,7 +121,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument = (options as SpeechToTextHostOptions).hostDocument;
     const defaultView = (options as SpeechToTextHostOptions).hostWindow;
     const configValues: SpeechToTextConfigFields = {
@@ -164,7 +169,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: Array<() => void> = [];
     const listenerCleanups = new Set<() => void>();
 
@@ -298,7 +303,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier<SpeechToTextState, number>(getState);
     const subscribers = new Map<(state: SpeechToTextState) => void, () => void>();
     let lastEmittedState: SpeechToTextState | null = null;
@@ -363,9 +368,9 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
         const state = getState();
         const previous = lastEmittedState;
-        const sameSession = state.session === previous?.session || state.session !== null && previous?.session != null
+        const sameSession = state.session === previous?.session || (state.session !== null && previous?.session != null
             && state.session.lang === previous.session.lang && state.session.continuous === previous.session.continuous
-            && state.session.interimResults === previous.session.interimResults && state.session.maxAlternatives === previous.session.maxAlternatives;
+            && state.session.interimResults === previous.session.interimResults && state.session.maxAlternatives === previous.session.maxAlternatives);
 
         if (configChanged || !previous || state.supported !== previous.supported || state.status !== previous.status
             || state.audioActive !== previous.audioActive || state.speechActive !== previous.speechActive
@@ -396,7 +401,14 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             config: configuration.getSnapshot(),
             supported: supported,
             status: status,
-            session: active ? { ...active.settings } : null,
+            session: active
+                ? {
+                        lang: active.settings.lang,
+                        continuous: active.settings.continuous,
+                        interimResults: active.settings.interimResults,
+                        maxAlternatives: active.settings.maxAlternatives,
+                    }
+                : null,
             audioActive: audioActive,
             speechActive: speechActive,
             results: copies,
@@ -411,7 +423,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<SpeechToTextConfigFields, SpeechToTextReactiveConfig>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -477,7 +489,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
     const pendingFailures: SpeechToTextFailure[] = [];
 
@@ -541,10 +553,17 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
             settleRecognition(session);
 
             if (!expectedAbort && !destroyed && !hostLost) {
-                reportFailure("recognition-failed", {
-                    ...(nativeCode === undefined ? {} : { nativeCode: nativeCode }),
-                    ...(nativeMessage === undefined ? {} : { nativeMessage: nativeMessage }),
-                });
+                const metadata: { nativeCode?: string, nativeMessage?: string } = {};
+
+                if (nativeCode !== undefined) {
+                    metadata.nativeCode = nativeCode;
+                }
+
+                if (nativeMessage !== undefined) {
+                    metadata.nativeMessage = nativeMessage;
+                }
+
+                reportFailure("recognition-failed", metadata);
             }
         } finally {
             mutationDepth--;
@@ -555,7 +574,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- Host ---------------------------------------------------------------------------------------------------
+    // region --- Host -------------------------------------------------------------------------------------------------
     let nativeConstructor: SpeechToTextNativeConstructor | null = null;
 
     // isOriginalRealmCurrent(): captured window.document === captured document, catch inaccessible WindowProxy.
@@ -655,7 +674,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- Recognition --------------------------------------------------------------------------------------------
+    // region --- Recognition ------------------------------------------------------------------------------------------
     let supported = false;
     let status: SpeechToTextStatus = "idle";
     let audioActive = false;
@@ -841,7 +860,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
     }
 
     function handleActivity(session: SpeechToTextSession, kind: "audio" | "speech", value: boolean): void {
-        if (!isSessionCurrent(session) || session.abortRequested && value) {
+        if (!isSessionCurrent(session) || (session.abortRequested && value)) {
             return;
         }
 
@@ -1042,7 +1061,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- Transcripts --------------------------------------------------------------------------------------------
+    // region --- Transcripts ------------------------------------------------------------------------------------------
     let results: SpeechToTextResult[] = [];
 
     // Own visible results; full native result cache belongs to session. Results are copied, not native objects.
@@ -1193,7 +1212,7 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     // destroy(): destroyed first; cancel delivery/pending failures, invalidate active and detach; best-effort abort
     // owned submitted recognizer only when original realm remains current; release all listeners/references/callbacks,
     // empty transcripts, set unsupported idle. Idempotent, no consumer callbacks. No native access on later methods.
@@ -1271,10 +1290,12 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
 function getResultCopies(results: SpeechToTextResult[]): SpeechToTextResult[] {
     return results.map(function (result) {
         return {
-            ...result,
+            index: result.index,
+            isFinal: result.isFinal,
             alternatives: result.alternatives.map(function (alternative) {
                 return {
-                    ...alternative,
+                    transcript: alternative.transcript,
+                    confidence: alternative.confidence,
                 };
             }),
         };

@@ -1,6 +1,49 @@
 import type { InjectionKey, Ref } from "vue";
 import { getCurrentInstance, inject, onUnmounted, provide, shallowRef } from "vue";
 
+type SpacerHeightOptions = {
+    content: HTMLElement
+    scrollTop: number
+    spacer: HTMLElement | null
+    viewport: HTMLElement
+};
+
+type ScrollAlignmentOptions = {
+    align: MessageScrollerScrollAlign
+    element: HTMLElement
+    scrollMargin: number
+    spacer: HTMLElement | null
+    viewport: HTMLElement
+};
+
+type ScrollThresholdOptions = {
+    content: HTMLElement | null
+    scrollEdgeThreshold: number
+    spacer: HTMLElement | null
+    viewport: HTMLElement | null
+};
+
+type VisibilityOptions = {
+    content: HTMLElement | null
+    scrollMargin: number
+    scrollPreviousItemPeek: number
+    spacer: HTMLElement | null
+    viewport: HTMLElement | null
+    visibleMessageIds: Set<string>
+};
+
+type ScrollElements = {
+    content: HTMLElement
+    spacer: HTMLElement | null
+    viewport: HTMLElement
+};
+
+type ScrollAnimationOptions = { behavior?: ScrollBehavior, autoscrolling?: boolean };
+
+type ScrollEdgeOptions = { behavior?: ScrollBehavior };
+
+type ScrollPeekOptions = { keepPreviousPeek?: boolean };
+
 // -----------------------------------------------------------------------------
 
 // Public types
@@ -246,11 +289,7 @@ function measureContentHeight({
     content,
     spacer,
     viewport,
-}: {
-    content: HTMLElement
-    spacer: HTMLElement | null
-    viewport: HTMLElement
-}): number {
+}: ScrollElements): number {
     const children = getMessageChildren(content, spacer);
     const padding = getPadding(content);
     const viewportRect = viewport.getBoundingClientRect();
@@ -275,12 +314,7 @@ function computeSpacerHeight({
     scrollTop,
     spacer,
     viewport,
-}: {
-    content: HTMLElement
-    scrollTop: number
-    spacer: HTMLElement | null
-    viewport: HTMLElement
-}): number {
+}: SpacerHeightOptions): number {
     const contentHeight = measureContentHeight({
         content: content,
         spacer: spacer,
@@ -296,13 +330,7 @@ function computeScrollTopForElement({
     scrollMargin,
     spacer,
     viewport,
-}: {
-    align: MessageScrollerScrollAlign
-    element: HTMLElement
-    scrollMargin: number
-    spacer: HTMLElement | null
-    viewport: HTMLElement
-}): number {
+}: ScrollAlignmentOptions): number {
     const offsetTop = getElementOffsetTop(element, viewport);
     const height = element.getBoundingClientRect().height;
     const padding = getContentPadding(spacer);
@@ -339,12 +367,7 @@ function computeScrollable({
     scrollEdgeThreshold,
     spacer,
     viewport,
-}: {
-    content: HTMLElement | null
-    scrollEdgeThreshold: number
-    spacer: HTMLElement | null
-    viewport: HTMLElement | null
-}): MessageScrollerScrollable {
+}: ScrollThresholdOptions): MessageScrollerScrollable {
     if (!viewport || !content) {
         return EMPTY_SCROLLABLE;
     }
@@ -368,14 +391,7 @@ function computeVisibility({
     spacer,
     viewport,
     visibleMessageIds,
-}: {
-    content: HTMLElement | null
-    scrollMargin: number
-    scrollPreviousItemPeek: number
-    spacer: HTMLElement | null
-    viewport: HTMLElement | null
-    visibleMessageIds: Set<string>
-}): MessageScrollerVisibilityState {
+}: VisibilityOptions): MessageScrollerVisibilityState {
     if (!content || !viewport) {
         return EMPTY_VISIBILITY;
     }
@@ -479,11 +495,7 @@ function findFirstVisibleMessage({
     content,
     spacer,
     viewport,
-}: {
-    content: HTMLElement
-    spacer: HTMLElement | null
-    viewport: HTMLElement
-}): HTMLElement | null {
+}: ScrollElements): HTMLElement | null {
     const viewportRect = viewport.getBoundingClientRect();
 
     for (const child of getMessageChildren(content, spacer)) {
@@ -512,9 +524,9 @@ export interface MessageScrollerContext {
     handleResize: () => void
     observeVisibility: () => void
     preserveScrollOnPrependRef: MutRef<boolean>
-    scrollToEnd: (options?: { behavior?: ScrollBehavior }) => boolean
+    scrollToEnd: (options?: ScrollEdgeOptions) => boolean
     scrollToMessage: (messageId: string, options?: MessageScrollerScrollOptions) => boolean
-    scrollToStart: (options?: { behavior?: ScrollBehavior }) => boolean
+    scrollToStart: (options?: ScrollEdgeOptions) => boolean
     setContentElement: (element: HTMLElement | null) => void
     setRootElement: (element: HTMLElement | null) => void
     setSpacerElement: (element: HTMLElement | null) => void
@@ -637,7 +649,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
         const next = modeRef.current === "following-bottom"
             ? {
-                    ...scrollable,
+                    start: scrollable.start,
                     end: false,
                 }
             : scrollable;
@@ -728,7 +740,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
 
     function scrollTo(
         top: number,
-        { behavior = "auto", autoscrolling = false }: { behavior?: ScrollBehavior, autoscrolling?: boolean } = {},
+        { behavior = "auto", autoscrolling = false }: ScrollAnimationOptions = {},
     ) {
         const viewport = viewportRef.current;
 
@@ -757,7 +769,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
         scheduleStateCommit();
     }
 
-    function scrollToStart({ behavior = "auto" }: { behavior?: ScrollBehavior } = {}): boolean {
+    function scrollToStart({ behavior = "auto" }: ScrollEdgeOptions = {}): boolean {
         if (!viewportRef.current) {
             return false;
         }
@@ -775,7 +787,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
         return true;
     }
 
-    function scrollToEnd({ behavior = "auto" }: { behavior?: ScrollBehavior } = {}): boolean {
+    function scrollToEnd({ behavior = "auto" }: ScrollEdgeOptions = {}): boolean {
         const viewport = viewportRef.current;
 
         if (!viewport) {
@@ -803,7 +815,7 @@ function createEngine(props: Required<MessageScrollerProviderProps>) {
             behavior = "auto",
             scrollMargin: margin = scrollMarginRef.current,
         }: MessageScrollerScrollOptions = {},
-        { keepPreviousPeek = false }: { keepPreviousPeek?: boolean } = {},
+        { keepPreviousPeek = false }: ScrollPeekOptions = {},
     ): boolean {
         const content = contentRef.current;
         const viewport = viewportRef.current;

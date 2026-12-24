@@ -1,3 +1,5 @@
+type SearchCollectionRequest = { signal: AbortSignal };
+
 export type SearchScalar = string | number | boolean | null;
 
 export type SearchAttribute = SearchScalar | string[];
@@ -61,7 +63,7 @@ export type SearchSource<T> = {
     | { type: "static", items: readonly SearchItem<T>[] }
     | {
         type: "live"
-        collectItems: (request: { signal: AbortSignal }) => readonly SearchItem<T>[] | Promise<readonly SearchItem<T>[]>
+        collectItems: (request: SearchCollectionRequest) => readonly SearchItem<T>[] | Promise<readonly SearchItem<T>[]>
 
         /** Invalidate the complete local snapshot; the engine collects it again. */
         subscribe?: (invalidate: () => void) => () => void
@@ -248,13 +250,9 @@ export interface SearchReactiveConfigMatchingDiacriticSensitive<T = unknown> {
 export interface SearchReactiveConfigMatching<T = unknown> {
     mode: SearchConfigFields<T>["matchMode"]
     get caseSensitive(): SearchReactiveConfigMatchingCaseSensitive<T>
-    set caseSensitive(value: {
-        enabled?: SearchConfigInputFields<T>["caseSensitiveEnabled"]
-    })
+    set caseSensitive(value: NonNullable<NonNullable<SearchConfig<T>["matching"]>["caseSensitive"]>)
     get diacriticSensitive(): SearchReactiveConfigMatchingDiacriticSensitive<T>
-    set diacriticSensitive(value: {
-        enabled?: SearchConfigInputFields<T>["diacriticSensitiveEnabled"]
-    })
+    set diacriticSensitive(value: NonNullable<NonNullable<SearchConfig<T>["matching"]>["diacriticSensitive"]>)
     minQueryLength: SearchConfigFields<T>["minQueryLength"]
 }
 
@@ -278,30 +276,13 @@ export interface SearchReactiveConfig<T = unknown> {
     query: SearchConfigFields<T>["query"]
     filters: SearchConfigFields<T>["filters"]
     get matching(): SearchReactiveConfigMatching<T>
-    set matching(value: {
-        mode?: SearchConfigInputFields<T>["matchMode"]
-        caseSensitive?: {
-            enabled?: SearchConfigInputFields<T>["caseSensitiveEnabled"]
-        }
-        diacriticSensitive?: {
-            enabled?: SearchConfigInputFields<T>["diacriticSensitiveEnabled"]
-        }
-        minQueryLength?: SearchConfigInputFields<T>["minQueryLength"]
-    })
+    set matching(value: NonNullable<SearchConfig<T>["matching"]>)
     get results(): SearchReactiveConfigResults<T>
-    set results(value: {
-        order?: SearchConfigInputFields<T>["resultOrder"]
-        batchSize?: SearchConfigInputFields<T>["batchSize"]
-    })
+    set results(value: NonNullable<SearchConfig<T>["results"]>)
     get scheduling(): SearchReactiveConfigScheduling<T>
-    set scheduling(value: {
-        debounceMs?: SearchConfigInputFields<T>["debounceMs"]
-    })
+    set scheduling(value: NonNullable<SearchConfig<T>["scheduling"]>)
     get events(): SearchReactiveConfigEvents<T>
-    set events(value: {
-        onChange?: SearchConfigInputFields<T>["onChange"]
-        onError?: SearchConfigInputFields<T>["onError"]
-    })
+    set events(value: NonNullable<SearchConfig<T>["events"]>)
 }
 
 export type SearchConfigSnapshot<T = unknown> = Readonly<Omit<SearchReactiveConfig<T>, "events" | "document" | "source" | "src" | "sources">>;

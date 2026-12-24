@@ -1,8 +1,8 @@
 import { computed, getCurrentScope, onScopeDispose, shallowReadonly, shallowRef, toValue, watch } from "vue";
 import type { MaybeRefOrGetter } from "vue";
-import { createUpload } from "./index.js";
-import type { UploadConfig, UploadEngine, UploadState, UploadTransport } from "./index.js";
-import { captureUploadConfig } from "./configuration.js";
+import { createUpload } from "#headless/upload/index.js";
+import type { UploadConfig, UploadEngine, UploadState, UploadTransport } from "#headless/upload/index.js";
+import { captureUploadConfig } from "#headless/upload/configuration.js";
 
 export interface UseUploadOptions<TResult = unknown> {
     transport: UploadTransport<TResult>
@@ -10,7 +10,7 @@ export interface UseUploadOptions<TResult = unknown> {
 }
 
 /** Keep one upload engine for the current Vue scope; configuration changes preserve its queue. */
-export function useUpload<TResult = unknown>(options: UseUploadOptions<TResult>) {
+function createUploadAdapter<TResult = unknown>(options: UseUploadOptions<TResult>) {
     if (!getCurrentScope()) {
         throw new TypeError(`useUpload requires an active Vue scope.`);
     }
@@ -27,7 +27,7 @@ export function useUpload<TResult = unknown>(options: UseUploadOptions<TResult>)
     let disposed = false;
 
     // This scope owns the instance, including destruction requested through the exposed engine.
-    instance.destroy = dispose;
+    instance.destroy = removeInstance;
 
     const stopWatching = watch(
         config,
@@ -65,9 +65,9 @@ export function useUpload<TResult = unknown>(options: UseUploadOptions<TResult>)
         },
     );
 
-    onScopeDispose(dispose);
+    onScopeDispose(removeInstance);
 
-    function dispose(): void {
+    function removeInstance(): void {
         if (disposed) return;
 
         disposed = true;
@@ -106,3 +106,5 @@ function getChanges<T extends object>(value: T | undefined, previous: T | undefi
 
     return Object.keys(changes).length ? changes : undefined;
 }
+
+export { createUploadAdapter as useUpload };

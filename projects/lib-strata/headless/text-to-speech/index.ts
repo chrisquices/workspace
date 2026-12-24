@@ -1,9 +1,9 @@
-import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { TextToSpeechReactiveConfig } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { TextToSpeechAdmission, TextToSpeechBoundary, TextToSpeechDiscovery, TextToSpeechFailure, TextToSpeechEngine, TextToSpeechEntry, TextToSpeechFailureId, TextToSpeechHostOptions, TextToSpeechNativeAccess, TextToSpeechOptions, TextToSpeechConfigFields, TextToSpeechRequestSnapshot, TextToSpeechSettings, TextToSpeechSpeakOptions, TextToSpeechState, TextToSpeechVoice, TextToSpeechVoiceSelection, TextToSpeechVoicesStatus } from "./types.js";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { TextToSpeechReactiveConfig } from "#headless/text-to-speech/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { TextToSpeechAdmission, TextToSpeechBoundary, TextToSpeechDiscovery, TextToSpeechFailure, TextToSpeechEngine, TextToSpeechEntry, TextToSpeechFailureId, TextToSpeechHostOptions, TextToSpeechNativeAccess, TextToSpeechOptions, TextToSpeechConfigFields, TextToSpeechRequestSnapshot, TextToSpeechSettings, TextToSpeechSpeakOptions, TextToSpeechState, TextToSpeechVoice, TextToSpeechVoiceSelection, TextToSpeechVoicesStatus } from "#headless/text-to-speech/types.js";
 
-export type { TextToSpeechConfigSnapshot, TextToSpeechBoundary, TextToSpeechConfig, TextToSpeechEngine, TextToSpeechError, TextToSpeechId, TextToSpeechOptions, TextToSpeechReactiveConfig, TextToSpeechRequestSnapshot, TextToSpeechSettings, TextToSpeechSpeakOptions, TextToSpeechState, TextToSpeechVoice, TextToSpeechVoicesStatus } from "./types.js";
+export type { TextToSpeechConfigSnapshot, TextToSpeechBoundary, TextToSpeechConfig, TextToSpeechEngine, TextToSpeechError, TextToSpeechId, TextToSpeechOptions, TextToSpeechReactiveConfig, TextToSpeechRequestSnapshot, TextToSpeechSettings, TextToSpeechSpeakOptions, TextToSpeechState, TextToSpeechVoice, TextToSpeechVoicesStatus } from "#headless/text-to-speech/types.js";
 
 /**
  * One controller owns the host synthesizer and submits only the head of its private FIFO.
@@ -13,7 +13,7 @@ export type { TextToSpeechConfigSnapshot, TextToSpeechBoundary, TextToSpeechConf
  */
 export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: element, config: config } = options;
@@ -74,7 +74,15 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
             if (destroyed || hostLost) return false;
 
             const values = {
-                ...configValues,
+                voiceURI: configValues.voiceURI,
+                lang: configValues.lang,
+                rate: configValues.rate,
+                pitch: configValues.pitch,
+                volume: configValues.volume,
+                voiceLoadTimeoutMs: configValues.voiceLoadTimeoutMs,
+                onChange: configValues.onChange,
+                onBoundary: configValues.onBoundary,
+                onError: configValues.onError,
                 ...(update.values as Partial<TextToSpeechConfigFields>),
                 [update.key]: update.value,
             };
@@ -133,7 +141,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument = (options as TextToSpeechHostOptions).hostDocument;
     const defaultView = (options as TextToSpeechHostOptions).hostWindow;
     const configValues: TextToSpeechConfigFields = {
@@ -181,7 +189,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = [];
     const listenerCleanups = new Set<() => void>();
 
@@ -281,7 +289,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier<TextToSpeechState, number>(getState);
     const subscribers = new Map<(state: TextToSpeechState) => void, () => void>();
     let lastEmittedState: TextToSpeechState | null = null;
@@ -359,22 +367,46 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
             supported: supported,
             voicesStatus: voicesStatus,
             voices: getVoices(),
-            active: active ? { ...active.snapshot } : null,
+            active: active
+                ? {
+                        voiceURI: active.snapshot.voiceURI,
+                        lang: active.snapshot.lang,
+                        rate: active.snapshot.rate,
+                        pitch: active.snapshot.pitch,
+                        volume: active.snapshot.volume,
+                        id: active.snapshot.id,
+                        text: active.snapshot.text,
+                    }
+                : null,
             queued: queue.map(function (entry) {
                 return {
-                    ...entry.snapshot,
+                    voiceURI: entry.snapshot.voiceURI,
+                    lang: entry.snapshot.lang,
+                    rate: entry.snapshot.rate,
+                    pitch: entry.snapshot.pitch,
+                    volume: entry.snapshot.volume,
+                    id: entry.snapshot.id,
+                    text: entry.snapshot.text,
                 };
             }),
             speaking: speaking,
             paused: paused,
-            boundary: boundary ? { ...boundary } : null,
+            boundary: boundary
+                ? {
+                        id: boundary.id,
+                        charIndex: boundary.charIndex,
+                        charLength: boundary.charLength,
+                        elapsedTime: boundary.elapsedTime,
+                        name: boundary.name,
+                    }
+                : null,
             destroyed: destroyed,
         };
     }
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<TextToSpeechConfigFields, TextToSpeechReactiveConfig>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -458,7 +490,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
     const pendingFailures: TextToSpeechFailure[] = [];
 
@@ -481,22 +513,27 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
             'voices-load-failed': "The browser speech voices could not be read.",
         };
 
+        const metadata: TextToSpeechFailure["metadata"] = requestId === undefined
+            ? null
+            : {
+                    requestId: requestId,
+                };
+
+        if (metadata && nativeCode !== undefined) {
+            metadata.nativeCode = nativeCode;
+        }
+
         pendingFailures.push({
             id: id,
             message: messages[id],
-            metadata: requestId === undefined
-                ? null
-                : {
-                        requestId: requestId,
-                        ...(nativeCode === undefined ? {} : { nativeCode: nativeCode }),
-                    },
+            metadata: metadata,
         });
         notify();
     }
 
     // endregion
 
-    // region ----- Host and Native Access ---------------------------------------------------------------------------------
+    // region --- Host and Native Access -------------------------------------------------------------------------------
     let nativeAccess: TextToSpeechNativeAccess | null = null;
     let supported = false;
     let hostLost = false;
@@ -616,7 +653,11 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
             nativeAccess = {
                 synthesis: synthesis,
                 utteranceConstructor: utteranceConstructor,
-                ...methods,
+                getVoices: methods.getVoices,
+                speak: methods.speak,
+                cancel: methods.cancel,
+                pause: methods.pause,
+                resume: methods.resume,
                 performance: performance,
                 now: now,
                 setTimeout: setTimeout,
@@ -659,7 +700,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     // endregion
 
-    // region ----- Voice Discovery ----------------------------------------------------------------------------------------
+    // region --- Voice Discovery --------------------------------------------------------------------------------------
     const voicePollIntervalMs = 250;
     let voicesStatus: TextToSpeechVoicesStatus = "unsupported";
     let nativeVoices: SpeechSynthesisVoice[] = [];
@@ -667,11 +708,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
     let discovery: TextToSpeechDiscovery | null = null;
 
     function getVoices(): TextToSpeechVoice[] {
-        return voiceDescriptions.map(function (voice) {
-            return {
-                ...voice,
-            };
-        });
+        return getVoiceCopies(voiceDescriptions);
     }
 
     function loadVoices(): Promise<TextToSpeechVoice[]> {
@@ -794,7 +831,14 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
             nativeVoices = nextNative;
             voiceDescriptions = nextDescriptions;
-            voicesStatus = nextDescriptions.length ? "ready" : discovery ? "loading" : "empty";
+
+            if (nextDescriptions.length) {
+                voicesStatus = "ready";
+            } else if (discovery) {
+                voicesStatus = "loading";
+            } else {
+                voicesStatus = "empty";
+            }
 
             if (discovery) {
                 const pass = discovery;
@@ -921,7 +965,14 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
         if (discovery === pass) {
             discovery = null;
-            voicesStatus = destroyed || hostLost || !supported ? "unsupported" : voiceDescriptions.length ? "ready" : "empty";
+
+            if (destroyed || hostLost || !supported) {
+                voicesStatus = "unsupported";
+            } else if (voiceDescriptions.length) {
+                voicesStatus = "ready";
+            } else {
+                voicesStatus = "empty";
+            }
         }
 
         resolve(getVoiceCopies(voices));
@@ -980,7 +1031,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     // endregion
 
-    // region ----- Request Admission and Queue ----------------------------------------------------------------------------
+    // region --- Request Admission and Queue --------------------------------------------------------------------------
     const queue: TextToSpeechEntry[] = [];
     let active: TextToSpeechEntry | null = null;
     let nextId = 1;
@@ -1113,7 +1164,11 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
                 snapshot: {
                     id: String(nextId++),
                     text: admission.text,
-                    ...admission.settings,
+                    voiceURI: admission.settings.voiceURI,
+                    lang: admission.settings.lang,
+                    rate: admission.settings.rate,
+                    pitch: admission.settings.pitch,
+                    volume: admission.settings.volume,
                 },
                 utterance: null,
                 settle: resolve,
@@ -1424,7 +1479,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     // endregion
 
-    // region ----- Playback and Native Events -----------------------------------------------------------------------------
+    // region --- Playback and Native Events ---------------------------------------------------------------------------
     let speaking = false;
     let paused = false;
     let nativePauseOwned = false;
@@ -1510,7 +1565,11 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
         if (isEntryCurrent(entry) && boundary === next && onBoundary) {
             callConsumer(onBoundary, {
-                ...next,
+                id: next.id,
+                charIndex: next.charIndex,
+                charLength: next.charLength,
+                elapsedTime: next.elapsedTime,
+                name: next.name,
             });
         }
     }
@@ -1638,7 +1697,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -1726,7 +1785,11 @@ function validateSpeechSettings(settings: TextToSpeechSettings): void {
 function getVoiceCopies(voices: TextToSpeechVoice[]): TextToSpeechVoice[] {
     return voices.map(function (voice) {
         return {
-            ...voice,
+            voiceURI: voice.voiceURI,
+            name: voice.name,
+            lang: voice.lang,
+            localService: voice.localService,
+            default: voice.default,
         };
     });
 }
@@ -1737,13 +1800,13 @@ function isSameSpeechVoice(left: TextToSpeechVoice, right: TextToSpeechVoice): b
 }
 
 function isSameSpeechRequest(left: TextToSpeechRequestSnapshot | null, right: TextToSpeechRequestSnapshot | null): boolean {
-    return left === right || left !== null && right !== null && left.id === right.id && left.text === right.text
-        && left.voiceURI === right.voiceURI && left.lang === right.lang && left.rate === right.rate && left.pitch === right.pitch && left.volume === right.volume;
+    return left === right || (left !== null && right !== null && left.id === right.id && left.text === right.text
+        && left.voiceURI === right.voiceURI && left.lang === right.lang && left.rate === right.rate && left.pitch === right.pitch && left.volume === right.volume);
 }
 
 function isSameSpeechBoundary(left: TextToSpeechBoundary | null, right: TextToSpeechBoundary | null): boolean {
-    return left === right || left !== null && right !== null && left.id === right.id && left.charIndex === right.charIndex
-        && left.charLength === right.charLength && left.elapsedTime === right.elapsedTime && left.name === right.name;
+    return left === right || (left !== null && right !== null && left.id === right.id && left.charIndex === right.charIndex
+        && left.charLength === right.charLength && left.elapsedTime === right.elapsedTime && left.name === right.name);
 }
 
 const configurationLayout = {

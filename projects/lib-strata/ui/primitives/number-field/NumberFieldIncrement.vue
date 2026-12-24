@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "vue";
 import { Plus } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { NumberFieldIncrement, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<NumberFieldIncrementProps & { class?: HTMLAttributes["class"] }>();
 

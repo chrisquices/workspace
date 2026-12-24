@@ -1,10 +1,10 @@
-import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { SelectionReactiveConfig } from "./types.js";
-import { registerSelectionShortcuts } from "./page-shortcuts.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { SelectionShortcutTarget, SelectionConfigFields, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine } from "./types.js";
+import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { SelectionReactiveConfig } from "#headless/selection/types.js";
+import { registerSelectionShortcuts } from "#headless/selection/page-shortcuts.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { SelectionShortcutTarget, SelectionConfigFields, SelectionMode, SelectionModifiers, SelectionDraft, SelectionMarqueeSnapshot, SelectionRect, SelectionState, SelectionOptions, SelectionEngine } from "#headless/selection/types.js";
 
-export type { SelectionConfigSnapshot, SelectionReactiveConfig, SelectionModifiers, SelectionMode, SelectionRect, SelectionState, SelectionError, SelectionConfig, SelectionOptions, SelectionEngine } from "./types.js";
+export type { SelectionConfigSnapshot, SelectionReactiveConfig, SelectionModifiers, SelectionMode, SelectionRect, SelectionState, SelectionError, SelectionConfig, SelectionOptions, SelectionEngine } from "#headless/selection/types.js";
 
 const interactiveControlSelector
     = "button, a[href], input, textarea, select, option, label, summary, audio[controls], video[controls], "
@@ -15,7 +15,7 @@ const interactiveControlSelector
 
 export function createSelection<TKey = string | number>(options: SelectionOptions<TKey>): SelectionEngine<TKey> {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: initialElement, config: config } = options;
@@ -70,7 +70,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -80,7 +80,26 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                onItemClick: configValues.onItemClick,
+                onEnter: configValues.onEnter,
+                onFocusRequest: configValues.onFocusRequest,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
+                keyboardShortcutsEnabled: configValues.keyboardShortcutsEnabled,
+                mode: configValues.mode,
+                count: configValues.count,
+                getItemKey: configValues.getItemKey,
+                pageShortcutsEnabled: configValues.pageShortcutsEnabled,
+                defaultShortcutTarget: configValues.defaultShortcutTarget,
+                toggleOnClickWhenSelected: configValues.toggleOnClickWhenSelected,
+                calculateColumnCount: configValues.calculateColumnCount,
+                getVerticalTarget: configValues.getVerticalTarget,
+                marqueeEnabled: configValues.marqueeEnabled,
+                clearOnEmptyClick: configValues.clearOnEmptyClick,
+                delegateClicks: configValues.delegateClicks,
+                collectIndicesInRect: configValues.collectIndicesInRect,
+                itemSelector: configValues.itemSelector,
+                getItemIndex: configValues.getItemIndex,
                 ...(update.values as Partial<SelectionConfigFields<TKey>>),
                 [update.key]: update.value,
             };
@@ -252,7 +271,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     let container = initialElement;
     const configValues: SelectionConfigFields<TKey> = {
         count: count,
@@ -303,16 +322,16 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
-    const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
-    const elementCleanups: (() => void)[] = [];
+    // region --- Event Listeners --------------------------------------------------------------------------------------
+    const configCleanups: (() => void)[] = [];
+    const cleanups: (() => void)[] = [];
     let shortcutTarget: SelectionShortcutTarget | null = null;
     let unregisterShortcuts: (() => void) | null = null;
 
     function registerEventListener<K extends keyof HTMLElementEventMap>(target: EventTarget, type: K, handler: (event: HTMLElementEventMap[K]) => void, options?: AddEventListenerOptions) {
         target.addEventListener(type, handler as EventListener, options);
 
-        elementCleanups.push(function () {
+        cleanups.push(function () {
             target.removeEventListener(type, handler as EventListener, options); // detach the exact listener that was registered
         });
     }
@@ -346,7 +365,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     function removeElementListeners() {
-        elementCleanups
+        cleanups
             .splice(0)
             .forEach(function (cleanup) {
                 cleanup();
@@ -369,7 +388,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         container = element;
         mutationVersion++;
 
-        registerAllEventListeners();
+        registerElementEventListeners();
         handleFocusIn({
             target: container?.ownerDocument?.activeElement,
         });
@@ -377,10 +396,15 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     function registerAllEventListeners() {
+        registerElementEventListeners();
+    }
+
+    function registerElementEventListeners() {
         syncShortcutTarget();
 
         if (!container) return;
 
+        // Click — delegate selection to the active container
         registerEventListener(container, "click", handleDelegatedClick);
 
         // Focus — synchronize the active item when native DOM focus moves
@@ -441,7 +465,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
     const subscriptions = new WeakMap<(state: SelectionState<TKey>) => void, (state: SelectionState<TKey>) => void>();
     let changePending = true; // initial state, then explicit mutations waiting to be published
@@ -460,9 +484,22 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if (!wrapped) {
             function callListener(state: SelectionState<TKey>) {
                 listener({
-                    ...state,
+                    config: state.config,
+                    selectedCount: state.selectedCount,
+                    anchor: state.anchor,
+                    focused: state.focused,
+                    mode: state.mode,
+                    count: state.count,
+                    marqueeing: state.marqueeing,
                     selected: [...state.selected],
-                    marquee: state.marquee ? { ...state.marquee } : null,
+                    marquee: state.marquee
+                        ? {
+                                x: state.marquee.x,
+                                y: state.marquee.y,
+                                width: state.marquee.width,
+                                height: state.marquee.height,
+                            }
+                        : null,
                 });
             }
 
@@ -503,13 +540,20 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             mode: configValues.mode,
             count: configValues.count,
             marqueeing: marqueeing,
-            marquee: marqueeRect ? { ...marqueeRect } : null,
+            marquee: marqueeRect
+                ? {
+                        x: marqueeRect.x,
+                        y: marqueeRect.y,
+                        width: marqueeRect.width,
+                        height: marqueeRect.height,
+                    }
+                : null,
         };
     }
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<SelectionConfigFields<TKey>, SelectionReactiveConfig<TKey>>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -564,13 +608,13 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             }
         },
 
-        cleanups: cleanups,
+        cleanups: configCleanups,
     });
     const reactiveConfig = configuration.config;
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     function handleSelectionError(operation: string, cause: unknown, snapshot = marqueeSnapshot) {
@@ -591,7 +635,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function setCollection(nextCount: number, nextGetItemKey: (index: number) => TKey): void {
         if (destroyed) return;
 
@@ -722,7 +766,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- Collection Helpers -------------------------------------------------------------------------------------
+    // region --- Collection Helpers -----------------------------------------------------------------------------------
     function setChanged() {
         mutationVersion++;
         changePending = true;
@@ -805,7 +849,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- Selection Controls -------------------------------------------------------------------------------------
+    // region --- Selection Controls -----------------------------------------------------------------------------------
     const selected = new Set<TKey>(); // selected item ids (we store keys, not indices, so selection survives reorders)
     let anchor: number | null = null; // the index a Shift-range extends from
     let focused: number | null = null; // the active index (keyboard, DOM focus, or last click)
@@ -869,7 +913,14 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             selected: new Set(selected),
             anchor: anchor,
             focused: focused,
-            marquee: marqueeRect ? { ...marqueeRect } : null,
+            marquee: marqueeRect
+                ? {
+                        x: marqueeRect.x,
+                        y: marqueeRect.y,
+                        width: marqueeRect.width,
+                        height: marqueeRect.height,
+                    }
+                : null,
         };
 
         try {
@@ -932,7 +983,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         }
     }
 
-    function extendDraftRange(next: SelectionDraft<TKey>, fromIndex: number, toIndex: number, additive = false): void {
+    function selectDraftRange(next: SelectionDraft<TKey>, fromIndex: number, toIndex: number, additive = false): void {
         next.anchor ??= fromIndex;
         next.focused = toIndex;
         if (!additive) next.selected.clear();
@@ -940,7 +991,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         addRange(next.selected, next.anchor, toIndex);
     }
 
-    function extendRange(fromIndex: number, toIndex: number): void {
+    function selectExtendedRange(fromIndex: number, toIndex: number): void {
         if (destroyed || !isValidIndex(toIndex)) return;
 
         if (configValues.mode !== "multi" || !isValidIndex(fromIndex)) {
@@ -951,7 +1002,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             return;
         }
 
-        applySelectionUpdate("select", function (next) { return (extendDraftRange(next, fromIndex, toIndex)); });
+        applySelectionUpdate("select", function (next) { return (selectDraftRange(next, fromIndex, toIndex)); });
     }
 
     // The click resolver: plain replaces, meta toggles, Shift extends a range from the anchor.
@@ -971,7 +1022,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             "select",
             function (next) {
                 if (configValues.mode === "multi" && modifiers.shift && next.anchor !== null) {
-                    extendDraftRange(next, next.anchor, index, modifiers.meta);
+                    selectDraftRange(next, next.anchor, index, modifiers.meta);
 
                     return;
                 }
@@ -1111,7 +1162,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         notify();
     }
 
-    function cancel(): void {
+    function resetSelection(): void {
         if (destroyed) return;
         if (!marqueeing) return clear();
 
@@ -1121,7 +1172,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- Keyboard -----------------------------------------------------------------------------------------------
+    // region --- Keyboard ---------------------------------------------------------------------------------------------
     // Synchronize logical focus without selecting an item or requesting DOM focus.
     function setFocused(index: number | null): void {
         if (destroyed || (index !== null && !isValidIndex(index)) || focused === index) {
@@ -1134,7 +1185,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         notify();
     }
 
-    function handleFocusIn(event: { target?: EventTarget | null }) {
+    function handleFocusIn(event: Partial<Pick<FocusEvent, "target">>) {
         if (destroyed || !configValues.itemSelector) return;
 
         const target = event.target as HTMLElement | null;
@@ -1176,7 +1227,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if (key === "Escape") {
             if (marqueeing) event.preventDefault();
 
-            cancel();
+            resetSelection();
 
             return;
         }
@@ -1224,7 +1275,17 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             function (next) {
                 const columnCount = getResolvedColumnCount();
                 const delta = getArrowDelta(key, columnCount);
-                let nextIndex = next.focused === null ? (delta > 0 ? 0 : configValues.count - 1) : Math.max(0, Math.min(configValues.count - 1, next.focused + delta));
+                let nextIndex;
+
+                if (next.focused === null) {
+                    if (delta > 0) {
+                        nextIndex = 0;
+                    } else {
+                        nextIndex = configValues.count - 1;
+                    }
+                } else {
+                    nextIndex = Math.max(0, Math.min(configValues.count - 1, next.focused + delta));
+                }
 
                 if (next.focused !== null && (key === "ArrowUp" || key === "ArrowDown")) {
                     const direction = key === "ArrowUp" ? -1 : 1;
@@ -1244,7 +1305,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
                 // Plain arrows move focus only; Shift extends selection from the anchor.
                 if (event.shiftKey && configValues.mode === "multi") {
-                    extendDraftRange(next, next.focused ?? nextIndex, nextIndex);
+                    selectDraftRange(next, next.focused ?? nextIndex, nextIndex);
                 } else {
                     next.focused = nextIndex;
                     next.anchor = nextIndex;
@@ -1308,7 +1369,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- Marquee ------------------------------------------------------------------------------------------------
+    // region --- Marquee ----------------------------------------------------------------------------------------------
     let marqueeing = false; // a marquee gesture is in progress
     let marqueeMoved = false; // has it dragged past the threshold (vs a bare click)?
     let marqueeRect: SelectionRect | null = null; // {x, y, width, height} in CONTENT space (scroll included), or null
@@ -1323,7 +1384,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
     }
 
     // Pointer position in the container's CONTENT space, so off-screen items are covered by the box.
-    function getContentPoint(event: { clientX: number, clientY: number }) {
+    function getContentPoint(event: Pick<MouseEvent, "clientX" | "clientY">) {
         const rect = container!.getBoundingClientRect();
 
         return {
@@ -1418,7 +1479,10 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                     height: Math.abs(point.y - marqueeStartY),
                 };
                 const indices = collectResolvedIndicesInRect({
-                    ...next.marquee,
+                    x: next.marquee.x,
+                    y: next.marquee.y,
+                    width: next.marquee.width,
+                    height: next.marquee.height,
                 });
 
                 if (destroyed || !marqueeing || marqueeSnapshot !== snapshot) {
@@ -1467,7 +1531,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
             return;
         }
 
-        cancel();
+        resetSelection();
     }
 
     function resetMarquee(restoreSelection: boolean) {
@@ -1524,7 +1588,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -1537,11 +1601,11 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         unregisterShortcuts = null;
         shortcutTarget = null;
 
-        cleanups.forEach(function (cleanup) {
+        configCleanups.forEach(function (cleanup) {
             cleanup();
         });
 
-        cleanups.length = 0; // release references to the cleanup functions and their event targets
+        configCleanups.length = 0; // release references to the cleanup functions and their event targets
 
         notifier.destroy();
     }
@@ -1559,12 +1623,12 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         setCollection: setCollection,
         handleItemClick: handleItemClick,
         select: select,
-        extendRange: extendRange,
+        extendRange: selectExtendedRange,
         toggle: toggle,
         deselect: deselect,
         selectRange: selectRange,
         selectAll: selectAll,
-        cancel: cancel,
+        cancel: resetSelection,
         clear: clear,
         isSelected: isSelected,
         destroy: destroy,

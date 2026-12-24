@@ -3,7 +3,7 @@ import type { RangeCalendarGridProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { RangeCalendarGrid, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<RangeCalendarGridProps & { class?: HTMLAttributes["class"] }>();
 

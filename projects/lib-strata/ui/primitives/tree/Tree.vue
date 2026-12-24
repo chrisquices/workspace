@@ -2,8 +2,8 @@
 import { computed, onMounted, watch } from "vue";
 import type { PropType } from "vue";
 import { TreeRoot } from "reka-ui";
-import { ContextMenu, ContextMenuTrigger } from "../context-menu/index.js";
-import TreeNode from "./TreeNode.vue";
+import { ContextMenu, ContextMenuTrigger } from "#ui/primitives/context-menu/index.js";
+import TreeNode from "#ui/primitives/tree/TreeNode.vue";
 
 interface TreeItemData extends Record<string, unknown> {
     id: string

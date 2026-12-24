@@ -1,5 +1,5 @@
 import { dirname, resolve } from "node:path";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
 
 export function isSharedErrorReporterFactory(expression, context) {
     const origin = resolveImportOrigin(expression, context.sourceCode);

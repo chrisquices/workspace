@@ -14,10 +14,8 @@ export function getVueBlocks(context) {
 
     // Vue permits self-closing components, though the HTML parser records this
     // diagnostic. Native vue/no-parsing-error also ignores it by default.
-    const canFixStructure = !document.comments?.some(comment =>
-        !blocks.some(block => block.range[0] <= comment.range[0] && comment.range[1] <= block.range[1])
-    ) && document.children.every(child =>
-        blocks.includes(child) || (child.type === "VText" && !child.value.trim())
+    const canFixStructure = !document.comments?.some(function (comment) { return (!blocks.some(function (block) { return (block.range[0] <= comment.range[0] && comment.range[1] <= block.range[1]); })); },
+    ) && document.children.every(function (child) { return (blocks.includes(child) || (child.type === "VText" && !child.value.trim())); },
     ) && document.errors.every(function (error) {
         return error.code === "non-void-html-element-start-tag-with-trailing-solidus";
     }) && blocks.every(function (block) {

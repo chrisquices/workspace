@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import type { BadgeVariants } from "./index.js";
+import type { BadgeVariants } from "#ui/primitives/badge/index.js";
 import { reactiveOmit } from "@vueuse/core";
 import { Primitive } from "reka-ui";
-import { cn } from "../../utils.js";
-import { badgeVariants } from "./index.js";
+import { cn } from "#ui/utils.js";
+import { badgeVariants } from "#ui/primitives/badge/index.js";
 
 const props = defineProps<PrimitiveProps & {
     variant?: BadgeVariants["variant"]

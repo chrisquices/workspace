@@ -1,5 +1,5 @@
-import { applyGrainColor, getPigmentNoise, getStrokeBand } from "./pigment.js";
-import type { PreparedPass } from "./types.js";
+import { applyGrainColor, getPigmentNoise, getStrokeBand } from "#headless/partigen/pigment.js";
+import type { PreparedPass } from "#headless/partigen/types.js";
 
 export function getFlightTime(pass: PreparedPass): number {
     return pass.instruction.flow?.flightMs ?? Math.min(480, pass.instruction.durationMs * 0.3);

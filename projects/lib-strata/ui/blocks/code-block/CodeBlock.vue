@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Check, Copy } from "@lucide/vue";
 import { computed, ref } from "vue";
-import { Button } from "../../primitives/button/index.js";
-import { Caption } from "../../primitives/caption/index.js";
+import { Button } from "#ui/primitives/button/index.js";
+import { Caption } from "#ui/primitives/caption/index.js";
 
 interface Props {
     code: string

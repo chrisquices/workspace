@@ -2,9 +2,9 @@
 import type { HTMLAttributes, Ref } from "vue";
 import { defaultDocument, useEventListener, useMediaQuery, useVModel } from "@vueuse/core";
 import { computed, ref } from "vue";
-import { TooltipProvider } from "../tooltip/index.js";
-import { cn } from "../../utils.js";
-import { provideSidebarContext, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, SIDEBAR_KEYBOARD_SHORTCUT } from "./utils.js";
+import { TooltipProvider } from "#ui/primitives/tooltip/index.js";
+import { cn } from "#ui/utils.js";
+import { provideSidebarContext, SIDEBAR_COOKIE_MAX_AGE, SIDEBAR_COOKIE_NAME, SIDEBAR_KEYBOARD_SHORTCUT } from "#ui/primitives/sidebar/utils.js";
 
 const props = withDefaults(defineProps<{
     defaultOpen?: boolean

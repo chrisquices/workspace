@@ -1,13 +1,14 @@
-import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { VideoReactiveConfig } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { VideoConfigFields, VideoConfigValues, VideoContainer, VideoSource, VideoCaption, VideoCaptionTrackState, VideoMediaSession, VideoState, VideoOptions, VideoEngine, VideoDocument, VideoTap, VideoSeekPreview } from "./types.js";
+import { createMediaSessionSnapshot } from "#headless/core/media.js";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { VideoReactiveConfig } from "#headless/video/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { VideoConfigFields, VideoConfigValues, VideoContainer, VideoSource, VideoCaption, VideoCaptionTrackState, VideoMediaSession, VideoState, VideoOptions, VideoEngine, VideoDocument, VideoTap, VideoSeekPreview } from "#headless/video/types.js";
 
-export type { VideoConfigSnapshot, VideoReactiveConfig, VideoSource, VideoCaption, VideoArtwork, VideoMediaSession, VideoError, VideoCaptionTrackState, VideoState, VideoConfig, VideoOptions, VideoEngine, VideoSeekPreview } from "./types.js";
+export type { VideoConfigSnapshot, VideoReactiveConfig, VideoSource, VideoCaption, VideoArtwork, VideoMediaSession, VideoError, VideoCaptionTrackState, VideoState, VideoConfig, VideoOptions, VideoEngine, VideoSeekPreview } from "#headless/video/types.js";
 
 export function createVideo(options: VideoOptions): VideoEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: video, config: config } = options;
@@ -76,7 +77,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -86,7 +87,28 @@ export function createVideo(options: VideoOptions): VideoEngine {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
+                playerContainer: configValues.playerContainer,
+                autoplayEnabled: configValues.autoplayEnabled,
+                keyboardShortcutsEnabled: configValues.keyboardShortcutsEnabled,
+                keyboardSeekStep: configValues.keyboardSeekStep,
+                keyboardVolumeStep: configValues.keyboardVolumeStep,
+                mediaSession: configValues.mediaSession,
+                watchProgressEnabled: configValues.watchProgressEnabled,
+                watchProgressSaveInterval: configValues.watchProgressSaveInterval,
+                persistSettingsEnabled: configValues.persistSettingsEnabled,
+                videoId: configValues.videoId,
+                thumbnails: configValues.thumbnails,
+                onSingleClick: configValues.onSingleClick,
+                onDoubleClick: configValues.onDoubleClick,
+                onSingleTap: configValues.onSingleTap,
+                onDoubleTap: configValues.onDoubleTap,
+                autoplayMutedEnabled: configValues.autoplayMutedEnabled,
+                thumbnailScale: configValues.thumbnailScale,
+                captions: configValues.captions,
+                caption: configValues.caption,
+                touchGesturesEnabled: configValues.touchGesturesEnabled,
                 sources: getSources(),
                 volume: getVolume(),
                 muted: isMuted(),
@@ -361,7 +383,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument: VideoDocument = video.ownerDocument;
     const browserNavigator = ownerDocument.defaultView?.navigator ?? null;
     let destroyed = false;
@@ -373,26 +395,13 @@ export function createVideo(options: VideoOptions): VideoEngine {
         autoplayMutedEnabled: autoplayMutedEnabled,
         thumbnails: thumbnails,
         thumbnailScale: thumbnailScale,
-        captions: initialCaptions.map(function (caption) {
-            return {
-                ...caption,
-            };
-        }),
-        caption: defaultCaption ? { ...defaultCaption } : null,
+        captions: initialCaptions.map(function (caption) { return createCaptionSnapshot(caption); }),
+        caption: defaultCaption ? createCaptionSnapshot(defaultCaption) : null,
         keyboardShortcutsEnabled: keyboardShortcutsEnabled,
         keyboardSeekStep: keyboardSeekStep,
         keyboardVolumeStep: keyboardVolumeStep,
         touchGesturesEnabled: touchGesturesEnabled,
-        mediaSession: mediaSession
-            ? {
-                    ...mediaSession,
-                    artwork: mediaSession.artwork?.map(function (item) {
-                        return {
-                            ...item,
-                        };
-                    }),
-                }
-            : null,
+        mediaSession: createMediaSessionSnapshot(mediaSession),
         watchProgressEnabled: watchProgressEnabled,
         watchProgressSaveInterval: watchProgressSaveInterval,
         persistSettingsEnabled: persistSettingsEnabled,
@@ -446,7 +455,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
     const playerCleanups: (() => void)[] = [];
@@ -775,7 +784,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     let stateChanged = false; // engine-owned primitives mark changes at their mutation sites
     let hasNotified = false;
     let observedMedia: ReturnType<typeof getMediaObservation>;
@@ -801,27 +810,79 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (!wrapped) {
             function callListener(state: VideoState) {
                 listener({
-                    ...state,
+                    config: state.config,
+                    source: state.source,
+                    videoWidth: state.videoWidth,
+                    videoHeight: state.videoHeight,
+                    aspectRatio: state.aspectRatio,
+                    paused: state.paused,
+                    ended: state.ended,
+                    playing: state.playing,
+                    buffering: state.buffering,
+                    seeking: state.seeking,
+                    live: state.live,
+                    currentTime: state.currentTime,
+                    currentTimeFormatted: state.currentTimeFormatted,
+                    duration: state.duration,
+                    durationFormatted: state.durationFormatted,
+                    remainingTime: state.remainingTime,
+                    remainingTimeFormatted: state.remainingTimeFormatted,
+                    volume: state.volume,
+                    volumeFormatted: state.volumeFormatted,
+                    muted: state.muted,
+                    playbackRate: state.playbackRate,
+                    loop: state.loop,
+                    abLoopStart: state.abLoopStart,
+                    abLoopEnd: state.abLoopEnd,
+                    abLoopStartFormatted: state.abLoopStartFormatted,
+                    abLoopEndFormatted: state.abLoopEndFormatted,
+                    abLoopReady: state.abLoopReady,
+                    abLoopPhase: state.abLoopPhase,
+                    autoplay: state.autoplay,
+                    autoplayAttempted: state.autoplayAttempted,
+                    autoplayBlocked: state.autoplayBlocked,
+                    poster: state.poster,
+                    fullscreen: state.fullscreen,
+                    fullscreenSupported: state.fullscreenSupported,
+                    pictureInPicture: state.pictureInPicture,
+                    pictureInPictureSupported: state.pictureInPictureSupported,
+                    keyboardShortcuts: state.keyboardShortcuts,
+                    touchGestures: state.touchGestures,
+                    persistSettings: state.persistSettings,
                     sources: state.sources.map(function (source) {
                         return {
-                            ...source,
+                            src: source.src,
+                            type: source.type,
                         };
                     }),
                     bufferedRanges: state.bufferedRanges.map(function (range) {
                         return {
-                            ...range,
+                            startPercent: range.startPercent,
+                            endPercent: range.endPercent,
                         };
                     }),
                     captions: {
-                        ...state.captions,
+                        enabled: state.captions.enabled,
+                        src: state.captions.src,
+                        language: state.captions.language,
+                        label: state.captions.label,
                         tracks: state.captions.tracks.map(function (track) {
                             return {
-                                ...track,
+                                src: track.src,
+                                language: track.language,
+                                label: track.label,
+                                kind: track.kind,
+                                active: track.active,
+                                readyState: track.readyState,
                             };
                         }),
                     },
                     watchProgress: {
-                        ...state.watchProgress,
+                        enabled: state.watchProgress.enabled,
+                        restored: state.watchProgress.restored,
+                        savedTime: state.watchProgress.savedTime,
+                        savedTimeFormatted: state.watchProgress.savedTimeFormatted,
+                        watchedPercent: state.watchProgress.watchedPercent,
                     },
                 });
             }
@@ -972,7 +1033,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<VideoConfigFields, VideoReactiveConfig>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -1038,7 +1099,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     function reportMediaError(playbackError: unknown = null) {
@@ -1077,7 +1138,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- State Readings -----------------------------------------------------------------------------------------
+    // region --- State Readings ---------------------------------------------------------------------------------------
     // Observe published browser-owned primitives; state reads remain live and do not acknowledge changes.
     function getMediaObservation() {
         return {
@@ -1364,7 +1425,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function setVideoId(value: string | undefined) {
         if (configValues.videoId === value) return;
 
@@ -1430,7 +1491,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Sources ------------------------------------------------------------------------------------------------
+    // region --- Sources ----------------------------------------------------------------------------------------------
     let sourceRevision = 0;
 
     function load(revision = ++sourceRevision): boolean {
@@ -1517,7 +1578,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Playback Controls --------------------------------------------------------------------------------------
+    // region --- Playback Controls ------------------------------------------------------------------------------------
     let buffering = false;
 
     function setBuffering(enabled: boolean) {
@@ -1720,7 +1781,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Playback Rate Controls ---------------------------------------------------------------------------------
+    // region --- Playback Rate Controls -------------------------------------------------------------------------------
     const minimumPlaybackRate = 0.5;
     const maximumPlaybackRate = 2;
     let playbackRateRevision = 0;
@@ -1777,7 +1838,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Loop Controls ------------------------------------------------------------------------------------------
+    // region --- Loop Controls ----------------------------------------------------------------------------------------
     function setLoop(enabled: boolean): boolean {
         if (destroyed) return false;
 
@@ -1803,7 +1864,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- AB Loop Controls ---------------------------------------------------------------------------------------
+    // region --- AB Loop Controls -------------------------------------------------------------------------------------
     let abLoopStart = 0;
     let abLoopEnd = 0;
 
@@ -1880,7 +1941,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Volume Controls ----------------------------------------------------------------------------------------
+    // region --- Volume Controls --------------------------------------------------------------------------------------
     function setVolume(value: number): boolean {
         if (destroyed) return false;
 
@@ -1962,7 +2023,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Autoplay Controls --------------------------------------------------------------------------------------
+    // region --- Autoplay Controls ------------------------------------------------------------------------------------
     let autoplayAttempted = false;
     let autoplayBlocked = false;
     let autoplayAttempt = 0;
@@ -2054,7 +2115,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Poster Controls ----------------------------------------------------------------------------------------
+    // region --- Poster Controls --------------------------------------------------------------------------------------
     function setPoster(value: string | undefined) {
         if (getPoster() === (value ?? "")) return;
 
@@ -2077,7 +2138,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Captions -----------------------------------------------------------------------------------------------
+    // region --- Captions ---------------------------------------------------------------------------------------------
     const captionTrackElements: HTMLTrackElement[] = [];
 
     function setCaption(caption: VideoCaption | VideoCaptionTrackState | null): boolean {
@@ -2090,7 +2151,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
             return true;
         }
 
-        configValues.caption = caption ? { ...caption } : null;
+        configValues.caption = caption ? createCaptionSnapshot(caption) : null;
         stateChanged = true;
 
         syncCaptionTracks();
@@ -2107,11 +2168,11 @@ export function createVideo(options: VideoOptions): VideoEngine {
         configValues.captions = value;
         const selected = selection ? value.find(function (caption) { return caption.src === selection.src; }) : null;
 
-        configValues.caption = selected
-            ? {
-                    ...selected,
-                }
-            : selection ? value.find(function (caption) { return caption.default; }) ?? null : null;
+        if (selected) {
+            configValues.caption = createCaptionSnapshot(selected);
+        } else {
+            configValues.caption = selection ? value.find(function (caption) { return caption.default; }) ?? null : null;
+        }
 
         try {
             registerCaptionEventListeners();
@@ -2155,7 +2216,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Preview Thumbnails -------------------------------------------------------------------------------------
+    // region --- Preview Thumbnails -----------------------------------------------------------------------------------
     let previewThumbnailItems: ReturnType<typeof parsePreviewThumbnailVtt> = [];
     let previewThumbnailRequest = 0;
     let previewThumbnailController: AbortController | null = null;
@@ -2325,7 +2386,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Fullscreen Controls ------------------------------------------------------------------------------------
+    // region --- Fullscreen Controls ----------------------------------------------------------------------------------
     let fullscreenPending = 0;
 
     async function enterFullscreen(): Promise<boolean> {
@@ -2389,7 +2450,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Picture-in-Picture Controls ----------------------------------------------------------------------------
+    // region --- Picture-in-Picture Controls --------------------------------------------------------------------------
     async function enterPictureInPicture(): Promise<boolean> {
         if (destroyed) return false;
         if (!isPictureInPictureSupported()) return false;
@@ -2427,7 +2488,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
+    // region --- Keyboard Shortcuts -----------------------------------------------------------------------------------
     function setKeyboardShortcuts(enabled: boolean): boolean {
         if (destroyed) return false;
 
@@ -2596,7 +2657,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Pointer Events -----------------------------------------------------------------------------------------
+    // region --- Pointer Events ---------------------------------------------------------------------------------------
     const doubleTapDelay = 300;
     let lastTouchTap: { time: number } | null = null;
     let lastMouseClickTime = 0;
@@ -2739,17 +2800,25 @@ export function createVideo(options: VideoOptions): VideoEngine {
         }
     }
 
-    function getPointerTap(event: { clientX: number }) {
+    function getPointerTap(event: Pick<MouseEvent, "clientX">) {
         const rect = configValues.playerContainer.getBoundingClientRect ? configValues.playerContainer.getBoundingClientRect() : null;
 
         if (!rect) return null;
 
         const x = event.clientX - rect.left;
 
+        let zone: "left" | "right" | "center" = "center";
+
+        if (x < rect.width / 3) {
+            zone = "left";
+        } else if (x > rect.width * 2 / 3) {
+            zone = "right";
+        }
+
         return {
             x: x,
             width: rect.width,
-            zone: x < rect.width / 3 ? "left" : x > rect.width * 2 / 3 ? "right" : "center", // thirds, the universal double-tap seek zones
+            zone: zone, // thirds, the universal double-tap seek zones
             time: Date.now(),
         };
     }
@@ -2777,7 +2846,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Media Session ------------------------------------------------------------------------------------------
+    // region --- Media Session ----------------------------------------------------------------------------------------
     function getMediaSessionState() {
         const enabled = configValues.mediaSession !== undefined && configValues.mediaSession !== null;
 
@@ -2959,7 +3028,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Persisted Settings -------------------------------------------------------------------------------------
+    // region --- Persisted Settings -----------------------------------------------------------------------------------
     const persistSettingsKey = "settings";
 
     function getPersistedSettings() {
@@ -3073,7 +3142,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Watch Progress -----------------------------------------------------------------------------------------
+    // region --- Watch Progress ---------------------------------------------------------------------------------------
     let watchProgressRestored = false;
     let lastWatchProgressSaveTime = 0;
 
@@ -3191,7 +3260,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -3474,3 +3543,34 @@ const configurationLayout = {
         optional: true,
     },
 } as const;
+
+function createCaptionSnapshot(caption: VideoCaption): VideoCaption;
+function createCaptionSnapshot(caption: VideoCaption | VideoCaptionTrackState): VideoCaption | VideoCaptionTrackState;
+function createCaptionSnapshot(caption: VideoCaption | VideoCaptionTrackState): VideoCaption | VideoCaptionTrackState {
+    if ("active" in caption) {
+        return {
+            src: caption.src,
+            language: caption.language,
+            label: caption.label,
+            kind: caption.kind,
+            active: caption.active,
+            readyState: caption.readyState,
+        };
+    }
+
+    const copy: VideoCaption = {
+        src: caption.src,
+        language: caption.language,
+        label: caption.label,
+    };
+
+    if (Object.hasOwn(caption, "kind")) {
+        copy.kind = caption.kind;
+    }
+
+    if (Object.hasOwn(caption, "default")) {
+        copy.default = caption.default;
+    }
+
+    return copy;
+}

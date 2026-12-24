@@ -1,4 +1,4 @@
-import "./css/base.css";
+import "#ui/css/base.css";
 import type { ClassValue } from "clsx";
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";

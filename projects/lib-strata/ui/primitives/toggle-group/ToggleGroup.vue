@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { VariantProps } from "../../utils.js";
+import type { VariantProps } from "#ui/utils.js";
 import type { ToggleGroupRootEmits, ToggleGroupRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import type { toggleVariants } from "../toggle/index.js";
+import type { toggleVariants } from "#ui/primitives/toggle/index.js";
 import { reactiveOmit } from "@vueuse/core";
 import { ToggleGroupRoot, useForwardPropsEmits } from "reka-ui";
 import { provide } from "vue";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 type ToggleGroupVariants = VariantProps<typeof toggleVariants>;
 

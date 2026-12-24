@@ -1,4 +1,4 @@
-import { forEachVueStyleBlock } from "./for-each-vue-style-block.js";
+import { forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
 
 function readRegion(sourceCode, comment) {
     const raw = sourceCode.text.slice(...comment.range);
@@ -32,7 +32,7 @@ function readRegion(sourceCode, comment) {
     return {
         comment: comment,
         raw: raw,
-        body,
+        body: body,
         opening: opening,
         ending: ending,
         line: line,
@@ -101,25 +101,28 @@ export function createCodeRegionVisitor(context, check) {
                 });
             }));
 
-            forEachVueStyleBlock(context, function ({ root, offset }) {
-                const styleComments = [];
+            forEachVueStyleBlock(
+                context,
+                function ({ root, offset }) {
+                    const styleComments = [];
 
-                root.walkComments(function (node) {
-                    const start = offset + node.source.start.offset;
-                    const end = offset + node.source.end.offset;
+                    root.walkComments(function (node) {
+                        const start = offset + node.source.start.offset;
+                        const end = offset + node.source.end.offset;
 
-                    styleComments.push({
-                        type: "Block",
-                        range: [start, end],
-                        loc: {
-                            start: sourceCode.getLocFromIndex(start),
-                            end: sourceCode.getLocFromIndex(end),
-                        },
+                        styleComments.push({
+                            type: "Block",
+                            range: [start, end],
+                            loc: {
+                                start: sourceCode.getLocFromIndex(start),
+                                end: sourceCode.getLocFromIndex(end),
+                            },
+                        });
                     });
-                });
 
-                checkComments(styleComments);
-            });
+                    checkComments(styleComments);
+                },
+            );
         },
     };
 

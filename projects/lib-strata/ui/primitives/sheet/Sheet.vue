@@ -3,7 +3,7 @@ import type { DialogRootEmits, DialogRootProps } from "reka-ui";
 import { reactiveOmit } from "@vueuse/core";
 import { DialogRoot, useForwardPropsEmits } from "reka-ui";
 import { provide, toRef } from "vue";
-import { sheetPortalToKey } from "./context.js";
+import { sheetPortalToKey } from "#ui/primitives/sheet/context.js";
 
 const props = defineProps<Omit<DialogRootProps, "open" | "defaultOpen"> & {
     open: boolean

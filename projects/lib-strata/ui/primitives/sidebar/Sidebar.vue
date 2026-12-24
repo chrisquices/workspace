@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { cn } from "../../utils.js";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "../sheet/index.js";
-import { useSidebar } from "./utils.js";
-import type { SidebarProps } from "./index.js";
+import { cn } from "#ui/utils.js";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "#ui/primitives/sheet/index.js";
+import { useSidebar } from "#ui/primitives/sidebar/utils.js";
+import type { SidebarProps } from "#ui/primitives/sidebar/index.js";
 
 defineOptions({
     inheritAttrs: false,
@@ -17,11 +17,30 @@ const props = withDefaults(defineProps<SidebarProps>(), {
     position: "fixed",
 });
 
-const sidebarStyle = computed(() => ({
-    '--sidebar-instance-width': props.size === "icon"
-        ? "var(--sidebar-width-compact)"
-        : props.size === "sm" ? "var(--sidebar-width-sm)" : "var(--sidebar-width)",
-}));
+const sidebarStyle = computed(() => {
+    let width = "var(--sidebar-width)";
+
+    if (props.size === "icon") {
+        width = "var(--sidebar-width-compact)";
+    }
+
+    if (props.size === "sm") {
+        width = "var(--sidebar-width-sm)";
+    }
+
+    return {
+        '--sidebar-instance-width': width,
+    };
+});
+const placement = computed(() => {
+    if (props.position !== "fixed") {
+        return "sticky top-0 group-data-[collapsible=offcanvas]:w-0 group-data-[collapsible=offcanvas]:overflow-hidden";
+    }
+
+    return props.side === "left"
+        ? "fixed inset-y-0 left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-instance-width)*-1)]"
+        : "fixed inset-y-0 right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-instance-width)*-1)]";
+});
 
 const { isMobile, state, openMobile, setOpenMobile } = useSidebar(props.collapsible === "none" ? null : undefined) ?? {};
 </script>
@@ -63,14 +82,7 @@ const { isMobile, state, openMobile, setOpenMobile } = useSidebar(props.collapsi
         <div
             :class="cn(
                 'z-10 hidden h-svh w-(--sidebar-instance-width) shrink-0 transition-[left,right,width] duration-200 ease-linear md:flex',
-                position === 'fixed'
-                    ? 'fixed inset-y-0'
-                    : 'sticky top-0 group-data-[collapsible=offcanvas]:w-0 group-data-[collapsible=offcanvas]:overflow-hidden',
-                position === 'fixed' && side === 'left'
-                    ? 'left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-instance-width)*-1)]'
-                    : position === 'fixed'
-                        ? 'right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-instance-width)*-1)]'
-                        : '',
+                placement,
 
                 // Adjust the padding for floating and inset variants.
                 variant === 'floating' || variant === 'inset'

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { ItemRegistration, QuestionnaireItemDefinition, QuestionnaireShortcutMode } from "./useQuestionnaire.js";
+import type { ItemRegistration, QuestionnaireItemDefinition, QuestionnaireShortcutMode } from "#ui/blocks/questionnaire/useQuestionnaire.js";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
-import { cn } from "../../utils.js";
-import { compareDocumentOrder, createQuestionnaireCollection, getInitialItemName, getShortcutFromKey, isAnswerFilled, isRadioTarget, isTextEntryTarget, provideQuestionnaireRootContext } from "./useQuestionnaire.js";
+import { cn } from "#ui/utils.js";
+import { compareDocumentOrder, createQuestionnaireCollection, getInitialItemName, getShortcutFromKey, isAnswerFilled, isRadioTarget, isTextEntryTarget, provideQuestionnaireRootContext } from "#ui/blocks/questionnaire/useQuestionnaire.js";
 
 const props = withDefaults(defineProps<{
     class?: HTMLAttributes["class"]

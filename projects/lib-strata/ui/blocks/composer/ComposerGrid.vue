@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { GridVariants } from "../../primitives/grid/index.js";
-import { Grid } from "../../primitives/grid/index.js";
-import { cn } from "../../utils.js";
+import type { GridVariants } from "#ui/primitives/grid/index.js";
+import { Grid } from "#ui/primitives/grid/index.js";
+import { cn } from "#ui/utils.js";
 
 const props = withDefaults(defineProps<{
     class?: HTMLAttributes["class"]

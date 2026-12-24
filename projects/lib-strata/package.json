@@ -3,6 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#headless/*.js": ["./headless/*.ts", "./dist/headless/*.d.ts"],
+    "#ui/*.js": ["./ui/*.ts", "./dist/ui/*.d.ts"],
+    "#ui/*.vue": ["./ui/*.vue", "./dist/ui/*.vue.d.ts"],
+    "#ui/css/*": ["./ui/css/*", "./dist/ui/css/*"],
+    "#package.json": "./package.json"
+  },
   "exports": {
     "./headless/*": {
       "types": "./dist/headless/*/index.d.ts",
@@ -81,7 +88,9 @@
     "@tailwindcss/vite": "^4.1.11",
     "@types/node": "^22.13.5",
     "@vitejs/plugin-vue": "^6.0.0",
+    "pdfjs-dist": "6.5.438",
     "pixi.js": "^8.23.0",
+    "signalsmith-stretch": "1.3.2",
     "tailwindcss": "^4.1.1",
     "tw-animate-css": "^1.2.5",
     "typescript": "^5.9.3",

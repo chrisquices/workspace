@@ -1,9 +1,9 @@
-import { getVueAttributeBindings } from "./get-vue-attribute-bindings.js";
-import { checkTitleCase } from "./title-case.js";
-import { getStaticTemplateValue, unknownTemplateValue } from "./get-static-template-value.js";
-import { unwrapExpression } from "./unwrap-expression.js";
-import { walkComponentStructure } from "./walk-component-structure.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
+import { checkTitleCase } from "#eslint/title-case.js";
+import { getStaticTemplateValue, unknownTemplateValue } from "#eslint/get-static-template-value.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
+import { walkComponentStructure } from "#eslint/walk-component-structure.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 const camelize = function (name) { return (name.replace(/-([a-z])/g, function (_, letter) { return (letter.toUpperCase()); })); };
 

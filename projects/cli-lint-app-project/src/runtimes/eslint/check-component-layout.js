@@ -1,4 +1,4 @@
-import { unwrapExpression } from "./unwrap-expression.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 // The global child-element layout rule owns separation of nested elements.
 // Component single-line layouts apply to text-only content. Preserve attribute

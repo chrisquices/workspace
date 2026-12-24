@@ -30,9 +30,12 @@ export function forEachVueStyleBlock(context, visit) {
         }
 
         const contentStart = style.startTag.range[1];
+
         if (parsed.has(style)) {
             const block = parsed.get(style);
+
             if (block) visit(block);
+
             continue;
         }
 
@@ -64,6 +67,7 @@ export function forEachVueStyleBlock(context, visit) {
             root: root,
             offset: contentStart + (root.source.input.hasBOM ? 1 : 0),
         };
+
         parsed.set(style, block);
         visit(block);
     }

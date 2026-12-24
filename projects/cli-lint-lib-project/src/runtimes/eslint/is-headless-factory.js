@@ -1,7 +1,10 @@
 import { relative } from "node:path";
 
 export function isHeadlessFactory(node, context) {
-    if (!/^headless\/[^/]+\/index\.ts$/.test(relative(context.cwd, context.filename))) return false;
+    if (!/^headless\/[^/]+\/index\.ts$/.test(relative(context.cwd, context.filename))) {
+        return false;
+    }
+
     if (node.body?.type !== "BlockStatement") return false;
 
     if (node.type === "FunctionDeclaration") {

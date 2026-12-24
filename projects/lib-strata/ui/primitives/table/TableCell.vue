@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { computed } from "vue";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
-import { tableSizes } from "./index.js";
+import { tableSizes } from "#ui/primitives/table/index.js";
 
 const props = withDefaults(defineProps<{
     class?: HTMLAttributes["class"]

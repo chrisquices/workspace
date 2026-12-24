@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { ToastSnapshot } from "../../../headless/toast/index.js";
+import type { ToastSnapshot } from "#headless/toast/index.js";
 import { onBeforeUnmount, shallowRef } from "vue";
 import { CircleCheck, CircleX, Info, X } from "@lucide/vue";
-import { Button } from "../button/index.js";
-import { createToastHost } from "./toast.js";
+import { Button } from "#ui/primitives/button/index.js";
+import { createToastHost } from "#ui/primitives/toast/toast.js";
 
 type ToastPosition = "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right";
 

@@ -1,6 +1,6 @@
-import { matchComponentStructure } from "./match-component-structure.js";
-import { getComponentStructureEntry } from "./get-component-structure-entry.js";
-import { walkComponentStructure } from "./walk-component-structure.js";
+import { matchComponentStructure } from "#eslint/match-component-structure.js";
+import { getComponentStructureEntry } from "#eslint/get-component-structure-entry.js";
+import { walkComponentStructure } from "#eslint/walk-component-structure.js";
 
 // Register at rule construction, before priority filtering, so general P3
 // spacing can defer to explicit component policies from the UI P2 pass.

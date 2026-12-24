@@ -1,9 +1,9 @@
-import { createReactiveConfig } from "./reactive-config.js";
-import type { ConfigField, ConfigLayout, ConfigPatch, ConfigTransaction, ConfigUpdate, EngineConfigController, EngineConfigOptions } from "./types.js";
+import { createReactiveConfig } from "#headless/core/reactive-config.js";
+import type { ConfigField, ConfigLayout, ConfigPatch, ConfigTransaction, ConfigUpdate, EngineConfigController, EngineConfigOptions } from "#headless/core/types.js";
 
 /** Capture only the declared public shape; internal field names are never accepted as aliases. */
-export function captureEngineConfig<T extends object>(input: T, layout: ConfigLayout, defaults: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {}): T {
-    function capture(value: unknown, path: string[]): unknown {
+function readEngineConfig<T extends object>(input: T, layout: ConfigLayout, defaults: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {}): T {
+    function readConfigValue(value: unknown, path: string[]): unknown {
         const match = Object
             .entries(layout)
             .find(function (entry) { return entry[1].path.join(".") === path.join("."); });
@@ -13,7 +13,7 @@ export function captureEngineConfig<T extends object>(input: T, layout: ConfigLa
             if (field.keys && isSettingsObject(value)) {
                 validateKeys(value, field.keys, path);
 
-                const copy = copyConfigValue(value) as Record<string, unknown>;
+                const copy = createConfigCopy(value) as Record<string, unknown>;
 
                 for (const [key, fallback] of Object.entries(defaults[match![0]] ?? field.defaults ?? {})) {
                     if (copy[key] === undefined) {
@@ -39,13 +39,13 @@ export function captureEngineConfig<T extends object>(input: T, layout: ConfigLa
         for (const key of Object.keys(value as object)) {
             const child = (value as Record<string, unknown>)[key];
 
-            result[key] = child === undefined ? undefined : capture(child, [...path, key]);
+            result[key] = child === undefined ? undefined : readConfigValue(child, [...path, key]);
         }
 
         return result;
     }
 
-    return capture(input, []) as T;
+    return readConfigValue(input, []) as T;
 }
 
 /** Bind the public settings tree to engine-owned fields and their domain update handlers. */
@@ -100,7 +100,7 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
         return value;
     }
 
-    function merge(current: unknown, patch: unknown, path: string[], mutationPath: readonly string[]): unknown {
+    function applyConfigPatch(current: unknown, patch: unknown, path: string[], mutationPath: readonly string[]): unknown {
         const entry = entries.find(function (entry) { return entry[1].path.join(".") === path.join("."); })?.[1];
 
         if (patch === undefined) {
@@ -148,9 +148,13 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
 
                 result[key] = undefined;
             } else if (owns) {
-                result[key] = entry
-                    ? (patch as Record<string, unknown>)[key] === undefined && !entry.optionalKeys?.includes(key) ? (current as Record<string, unknown>)[key] : (patch as Record<string, unknown>)[key]
-                    : merge((current as Record<string, unknown>)[key], (patch as Record<string, unknown>)[key], childPath, mutationPath);
+                if (entry) {
+                    const value = (patch as Record<string, unknown>)[key];
+
+                    result[key] = value === undefined && !entry.optionalKeys?.includes(key) ? (current as Record<string, unknown>)[key] : value;
+                } else {
+                    result[key] = applyConfigPatch((current as Record<string, unknown>)[key], (patch as Record<string, unknown>)[key], childPath, mutationPath);
+                }
             } else if (Object.hasOwn(current as object, key)) {
                 result[key] = (current as Record<string, unknown>)[key];
             }
@@ -239,11 +243,11 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
             const member = patch.path[field.path.length];
             const value = member === undefined ? patch.value : { [member]: patch.value };
 
-            setPath(tree, field.path, merge(current, value, [...field.path], patch.path));
+            setPath(tree, field.path, applyConfigPatch(current, value, [...field.path], patch.path));
         }
     }
 
-    function prepare(transaction: ConfigTransaction, includePending = false): Array<ConfigUpdate<Extract<keyof TFields, string>>> | false {
+    function createUpdates(transaction: ConfigTransaction, includePending = false): Array<ConfigUpdate<Extract<keyof TFields, string>>> | false {
         const previous = getTree(includePending);
         const tree = getTree(includePending);
 
@@ -269,7 +273,7 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
             const value = candidate[key];
             const before = getPath(previous, field.path);
 
-            if (sameConfigValue(field.inverted ? !before : before, value, [key], options.isOpaque)) {
+            if (isSameConfigValue(field.inverted ? !before : before, value, [key], options.isOpaque)) {
                 continue;
             }
 
@@ -298,7 +302,11 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
 
                 const member = patch.path[field.path.length];
 
-                patch.value = member === undefined ? field.inverted ? !change.value : change.value : (change.value as Record<string, unknown>)[member];
+                if (member === undefined) {
+                    patch.value = field.inverted ? !change.value : change.value;
+                } else {
+                    patch.value = (change.value as Record<string, unknown>)[member];
+                }
             }
         }
 
@@ -309,10 +317,10 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
         if (options.canApply?.() === false) return false;
 
         // Validate the supplied shape before reducing it to the explicitly written fields.
-        merge(update.previous, update.value, [update.key], update.path);
+        applyConfigPatch(update.previous, update.value, [update.key], update.path);
 
         update.patches = getPatches(update);
-        return prepare({
+        return createUpdates({
             key: update.key,
             path: update.path,
             patches: update.patches,
@@ -378,14 +386,16 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
             path: update.path,
             patches: [...related.flatMap(function (item) { return item.patches; }), ...patches].map(function (patch) {
                 return {
-                    ...patch,
+                    key: patch.key,
+                    path: patch.path,
+                    value: patch.value,
                 };
             }),
         };
         let changes;
 
         try {
-            changes = prepare(transaction);
+            changes = createUpdates(transaction);
         } catch (error) {
 
             // A new constraint can depend on another deferred write in the same settings group.
@@ -397,11 +407,13 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
                 path: update.path,
                 patches: [...related.flatMap(function (item) { return item.patches; }), ...patches].map(function (patch) {
                     return {
-                        ...patch,
+                        key: patch.key,
+                        path: patch.path,
+                        value: patch.value,
                     };
                 }),
             };
-            changes = prepare(transaction);
+            changes = createUpdates(transaction);
         }
         if (changes === false) return;
 
@@ -438,7 +450,7 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
                     }
 
                     try {
-                        const changes = prepare(transaction);
+                        const changes = createUpdates(transaction);
 
                         if (changes === false || isBlocked(changes)) {
                             continue;
@@ -492,7 +504,7 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
         return entry ? [entry[0], ...path.slice(entry[1].path.length)] : path;
     }
 
-    function canDelete(path: readonly string[]): boolean {
+    function isDeletable(path: readonly string[]): boolean {
         const match = entries.find(function (entry) { return entry[1].path.every(function (key, index) { return path[index] === key; }); });
 
         if (!match) return false;
@@ -518,7 +530,7 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
         apply: apply,
         validate: validate,
         canApply: options.canApply,
-        canDelete: canDelete,
+        canDelete: isDeletable,
 
         snapshot: function (value, path) { return options.snapshot ? options.snapshot(value, getFieldPath(path)) : value; },
 
@@ -546,8 +558,8 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
 
         for (const key of ["events", "document", ...(options.excludeSnapshot ?? [])]) delete tree[key];
 
-        if (!snapshot || !sameConfigValue(tree, snapshot, [], isSnapshotOpaque)) {
-            snapshot = copyConfigValue(tree, true, new WeakMap(), [], isSnapshotOpaque) as Record<string, unknown>;
+        if (!snapshot || !isSameConfigValue(tree, snapshot, [], isSnapshotOpaque)) {
+            snapshot = createConfigCopy(tree, true, new WeakMap(), [], isSnapshotOpaque) as Record<string, unknown>;
         }
 
         return snapshot as Readonly<Omit<TConfig, "events">>;
@@ -594,7 +606,7 @@ function isSettingsObject(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === "object" && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 }
 
-function copyConfigValue(value: unknown, freeze = false, seen = new WeakMap<object, unknown>(), path: readonly string[] = [], isOpaque?: (value: unknown, path: readonly string[]) => boolean): unknown {
+function createConfigCopy(value: unknown, freeze = false, seen = new WeakMap<object, unknown>(), path: readonly string[] = [], isOpaque?: (value: unknown, path: readonly string[]) => boolean): unknown {
 
     // Application-owned values retain their identity; only engine-owned settings are copied and frozen.
     if (isOpaque?.(value, path)) return value;
@@ -610,7 +622,7 @@ function copyConfigValue(value: unknown, freeze = false, seen = new WeakMap<obje
     seen.set(value, copy);
 
     for (const key of Object.keys(value)) Object.defineProperty(copy, key, {
-        value: copyConfigValue((value as Record<string, unknown>)[key], freeze, seen, [...path, key], isOpaque),
+        value: createConfigCopy((value as Record<string, unknown>)[key], freeze, seen, [...path, key], isOpaque),
         enumerable: true,
         configurable: true,
         writable: true,
@@ -621,7 +633,7 @@ function copyConfigValue(value: unknown, freeze = false, seen = new WeakMap<obje
     return freeze ? Object.freeze(copy) : copy;
 }
 
-function sameConfigValue(left: unknown, right: unknown, path: readonly string[] = [], isOpaque?: (value: unknown, path: readonly string[]) => boolean, seen = new WeakMap<object, object>()): boolean {
+function isSameConfigValue(left: unknown, right: unknown, path: readonly string[] = [], isOpaque?: (value: unknown, path: readonly string[]) => boolean, seen = new WeakMap<object, object>()): boolean {
     if (Object.is(left, right)) return true;
 
     if (isOpaque?.(left, path) || isOpaque?.(right, path)) {
@@ -651,6 +663,8 @@ function sameConfigValue(left: unknown, right: unknown, path: readonly string[] 
     const keys = Object.keys(left);
 
     return keys.length === Object.keys(right).length && keys.every(function (key) {
-        return Object.hasOwn(right, key) && sameConfigValue((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key], [...path, key], isOpaque, seen);
+        return Object.hasOwn(right, key) && isSameConfigValue((left as Record<string, unknown>)[key], (right as Record<string, unknown>)[key], [...path, key], isOpaque, seen);
     });
 }
+
+export { readEngineConfig as captureEngineConfig };

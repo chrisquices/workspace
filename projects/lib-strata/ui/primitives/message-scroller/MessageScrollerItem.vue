@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ComponentPublicInstance, HTMLAttributes } from "vue";
-import { cn } from "../../utils.js";
-import { useMessageScrollerRegister } from "./useMessageScroller.js";
+import { cn } from "#ui/utils.js";
+import { useMessageScrollerRegister } from "#ui/primitives/message-scroller/useMessageScroller.js";
 
 const props = withDefaults(defineProps<{
     messageId?: string

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { X } from "@lucide/vue";
-import { Button } from "../button/index.js";
+import { Button } from "#ui/primitives/button/index.js";
 
 const props = defineProps<{
     disabled?: boolean

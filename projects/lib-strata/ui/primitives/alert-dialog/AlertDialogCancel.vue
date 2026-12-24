@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { AlertDialogCancelProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import type { ButtonVariants } from "../button/index.js";
+import type { ButtonVariants } from "#ui/primitives/button/index.js";
 import { reactiveOmit } from "@vueuse/core";
 import { AlertDialogCancel } from "reka-ui";
-import { cn } from "../../utils.js";
-import { buttonVariants } from "../button/index.js";
+import { cn } from "#ui/utils.js";
+import { buttonVariants } from "#ui/primitives/button/index.js";
 
 const props = withDefaults(defineProps<AlertDialogCancelProps & {
     class?: HTMLAttributes["class"]

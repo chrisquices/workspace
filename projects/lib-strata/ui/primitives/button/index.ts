@@ -1,7 +1,7 @@
-import { cva, type VariantProps } from "../../utils.js";
-import { controlHoverVariants, filledControlHoverClasses, filledControlVariants, transparentControlHoverClasses } from "../control-hover-variants.js";
+import { cva, type VariantProps } from "#ui/utils.js";
+import { controlHoverVariants, filledControlHoverClasses, filledControlVariants, transparentControlHoverClasses } from "#ui/primitives/control-hover-variants.js";
 
-export { default as Button } from "./Button.vue";
+export { default as Button } from "#ui/primitives/button/Button.vue";
 
 const filledButtonClasses = "solid-surface noise-texture border shadow-sm";
 const hoverSurfaceClasses = "hover:bg-secondary hover:solid-surface hover:noise-texture hover:border-secondary-foreground/7 hover:text-secondary-foreground hover:brightness-90 hover:shadow-sm";
@@ -24,7 +24,15 @@ export const buttonVariants = cva(
                 link: "text-foreground border bg-transparent border-transparent",
             },
             variantOnHover: {
-                ...controlHoverVariants,
+                ghost: controlHoverVariants.ghost,
+                link: controlHoverVariants.link,
+                primary: controlHoverVariants.primary,
+                secondary: controlHoverVariants.secondary,
+                accent: controlHoverVariants.accent,
+                success: controlHoverVariants.success,
+                info: controlHoverVariants.info,
+                warning: controlHoverVariants.warning,
+                destructive: controlHoverVariants.destructive,
                 outline: [transparentControlHoverClasses, "hover:border-border"],
                 input: [filledControlHoverClasses, "hover:bg-input hover:border-input-border hover:text-foreground"],
             },

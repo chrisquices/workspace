@@ -88,17 +88,9 @@ export interface DroppableReactiveConfig<TPayload = unknown, TTarget = unknown> 
     getPayload: DroppableConfigFields<TPayload, TTarget>["getPayload"]
     canDrop: DroppableConfigFields<TPayload, TTarget>["canDrop"]
     get drag(): DroppableReactiveConfigDrag<TPayload, TTarget>
-    set drag(value: {
-        threshold?: DroppableConfigInputFields<TPayload, TTarget>["dragThreshold"]
-        suppressClick?: DroppableConfigInputFields<TPayload, TTarget>["suppressClick"]
-        autoScroll?: DroppableConfigInputFields<TPayload, TTarget>["autoScroll"]
-    })
+    set drag(value: NonNullable<DroppableConfig<TPayload, TTarget>["drag"]>)
     get events(): DroppableReactiveConfigEvents<TPayload, TTarget>
-    set events(value: {
-        onDrop?: DroppableConfigInputFields<TPayload, TTarget>["onDrop"]
-        onChange?: DroppableConfigInputFields<TPayload, TTarget>["onChange"]
-        onError?: DroppableConfigInputFields<TPayload, TTarget>["onError"]
-    })
+    set events(value: NonNullable<DroppableConfig<TPayload, TTarget>["events"]>)
 }
 
 export type DroppableConfigSnapshot<TPayload = unknown, TTarget = unknown> = Readonly<Omit<DroppableReactiveConfig<TPayload, TTarget>, "events" | "document" | "source" | "src" | "sources">>;

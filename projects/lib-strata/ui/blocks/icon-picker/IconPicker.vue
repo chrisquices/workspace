@@ -2,11 +2,11 @@
 import type { HTMLAttributes } from "vue";
 import { computed, ref, useTemplateRef, watch } from "vue";
 import { icons, Search } from "@lucide/vue";
-import { useVirtualizer } from "../../../headless/virtualize/vue-adapter.js";
-import { Button } from "../../primitives/button/index.js";
-import { Grid } from "../../primitives/grid/index.js";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "../../primitives/input-group/index.js";
-import { cn } from "../../utils.js";
+import { useVirtualizer } from "#headless/virtualize/vue-adapter.js";
+import { Button } from "#ui/primitives/button/index.js";
+import { Grid } from "#ui/primitives/grid/index.js";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "#ui/primitives/input-group/index.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

@@ -1,4 +1,4 @@
-import { unwrapExpression as unwrap } from "./unwrap-expression.js";
+import { unwrapExpression as unwrap } from "#eslint/unwrap-expression.js";
 
 function getPropertyName(property) {
     if (
@@ -384,8 +384,7 @@ export default function createHeadlessOptionsRule({ description, moduleName, fac
                         || options?.type !== "ObjectExpression"
                         || options.properties.length < optionOrder.length - Number(optionalLast)
                         || options.properties.length > optionOrder.length
-                        || options.properties.some((property, index) =>
-                            property.method || getPropertyName(property) !== optionOrder[index])
+                        || options.properties.some(function (property, index) { return (property.method || getPropertyName(property) !== optionOrder[index]); })
                     ) {
                         context.report({
                             node: node,

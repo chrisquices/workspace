@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { AttachmentMediaVariants } from "./index.js";
-import { cn } from "../../utils.js";
-import { attachmentMediaVariants } from "./index.js";
+import type { AttachmentMediaVariants } from "#ui/primitives/attachment/index.js";
+import { cn } from "#ui/utils.js";
+import { attachmentMediaVariants } from "#ui/primitives/attachment/index.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

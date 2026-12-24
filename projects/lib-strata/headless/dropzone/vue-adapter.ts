@@ -1,7 +1,7 @@
 import { computed, nextTick, shallowReadonly, shallowRef, toValue, watch, watchPostEffect } from "vue";
 import type { MaybeRefOrGetter } from "vue";
-import { createDropzone } from "./index.js";
-import type { DropzoneConfig, DropzoneEngine, DropzoneError, DropzoneState } from "./index.js";
+import { createDropzone } from "#headless/dropzone/index.js";
+import type { DropzoneConfig, DropzoneEngine, DropzoneError, DropzoneState } from "#headless/dropzone/index.js";
 
 export interface UseDropzoneOptions {
     element: MaybeRefOrGetter<HTMLElement | null | undefined>
@@ -9,7 +9,7 @@ export interface UseDropzoneOptions {
 }
 
 /** Bind file intake to a Vue-owned element without prescribing UI or upload behavior. */
-export function useDropzone(options: UseDropzoneOptions) {
+function createDropzoneAdapter(options: UseDropzoneOptions) {
     const engine = shallowRef<DropzoneEngine | null>(null);
     const state = shallowRef<DropzoneState | null>(null);
     const error = shallowRef<DropzoneError | null>(null);
@@ -75,24 +75,15 @@ export function useDropzone(options: UseDropzoneOptions) {
         if (!root) return;
 
         let active = true;
-        let instance: DropzoneEngine | null = null;
-        let unsubscribe: (() => void) | undefined;
 
         onCleanup(function () {
             active = false;
-
-            unsubscribe?.();
-            instance?.destroy();
-
-            engine.value = null;
-            state.value = null;
-            error.value = null;
         });
         await nextTick();
 
         if (!active) return;
 
-        instance = createDropzone({
+        const instance = createDropzone({
             element: root,
             config: config.value,
         });
@@ -103,7 +94,17 @@ export function useDropzone(options: UseDropzoneOptions) {
             return;
         }
 
-        unsubscribe = instance.subscribe(function (value) { state.value = value; });
+        const unsubscribe = instance.subscribe(function (value) { state.value = value; });
+
+        onCleanup(function () {
+            unsubscribe();
+            instance.destroy();
+
+            engine.value = null;
+            state.value = null;
+            error.value = null;
+        });
+
         engine.value = instance;
         state.value = instance.getState();
     });
@@ -140,3 +141,5 @@ export function useDropzone(options: UseDropzoneOptions) {
         openFolderPicker: openFolderPicker,
     };
 }
+
+export { createDropzoneAdapter as useDropzone };

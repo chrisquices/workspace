@@ -1,12 +1,12 @@
-import { cva, type VariantProps } from "../../utils.js";
+import { cva, type VariantProps } from "#ui/utils.js";
 
-export { default as Bubble } from "./Bubble.vue";
+export { default as Bubble } from "#ui/primitives/bubble/Bubble.vue";
 
-export { default as BubbleContent } from "./BubbleContent.vue";
+export { default as BubbleContent } from "#ui/primitives/bubble/BubbleContent.vue";
 
-export { default as BubbleGroup } from "./BubbleGroup.vue";
+export { default as BubbleGroup } from "#ui/primitives/bubble/BubbleGroup.vue";
 
-export { default as BubbleReactions } from "./BubbleReactions.vue";
+export { default as BubbleReactions } from "#ui/primitives/bubble/BubbleReactions.vue";
 
 const filledBubbleContentClasses = "*:data-[slot=bubble-content]:border *:data-[slot=bubble-content]:bg-(image:--noise-texture) *:data-[slot=bubble-content]:bg-size-[180px_180px] [&>[data-slot=bubble-content]:is(button,a):hover]:brightness-90";
 const reactionTextureClasses = "bg-(image:--noise-texture) bg-size-[180px_180px]";

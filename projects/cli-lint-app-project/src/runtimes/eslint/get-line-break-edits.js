@@ -1,4 +1,4 @@
-import { isLineDirective } from "./is-line-directive.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 const lineBreak = /[\r\n\u2028\u2029]/u;
 

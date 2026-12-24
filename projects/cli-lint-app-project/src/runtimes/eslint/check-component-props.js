@@ -1,5 +1,5 @@
-import { getVueAttributeBindings } from "./get-vue-attribute-bindings.js";
-import { unknownTemplateValue } from "./get-static-template-value.js";
+import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
+import { unknownTemplateValue } from "#eslint/get-static-template-value.js";
 import { statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname } from "node:path";
@@ -64,7 +64,10 @@ function readProject(configFile) {
         });
     const config = ts.getParsedCommandLineOfConfigFile(configFile, {}, configHost, undefined, undefined, extensions);
 
-    if (!config) throw new Error("Unable to load " + configFile);
+    if (!config) {
+        throw new Error("Unable to load " + configFile);
+    }
+
     if (config.errors.length) {
         throw new Error(`Cannot read component prop sources: ${ts.flattenDiagnosticMessageText(config.errors[0].messageText, " ")}`);
     }
@@ -72,13 +75,21 @@ function readProject(configFile) {
     const options = Object.assign({}, config.options);
 
     options.noEmit = true;
-    options.paths = { ...options.paths };
+    options.paths = Object.fromEntries(Object.entries(options.paths ?? {}));
     const bundled = ["vue", "reka-ui", "reka-ui/date", "@vueuse/core", "@internationalized/date", "@lucide/vue", "vaul-vue", "vue-input-otp", "@inertiajs/vue3"];
+
     for (const name of bundled) {
-        const { resolvedModule } = ts.resolveModuleName(name, import.meta.filename, { moduleResolution: ts.ModuleResolutionKind.Bundler }, ts.sys);
-        if (!resolvedModule) throw new Error("Cannot resolve bundled component dependency " + name);
+        const { resolvedModule } = ts.resolveModuleName(name, import.meta.filename, {
+            moduleResolution: ts.ModuleResolutionKind.Bundler,
+        }, ts.sys);
+
+        if (!resolvedModule) {
+            throw new Error("Cannot resolve bundled component dependency " + name);
+        }
+
         options.paths[name] = [resolvedModule.resolvedFileName];
     }
+
     options.allowNonTsExtensions = true;
     vueConfig.vueOptions.skipTemplateCodegen = true;
 
@@ -136,7 +147,10 @@ function readProps(project, name) {
 
     const path = project.components.get(name);
 
-    if (path === null) throw new Error("Multiple component sources named " + name + ".");
+    if (path === null) {
+        throw new Error("Multiple component sources named " + name + ".");
+    }
+
     if (!path) return undefined;
 
     const { ts, program, checker } = project;
@@ -331,21 +345,32 @@ export function checkComponentProps(context, instance) {
 
     let project = sources.get(sourceCode);
     let props;
+
     try {
 
         if (!project) {
             const configFile = context.settings.workspace.componentTsconfig;
-            if (!configFile) throw new Error("No component tsconfig.json found.");
+
+            if (!configFile) {
+                throw new Error("No component tsconfig.json found.");
+            }
+
             project = readProject(configFile);
+
             sources.set(sourceCode, project);
         }
+
         props = readProps(project, instance.entry.name);
     } catch (error) {
         context.report({
             node: instance.node.startTag,
             messageId: "propCheckIncomplete",
-            data: { element: instance.entry.name, reason: error.message },
+            data: {
+                element: instance.entry.name,
+                reason: error.message,
+            },
         });
+
         return;
     }
 

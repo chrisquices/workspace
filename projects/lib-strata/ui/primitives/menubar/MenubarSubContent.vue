@@ -3,7 +3,7 @@ import type { MenubarSubContentEmits, MenubarSubContentProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { MenubarPortal, MenubarSubContent, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 defineOptions({
     inheritAttrs: false,

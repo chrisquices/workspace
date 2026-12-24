@@ -1,6 +1,6 @@
-import { getGranularField } from "./granular.js";
-import { applyGrainColor, applyHomeLayers, getPigmentNoise } from "./pigment.js";
-import type { MovingPaintGrain, PaintBrushMode, PaintState, PaintStroke, PartigenPaintFrame, PreparedPass } from "./types.js";
+import { getGranularField } from "#headless/partigen/granular.js";
+import { applyGrainColor, applyHomeLayers, getPigmentNoise } from "#headless/partigen/pigment.js";
+import type { MovingPaintGrain, PaintBrushMode, PaintState, PaintStroke, PartigenPaintFrame, PreparedPass } from "#headless/partigen/types.js";
 
 /** Sixteen bits per home pixel cover the sixteen authored coats; only moving grains need physics state. */
 export function getPigmentBrush(frame: PartigenPaintFrame, passes: PreparedPass[], deposited: Uint16Array, paper: number, seed: number) {

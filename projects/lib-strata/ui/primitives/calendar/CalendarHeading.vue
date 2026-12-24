@@ -1,14 +1,16 @@
 <script lang="ts" setup>
 import type { CalendarHeadingProps } from "reka-ui";
-import type { HTMLAttributes } from "vue";
+import type { HTMLAttributes, VNode } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { CalendarHeading, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
+
+type HeadingSlotProps = { headingValue: string };
 
 const props = defineProps<CalendarHeadingProps & { class?: HTMLAttributes["class"] }>();
 
 defineSlots<{
-    default: (props: { headingValue: string }) => any
+    default: (props: HeadingSlotProps) => VNode[]
 }>();
 
 const delegatedProps = reactiveOmit(props, "class");

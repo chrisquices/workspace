@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { ToggleVariants } from "../toggle/index.js";
+import type { ToggleVariants } from "#ui/primitives/toggle/index.js";
 import type { HTMLAttributes } from "vue";
 import { Ellipsis } from "@lucide/vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Button } from "../button/index.js";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "../dropdown-menu/index.js";
-import { ToggleGroup, ToggleGroupItem } from "../toggle-group/index.js";
-import { cn } from "../../utils.js";
+import { Button } from "#ui/primitives/button/index.js";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "#ui/primitives/dropdown-menu/index.js";
+import { ToggleGroup, ToggleGroupItem } from "#ui/primitives/toggle-group/index.js";
+import { cn } from "#ui/utils.js";
 
 interface OverflowGroupItem {
     value: string

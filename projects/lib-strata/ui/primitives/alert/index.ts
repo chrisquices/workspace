@@ -1,10 +1,10 @@
-import { cva, type VariantProps } from "../../utils.js";
+import { cva, type VariantProps } from "#ui/utils.js";
 
-export { default as Alert } from "./Alert.vue";
+export { default as Alert } from "#ui/primitives/alert/Alert.vue";
 
-export { default as AlertDescription } from "./AlertDescription.vue";
+export { default as AlertDescription } from "#ui/primitives/alert/AlertDescription.vue";
 
-export { default as AlertTitle } from "./AlertTitle.vue";
+export { default as AlertTitle } from "#ui/primitives/alert/AlertTitle.vue";
 
 const tintedAlertClasses = "bg-(image:--noise-texture) bg-size-[180px_180px] *:data-[slot=alert-description]:text-current/90";
 

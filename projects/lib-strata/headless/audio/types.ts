@@ -1,3 +1,5 @@
+type StretchScheduleOptions = { semitones: number, active?: boolean };
+
 export type AudioSource = {
     src: string
     type?: string
@@ -161,7 +163,7 @@ export type AudioEngine = {
 };
 
 export interface StretchNode extends AudioWorkletNode {
-    schedule(options: { semitones: number, active?: boolean }): Promise<unknown>
+    schedule(options: StretchScheduleOptions): Promise<unknown>
 }
 
 export type SignalsmithStretchFactory = (context: AudioContext, options?: AudioWorkletNodeOptions) => Promise<StretchNode>;
@@ -224,13 +226,9 @@ export interface AudioReactiveConfigPlayback {
     muted: AudioConfigFields["muted"]
     rate: AudioConfigFields["playbackRate"]
     get autoplay(): AudioReactiveConfigPlaybackAutoplay
-    set autoplay(value: {
-        enabled?: AudioConfigInputFields["autoplayEnabled"]
-    })
+    set autoplay(value: NonNullable<NonNullable<AudioConfig["playback"]>["autoplay"]>)
     get loop(): AudioReactiveConfigPlaybackLoop
-    set loop(value: {
-        enabled?: AudioConfigInputFields["loopEnabled"]
-    })
+    set loop(value: NonNullable<NonNullable<AudioConfig["playback"]>["loop"]>)
 }
 
 export interface AudioReactiveConfigShortcuts {
@@ -267,47 +265,20 @@ export interface AudioReactiveConfig {
     playerContainer: AudioConfigFields["playerContainer"]
     sources: AudioConfigFields["sources"]
     get playback(): AudioReactiveConfigPlayback
-    set playback(value: {
-        volume?: AudioConfigInputFields["volume"]
-        muted?: AudioConfigInputFields["muted"]
-        rate?: AudioConfigInputFields["playbackRate"]
-        autoplay?: {
-            enabled?: AudioConfigInputFields["autoplayEnabled"]
-        }
-        loop?: {
-            enabled?: AudioConfigInputFields["loopEnabled"]
-        }
-    })
+    set playback(value: NonNullable<AudioConfig["playback"]>)
     get shortcuts(): AudioReactiveConfigShortcuts
-    set shortcuts(value: {
-        enabled?: AudioConfigInputFields["keyboardShortcutsEnabled"]
-        seekStep?: AudioConfigInputFields["keyboardSeekStep"]
-        volumeStep?: AudioConfigInputFields["keyboardVolumeStep"]
-    })
+    set shortcuts(value: NonNullable<AudioConfig["shortcuts"]>)
     mediaSession: AudioConfigFields["mediaSession"]
     get pitch(): AudioReactiveConfigPitch
-    set pitch(value: {
-        enabled?: AudioConfigInputFields["pitchShiftEnabled"]
-        semitones?: AudioConfigInputFields["pitchSemitones"]
-    })
+    set pitch(value: NonNullable<AudioConfig["pitch"]>)
     get waveform(): AudioReactiveConfigWaveform
-    set waveform(value: {
-        enabled?: AudioConfigInputFields["waveformEnabled"]
-    })
+    set waveform(value: NonNullable<AudioConfig["waveform"]>)
     get watchProgress(): AudioReactiveConfigWatchProgress
-    set watchProgress(value: {
-        enabled?: AudioConfigInputFields["watchProgressEnabled"]
-        saveInterval?: AudioConfigInputFields["watchProgressSaveInterval"]
-    })
+    set watchProgress(value: NonNullable<AudioConfig["watchProgress"]>)
     get persistSettings(): AudioReactiveConfigPersistSettings
-    set persistSettings(value: {
-        enabled?: AudioConfigInputFields["persistSettingsEnabled"]
-    })
+    set persistSettings(value: NonNullable<AudioConfig["persistSettings"]>)
     get events(): AudioReactiveConfigEvents
-    set events(value: {
-        onChange?: AudioConfigInputFields["onChange"]
-        onError?: AudioConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<AudioConfig["events"]>)
 }
 
 export type AudioConfigSnapshot = Readonly<Omit<AudioReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

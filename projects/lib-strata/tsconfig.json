@@ -4,6 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "paths": { "lib-strata/headless/core": ["./headless/core/index.ts"] },
     "strict": true,
     "skipLibCheck": true,
     "rootDir": ".",

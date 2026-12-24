@@ -1,4 +1,4 @@
-import { isLineDirective } from "./is-line-directive.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 // Compare complete top-level statements within each script setup block.
 // Script tags are not statement boundaries, so no edge padding is inserted.

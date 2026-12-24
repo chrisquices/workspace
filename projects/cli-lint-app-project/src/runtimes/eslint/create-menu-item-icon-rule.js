@@ -1,6 +1,6 @@
-import { readComponentLabel } from "./get-component-label.js";
-import { readLeadingLucideIcon } from "./read-leading-lucide-icon.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import { readComponentLabel } from "#eslint/get-component-label.js";
+import { readLeadingLucideIcon } from "#eslint/read-leading-lucide-icon.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 export function createMenuItemIconRule(name) {
     return {

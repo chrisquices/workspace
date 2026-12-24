@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "vue";
 import { CircleIcon } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { RadioGroupIndicator, RadioGroupItem, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<RadioGroupItemProps & { id: string, class?: HTMLAttributes["class"] }>();
 

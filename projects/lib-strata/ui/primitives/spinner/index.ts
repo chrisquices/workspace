@@ -1,1 +1,1 @@
-export { default as Spinner } from "./Spinner.vue";
+export { default as Spinner } from "#ui/primitives/spinner/Spinner.vue";

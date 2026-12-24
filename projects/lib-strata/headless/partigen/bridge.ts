@@ -1,5 +1,5 @@
-import { getPigmentNoise } from "./pigment.js";
-import type { PaintSurface, PartigenRaster } from "./types.js";
+import { getPigmentNoise } from "#headless/partigen/pigment.js";
+import type { PaintSurface, PartigenRaster } from "#headless/partigen/types.js";
 
 /** A stable color ordering pairs nearby tones. Every covered film pixel occurs exactly once. */
 function getColorOrder(surface: PaintSurface): Int32Array {

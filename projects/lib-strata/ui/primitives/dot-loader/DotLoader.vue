@@ -2,8 +2,8 @@
 import type { HTMLAttributes } from "vue";
 import { computed, ref, shallowRef, useId, watch } from "vue";
 import { useResizeObserver } from "@vueuse/core";
-import { createDotGrid, dotOpacity, subscribeDotLoader } from "./animation.js";
-import { cn } from "../../utils.js";
+import { createDotGrid, dotOpacity, subscribeDotLoader } from "#ui/primitives/dot-loader/animation.js";
+import { cn } from "#ui/utils.js";
 
 const props = withDefaults(defineProps<{
     animation?: "wave" | "breathe" | "ripple"

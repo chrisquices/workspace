@@ -1,4 +1,4 @@
-import { getPreviousNonWhitespaceToken } from "./get-previous-non-whitespace-token.js";
+import { getPreviousNonWhitespaceToken } from "#eslint/get-previous-non-whitespace-token.js";
 
 export function checkComponentSpacing(context, instance) {
     const checkEntries = instance.entries && !instance.outOfOrder && !instance.unexpected.length && !instance.choices.length;

@@ -3,7 +3,7 @@ import type { StepperRootEmits, StepperRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { StepperRoot, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<StepperRootProps & { class?: HTMLAttributes["class"] }>();
 const emits = defineEmits<StepperRootEmits>();

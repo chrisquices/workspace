@@ -3,7 +3,7 @@ import type { TagsInputInputProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { TagsInputInput, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<TagsInputInputProps & { class?: HTMLAttributes["class"] }>();
 

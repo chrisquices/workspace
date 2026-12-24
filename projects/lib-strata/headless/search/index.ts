@@ -1,13 +1,13 @@
-import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { SearchReactiveConfig } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { SearchConfigFields, SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchMatchMode, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, QueryToken, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession } from "./types.js";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { SearchReactiveConfig } from "#headless/search/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { SearchConfigFields, SearchOptions, SearchEngine, SearchItem, SearchFilter, SearchMatch, SearchMatchMode, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchState, NormalizedText, IndexedText, QueryToken, ParsedQuery, IndexItem, FieldMatch, FieldCandidate, EditDistanceRows, SearchOperation, SourceSession } from "#headless/search/types.js";
 
-export type { SearchConfigSnapshot, SearchReactiveConfig, SearchScalar, SearchAttribute, SearchMatchMode, SearchResultOrder, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine } from "./types.js";
+export type { SearchConfigSnapshot, SearchReactiveConfig, SearchScalar, SearchAttribute, SearchMatchMode, SearchResultOrder, SearchItem, SearchFilter, SearchMatch, SearchRequest, SearchBatch, SearchSource, SearchResult, SearchGroup, SearchSourceState, SearchError, SearchState, SearchConfig, SearchOptions, SearchEngine } from "#headless/search/types.js";
 
 export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: input, config: config } = options;
@@ -55,7 +55,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -65,7 +65,19 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                sources: configValues.sources,
+                fields: configValues.fields,
+                query: configValues.query,
+                filters: configValues.filters,
+                matchMode: configValues.matchMode,
+                resultOrder: configValues.resultOrder,
+                caseSensitiveEnabled: configValues.caseSensitiveEnabled,
+                diacriticSensitiveEnabled: configValues.diacriticSensitiveEnabled,
+                minQueryLength: configValues.minQueryLength,
+                debounceMs: configValues.debounceMs,
+                batchSize: configValues.batchSize,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
                 ...(update.values as Partial<SearchConfigFields<T>>),
                 [update.key]: update.value,
             };
@@ -188,14 +200,10 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const configValues: SearchConfigFields<T> = {
         sources: sources.map(createSourceSnapshot),
-        fields: fields.map(function (field) {
-            return {
-                ...field,
-            };
-        }),
+        fields: fields.map(createFieldSnapshot),
         query: initialQuery,
         filters: initialFilters.map(createFilterSnapshot),
         matchMode: matchMode,
@@ -257,7 +265,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: Array<() => void> = [];
     const sourceCleanups: Array<() => void> = [];
     const boundSessions = new Set<SourceSession<T>>();
@@ -338,7 +346,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
     const subscribers = new WeakMap<(state: SearchState<T>) => void, (state: SearchState<T>) => void>();
     let lastState: SearchState<T> | null = null;
@@ -389,11 +397,24 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     function getState(): SearchState<T> {
         const states = sessions.map(function (session): SearchSourceState {
             const failed = session.loadFailed || session.searchFailed || session.subscriptionFailed;
+            let status: SearchSourceState["status"];
+
+            if (session.indexing) {
+                status = "indexing";
+            } else if (session.loading) {
+                status = "loading";
+            } else if (session.searching || session.loadingMore) {
+                status = "searching";
+            } else if (failed) {
+                status = "error";
+            } else {
+                status = session.succeeded ? "ready" : "idle";
+            }
 
             return {
                 sourceId: session.source.id,
                 sourceLabel: session.source.label,
-                status: session.indexing ? "indexing" : session.loading ? "loading" : session.searching || session.loadingMore ? "searching" : failed ? "error" : session.succeeded ? "ready" : "idle",
+                status: status,
                 loading: session.loading,
                 indexing: session.indexing,
                 searching: session.searching,
@@ -408,7 +429,20 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         const loadingMore = states.some(function (source) { return source.loadingMore; });
         const hasSourceErrors = states.some(function (source) { return source.failed; });
         const hasMore = states.some(function (source) { return source.hasMore; });
-        const status = waiting ? "waiting" : searching || loadingMore ? "searching" : !searchStarted ? "idle" : sessions.some(function (session) { return session.succeeded; }) ? "ready" : "error";
+        let status: SearchState<T>["status"];
+
+        if (waiting) {
+            status = "waiting";
+        } else if (searching || loadingMore) {
+            status = "searching";
+        } else if (!searchStarted) {
+            status = "idle";
+        } else if (sessions.some(function (session) { return session.succeeded; })) {
+            status = "ready";
+        } else {
+            status = "error";
+        }
+
         const total = searchStarted && !hasSourceErrors && states.every(function (source) { return source.totalCount !== null; }) ? states.reduce(function (sum, source) { return sum + source.totalCount!; }, 0) : null;
 
         return {
@@ -440,7 +474,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<SearchConfigFields<T>, SearchReactiveConfig<T>>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -469,11 +503,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             },
 
             fields: function (value) {
-                configValues.fields = value.map(function (field) {
-                    return {
-                        ...field,
-                    };
-                });
+                configValues.fields = value.map(createFieldSnapshot);
 
                 syncSearchConfig(true);
             },
@@ -562,12 +592,12 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function syncSearchConfig(reindex: boolean) {
         indexConfigurationChanged = indexConfigurationChanged || reindex;
         const revision = ++configurationRevision;
@@ -643,13 +673,13 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Source Validation --------------------------------------------------------------------------------------
+    // region --- Source Validation ------------------------------------------------------------------------------------
     function validateSourceBatch(value: unknown, session: SourceSession<T>, request: SearchRequest): asserts value is SearchBatch<T> {
         if (!isRecord(value) || !Array.isArray(value.results) || value.results.length > request.limit || (value.nextCursor !== null && (typeof value.nextCursor !== "string" || !value.nextCursor.trim()))) {
             throw new TypeError(`createSearch: a source batch requires results within the requested limit and a non-empty nextCursor or null.`);
         }
 
-        if (value.totalCount !== undefined && value.totalCount !== null && (!Number.isSafeInteger(value.totalCount) || value.totalCount < 0)) {
+        if (value.totalCount !== undefined && value.totalCount !== null && (typeof value.totalCount !== "number" || !Number.isSafeInteger(value.totalCount) || value.totalCount < 0)) {
             throw new TypeError(`createSearch: a batch totalCount must be a non-negative safe integer or null.`);
         }
 
@@ -711,7 +741,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Query and Filters --------------------------------------------------------------------------------------
+    // region --- Query and Filters ------------------------------------------------------------------------------------
     function setQuery(value: string): boolean {
         if (destroyed) return false;
 
@@ -814,7 +844,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Sources and Indexing -----------------------------------------------------------------------------------
+    // region --- Sources and Indexing ---------------------------------------------------------------------------------
     function loadSources() {
         if (destroyed) return;
 
@@ -1029,7 +1059,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Matching and Ranking -----------------------------------------------------------------------------------
+    // region --- Matching and Ranking ---------------------------------------------------------------------------------
     const editDistanceRows: EditDistanceRows = [
         [],
         [],
@@ -1039,10 +1069,12 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     function parseQuery(request: SearchRequest): ParsedQuery {
         const normalized = createNormalizedText(request.matchMode === "literal" ? request.query : request.query.trim(), request.caseSensitive, request.diacriticSensitive);
 
+        const literalTokens = request.matchMode === "literal" && normalized.text ? [createQueryToken(normalized)] : [];
+
         return {
             text: normalized.text,
             tokens: request.matchMode === "literal"
-                ? normalized.text ? [createQueryToken(normalized)] : []
+                ? literalTokens
                 : normalized.text
                         .split(/\s+/u)
                         .filter(Boolean)
@@ -1238,13 +1270,13 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             const rightSource = sourceSessions.get(right.sourceId)!;
             const difference = right.score * (rightSource.weight / maxSourceWeight) - left.score * (leftSource.weight / maxSourceWeight);
 
-            return difference || leftSource.order - rightSource.order || (left.item.id < right.item.id ? -1 : left.item.id > right.item.id ? 1 : 0);
+            return difference || leftSource.order - rightSource.order || getIdOrder(left.item.id, right.item.id);
         });
     }
 
     // endregion
 
-    // region ----- Search Execution ---------------------------------------------------------------------------------------
+    // region --- Search Execution -------------------------------------------------------------------------------------
     function collectResults(): Promise<boolean> {
         if (destroyed || composing) {
             return Promise.resolve(false);
@@ -1332,7 +1364,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
             if (request.resultOrder === "relevance") {
                 found.sort(function (left, right) {
-                    return right.score - left.score || (left.item.id < right.item.id ? -1 : left.item.id > right.item.id ? 1 : 0);
+                    return right.score - left.score || getIdOrder(left.item.id, right.item.id);
                 });
             }
 
@@ -1367,11 +1399,19 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             }
 
             const boundaryRequest = {
-                ...request,
+                query: request.query,
+                matchMode: request.matchMode,
+                resultOrder: request.resultOrder,
+                caseSensitive: request.caseSensitive,
+                diacriticSensitive: request.diacriticSensitive,
+                limit: request.limit,
+                cursor: request.cursor,
+                signal: request.signal,
                 filters: request.filters.map(createFilterSnapshot),
                 fields: request.fields.map(function (field) {
                     return ({
-                        ...field,
+                        name: field.name,
+                        weight: field.weight,
                     });
                 }),
             };
@@ -1442,7 +1482,8 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
             filters: configValues.filters.map(createFilterSnapshot),
             fields: fieldDefinitions.map(function (field) {
                 return ({
-                    ...field,
+                    name: field.name,
+                    weight: field.weight,
                 });
             }),
             matchMode: configValues.matchMode,
@@ -1524,7 +1565,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Results and Pagination ---------------------------------------------------------------------------------
+    // region --- Results and Pagination -------------------------------------------------------------------------------
     function loadMore(): Promise<boolean> {
         if (destroyed || !searchStarted || waiting || composing) {
             return Promise.resolve(false);
@@ -1598,7 +1639,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Input --------------------------------------------------------------------------------------------------
+    // region --- Input ------------------------------------------------------------------------------------------------
     function handleInput(event: Event) {
         if (destroyed) return;
 
@@ -1633,7 +1674,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Operations ---------------------------------------------------------------------------------------------
+    // region --- Operations -------------------------------------------------------------------------------------------
     function createOperation(): SearchOperation {
         const controller = new (defaultView as Window & typeof globalThis).AbortController();
         let resolveCancellation!: (value: null) => void;
@@ -1690,7 +1731,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): Promise<void> {
         if (destroyPromise) return destroyPromise;
 
@@ -1752,7 +1793,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
     };
 }
 
-function isRecord(value: unknown): value is Record<string, any> {
+function isRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === "object" && Object.prototype.toString.call(value) === "[object Object]";
 }
 
@@ -1783,7 +1824,9 @@ function createSourceSnapshot<T>(source: SearchSource<T>): SearchSource<T> {
 
     if (source.type === "static") {
         return {
-            ...identity,
+            id: identity.id,
+            label: identity.label,
+            weight: identity.weight,
             type: "static",
             items: source.items.map(createItemSnapshot),
         };
@@ -1793,37 +1836,66 @@ function createSourceSnapshot<T>(source: SearchSource<T>): SearchSource<T> {
         const collectItems = source.collectItems;
         const subscribe = source.subscribe;
 
-        return {
-            ...identity,
+        const snapshot: SearchSource<T> = {
+            id: identity.id,
+            label: identity.label,
+            weight: identity.weight,
             type: "live",
             collectItems: collectItems.bind(source),
-            ...(subscribe ? { subscribe: subscribe.bind(source) } : {}),
         };
+
+        if (subscribe) {
+            snapshot.subscribe = subscribe.bind(source);
+        }
+
+        return snapshot;
     }
 
     return {
-        ...identity,
+        id: identity.id,
+        label: identity.label,
+        weight: identity.weight,
         type: "remote",
         collectResults: source.collectResults.bind(source),
     };
 }
 
-function createItemSnapshot<T>(item: SearchItem<T>): SearchItem<T> {
+function createFieldSnapshot(field: SearchConfigFields<unknown>["fields"][number]) {
+    if (Object.hasOwn(field, "weight")) {
+        return {
+            name: field.name,
+            weight: field.weight,
+        };
+    }
+
     return {
+        name: field.name,
+    };
+}
+
+function createItemSnapshot<T>(item: SearchItem<T>): SearchItem<T> {
+    const snapshot: SearchItem<T> = {
         id: item.id,
         fields: {
             ...item.fields,
         },
-        ...(item.attributes
-            ? {
-                    attributes: Object.fromEntries(Object
-                        .entries(item.attributes)
-                        .map(function ([name, value]) { return [name, Array.isArray(value) ? value.slice() : value]; }),
-                    ),
-                }
-            : {}),
         data: item.data,
     };
+
+    if (item.attributes) {
+        snapshot.attributes = Object.fromEntries(Object
+            .entries(item.attributes)
+            .map(function ([name, value]) {
+                if (Array.isArray(value)) {
+                    return [name, value.slice()];
+                }
+
+                return [name, value];
+            }),
+        );
+    }
+
+    return snapshot;
 }
 
 function createFilterSnapshot(filter: SearchFilter): SearchFilter {
@@ -1906,13 +1978,30 @@ function isSameState<T>(left: SearchState<T>, right: SearchState<T>) {
 
 function createStateFingerprint<T>(state: SearchState<T>) {
     return JSON.stringify({
-        ...state,
+        config: state.config,
+        status: state.status,
+        query: state.query,
+        filters: state.filters,
+        waiting: state.waiting,
+        indexing: state.indexing,
+        searching: state.searching,
+        loadingMore: state.loadingMore,
+        sources: state.sources,
+        resultCount: state.resultCount,
+        totalCount: state.totalCount,
+        hasResults: state.hasResults,
+        isEmpty: state.isEmpty,
+        hasMore: state.hasMore,
+        hasSourceErrors: state.hasSourceErrors,
         results: state.results.map(function (result) {
             return ({
-                ...result,
+                sourceId: result.sourceId,
+                score: result.score,
+                matches: result.matches,
                 item: {
-                    ...result.item,
-                    data: undefined,
+                    id: result.item.id,
+                    fields: result.item.fields,
+                    attributes: result.item.attributes,
                 },
             });
         }),
@@ -1979,7 +2068,11 @@ function createIndexedText(text: string, caseSensitive: boolean, diacriticSensit
     }
 
     return {
-        ...normalized,
+        text: normalized.text,
+        symbols: normalized.symbols,
+        offsets: normalized.offsets,
+        starts: normalized.starts,
+        ends: normalized.ends,
         words: words,
     };
 }
@@ -2003,7 +2096,11 @@ function createQueryToken(normalized: NormalizedText): QueryToken {
     }
 
     return {
-        ...normalized,
+        text: normalized.text,
+        symbols: normalized.symbols,
+        offsets: normalized.offsets,
+        starts: normalized.starts,
+        ends: normalized.ends,
         prefixLengths: prefixLengths,
     };
 }
@@ -2025,8 +2122,10 @@ function* findFieldCandidates(field: IndexedText, token: QueryToken): Generator<
             if (isNormalizedBoundary(field, start) && isNormalizedBoundary(field, end)) {
                 const boundary = start === 0 || !/[\p{L}\p{N}\p{M}_]/u.test(field.symbols[start - 1]);
 
+                const matchQuality = boundary ? 0.9 : 0.8;
+
                 yield {
-                    quality: start === 0 ? 0.95 : boundary ? 0.9 : 0.8,
+                    quality: start === 0 ? 0.95 : matchQuality,
                     start: start,
                     end: end,
                 };
@@ -2137,14 +2236,14 @@ function validateFilters(value: unknown): asserts value is SearchFilter[] {
         }
 
         if (filter.operator === "includes") {
-            if (!Array.isArray(filter.values) || filter.values.length === 0 || !filter.values.every(function (value) { return typeof value === "string"; }) || !["any", "all"].includes(filter.mode)) {
+            if (!Array.isArray(filter.values) || filter.values.length === 0 || !filter.values.every(function (value) { return typeof value === "string"; }) || (filter.mode !== "any" && filter.mode !== "all")) {
                 throw new TypeError(`createSearch: an includes filter requires non-empty string values and mode 'any' or 'all'.`);
             }
 
             continue;
         }
 
-        if (filter.operator !== "range" || !["number", "date"].includes(filter.type)) {
+        if (filter.operator !== "range" || (filter.type !== "number" && filter.type !== "date")) {
             throw new TypeError(`createSearch: a filter operator must be 'equals', 'includes', or a typed 'range'.`);
         }
 
@@ -2310,3 +2409,9 @@ const configurationLayout = {
         optional: true,
     },
 } as const;
+
+function getIdOrder(left: string, right: string): number {
+    if (left === right) return 0;
+
+    return left < right ? -1 : 1;
+}

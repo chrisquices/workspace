@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { FieldVariants } from "./index.js";
-import { cn } from "../../utils.js";
-import { fieldVariants } from "./index.js";
+import type { FieldVariants } from "#ui/primitives/field/index.js";
+import { cn } from "#ui/utils.js";
+import { fieldVariants } from "#ui/primitives/field/index.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

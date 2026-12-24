@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { PanelLeft } from "@lucide/vue";
-import { cn } from "../../utils.js";
-import { Button } from "../button/index.js";
-import { useSidebar } from "./utils.js";
+import { cn } from "#ui/utils.js";
+import { Button } from "#ui/primitives/button/index.js";
+import { useSidebar } from "#ui/primitives/sidebar/utils.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

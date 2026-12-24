@@ -1,6 +1,6 @@
 import { autoDetectRenderer, CanvasSource, Container, Particle, ParticleContainer, Sprite, Texture } from "pixi.js";
-import { getPaintPlacement } from "./painting.js";
-import type { PartigenPaintFrame, PartigenRenderer, PartigenRendererOptions, PartigenRenderFrame, PartigenSceneFrame } from "./types.js";
+import { getPaintPlacement } from "#headless/partigen/painting.js";
+import type { PartigenPaintFrame, PartigenRenderer, PartigenRendererOptions, PartigenRenderFrame, PartigenSceneFrame } from "#headless/partigen/types.js";
 
 /** One GPU renderer; each object owns an isolated surface and particle layer. */
 export async function loadPartigenPixiRenderer(options: PartigenRendererOptions): Promise<PartigenRenderer> {

@@ -1,5 +1,5 @@
-import { isHeadlessFactory } from "./is-headless-factory.js";
-import { getDestructuredFields } from "./get-destructured-fields.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
+import { getDestructuredFields } from "#eslint/get-destructured-fields.js";
 
 function unwrap(node) {
     while (node && ["TSAsExpression", "TSTypeAssertion", "TSNonNullExpression", "TSSatisfiesExpression", "ChainExpression"].includes(node.type)) node = node.expression;
@@ -51,7 +51,9 @@ export function createHeadlessValidationGuardsRule(objectName, validationName, u
             const source = context.sourceCode;
 
             function validateFactory(node) {
-                if (!isHeadlessFactory(node, context)) return;
+                if (!isHeadlessFactory(node, context)) {
+                    return;
+                }
 
                 const input = source
                     .getScope(node).set

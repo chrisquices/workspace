@@ -1,6 +1,6 @@
-import { cva, type VariantProps } from "../../utils.js";
+import { cva, type VariantProps } from "#ui/utils.js";
 
-export { default as Toggle } from "./Toggle.vue";
+export { default as Toggle } from "#ui/primitives/toggle/Toggle.vue";
 
 const filledToggleClasses = "solid-surface noise-texture border shadow-sm hover:brightness-90 brightness-50 data-[state=on]:brightness-100";
 const hoverSurfaceClasses = "hover:bg-secondary hover:solid-surface hover:noise-texture hover:border-secondary-foreground/7 hover:text-secondary-foreground";

@@ -3,7 +3,7 @@ import type { NavigationMenuLinkEmits, NavigationMenuLinkProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { NavigationMenuLink, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<NavigationMenuLinkProps & { class?: HTMLAttributes["class"] }>();
 const emits = defineEmits<NavigationMenuLinkEmits>();

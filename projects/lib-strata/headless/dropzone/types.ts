@@ -149,20 +149,11 @@ export interface DropzoneReactiveConfigFiles {
     accept?: DropzoneConfigFields["accept"]
     exclude?: DropzoneConfigFields["exclude"]
     get limits(): DropzoneReactiveConfigFilesLimits
-    set limits(value: {
-        minSize?: DropzoneConfigInputFields["minSize"]
-        maxSize?: DropzoneConfigInputFields["maxSize"]
-        maxFiles?: DropzoneConfigInputFields["maxFiles"]
-        maxTotalSize?: DropzoneConfigInputFields["maxTotalSize"]
-    })
+    set limits(value: NonNullable<NonNullable<DropzoneConfig["files"]>["limits"]>)
     get multiple(): DropzoneReactiveConfigFilesMultiple
-    set multiple(value: {
-        enabled?: DropzoneConfigInputFields["multipleEnabled"]
-    })
+    set multiple(value: NonNullable<NonNullable<DropzoneConfig["files"]>["multiple"]>)
     get dedupe(): DropzoneReactiveConfigFilesDedupe
-    set dedupe(value: {
-        enabled?: DropzoneConfigInputFields["dedupeEnabled"]
-    })
+    set dedupe(value: NonNullable<NonNullable<DropzoneConfig["files"]>["dedupe"]>)
 }
 
 export interface DropzoneReactiveConfigPickerOpenOnClick {
@@ -171,9 +162,7 @@ export interface DropzoneReactiveConfigPickerOpenOnClick {
 
 export interface DropzoneReactiveConfigPicker {
     get openOnClick(): DropzoneReactiveConfigPickerOpenOnClick
-    set openOnClick(value: {
-        enabled?: DropzoneConfigInputFields["openOnClickEnabled"]
-    })
+    set openOnClick(value: NonNullable<NonNullable<DropzoneConfig["picker"]>["openOnClick"]>)
 }
 
 export interface DropzoneReactiveConfigPreviewsVideo {
@@ -182,9 +171,7 @@ export interface DropzoneReactiveConfigPreviewsVideo {
 
 export interface DropzoneReactiveConfigPreviews {
     get video(): DropzoneReactiveConfigPreviewsVideo
-    set video(value: {
-        enabled?: DropzoneConfigInputFields["videoPreviewEnabled"]
-    })
+    set video(value: NonNullable<NonNullable<DropzoneConfig["previews"]>["video"]>)
 }
 
 export interface DropzoneReactiveConfigThumbnailsImage {
@@ -201,17 +188,11 @@ export interface DropzoneReactiveConfigThumbnailsAudio {
 
 export interface DropzoneReactiveConfigThumbnails {
     get image(): DropzoneReactiveConfigThumbnailsImage
-    set image(value: {
-        enabled?: DropzoneConfigInputFields["imageThumbnailsEnabled"]
-    })
+    set image(value: NonNullable<NonNullable<DropzoneConfig["thumbnails"]>["image"]>)
     get video(): DropzoneReactiveConfigThumbnailsVideo
-    set video(value: {
-        enabled?: DropzoneConfigInputFields["videoThumbnailsEnabled"]
-    })
+    set video(value: NonNullable<NonNullable<DropzoneConfig["thumbnails"]>["video"]>)
     get audio(): DropzoneReactiveConfigThumbnailsAudio
-    set audio(value: {
-        enabled?: DropzoneConfigInputFields["audioThumbnailsEnabled"]
-    })
+    set audio(value: NonNullable<NonNullable<DropzoneConfig["thumbnails"]>["audio"]>)
 }
 
 export interface DropzoneReactiveConfigEvents {
@@ -221,52 +202,16 @@ export interface DropzoneReactiveConfigEvents {
 
 export interface DropzoneReactiveConfig {
     get files(): DropzoneReactiveConfigFiles
-    set files(value: {
-        accept?: DropzoneConfigInputFields["accept"]
-        exclude?: DropzoneConfigInputFields["exclude"]
-        limits?: {
-            minSize?: DropzoneConfigInputFields["minSize"]
-            maxSize?: DropzoneConfigInputFields["maxSize"]
-            maxFiles?: DropzoneConfigInputFields["maxFiles"]
-            maxTotalSize?: DropzoneConfigInputFields["maxTotalSize"]
-        }
-        multiple?: {
-            enabled?: DropzoneConfigInputFields["multipleEnabled"]
-        }
-        dedupe?: {
-            enabled?: DropzoneConfigInputFields["dedupeEnabled"]
-        }
-    })
+    set files(value: NonNullable<DropzoneConfig["files"]>)
     get picker(): DropzoneReactiveConfigPicker
-    set picker(value: {
-        openOnClick?: {
-            enabled?: DropzoneConfigInputFields["openOnClickEnabled"]
-        }
-    })
+    set picker(value: NonNullable<DropzoneConfig["picker"]>)
     enabled: DropzoneConfigFields["disabled"]
     get previews(): DropzoneReactiveConfigPreviews
-    set previews(value: {
-        video?: {
-            enabled?: DropzoneConfigInputFields["videoPreviewEnabled"]
-        }
-    })
+    set previews(value: NonNullable<DropzoneConfig["previews"]>)
     get thumbnails(): DropzoneReactiveConfigThumbnails
-    set thumbnails(value: {
-        image?: {
-            enabled?: DropzoneConfigInputFields["imageThumbnailsEnabled"]
-        }
-        video?: {
-            enabled?: DropzoneConfigInputFields["videoThumbnailsEnabled"]
-        }
-        audio?: {
-            enabled?: DropzoneConfigInputFields["audioThumbnailsEnabled"]
-        }
-    })
+    set thumbnails(value: NonNullable<DropzoneConfig["thumbnails"]>)
     get events(): DropzoneReactiveConfigEvents
-    set events(value: {
-        onChange?: DropzoneConfigInputFields["onChange"]
-        onError?: DropzoneConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<DropzoneConfig["events"]>)
 }
 
 export type DropzoneConfigSnapshot = Readonly<Omit<DropzoneReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

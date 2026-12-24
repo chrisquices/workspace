@@ -1,5 +1,5 @@
-import { captureEngineConfig } from "../core/index.js";
-import type { UploadConfig, UploadConfigFields } from "./types.js";
+import { captureEngineConfig } from "#headless/core/index.js";
+import type { UploadConfig, UploadConfigFields } from "#headless/upload/types.js";
 
 export const configurationLayout = {
     enabled: {
@@ -35,7 +35,7 @@ export const configurationLayout = {
 } as const;
 
 /** Capture source settings before comparing or applying them; never retain reactive input objects. */
-export function captureUploadConfig<TResult>(input: UploadConfig<TResult>): UploadConfig<TResult> {
+function readUploadConfig<TResult>(input: UploadConfig<TResult>): UploadConfig<TResult> {
     const config = captureEngineConfig(input, configurationLayout);
 
     validateUploadConfigFields({
@@ -98,8 +98,10 @@ export function validateUploadConfigFields(values: Partial<Record<keyof UploadCo
     }
 }
 
-function isFilePattern(value: unknown): boolean {
+export function isFilePattern(value: unknown): boolean {
     return typeof value === "string" && (value === "*/*"
         || /^\.[^\s/\\*]+$/u.test(value)
         || /^[a-z0-9!#$&^_.+-]+\/(?:[a-z0-9!#$&^_.+-]+|\*)$/iu.test(value));
 }
+
+export { readUploadConfig as captureUploadConfig };

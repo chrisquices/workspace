@@ -1,22 +1,22 @@
-import { cva, type VariantProps } from "../../utils.js";
+import { cva, type VariantProps } from "#ui/utils.js";
 
-export { default as Attachment } from "./Attachment.vue";
+export { default as Attachment } from "#ui/primitives/attachment/Attachment.vue";
 
-export { default as AttachmentAction } from "./AttachmentAction.vue";
+export { default as AttachmentAction } from "#ui/primitives/attachment/AttachmentAction.vue";
 
-export { default as AttachmentActions } from "./AttachmentActions.vue";
+export { default as AttachmentActions } from "#ui/primitives/attachment/AttachmentActions.vue";
 
-export { default as AttachmentContent } from "./AttachmentContent.vue";
+export { default as AttachmentContent } from "#ui/primitives/attachment/AttachmentContent.vue";
 
-export { default as AttachmentDescription } from "./AttachmentDescription.vue";
+export { default as AttachmentDescription } from "#ui/primitives/attachment/AttachmentDescription.vue";
 
-export { default as AttachmentGroup } from "./AttachmentGroup.vue";
+export { default as AttachmentGroup } from "#ui/primitives/attachment/AttachmentGroup.vue";
 
-export { default as AttachmentMedia } from "./AttachmentMedia.vue";
+export { default as AttachmentMedia } from "#ui/primitives/attachment/AttachmentMedia.vue";
 
-export { default as AttachmentTitle } from "./AttachmentTitle.vue";
+export { default as AttachmentTitle } from "#ui/primitives/attachment/AttachmentTitle.vue";
 
-export { default as AttachmentTrigger } from "./AttachmentTrigger.vue";
+export { default as AttachmentTrigger } from "#ui/primitives/attachment/AttachmentTrigger.vue";
 
 export const attachmentVariants = cva(
     "rounded-xl w-fit focus-within:ring-1 focus-within:ring-ring/50 group/attachment relative flex max-w-full min-w-0 shrink-0 flex-wrap border bg-surface solid-surface noise-texture text-surface-foreground transition-colors has-[>a,>button]:hover:bg-surface-muted data-[state=error]:border-destructive/50 data-[state=idle]:border-dashed",

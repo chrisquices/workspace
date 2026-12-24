@@ -1,14 +1,14 @@
-export { default as MessageScroller } from "./MessageScroller.vue";
+export { default as MessageScroller } from "#ui/primitives/message-scroller/MessageScroller.vue";
 
-export { default as MessageScrollerButton } from "./MessageScrollerButton.vue";
+export { default as MessageScrollerButton } from "#ui/primitives/message-scroller/MessageScrollerButton.vue";
 
-export { default as MessageScrollerContent } from "./MessageScrollerContent.vue";
+export { default as MessageScrollerContent } from "#ui/primitives/message-scroller/MessageScrollerContent.vue";
 
-export { default as MessageScrollerItem } from "./MessageScrollerItem.vue";
+export { default as MessageScrollerItem } from "#ui/primitives/message-scroller/MessageScrollerItem.vue";
 
-export { default as MessageScrollerProvider } from "./MessageScrollerProvider.vue";
+export { default as MessageScrollerProvider } from "#ui/primitives/message-scroller/MessageScrollerProvider.vue";
 
-export { default as MessageScrollerViewport } from "./MessageScrollerViewport.vue";
+export { default as MessageScrollerViewport } from "#ui/primitives/message-scroller/MessageScrollerViewport.vue";
 
 export type {
     MessageScrollerButtonDirection,
@@ -18,10 +18,10 @@ export type {
     MessageScrollerScrollAlign,
     MessageScrollerScrollOptions,
     MessageScrollerVisibilityState,
-} from "./useMessageScroller.js";
+} from "#ui/primitives/message-scroller/useMessageScroller.js";
 
 export {
     useMessageScroller,
     useMessageScrollerScrollable,
     useMessageScrollerVisibility,
-} from "./useMessageScroller.js";
+} from "#ui/primitives/message-scroller/useMessageScroller.js";

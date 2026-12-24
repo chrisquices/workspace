@@ -1,23 +1,23 @@
-import { loadPreparedPainting } from "./compile.js";
-import type { PartigenReactiveConfig } from "./types.js";
-import { parsePaintPlan } from "./paint-plan.js";
-import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import { parsePartigenDefinition } from "./character.js";
-import { getPartigenObjectRuntime } from "./object.js";
-import { getPaintPlacement, getPaintingRuntime, getPreparedPlayback } from "./painting.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { PaintCameraPoint, PaintLoadOptions, PartigenRaster, PartigenEngine, PartigenEnvironment, PartigenFailureId, PartigenObjectEngine, PartigenObjectOptions, PartigenObjectRuntime, PartigenOptions, PartigenConfigFields, PartigenRenderer, PartigenSceneFrame, PartigenSceneState } from "./types.js";
+import { loadPreparedPainting } from "#headless/partigen/compile.js";
+import type { PartigenReactiveConfig } from "#headless/partigen/types.js";
+import { parsePaintPlan } from "#headless/partigen/paint-plan.js";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import { parsePartigenDefinition } from "#headless/partigen/character.js";
+import { getPartigenObjectRuntime } from "#headless/partigen/object.js";
+import { getPaintPlacement, getPaintingRuntime, getPreparedPlayback } from "#headless/partigen/painting.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { PaintCameraPoint, PaintLoadOptions, PartigenRaster, PartigenEngine, PartigenEnvironment, PartigenFailureId, PartigenObjectEngine, PartigenObjectOptions, PartigenObjectRuntime, PartigenOptions, PartigenConfigFields, PartigenRenderer, PartigenSceneFrame, PartigenSceneState } from "#headless/partigen/types.js";
 
-export type { PartigenConfigSnapshot, PaintBrushMode, PaintCameraPoint, PaintingClip, PaintResolution, PaintPlan, PaintPass, PaintState, PartigenRaster, PartigenConfig, PartigenEngine, PartigenObjectEngine, PartigenObjectOptions, PartigenSceneState, PartigenState, PartigenBounds, PartigenEllipse, PartigenError, PartigenExpression, PartigenOptions, PartigenParticle, PartigenReactiveConfig, PartigenRenderer, PartigenRendererFactory, PartigenRendererOptions, PartigenRenderFrame, PartigenSceneFrame, PartigenShapeCommand, PartigenShapeInstruction, PartigenSceneInstruction, PartigenShapeAnimation, PartigenShapePart, PartigenShapeSize, PartigenShapeTransition, PartigenCharacterInstruction, PartigenCharacterAbilities } from "./types.js";
+export type { PartigenConfigSnapshot, PaintBrushMode, PaintCameraPoint, PaintingClip, PaintResolution, PaintPlan, PaintPass, PaintState, PartigenRaster, PartigenConfig, PartigenEngine, PartigenObjectEngine, PartigenObjectOptions, PartigenSceneState, PartigenState, PartigenBounds, PartigenEllipse, PartigenError, PartigenExpression, PartigenOptions, PartigenParticle, PartigenReactiveConfig, PartigenRenderer, PartigenRendererFactory, PartigenRendererOptions, PartigenRenderFrame, PartigenSceneFrame, PartigenShapeCommand, PartigenShapeInstruction, PartigenSceneInstruction, PartigenShapeAnimation, PartigenShapePart, PartigenShapeSize, PartigenShapeTransition, PartigenCharacterInstruction, PartigenCharacterAbilities } from "#headless/partigen/types.js";
 
 /** A shared canvas and clock containing independently controlled Partigen objects. */
 export function createPartigen(options: PartigenOptions): PartigenEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: element, config: config } = options;
-    let {
+    const {
         rendering: {
             factory: rendererFactory,
             resolution: paintResolution = "original",
@@ -59,7 +59,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -69,7 +69,16 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                renderer: configValues.renderer,
+                maxObjects: configValues.maxObjects,
+                paintResolution: configValues.paintResolution,
+                brushRadius: configValues.brushRadius,
+                brushDepth: configValues.brushDepth,
+                brushMode: configValues.brushMode,
+                backgroundColor: configValues.backgroundColor,
+                characterColor: configValues.characterColor,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
                 ...(update.values as Partial<PartigenConfigFields>),
                 [update.key]: update.value,
             };
@@ -152,7 +161,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument = element.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
     const canvas = ownerDocument.createElement("canvas");
@@ -176,8 +185,8 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         height: element.clientHeight,
         hidden: ownerDocument.hidden,
         reducedMotion: motionQuery?.matches ?? false,
-        backgroundColor: backgroundColor,
-        characterColor: characterColor,
+        backgroundColor: configValues.backgroundColor,
+        characterColor: configValues.characterColor,
     };
     let destroyed = false;
     let status: PartigenSceneState["status"] = "loading";
@@ -185,8 +194,8 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     function init(): void {
         notifier.subscribe(function () {
-            if (!destroyed && onChange) {
-                callConsumer(onChange, getState());
+            if (!destroyed && configValues.onChange) {
+                callConsumer(configValues.onChange, getState());
             }
         });
 
@@ -210,7 +219,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = [];
 
     function registerEventListener(target: EventTarget, event: string, handler: EventListener): void {
@@ -250,7 +259,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier<PartigenSceneState, number>(getState);
     const subscribers = new Map<(state: PartigenSceneState) => void, () => void>();
     let lastEmittedState = "";
@@ -306,17 +315,17 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         return {
             config: configuration.getSnapshot(),
 
-            paintResolution: paintResolution,
-            brushRadius: brushRadius,
-            brushDepth: brushDepth,
-            brushMode: brushMode,
+            paintResolution: configValues.paintResolution,
+            brushRadius: configValues.brushRadius,
+            brushDepth: configValues.brushDepth,
+            brushMode: configValues.brushMode,
             painting: painting?.getState() ?? null,
             status: status,
             width: environment.width,
             height: environment.height,
             hidden: environment.hidden,
-            backgroundColor: backgroundColor,
-            characterColor: characterColor,
+            backgroundColor: configValues.backgroundColor,
+            characterColor: configValues.characterColor,
             reducedMotion: environment.reducedMotion,
             animating: status === "ready" && !environment.hidden && (painting?.isAnimating() || ordered.some(function (object) { return object.isAnimating(); })),
             maxObjects: maxObjects,
@@ -326,7 +335,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<PartigenConfigFields, PartigenReactiveConfig>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -338,12 +347,6 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         apply: {
 
             paintResolution: setPaintResolution,
-
-            brushMode: function (value) { configValues.brushMode = brushMode = value; },
-
-            brushRadius: function (value) { configValues.brushRadius = brushRadius = value; },
-
-            brushDepth: function (value) { configValues.brushDepth = brushDepth = value; },
 
             backgroundColor: setBackgroundColor,
             characterColor: setCharacterColor,
@@ -366,7 +369,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
     const reactiveConfig = configuration.config;
 
     function setPaintResolution(value: PartigenConfigFields["paintResolution"]): void {
-        if (paintResolution === value) return;
+        if (configValues.paintResolution === value) return;
 
         if (painting) {
             const state = painting.getState();
@@ -391,16 +394,14 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
             startFrame();
         }
 
-        paintResolution = value;
         configValues.paintResolution = value;
 
         notify();
     }
 
     function setBackgroundColor(value: string): void {
-        if (backgroundColor === value) return;
+        if (configValues.backgroundColor === value) return;
 
-        backgroundColor = value;
         configValues.backgroundColor = value;
 
         syncEnvironment();
@@ -408,9 +409,8 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
     }
 
     function setCharacterColor(value: string): void {
-        if (characterColor === value) return;
+        if (configValues.characterColor === value) return;
 
-        characterColor = value;
         configValues.characterColor = value;
 
         syncEnvironment();
@@ -418,19 +418,17 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
     }
 
     function setOnChange(value: PartigenConfigFields["onChange"]): void {
-        onChange = value;
         configValues.onChange = value;
     }
 
     function setOnError(value: PartigenConfigFields["onError"]): void {
-        onError = value;
         configValues.onError = value;
         reportError = createErrorReporter(value);
     }
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     function handleFailure(id: PartigenFailureId, message: string, error: unknown): void {
@@ -461,11 +459,11 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     // endregion
 
-    // region ----- Objects ------------------------------------------------------------------------------------------------
+    // region --- Objects ----------------------------------------------------------------------------------------------
     const objects = new Map<string, PartigenObjectRuntime>();
     let ordered: PartigenObjectRuntime[] = [];
     const sceneFrame: PartigenSceneFrame = {
-        backgroundColor: backgroundColor,
+        backgroundColor: configValues.backgroundColor,
         painting: null,
         objects: [],
     };
@@ -579,7 +577,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     // endregion
 
-    // region ----- Painting -----------------------------------------------------------------------------------------------
+    // region --- Painting ---------------------------------------------------------------------------------------------
     let painting: ReturnType<typeof getPaintingRuntime> | null = null;
     let paintingReference: PartigenRaster | undefined;
     let brushPointer: number | null = null;
@@ -600,7 +598,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         return {
             x: ((event.clientX - rect.left) * width / rect.width - placement.left) / placement.scale,
             y: ((event.clientY - rect.top) * height / rect.height - placement.top) / placement.scale,
-            radius: brushRadius / placement.scale,
+            radius: configValues.brushRadius / placement.scale,
         };
     }
 
@@ -628,7 +626,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
         brushPointer = event.pointerId;
 
-        painting.startBrush(point.x, point.y, point.radius, event.timeStamp, environment.reducedMotion, event.shiftKey || brushDepth === "all", brushMode);
+        painting.startBrush(point.x, point.y, point.radius, event.timeStamp, environment.reducedMotion, event.shiftKey || configValues.brushDepth === "all", configValues.brushMode);
         event.preventDefault();
         startFrame();
         notify();
@@ -698,9 +696,10 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
     function setPainting(instruction: unknown, reference?: PartigenRaster): boolean {
         if (destroyed || status === "error") return false;
 
-        const next = getPaintingRuntime(instruction, reference, ownerDocument, paintResolution);
+        const next = getPaintingRuntime(instruction, reference, ownerDocument, configValues.paintResolution);
         const retained = reference && {
-            ...reference,
+            width: reference.width,
+            height: reference.height,
             pixels: reference.pixels.slice(),
         };
 
@@ -714,7 +713,8 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
         const plan = parsePaintPlan(instruction);
         const retained = reference && {
-            ...reference,
+            width: reference.width,
+            height: reference.height,
             pixels: reference.pixels.slice(),
         };
 
@@ -728,14 +728,14 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
         try {
             for (;;) {
-                const resolution = paintResolution;
+                const resolution = configValues.paintResolution;
                 const data = await loadPreparedPainting(plan, retained, ownerDocument, resolution, signal, options.onProgress);
 
                 if (signal.aborted || destroyed) {
                     return false;
                 }
 
-                if (resolution !== paintResolution) {
+                if (resolution !== configValues.paintResolution) {
                     continue;
                 }
 
@@ -829,7 +829,9 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         clearBrushPointer();
 
         painting.frame.view = {
-            ...view,
+            x: view.x,
+            y: view.y,
+            zoom: view.zoom,
         };
 
         startFrame();
@@ -897,7 +899,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     // endregion
 
-    // region ----- Rendering ----------------------------------------------------------------------------------------------
+    // region --- Rendering --------------------------------------------------------------------------------------------
     let renderer: PartigenRenderer | null = null;
     let resolution = Math.min(defaultView.devicePixelRatio || 1, 2);
     let frame: number | null = null;
@@ -960,9 +962,9 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         environment.height = height;
         environment.hidden = ownerDocument.hidden;
         environment.reducedMotion = reduced;
-        environment.backgroundColor = backgroundColor;
-        environment.characterColor = characterColor;
-        sceneFrame.backgroundColor = backgroundColor;
+        environment.backgroundColor = configValues.backgroundColor;
+        environment.characterColor = configValues.characterColor;
+        sceneFrame.backgroundColor = configValues.backgroundColor;
 
         if (motionChanged && reduced) painting?.settle();
 
@@ -1055,7 +1057,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -1083,8 +1085,6 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         notifier.destroy();
         subscribers.clear();
 
-        onChange = undefined;
-        onError = undefined;
         configValues.onChange = undefined;
         configValues.onError = undefined;
         reportError = createErrorReporter(undefined);

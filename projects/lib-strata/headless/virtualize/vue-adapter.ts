@@ -1,7 +1,7 @@
 import { computed, nextTick, shallowReadonly, shallowRef, toValue, watch, watchPostEffect } from "vue";
 import type { MaybeRefOrGetter } from "vue";
-import { createVirtualizer } from "./index.js";
-import type { VirtualizerConfig, VirtualizerEngine, VirtualizerState } from "./index.js";
+import { createVirtualizer } from "#headless/virtualize/index.js";
+import type { VirtualizerConfig, VirtualizerEngine, VirtualizerState } from "#headless/virtualize/index.js";
 
 export interface UseVirtualizerOptions<T> {
     element: MaybeRefOrGetter<HTMLElement | null | undefined>
@@ -9,7 +9,7 @@ export interface UseVirtualizerOptions<T> {
 }
 
 /** Bind the native virtualizer to a Vue scope without changing its configuration contract. */
-export function useVirtualizer<T = never>(options: UseVirtualizerOptions<T>) {
+function createVirtualizerAdapter<T = never>(options: UseVirtualizerOptions<T>) {
     const engine = shallowRef<VirtualizerEngine<T> | null>(null);
     const state = shallowRef<VirtualizerState<T> | null>(null);
     const config = computed(function (): VirtualizerConfig<T> {
@@ -44,17 +44,9 @@ export function useVirtualizer<T = never>(options: UseVirtualizerOptions<T>) {
         if (!root) return;
 
         let active = true;
-        let instance: VirtualizerEngine<T> | null = null;
-        let unsubscribe: (() => void) | undefined;
 
         onCleanup(function () {
             active = false;
-
-            unsubscribe?.();
-            instance?.destroy();
-
-            engine.value = null;
-            state.value = null;
         });
 
         // Clear previous virtual rows before measuring a replacement element.
@@ -62,7 +54,7 @@ export function useVirtualizer<T = never>(options: UseVirtualizerOptions<T>) {
 
         if (!active) return;
 
-        instance = createVirtualizer<T>({
+        const instance = createVirtualizer<T>({
             element: root,
             config: config.value,
         });
@@ -73,7 +65,16 @@ export function useVirtualizer<T = never>(options: UseVirtualizerOptions<T>) {
             return;
         }
 
-        unsubscribe = instance.subscribe(function (value) { state.value = value; });
+        const unsubscribe = instance.subscribe(function (value) { state.value = value; });
+
+        onCleanup(function () {
+            unsubscribe();
+            instance.destroy();
+
+            engine.value = null;
+            state.value = null;
+        });
+
         engine.value = instance;
         state.value = instance.getState();
     });
@@ -95,3 +96,5 @@ export function useVirtualizer<T = never>(options: UseVirtualizerOptions<T>) {
         state: shallowReadonly(state),
     };
 }
+
+export { createVirtualizerAdapter as useVirtualizer };

@@ -4,9 +4,11 @@ import { Link } from "@inertiajs/vue3";
 import { ChevronRight } from "@lucide/vue";
 import { TreeItem } from "reka-ui";
 import type { FlattenedItem, TreeItemSelectEvent } from "reka-ui";
-import { sidebarMenuButtonVariants } from "../sidebar/index.js";
-import { cn } from "../../utils.js";
-import { Button } from "../button/index.js";
+import { sidebarMenuButtonVariants } from "#ui/primitives/sidebar/index.js";
+import { cn } from "#ui/utils.js";
+import { Button } from "#ui/primitives/button/index.js";
+
+type RowToggleDetail = { originalEvent: Event };
 
 defineOptions({
     name: "TreeNode",
@@ -56,7 +58,7 @@ function activateNode(event: TreeItemSelectEvent<TreeItemData>): void {
     emit("activate", node.value);
 }
 
-function preventRowToggle(event: CustomEvent<{ originalEvent: Event }>): void {
+function preventRowToggle(event: CustomEvent<RowToggleDetail>): void {
     if (event.detail.originalEvent.type === "click") {
         event.preventDefault();
     }

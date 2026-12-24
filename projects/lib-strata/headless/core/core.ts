@@ -1,3 +1,6 @@
+type FrameScheduler<F> = { requestFrame?: (callback: () => void) => F, cancelFrame?: (frame: F) => void };
+type ReportedError<TMetadata> = { id: string, message: string, metadata: TMetadata | null };
+
 
 // core.ts
 
@@ -17,7 +20,7 @@ export function callConsumer<T>(callback: (argument: T) => unknown, argument: T)
 }
 
 // Per-instance state delivery, immediate or coalesced into one animation frame. Callers signal changes.
-export function createNotifier<T, F>(getState: () => T, config: { requestFrame?: (callback: () => void) => F, cancelFrame?: (frame: F) => void } = {}) {
+export function createNotifier<T, F>(getState: () => T, config: FrameScheduler<F> = {}) {
     if (typeof getState !== "function") {
         throw new TypeError(`createNotifier: 'getState' must be a function.`);
     }
@@ -139,14 +142,16 @@ export function createNotifier<T, F>(getState: () => T, config: { requestFrame?:
 // Per-instance fire-and-forget error reporter, shared by every engine: fires {id, message, metadata} at the consumer's onError.
 
 // The engine stores nothing — keeping, toasting, or ignoring an error is entirely the consumer's job.
-export function createErrorReporter<TMetadata = unknown>(onError: ((error: { id: string, message: string, metadata: TMetadata | null }) => void) | null | undefined) {
-    return function reportError(id: string, text: string, metadata: TMetadata | null = null) {
+export function createErrorReporter<TMetadata = unknown>(onError: ((error: ReportedError<TMetadata>) => void) | null | undefined) {
+    return function reportError(id: string, text: string, metadata: TMetadata | null = null, freeze = false) {
         if (onError) {
-            callConsumer(onError, {
+            const error = {
                 id: id,
                 message: text,
                 metadata: metadata,
-            });
+            };
+
+            callConsumer(onError, freeze ? Object.freeze(error) : error);
         }
     };
 }

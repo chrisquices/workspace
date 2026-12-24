@@ -1,76 +1,86 @@
-import { createErrorReporter, createNotifier, createEngineConfig } from "../core/index.js";
-import type { HotkeyBinding, HotkeysConfigFields, HotkeysEngine, HotkeysErrorMetadata, HotkeysOptions, HotkeysReactiveConfig, HotkeysScope, HotkeysScopeOptions, HotkeysState, HotkeysTarget } from "./types.js";
-import { captureHotkeysConfig, configurationLayout, resolvePlatform, validateHotkeysConfig } from "./configuration.js";
-import { captureBinding, describeShortcut, inputCategory, matchesShortcut, validateBindingShape } from "./bindings.js";
-import type { CapturedBinding } from "./bindings.js";
+import { captureEngineConfig, createErrorReporter, createNotifier, createEngineConfig } from "lib-strata/headless/core";
+import type { HotkeyBinding, HotkeysConfigFields, HotkeysEngine, HotkeysErrorMetadata, HotkeysOptions, HotkeysReactiveConfig, HotkeysScope, HotkeysScopeOptions, HotkeysState, HotkeysTarget } from "#headless/hotkeys/types.js";
+import { configurationLayout, isHotkeysTarget, resolvePlatform, validateHotkeysConfig } from "#headless/hotkeys/configuration.js";
+import { captureBinding, describeShortcut, inputCategory, matchesShortcut, validateBindingShape } from "#headless/hotkeys/bindings.js";
+import type { CapturedBinding } from "#headless/hotkeys/bindings.js";
 
-export type { HotkeyBinding, HotkeyBindingSnapshot, HotkeyContext, HotkeyShortcut, HotkeysConfig, HotkeysConfigSnapshot, HotkeysEngine, HotkeysError, HotkeysErrorMetadata, HotkeysEvents, HotkeysInputConfig, HotkeysOptions, HotkeysPlatform, HotkeysReactiveConfig, HotkeysScope, HotkeysScopeOptions, HotkeysState, HotkeysTarget } from "./types.js";
+export type { HotkeyBinding, HotkeyBindingSnapshot, HotkeyContext, HotkeyShortcut, HotkeysConfig, HotkeysConfigSnapshot, HotkeysEngine, HotkeysError, HotkeysErrorMetadata, HotkeysEvents, HotkeysInputConfig, HotkeysOptions, HotkeysPlatform, HotkeysReactiveConfig, HotkeysScope, HotkeysScopeOptions, HotkeysState, HotkeysTarget } from "#headless/hotkeys/types.js";
 
 interface Registration {
     binding: CapturedBinding
-}
-
-function isBindingBlocked(event: KeyboardEvent, id: string, target: HotkeysTarget): boolean {
-    function blocksBinding(element: Element): boolean {
-        const value = element.getAttribute?.("data-block-hotkeys");
-
-        return value === id || value
-            ?.split(/\s+/u)
-            .includes(id) === true;
-    }
-
-    if (event
-        .composedPath()
-        .some(function (node) { return (blocksBinding(node as Element)); })) {
-        return true;
-    }
-
-    const root = target.nodeType === 1 ? target.ownerDocument : target;
-    const overlays = root?.querySelectorAll?.(
-        "[data-block-hotkeys]:is(dialog[open], :popover-open, [data-state=\"open\"]:is([role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"], [role=\"listbox\"]))",
-    );
-
-    return Array
-        .from(overlays ?? [])
-        .some(blocksBinding);
 }
 
 /** Match keyboard combinations and call the eligible binding's handler. */
 export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
 
     // region --- Configuration ----------------------------------------------------------------------------------------
-    if (!options || typeof options !== "object" || Array.isArray(options)) {
-        throw new TypeError(`createHotkeys: 'options' must be an object.`);
-    }
+    validateOptions();
 
-    const input = captureHotkeysConfig(options.config);
-    const configValues: HotkeysConfigFields = {
-        target: input.input?.target ?? null,
-        capture: input.input?.capture ?? false,
-        enabled: input.input?.enabled ?? true,
-        platform: input.input?.platform ?? "auto",
-        onChange: input.events?.onChange,
-        onError: input.events?.onError,
-    };
-    const initialBindings = options.bindings === undefined ? [] : options.bindings;
+    const { bindings: initialBindings = [], config: config } = options;
+    const {
+        input: { target: target = null, capture: capture = false, enabled: enabled = true, platform: platform = "auto" } = {},
+        events: { onChange: onChange, onError: onError } = {},
+    } = config;
 
-    if (!Array.isArray(initialBindings)) {
-        throw new TypeError(`bindings must be an array.`);
-    }
+    validateConfig();
 
-    const registrations = new Map<string, Registration>();
-
-    for (const value of initialBindings) {
-        const binding = captureBinding(value);
-
-        if (registrations.has(binding.value.id)) {
-            throw new TypeError(`Duplicate hotkey id '${binding.value.id}'.`);
+    function validateOptions(): void {
+        if (!options || typeof options !== "object" || Array.isArray(options)) {
+            throw new TypeError(`createHotkeys: 'options' must be an object.`);
         }
 
-        registrations.set(binding.value.id, {
-            binding: binding,
-        });
+        if (options.bindings !== undefined && !Array.isArray(options.bindings)) {
+            throw new TypeError(`bindings must be an array.`);
+        }
+
+        if (!options.config || typeof options.config !== "object" || Array.isArray(options.config)) {
+            throw new TypeError(`createHotkeys: 'config' must be an options object.`);
+        }
+
+        options = {
+            bindings: options.bindings,
+            config: captureEngineConfig(options.config, configurationLayout),
+        };
     }
+
+    function validateConfig(): void {
+        if (!isHotkeysTarget(target)) {
+            throw new TypeError(`input.target must be a Document, HTMLElement, ShadowRoot, or null.`);
+        }
+
+        if (typeof capture !== "boolean") {
+            throw new TypeError(`input.capture must be a boolean.`);
+        }
+
+        if (typeof enabled !== "boolean") {
+            throw new TypeError(`input.enabled must be a boolean.`);
+        }
+
+        if (!["auto", "mac", "standard"].includes(platform)) {
+            throw new TypeError(`input.platform must be 'auto', 'mac', or 'standard'.`);
+        }
+
+        if (onChange !== undefined && typeof onChange !== "function") {
+            throw new TypeError(`events.onChange must be a function when provided.`);
+        }
+
+        if (onError !== undefined && typeof onError !== "function") {
+            throw new TypeError(`events.onError must be a function when provided.`);
+        }
+    }
+
+    // endregion
+
+    // region --- Init -------------------------------------------------------------------------------------------------
+    const configValues: HotkeysConfigFields = {
+        target: target,
+        capture: capture,
+        enabled: enabled,
+        platform: platform,
+        onChange: onChange,
+        onError: onError,
+    };
+    const registrations = new Map<string, Registration>();
 
     let destroyed = false;
     let routingRevision = 0;
@@ -78,21 +88,48 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     let attachedTarget: HotkeysTarget | null = null;
     let attachedCapture = false;
     const scopes: HotkeysScope[] = [];
-    const cleanups: Array<() => void> = [];
+    const configCleanups: Array<() => void> = [];
     const notifier = createNotifier(getState);
-    const configuration = createEngineConfig<HotkeysConfigFields, HotkeysReactiveConfig>({
-        layout: configurationLayout,
-        values: configValues,
 
-        validate: function (update) { validateHotkeysConfig(update.values ?? configValues); },
+    function registerInitialBindings(): void {
+        for (const value of initialBindings) {
+            const binding = captureBinding(value);
 
-        canApply: function () { return !destroyed; },
+            if (registrations.has(binding.value.id)) {
+                throw new TypeError(`Duplicate hotkey id '${binding.value.id}'.`);
+            }
 
-        isOpaque: function (_value, path) { return path[0] === "target"; },
+            registrations.set(binding.value.id, {
+                binding: binding,
+            });
+        }
+    }
 
-        notify: notify,
-        cleanups: cleanups,
-    });
+    function init(): void {
+        registerInitialBindings();
+        registerAllEventListeners();
+
+        lastNotifiedState = getState();
+
+        notifier.subscribe(function (state) { configValues.onChange?.(state); });
+    }
+
+    // endregion
+
+    // region --- Event Listeners --------------------------------------------------------------------------------------
+    const cleanups: Array<() => void> = [];
+
+    function registerEventListener(target: EventTarget, capture: boolean): void {
+        target.addEventListener("keydown", handleKeydown as EventListener, capture);
+        cleanups.push(function () {
+            target.removeEventListener("keydown", handleKeydown as EventListener, capture);
+        });
+    }
+
+    function registerAllEventListeners(): void {
+        registerTargetEventListeners();
+    }
+
     // endregion
 
     // region --- State ------------------------------------------------------------------------------------------------
@@ -100,6 +137,28 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     let snapshotConfig: unknown;
     let snapshotRevision = -1;
     let lastNotifiedState: HotkeysState | null = null;
+
+    function subscribe(listener: (state: HotkeysState) => void): () => void {
+        return notifier.subscribe(listener);
+    }
+
+    function notify(): void {
+        if (destroyed || configuration.isApplying()) return;
+
+        configuration.sync();
+
+        routingRevision++;
+
+        registerTargetEventListeners();
+
+        const state = getState();
+
+        if (state === lastNotifiedState) return;
+
+        lastNotifiedState = state;
+
+        notifier.notify();
+    }
 
     function getState(): HotkeysState {
         const config = configuration.getSnapshot();
@@ -154,22 +213,67 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
         return snapshot;
     }
 
-    function notify(): void {
-        if (destroyed || configuration.isApplying()) return;
+    // endregion
 
-        configuration.sync();
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
+    const configuration = createEngineConfig<HotkeysConfigFields, HotkeysReactiveConfig>({
+        layout: configurationLayout,
+        values: configValues,
+        apply: {
+            onError: function (value) {
+                configValues.onError = value;
+                reportError = createErrorReporter<HotkeysErrorMetadata>(value);
+            },
+        },
 
-        routingRevision++;
+        validate: function (update) { validateHotkeysConfig(update.values ?? configValues); },
 
-        syncTarget();
+        canApply: function () { return !destroyed; },
 
-        const state = getState();
+        isOpaque: function (_value, path) { return path[0] === "target"; },
 
-        if (state === lastNotifiedState) return;
+        notify: notify,
+        cleanups: configCleanups,
+    });
 
-        lastNotifiedState = state;
+    const reactiveConfig = configuration.config;
+    // endregion
 
-        notifier.notify();
+    // region --- Error Handling ---------------------------------------------------------------------------------------
+    let reportingError = false;
+    let reportError = createErrorReporter<HotkeysErrorMetadata>(onError);
+
+    function reportFailure(id: "condition-failed" | "handler-failed", bindingId: string, cause: unknown): void {
+        if (destroyed || reportingError) return;
+
+        reportingError = true;
+        try {
+            let message = "The hotkey handler failed.";
+
+            if (id === "condition-failed") {
+                message = "The hotkey condition failed.";
+            }
+
+            try {
+                const detail: unknown = cause instanceof Error ? cause.message : undefined;
+
+                if (typeof detail === "string" && detail.length) {
+                    message = detail;
+                }
+            } catch {
+
+                // Preserve the original cause even when its message cannot be read.
+            }
+
+            if (!destroyed) {
+                reportError(id, message, Object.freeze({
+                    bindingId: bindingId,
+                    cause: cause,
+                }), true);
+            }
+        } finally {
+            reportingError = false;
+        }
     }
     // endregion
 
@@ -197,12 +301,12 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
 
         return function () {
             if (registrations.get(binding.value.id) === registration) {
-                unregister(binding.value.id);
+                removeRegistration(binding.value.id);
             }
         };
     }
 
-    function update(id: string, patch: Partial<Omit<HotkeyBinding, "id">>): boolean {
+    function setBinding(id: string, patch: Partial<Omit<HotkeyBinding, "id">>): boolean {
         const registration = registrations.get(id);
 
         if (destroyed || !registration) return false;
@@ -237,7 +341,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
         return true;
     }
 
-    function unregister(id: string): boolean {
+    function removeRegistration(id: string): boolean {
         if (destroyed || !registrations.delete(id)) {
             return false;
         }
@@ -261,7 +365,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     // endregion
 
     // region --- Scopes -----------------------------------------------------------------------------------------------
-    function pushScope(name: string, options: HotkeysScopeOptions = {}): () => void {
+    function addScope(name: string, options: HotkeysScopeOptions = {}): () => void {
         if (destroyed) return function () {};
 
         if (typeof name !== "string" || !name.trim() || name === "global") {
@@ -304,19 +408,23 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     // endregion
 
     // region --- Keyboard Dispatch ------------------------------------------------------------------------------------
-    function syncTarget(): void {
+    function registerTargetEventListeners(): void {
         const target = configValues.enabled ? configValues.target : null;
 
         if (target === attachedTarget && configValues.capture === attachedCapture) {
             return;
         }
 
-        attachedTarget?.removeEventListener("keydown", handleKeydown as EventListener, attachedCapture);
+        cleanups.pop()?.();
 
         attachedTarget = null;
         attachedCapture = configValues.capture;
 
-        target?.addEventListener("keydown", handleKeydown as EventListener, attachedCapture);
+        if (target) {
+
+            // Keyboard — route shortcuts on the active target
+            registerEventListener(target, attachedCapture);
+        }
 
         attachedTarget = target;
     }
@@ -422,49 +530,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
     }
     // endregion
 
-    // region --- Errors -----------------------------------------------------------------------------------------------
-    let reportingError = false;
-    const reportError = createErrorReporter<HotkeysErrorMetadata>(function (error) {
-        if (!destroyed) {
-            configValues.onError?.(Object.freeze(error));
-        }
-    });
-
-    function reportFailure(id: string, bindingId: string, cause: unknown): void {
-        if (destroyed || reportingError) return;
-
-        reportingError = true;
-        try {
-            let message = "The hotkey handler failed.";
-
-            if (id === "condition-failed") {
-                message = "The hotkey condition failed.";
-            }
-
-            try {
-                const detail: unknown = cause instanceof Error ? cause.message : undefined;
-
-                if (typeof detail === "string" && detail.length) {
-                    message = detail;
-                }
-            } catch {
-
-                // Preserve the original cause even when its message cannot be read.
-            }
-
-            if (!destroyed) {
-                reportError(id, message, Object.freeze({
-                    bindingId: bindingId,
-                    cause: cause,
-                }));
-            }
-        } finally {
-            reportingError = false;
-        }
-    }
-    // endregion
-
-    // region --- Destruction ------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -473,7 +539,7 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
         registryRevision++;
 
         notifier.destroy();
-        attachedTarget?.removeEventListener("keydown", handleKeydown as EventListener, attachedCapture);
+        cleanups.pop()?.();
 
         attachedTarget = null;
 
@@ -484,31 +550,53 @@ export function createHotkeys(options: HotkeysOptions): HotkeysEngine {
         configValues.enabled = false;
         configValues.onChange = undefined;
         configValues.onError = undefined;
+        reportError = createErrorReporter<HotkeysErrorMetadata>(undefined);
         snapshot = null;
         snapshotConfig = undefined;
         lastNotifiedState = null;
 
-        for (const cleanup of cleanups) cleanup();
+        for (const cleanup of configCleanups) cleanup();
 
-        cleanups.length = 0;
+        configCleanups.length = 0;
     }
     // endregion
 
-    syncTarget();
-
-    lastNotifiedState = getState();
-
-    notifier.subscribe(function (state) { configValues.onChange?.(state); });
+    init();
 
     return {
-        config: configuration.config,
+        config: reactiveConfig,
         register: register,
-        update: update,
-        unregister: unregister,
+        update: setBinding,
+        unregister: removeRegistration,
         clear: clear,
-        pushScope: pushScope,
+        pushScope: addScope,
         getState: getState,
-        subscribe: notifier.subscribe,
+        subscribe: subscribe,
         destroy: destroy,
     };
+}
+
+function isBindingBlocked(event: KeyboardEvent, id: string, target: HotkeysTarget): boolean {
+    function isBindingBlockedByElement(element: Element): boolean {
+        const value = element.getAttribute?.("data-block-hotkeys");
+
+        return value === id || value
+            ?.split(/\s+/u)
+            .includes(id) === true;
+    }
+
+    if (event
+        .composedPath()
+        .some(function (node) { return (isBindingBlockedByElement(node as Element)); })) {
+        return true;
+    }
+
+    const root = target.nodeType === 1 ? target.ownerDocument : target;
+    const overlays = root?.querySelectorAll?.(
+        "[data-block-hotkeys]:is(dialog[open], :popover-open, [data-state=\"open\"]:is([role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"], [role=\"listbox\"]))",
+    );
+
+    return Array
+        .from(overlays ?? [])
+        .some(isBindingBlockedByElement);
 }

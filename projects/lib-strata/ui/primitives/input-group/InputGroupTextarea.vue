@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import { cn } from "../../utils.js";
-import { Textarea } from "../textarea/index.js";
+import { cn } from "#ui/utils.js";
+import { Textarea } from "#ui/primitives/textarea/index.js";
 
 const props = defineProps<{
     class?: HTMLAttributes["class"]

@@ -1,13 +1,13 @@
-import { createErrorReporter, createNotifier, isDSStore, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { DropzoneReactiveConfig } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { DropzoneConfigFields, DropzoneState, DropzoneError, DropzoneAddResult, DropzoneOptions, DropzoneEngine } from "./types.js";
+import { createErrorReporter, createNotifier, isDSStore, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { DropzoneReactiveConfig } from "#headless/dropzone/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { DropzoneConfigFields, DropzoneState, DropzoneError, DropzoneAddResult, DropzoneOptions, DropzoneEngine } from "#headless/dropzone/types.js";
 
-export type { DropzoneConfigSnapshot, DropzoneReactiveConfig, DropzoneFile, DropzoneState, DropzoneError, DropzoneAddResult, DropzoneConfig, DropzoneOptions, DropzoneEngine } from "./types.js";
+export type { DropzoneConfigSnapshot, DropzoneReactiveConfig, DropzoneFile, DropzoneState, DropzoneError, DropzoneAddResult, DropzoneConfig, DropzoneOptions, DropzoneEngine } from "#headless/dropzone/types.js";
 
 export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: element, config: config } = options;
@@ -72,7 +72,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -82,7 +82,22 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                accept: configValues.accept,
+                exclude: configValues.exclude,
+                minSize: configValues.minSize,
+                maxSize: configValues.maxSize,
+                maxFiles: configValues.maxFiles,
+                maxTotalSize: configValues.maxTotalSize,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
+                disabled: configValues.disabled,
+                multipleEnabled: configValues.multipleEnabled,
+                openOnClickEnabled: configValues.openOnClickEnabled,
+                dedupeEnabled: configValues.dedupeEnabled,
+                videoPreviewEnabled: configValues.videoPreviewEnabled,
+                imageThumbnailsEnabled: configValues.imageThumbnailsEnabled,
+                videoThumbnailsEnabled: configValues.videoThumbnailsEnabled,
+                audioThumbnailsEnabled: configValues.audioThumbnailsEnabled,
                 ...(update.values as Partial<DropzoneConfigFields>),
                 [update.key]: update.value,
             };
@@ -229,7 +244,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const configValues: DropzoneConfigFields = {
         accept: accept?.slice(),
         exclude: exclude?.slice(),
@@ -269,7 +284,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
     // Register an event listener and remember how to remove it during teardown.
@@ -364,7 +379,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
                 if (destroyed) return; // a highlight subscriber may tear down the engine
 
-                if (!beginIntake(event.target instanceof Element ? event.target : undefined)) {
+                if (!startIntake(event.target instanceof Element ? event.target : undefined)) {
                     return;
                 }
 
@@ -393,12 +408,12 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
                                 });
                             },
                         )
-                        .finally(finishIntake);
+                        .finally(settleIntake);
                 } else {
                     try {
                         addFiles(transfer?.files ?? []); // browser without items API: take the flat file list
                     } finally {
-                        finishIntake();
+                        settleIntake();
                     }
                 }
             },
@@ -469,7 +484,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
                 } finally {
                     folderPicker.value = "";
 
-                    finishIntake();
+                    settleIntake();
                 }
             },
         );
@@ -484,12 +499,12 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
                 } finally {
                     filePicker.value = ""; // reset so the same file can be picked again next time
 
-                    finishIntake();
+                    settleIntake();
                 }
             },
         );
-        registerEventListener(folderPicker, "cancel", finishIntake);
-        registerEventListener(filePicker, "cancel", finishIntake);
+        registerEventListener(folderPicker, "cancel", settleIntake);
+        registerEventListener(filePicker, "cancel", settleIntake);
     }
 
     function registerVideoThumbnailEventListeners(video: HTMLVideoElement, handleMetadata: () => void, handleSeeked: () => void, handleError: () => void): () => void {
@@ -508,7 +523,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier(getState);
     let lastState: DropzoneState | null = null;
     let removeOnChange: (() => void) | null = null;
@@ -528,17 +543,31 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
         if (!wrapped) {
             function callListener(state: DropzoneState) {
-                listener({
-                    ...state,
+                const snapshot: DropzoneState = {
+                    config: state.config,
                     files: state.files.map(function (entry) {
                         return {
-                            ...entry,
+                            file: entry.file,
+                            thumbnail: entry.thumbnail,
+                            videoPreview: entry.videoPreview,
                         };
                     }),
-                    ...(state.folderPaths && {
-                        folderPaths: state.folderPaths.map(function (path) { return [...path]; }),
-                    }),
-                });
+                    count: state.count,
+                    totalSize: state.totalSize,
+                    draggingOver: state.draggingOver,
+                    collecting: state.collecting,
+                    disabled: state.disabled,
+                };
+
+                if (state.folderPaths) {
+                    snapshot.folderPaths = state.folderPaths.map(function (path) { return [...path]; });
+                }
+
+                if (state.dropTarget) {
+                    snapshot.dropTarget = state.dropTarget;
+                }
+
+                listener(snapshot);
             }
 
             wrapped = callListener;
@@ -584,7 +613,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     function getState(): DropzoneState {
         const target = dragOverTarget ?? dropTarget;
 
-        return {
+        const state: DropzoneState = {
             config: configuration.getSnapshot(),
             files: acceptedFiles.map(function (file) {
                 return {
@@ -592,9 +621,6 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
                     thumbnail: thumbnailUrls.get(file) ?? null,
                     videoPreview: videoPreviews.get(file) ?? null,
                 };
-            }),
-            ...(acceptedFolderPaths.length && {
-                folderPaths: acceptedFolderPaths.map(function (path) { return [...path]; }),
             }),
             count: acceptedFiles.length,
             totalSize: acceptedFiles.reduce(
@@ -605,16 +631,21 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
             ),
             draggingOver: dragOverTarget !== undefined,
             collecting: collecting,
-            ...(target && {
-                dropTarget: target,
-            }),
             disabled: configValues.disabled,
         };
+
+        if (acceptedFolderPaths.length) {
+            state.folderPaths = acceptedFolderPaths.map(function (path) { return [...path]; });
+        }
+
+        if (target) state.dropTarget = target;
+
+        return state;
     }
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<DropzoneConfigFields, DropzoneReactiveConfig>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -673,12 +704,12 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function setVideoPreviewEnabled(value: boolean) {
         if (configValues.videoPreviewEnabled === value) {
             return;
@@ -721,7 +752,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // endregion
 
-    // region ----- Files --------------------------------------------------------------------------------------------------
+    // region --- Files ------------------------------------------------------------------------------------------------
     const acceptedFiles: File[] = []; // every file the dropzone currently holds, across all drops — the collection it owns
     const acceptedFolderPaths: string[][] = [];
 
@@ -1039,7 +1070,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // endregion
 
-    // region ----- Input Sources ------------------------------------------------------------------------------------------
+    // region --- Input Sources ----------------------------------------------------------------------------------------
     // State
     let dragOverTarget: Element | undefined;
     let collecting = false;
@@ -1059,7 +1090,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         webkitdirectory: true,
     });
 
-    function beginIntake(target?: Element): boolean {
+    function startIntake(target?: Element): boolean {
         if (destroyed || configValues.disabled || collecting) {
             return false;
         }
@@ -1071,7 +1102,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         notify();
 
         if (destroyed || configValues.disabled) {
-            finishIntake();
+            settleIntake();
 
             return false;
         }
@@ -1079,7 +1110,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         return true;
     }
 
-    function finishIntake(): void {
+    function settleIntake(): void {
         if (!collecting) return;
 
         dropTarget = undefined;
@@ -1126,12 +1157,12 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // Open the native file picker when the dropzone is active.
     function openFilePicker(): void {
-        if (!beginIntake()) return;
+        if (!startIntake()) return;
 
         try {
             filePicker.click();
         } catch (error) {
-            finishIntake();
+            settleIntake();
             reportError("collect-failed", error instanceof Error ? error.message : "Unable to open the file picker.", {
                 files: [],
             });
@@ -1139,7 +1170,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     }
 
     function openFolderPicker(): void {
-        if (!beginIntake()) return;
+        if (!startIntake()) return;
 
         const view = element.ownerDocument.defaultView as (Window & {
             showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle>
@@ -1153,7 +1184,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         try {
             folderPicker.click();
         } catch (error) {
-            finishIntake();
+            settleIntake();
             reportError("collect-failed", error instanceof Error ? error.message : "Unable to open the folder picker.", {
                 files: [],
             });
@@ -1186,13 +1217,13 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
                 files: [],
             });
         } finally {
-            finishIntake();
+            settleIntake();
         }
     }
 
     // endregion
 
-    // region ----- Previews -----------------------------------------------------------------------------------------------
+    // region --- Previews ---------------------------------------------------------------------------------------------
     const pendingThumbnails = new Map<File, (url: string | null) => void>(); // in-flight video-thumbnail finishers, so destroy() can cancel a decode mid-flight
     const thumbnails = new Map<File, Promise<string | null>>(); // file -> Promise of its thumbnail url; the dropzone revokes these when files leave
     const thumbnailUrls = new Map<File, string>();
@@ -1556,7 +1587,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     // Tears down the whole dropzone: runs every registered cleanup, detaching all listeners it attached.
     function destroy(): void {
         if (destroyed) return;
@@ -1607,7 +1638,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
     };
 }
 
-// region ----- Generic Helpers ----------------------------------------------------------------------------------------
+// region --- Generic Helpers ------------------------------------------------------------------------------------------
 function formatBytes(bytes: number, base = 1024) {
     const units = ["B", "KB", "MB", "GB", "TB"];
     let size = bytes;
@@ -1623,7 +1654,7 @@ function formatBytes(bytes: number, base = 1024) {
 
 // endregion
 
-// region ----- File Collection ----------------------------------------------------------------------------------------
+// region --- File Collection ------------------------------------------------------------------------------------------
 type FolderCollection = {
     relativeFilePaths: WeakMap<File, string>
     paths: string[][]

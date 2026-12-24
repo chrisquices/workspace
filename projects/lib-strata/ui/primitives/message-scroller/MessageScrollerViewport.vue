@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { onBeforeUnmount, onMounted, watch } from "vue";
-import { cn } from "../../utils.js";
-import { SCROLL_KEYS, useMessageScrollerContext } from "./useMessageScroller.js";
+import { cn } from "#ui/utils.js";
+import { SCROLL_KEYS, useMessageScrollerContext } from "#ui/primitives/message-scroller/useMessageScroller.js";
 
 const props = withDefaults(defineProps<{
     class?: HTMLAttributes["class"]

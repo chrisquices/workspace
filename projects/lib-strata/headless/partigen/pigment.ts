@@ -1,5 +1,5 @@
-import { maxPaintPixels } from "./paint-plan.js";
-import type { PaintPass, PaintPoint, PartigenRaster, PreparedPass } from "./types.js";
+import { maxPaintPixels } from "#headless/partigen/paint-plan.js";
+import type { PaintPass, PaintPoint, PartigenRaster, PreparedPass } from "#headless/partigen/types.js";
 
 export function getPigmentNoise(index: number, seed: number): number {
     let bits = Math.imul(index ^ seed, 0x45d9f3b);
@@ -131,7 +131,16 @@ function getReferencePigment(plane: PartigenRaster, pass: PaintPass, seed: numbe
     const sketch = pass.reference === "sketch";
     const wash = pass.reference === "wash";
     const pigment = pass.reference === "pigment";
-    const radius = wash ? Math.max(3, Math.round(width / 70)) : pigment ? 3 : 1;
+    let radius;
+
+    if (wash) {
+        radius = Math.max(3, Math.round(width / 70));
+    } else if (pigment) {
+        radius = 3;
+    } else {
+        radius = 1;
+    }
+
     const softened = washCache?.get(radius) ?? getWash(plane, radius);
 
     washCache?.set(radius, softened);
@@ -143,8 +152,10 @@ function getReferencePigment(plane: PartigenRaster, pass: PaintPass, seed: numbe
         if (sketch) {
             const x = n % width;
             const y = Math.floor(n / width);
-            const dx = getLuma(softened, x === width - 1 ? i : i + 4) - getLuma(softened, x === 0 ? i : i - 4);
-            const dy = getLuma(softened, y === height - 1 ? i : i + width * 4) - getLuma(softened, y === 0 ? i : i - width * 4);
+            const right = x === width - 1 ? i : i + 4;
+            const dx = getLuma(softened, right) - getLuma(softened, x === 0 ? i : i - 4);
+            const below = y === height - 1 ? i : i + width * 4;
+            const dy = getLuma(softened, below) - getLuma(softened, y === 0 ? i : i - width * 4);
             const edge = Math.max(0, Math.hypot(dx, dy) - 1.8);
 
             pixels[i] = 79;
@@ -154,7 +165,15 @@ function getReferencePigment(plane: PartigenRaster, pass: PaintPass, seed: numbe
             continue;
         }
 
-        const dilution = wash ? 0.27 : pigment ? 0.1 : 0.025;
+        let dilution;
+
+        if (wash) {
+            dilution = 0.27;
+        } else if (pigment) {
+            dilution = 0.1;
+        } else {
+            dilution = 0.025;
+        }
 
         for (let ch = 0; ch < 3; ch++) {
             const base = (paper >>> (16 - 8 * ch)) & 255;

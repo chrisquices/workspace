@@ -3,7 +3,7 @@ import type { StepperSeparatorProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { StepperSeparator, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<StepperSeparatorProps & { class?: HTMLAttributes["class"] }>();
 

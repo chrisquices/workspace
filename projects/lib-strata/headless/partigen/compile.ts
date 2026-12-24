@@ -1,5 +1,7 @@
-import { getPreparedPainting } from "./painting.js";
-import type { PaintLoadOptions, PaintPlan, PaintResolution, PartigenRaster, PreparedPainting } from "./types.js";
+import { getPreparedPainting } from "#headless/partigen/painting.js";
+import type { PaintLoadOptions, PaintPlan, PaintResolution, PartigenRaster, PreparedPainting } from "#headless/partigen/types.js";
+
+type PaintingWorkerResponse = { pass?: number, count: number, error?: string, painting: PreparedPainting };
 
 export function loadPreparedPainting(plan: PaintPlan, reference: PartigenRaster | undefined, document: Document, resolution: PaintResolution,
     signal: AbortSignal, onProgress?: PaintLoadOptions["onProgress"]): Promise<PreparedPainting> {
@@ -26,7 +28,7 @@ export function loadPreparedPainting(plan: PaintPlan, reference: PartigenRaster 
             reject(signal.reason);
         }
 
-        worker.onmessage = function (event: MessageEvent<{ pass?: number, count: number, error?: string, painting: PreparedPainting }>) {
+        worker.onmessage = function (event: MessageEvent<PaintingWorkerResponse>) {
             const message = event.data;
 
             if (message.pass !== undefined) {

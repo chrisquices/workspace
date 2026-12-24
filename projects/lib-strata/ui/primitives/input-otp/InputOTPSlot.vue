@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { computed, inject } from "vue";
-import { cn } from "../../utils.js";
-import { inputOTPSlotsKey } from "./context.js";
+import { cn } from "#ui/utils.js";
+import { inputOTPSlotsKey } from "#ui/primitives/input-otp/context.js";
 
 const props = defineProps<{ index: number, class?: HTMLAttributes["class"] }>();
 

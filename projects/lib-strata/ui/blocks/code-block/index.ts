@@ -1,1 +1,1 @@
-export { default as CodeBlock } from "./CodeBlock.vue";
+export { default as CodeBlock } from "#ui/blocks/code-block/CodeBlock.vue";

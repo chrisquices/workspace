@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { InputGroupVariants } from "./index.js";
-import { cn } from "../../utils.js";
-import { inputGroupAddonVariants } from "./index.js";
+import type { InputGroupVariants } from "#ui/primitives/input-group/index.js";
+import { cn } from "#ui/utils.js";
+import { inputGroupAddonVariants } from "#ui/primitives/input-group/index.js";
 
 const props = withDefaults(defineProps<{
     align?: InputGroupVariants["align"]

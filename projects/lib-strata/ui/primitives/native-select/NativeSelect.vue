@@ -3,7 +3,7 @@ import type { AcceptableValue } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { ChevronDownIcon } from "@lucide/vue";
 import { reactiveOmit, useVModel } from "@vueuse/core";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 defineOptions({
     inheritAttrs: false,

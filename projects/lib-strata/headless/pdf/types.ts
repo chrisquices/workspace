@@ -1,3 +1,8 @@
+type PdfViewportOptions = { scale: number, rotation: number };
+type PdfRenderOptions = { canvas: HTMLCanvasElement, viewport: PdfViewport, transform?: number[] };
+type PdfLoadingProgress = { loaded: number, total?: number };
+type PdfWorkerOptions = { port: Worker };
+
 export type PdfSource = string | Uint8Array | ArrayBuffer | Blob;
 
 export type PdfFit = "none" | "width" | "page";
@@ -116,8 +121,8 @@ export type PdfRenderTask = { promise: Promise<void>, cancel: () => void };
 
 export type PdfPage = {
     rotate: number
-    getViewport: (options: { scale: number, rotation: number }) => PdfViewport
-    render: (options: { canvas: HTMLCanvasElement, viewport: PdfViewport, transform?: number[] }) => PdfRenderTask
+    getViewport: (options: PdfViewportOptions) => PdfViewport
+    render: (options: PdfRenderOptions) => PdfRenderTask
     getTextContent: () => Promise<{ items: Array<{ str?: string, hasEOL?: boolean }> }>
 };
 
@@ -130,7 +135,7 @@ export type PdfDocument = {
 export type PdfLoadingTask = {
     promise: Promise<PdfDocument>
     onPassword: ((updatePassword: (password: string) => void, reason: number) => void) | null
-    onProgress: ((progress: { loaded: number, total?: number }) => void) | null
+    onProgress: ((progress: PdfLoadingProgress) => void) | null
     destroy: () => Promise<void>
 };
 
@@ -138,7 +143,7 @@ export type PdfWorker = { destroy: () => void };
 
 export type PdfLibrary = {
     getDocument: (options: Record<string, unknown>) => PdfLoadingTask
-    PDFWorker: new (options: { port: Worker }) => PdfWorker
+    PDFWorker: new (options: PdfWorkerOptions) => PdfWorker
     PasswordResponses: { INCORRECT_PASSWORD: number }
 };
 
@@ -188,20 +193,12 @@ export interface PdfReactiveConfigViewportRendering {
 
 export interface PdfReactiveConfigViewport {
     get zoom(): PdfReactiveConfigViewportZoom
-    set zoom(value: {
-        value?: PdfConfigInputFields["zoom"]
-        min?: PdfConfigInputFields["minZoom"]
-        max?: PdfConfigInputFields["maxZoom"]
-        step?: PdfConfigInputFields["zoomStep"]
-    })
+    set zoom(value: NonNullable<NonNullable<PdfConfig["viewport"]>["zoom"]>)
     rotation: PdfConfigFields["rotation"]
     fit: PdfConfigFields["fit"]
     element: PdfConfigFields["viewport"]
     get rendering(): PdfReactiveConfigViewportRendering
-    set rendering(value: {
-        pixelRatio?: PdfConfigInputFields["pixelRatio"]
-        maxCanvasPixels?: PdfConfigInputFields["maxCanvasPixels"]
-    })
+    set rendering(value: NonNullable<NonNullable<PdfConfig["viewport"]>["rendering"]>)
 }
 
 export interface PdfReactiveConfigShortcuts {
@@ -223,36 +220,13 @@ export interface PdfReactiveConfig {
     source: PdfConfigFields["source"]
     page: PdfConfigFields["page"]
     get viewport(): PdfReactiveConfigViewport
-    set viewport(value: {
-        zoom?: {
-            value?: PdfConfigInputFields["zoom"]
-            min?: PdfConfigInputFields["minZoom"]
-            max?: PdfConfigInputFields["maxZoom"]
-            step?: PdfConfigInputFields["zoomStep"]
-        }
-        rotation?: PdfConfigInputFields["rotation"]
-        fit?: PdfConfigInputFields["fit"]
-        element?: PdfConfigInputFields["viewport"]
-        rendering?: {
-            pixelRatio?: PdfConfigInputFields["pixelRatio"]
-            maxCanvasPixels?: PdfConfigInputFields["maxCanvasPixels"]
-        }
-    })
+    set viewport(value: NonNullable<PdfConfig["viewport"]>)
     get shortcuts(): PdfReactiveConfigShortcuts
-    set shortcuts(value: {
-        enabled?: PdfConfigInputFields["keyboardShortcutsEnabled"]
-    })
+    set shortcuts(value: NonNullable<PdfConfig["shortcuts"]>)
     get request(): PdfReactiveConfigRequest
-    set request(value: {
-        password?: PdfConfigInputFields["password"]
-        httpHeaders?: PdfConfigInputFields["httpHeaders"]
-        withCredentials?: PdfConfigInputFields["withCredentials"]
-    })
+    set request(value: NonNullable<PdfConfig["request"]>)
     get events(): PdfReactiveConfigEvents
-    set events(value: {
-        onChange?: PdfConfigInputFields["onChange"]
-        onError?: PdfConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<PdfConfig["events"]>)
 }
 
 export type PdfConfigSnapshot = Readonly<Omit<PdfReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

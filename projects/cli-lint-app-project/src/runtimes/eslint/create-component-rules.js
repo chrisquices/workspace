@@ -1,19 +1,19 @@
-import { matchComponentStructure } from "./match-component-structure.js";
-import { compileComponentStructure } from "./compile-component-structure.js";
-import { getComponentStructureEntry } from "./get-component-structure-entry.js";
-import { matchesVueComponentOrRoot } from "./matches-vue-component-or-root.js";
-import { walkComponentStructure } from "./walk-component-structure.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { registerUiComponentRoots } from "./get-imported-vue-component-roots.js";
-import { checkComponentComments, registerComponentCommentBans } from "./check-component-comments.js";
-import { checkComponentSpacing } from "./check-component-spacing.js";
-import { registerComponentSpacingPolicy } from "./has-component-spacing-policy.js";
-import { checkComponentLayout } from "./check-component-layout.js";
-import { checkComponentAttributes } from "./check-component-attributes.js";
-import { titleCaseMessage } from "./title-case.js";
-import { checkComponentProps } from "./check-component-props.js";
-import { checkComponentLabel, labelMessages } from "./check-component-label.js";
-import { registerComponentLabels } from "./get-component-label.js";
+import { matchComponentStructure } from "#eslint/match-component-structure.js";
+import { compileComponentStructure } from "#eslint/compile-component-structure.js";
+import { getComponentStructureEntry } from "#eslint/get-component-structure-entry.js";
+import { matchesVueComponentOrRoot } from "#eslint/matches-vue-component-or-root.js";
+import { walkComponentStructure } from "#eslint/walk-component-structure.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { registerUiComponentRoots } from "#eslint/get-imported-vue-component-roots.js";
+import { checkComponentComments, registerComponentCommentBans } from "#eslint/check-component-comments.js";
+import { checkComponentSpacing } from "#eslint/check-component-spacing.js";
+import { registerComponentSpacingPolicy } from "#eslint/has-component-spacing-policy.js";
+import { checkComponentLayout } from "#eslint/check-component-layout.js";
+import { checkComponentAttributes } from "#eslint/check-component-attributes.js";
+import { titleCaseMessage } from "#eslint/title-case.js";
+import { checkComponentProps } from "#eslint/check-component-props.js";
+import { checkComponentLabel, labelMessages } from "#eslint/check-component-label.js";
+import { registerComponentLabels } from "#eslint/get-component-label.js";
 
 // Only active structure rules contribute to each file's trailing component group.
 const trailingComponents = new WeakMap();

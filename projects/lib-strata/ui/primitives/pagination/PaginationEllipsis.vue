@@ -4,7 +4,7 @@ import type { HTMLAttributes } from "vue";
 import { MoreHorizontal } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { PaginationEllipsis } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<PaginationEllipsisProps & { class?: HTMLAttributes["class"] }>();
 

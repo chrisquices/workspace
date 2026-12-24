@@ -2,9 +2,9 @@
 import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { Primitive } from "reka-ui";
-import { cn } from "../../utils.js";
-import type { SidebarMenuButtonVariants } from "./index.js";
-import { sidebarMenuButtonVariants } from "./index.js";
+import { cn } from "#ui/utils.js";
+import type { SidebarMenuButtonVariants } from "#ui/primitives/sidebar/index.js";
+import { sidebarMenuButtonVariants } from "#ui/primitives/sidebar/index.js";
 
 const props = withDefaults(defineProps<PrimitiveProps & {
     variant?: SidebarMenuButtonVariants["variant"]

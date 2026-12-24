@@ -1,4 +1,4 @@
-import { cva, type VariantProps } from "../../utils.js";
+import { cva, type VariantProps } from "#ui/utils.js";
 
 export const fieldVariants = cva(
     "group/field flex w-full gap-3 data-[invalid=true]:text-destructive",
@@ -23,22 +23,22 @@ export const fieldVariants = cva(
 
 export type FieldVariants = VariantProps<typeof fieldVariants>;
 
-export { default as Field } from "./Field.vue";
+export { default as Field } from "#ui/primitives/field/Field.vue";
 
-export { default as FieldContent } from "./FieldContent.vue";
+export { default as FieldContent } from "#ui/primitives/field/FieldContent.vue";
 
-export { default as FieldDescription } from "./FieldDescription.vue";
+export { default as FieldDescription } from "#ui/primitives/field/FieldDescription.vue";
 
-export { default as FieldError } from "./FieldError.vue";
+export { default as FieldError } from "#ui/primitives/field/FieldError.vue";
 
-export { default as FieldGroup } from "./FieldGroup.vue";
+export { default as FieldGroup } from "#ui/primitives/field/FieldGroup.vue";
 
-export { default as FieldLabel } from "./FieldLabel.vue";
+export { default as FieldLabel } from "#ui/primitives/field/FieldLabel.vue";
 
-export { default as FieldLegend } from "./FieldLegend.vue";
+export { default as FieldLegend } from "#ui/primitives/field/FieldLegend.vue";
 
-export { default as FieldSeparator } from "./FieldSeparator.vue";
+export { default as FieldSeparator } from "#ui/primitives/field/FieldSeparator.vue";
 
-export { default as FieldSet } from "./FieldSet.vue";
+export { default as FieldSet } from "#ui/primitives/field/FieldSet.vue";
 
-export { default as FieldTitle } from "./FieldTitle.vue";
+export { default as FieldTitle } from "#ui/primitives/field/FieldTitle.vue";

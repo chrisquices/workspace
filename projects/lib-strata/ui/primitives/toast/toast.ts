@@ -1,5 +1,7 @@
-import { createToaster } from "../../../headless/toast/index.js";
-import type { ToastEngine, ToastState } from "../../../headless/toast/index.js";
+import { createToaster } from "#headless/toast/index.js";
+import type { ToastEngine, ToastInput, ToastState } from "#headless/toast/index.js";
+
+type ToastErrorOptions = { durationMs?: number };
 
 let engine: ToastEngine | null = null;
 let releaseHost: (() => void) | null = null;
@@ -14,12 +16,17 @@ function getEngine(): ToastEngine {
 }
 
 export const toast = {
-    error(message: string, options?: { durationMs?: number }) {
-        return getEngine().createToast({
+    error(message: string, options?: ToastErrorOptions) {
+        const input: ToastInput = {
             title: message,
             variant: "error",
-            ...options,
-        });
+        };
+
+        if (options && Object.hasOwn(options, "durationMs")) {
+            input.durationMs = options.durationMs;
+        }
+
+        return getEngine().createToast(input);
     },
 
     success(message: string) {

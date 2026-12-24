@@ -1,4 +1,4 @@
-import { isHeadlessFactory } from "./is-headless-factory.js";
+import { isHeadlessFactory } from "#eslint/is-headless-factory.js";
 
 export default function createHeadlessRegionRule({
     description,
@@ -58,7 +58,9 @@ export default function createHeadlessRegionRule({
             const source = context.sourceCode;
 
             function validateFactory(node) {
-                if (!isHeadlessFactory(node, context)) return;
+                if (!isHeadlessFactory(node, context)) {
+                    return;
+                }
 
                 const statements = node.body.body;
                 const comments = source

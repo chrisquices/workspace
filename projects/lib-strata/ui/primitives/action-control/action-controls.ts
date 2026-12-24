@@ -1,7 +1,7 @@
 import type { Component } from "vue";
-import { Button } from "../button/index.js";
-import { ContextMenuItem } from "../context-menu/index.js";
-import { DropdownMenuItem } from "../dropdown-menu/index.js";
+import { Button } from "#ui/primitives/button/index.js";
+import { ContextMenuItem } from "#ui/primitives/context-menu/index.js";
+import { DropdownMenuItem } from "#ui/primitives/dropdown-menu/index.js";
 
 function control(component: Component, event: "click" | "select") {
     return {

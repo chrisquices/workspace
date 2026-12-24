@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { MessageScrollerProviderProps } from "./useMessageScroller.js";
+import type { MessageScrollerProviderProps } from "#ui/primitives/message-scroller/useMessageScroller.js";
 import { onMounted, watch } from "vue";
-import { DEFAULTS, provideMessageScroller } from "./useMessageScroller.js";
+import { DEFAULTS, provideMessageScroller } from "#ui/primitives/message-scroller/useMessageScroller.js";
 
 const props = withDefaults(defineProps<MessageScrollerProviderProps>(), {
     autoScroll: false,

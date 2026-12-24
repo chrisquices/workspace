@@ -225,19 +225,11 @@ export interface ToastReactiveConfigEvents<T = unknown> {
 
 export interface ToastReactiveConfig<T = unknown> {
     get limits(): ToastReactiveConfigLimits<T>
-    set limits(value: {
-        maxVisible?: ToastConfigInputFields<T>["maxVisible"]
-    })
+    set limits(value: NonNullable<ToastConfig<T>["limits"]>)
     get timing(): ToastReactiveConfigTiming<T>
-    set timing(value: {
-        durationMs?: ToastConfigInputFields<T>["durationMs"]
-        removalDelayMs?: ToastConfigInputFields<T>["removalDelayMs"]
-    })
+    set timing(value: NonNullable<ToastConfig<T>["timing"]>)
     get events(): ToastReactiveConfigEvents<T>
-    set events(value: {
-        onChange?: ToastConfigInputFields<T>["onChange"]
-        onError?: ToastConfigInputFields<T>["onError"]
-    })
+    set events(value: NonNullable<ToastConfig<T>["events"]>)
 }
 
 export type ToastConfigSnapshot<T = unknown> = Readonly<Omit<ToastReactiveConfig<T>, "events" | "document" | "source" | "src" | "sources">>;

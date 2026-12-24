@@ -1,14 +1,14 @@
-import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { ImageReactiveConfig } from "./types.js";
-import type { ConfigUpdate, EngineConfigController } from "../core/index.js";
-import type { ImageConfigFields, ImageConfigValues, ImageFitMode, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerPaintFillOperation, ImageLayerRetouchOperation, ImageLayerConfig, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedDocument, ImageState, ImageExportOptions, ImageOptions, ImageEngine } from "./types.js";
-import type * as ImageTypes from "./types.js";
+import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { ImageReactiveConfig } from "#headless/image/types.js";
+import type { ConfigUpdate, EngineConfigController } from "lib-strata/headless/core";
+import type { ImageConfigFields, ImageConfigValues, ImageFitMode, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerPaintFillOperation, ImageLayerRetouchOperation, ImageLayerConfig, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedDocument, ImageState, ImageExportOptions, ImageOptions, ImageEngine } from "#headless/image/types.js";
+import type * as ImageTypes from "#headless/image/types.js";
 
-export type { ImageConfigSnapshot, ImageReactiveConfig, ImageFitMode, ImageMinZoom, ImagePanBounds, ImageLayerSource, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerMask, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerLiquify, ImageLayerPaintBrushOperation, ImageLayerPaintPencilOperation, ImageLayerPaintFillOperation, ImageLayerPaintGradientOperation, ImageLayerPaint, ImageLayerRetouchOperation, ImageLayerRetouch, ImageLayer, ImageLayerConfig, ImageRectangleSelection, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedLayer, ImageSerializedDocument, ImageState, ImageError, ImageShortcut, ImageExportOptions, ImageConfig, ImageOptions, ImageEngine } from "./types.js";
+export type { ImageConfigSnapshot, ImageReactiveConfig, ImageFitMode, ImageMinZoom, ImagePanBounds, ImageLayerSource, ImageLayerPaintOperation, ImageSelection, ImageLayerTransform, ImageLayerPerspective, ImageLayerMaskOperation, ImageLayerMask, ImageLayerAdjustmentValues, ImageLayerAdjustments, ImageLayerLiquifyOperation, ImageLayerLiquify, ImageLayerPaintBrushOperation, ImageLayerPaintPencilOperation, ImageLayerPaintFillOperation, ImageLayerPaintGradientOperation, ImageLayerPaint, ImageLayerRetouchOperation, ImageLayerRetouch, ImageLayer, ImageLayerConfig, ImageRectangleSelection, ImageLassoSelection, ImageCrop, ImageSerializedLayerMask, ImageSerializedLayerLiquify, ImageSerializedLayerPaint, ImageSerializedLayerRetouch, ImageSerializedLayer, ImageSerializedDocument, ImageState, ImageError, ImageShortcut, ImageExportOptions, ImageConfig, ImageOptions, ImageEngine } from "#headless/image/types.js";
 
 export function createImage(options: ImageOptions): ImageEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: image, config: config } = options;
@@ -85,7 +85,7 @@ export function createImage(options: ImageOptions): ImageEngine {
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -95,7 +95,28 @@ export function createImage(options: ImageOptions): ImageEngine {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
+                keyboardShortcutsEnabled: configValues.keyboardShortcutsEnabled,
+                viewport: configValues.viewport,
+                rotation: configValues.rotation,
+                canvasWidth: configValues.canvasWidth,
+                canvasHeight: configValues.canvasHeight,
+                canvasBackgroundColor: configValues.canvasBackgroundColor,
+                fitMode: configValues.fitMode,
+                zoom: configValues.zoom,
+                pan: configValues.pan,
+                flipHorizontalEnabled: configValues.flipHorizontalEnabled,
+                flipVerticalEnabled: configValues.flipVerticalEnabled,
+                minZoom: configValues.minZoom,
+                maxZoom: configValues.maxZoom,
+                zoomStep: configValues.zoomStep,
+                panBounds: configValues.panBounds,
+                rotationStep: configValues.rotationStep,
+                wheelZoomEnabled: configValues.wheelZoomEnabled,
+                dragPanEnabled: configValues.dragPanEnabled,
+                pinchZoomEnabled: configValues.pinchZoomEnabled,
+                doubleClickZoomEnabled: configValues.doubleClickZoomEnabled,
                 src: getSource(),
                 ...(update.values as Partial<ImageConfigFields>),
                 [update.key]: update.value,
@@ -295,7 +316,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument: ImageTypes.ImageDocument = image.ownerDocument; // the image's own document, so reads work across realms/iframes
     const hasStartupView = initialZoom !== undefined || initialPan.x !== 0 || initialPan.y !== 0;
     const configValues: ImageConfigValues = {
@@ -381,7 +402,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: Array<() => void> = []; // teardown functions, collected so everything can be undone at once
     const viewportCleanups: Array<() => void> = [];
     let viewportRevision = 0;
@@ -568,7 +589,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     let documentRevision = 0;
     let cachedDocumentRevision = -1;
     let cachedDocumentSnapshot: ImageTypes.DocumentSnapshot | null = null;
@@ -605,11 +626,87 @@ export function createImage(options: ImageOptions): ImageEngine {
             }
 
             previous = {
-                ...state,
+                config: state.config,
+                src: state.src,
+                loading: state.loading,
+                loaded: state.loaded,
+                error: state.error,
+                naturalWidth: state.naturalWidth,
+                naturalHeight: state.naturalHeight,
+                canvasWidth: state.canvasWidth,
+                canvasHeight: state.canvasHeight,
+                canvasBackground: state.canvasBackground,
+                layers: state.layers,
+                selection: state.selection,
+                crop: state.crop,
+                straighten: state.straighten,
+                viewportWidth: state.viewportWidth,
+                viewportHeight: state.viewportHeight,
+                scale: state.scale,
+                fitScale: state.fitScale,
+                fillScale: state.fillScale,
+                minScale: state.minScale,
+                maxScale: state.maxScale,
+                zoomPercent: state.zoomPercent,
+                offsetX: state.offsetX,
+                offsetY: state.offsetY,
+                rotation: state.rotation,
+                flipX: state.flipX,
+                flipY: state.flipY,
+                fitMode: state.fitMode,
+                transform: state.transform,
+                isFitted: state.isFitted,
+                isActualSize: state.isActualSize,
+                isZoomed: state.isZoomed,
+                canUndo: state.canUndo,
+                canRedo: state.canRedo,
+                canZoomIn: state.canZoomIn,
+                canZoomOut: state.canZoomOut,
+                canPan: state.canPan,
+                isFullscreen: state.isFullscreen,
+                fullscreenSupported: state.fullscreenSupported,
             };
 
             listener({
-                ...state,
+                config: state.config,
+                src: state.src,
+                loading: state.loading,
+                loaded: state.loaded,
+                error: state.error,
+                naturalWidth: state.naturalWidth,
+                naturalHeight: state.naturalHeight,
+                canvasWidth: state.canvasWidth,
+                canvasHeight: state.canvasHeight,
+                canvasBackground: state.canvasBackground,
+                layers: state.layers,
+                selection: state.selection,
+                crop: state.crop,
+                straighten: state.straighten,
+                viewportWidth: state.viewportWidth,
+                viewportHeight: state.viewportHeight,
+                scale: state.scale,
+                fitScale: state.fitScale,
+                fillScale: state.fillScale,
+                minScale: state.minScale,
+                maxScale: state.maxScale,
+                zoomPercent: state.zoomPercent,
+                offsetX: state.offsetX,
+                offsetY: state.offsetY,
+                rotation: state.rotation,
+                flipX: state.flipX,
+                flipY: state.flipY,
+                fitMode: state.fitMode,
+                transform: state.transform,
+                isFitted: state.isFitted,
+                isActualSize: state.isActualSize,
+                isZoomed: state.isZoomed,
+                canUndo: state.canUndo,
+                canRedo: state.canRedo,
+                canZoomIn: state.canZoomIn,
+                canZoomOut: state.canZoomOut,
+                canPan: state.canPan,
+                isFullscreen: state.isFullscreen,
+                fullscreenSupported: state.fullscreenSupported,
             });
         });
 
@@ -641,7 +738,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration: EngineConfigController<ImageReactiveConfig> = createEngineConfig<ImageConfigFields, ImageReactiveConfig>({
         layout: configurationLayout,
         applyOrder: ["viewport", "minZoom", "maxZoom", "rotation", "flipHorizontalEnabled", "flipVerticalEnabled", "panBounds", "fitMode", "zoom", "pan"],
@@ -748,7 +845,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     function reportImageError() {
@@ -768,7 +865,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- State Snapshots ----------------------------------------------------------------------------------------
+    // region --- State Snapshots --------------------------------------------------------------------------------------
     function notifyFrame() {
         if (configuration.isApplying()) return;
         if (destroyed) return;
@@ -857,7 +954,11 @@ export function createImage(options: ImageOptions): ImageEngine {
                                 operations: layer.mask.operations
                                     .slice(0, layer.mask.operationIndex)
                                     .map(function (operation) {
-                                        return cacheOperations ? getCachedOperationSnapshot(operation, getLayerMaskOperationState) : getLayerMaskOperationState(operation);
+                                        if (cacheOperations) {
+                                            return getCachedOperationSnapshot(operation, getLayerMaskOperationState);
+                                        }
+
+                                        return getLayerMaskOperationState(operation);
                                     }),
                                 canUndo: hasPreviousLayerMask(layer.id),
                                 canRedo: hasNextLayerMask(layer.id),
@@ -870,7 +971,11 @@ export function createImage(options: ImageOptions): ImageEngine {
                                 operations: layer.liquify.operations
                                     .slice(0, layer.liquify.historyIndex)
                                     .map(function (operation) {
-                                        return cacheOperations ? getCachedOperationSnapshot(operation, getLayerLiquifyOperationState) : getLayerLiquifyOperationState(operation);
+                                        if (cacheOperations) {
+                                            return getCachedOperationSnapshot(operation, getLayerLiquifyOperationState);
+                                        }
+
+                                        return getLayerLiquifyOperationState(operation);
                                     }),
                                 canUndo: hasPreviousLayerLiquify(layer.id),
                                 canRedo: hasNextLayerLiquify(layer.id),
@@ -882,7 +987,11 @@ export function createImage(options: ImageOptions): ImageEngine {
                                 operations: layer.paint.operations
                                     .slice(0, layer.paint.historyIndex)
                                     .map(function (operation) {
-                                        return cacheOperations ? getCachedOperationSnapshot(operation, getLayerPaintOperationState) : getLayerPaintOperationState(operation);
+                                        if (cacheOperations) {
+                                            return getCachedOperationSnapshot(operation, getLayerPaintOperationState);
+                                        }
+
+                                        return getLayerPaintOperationState(operation);
                                     }),
                                 canUndo: hasPreviousLayerPaint(layer.id),
                                 canRedo: hasNextLayerPaint(layer.id),
@@ -894,7 +1003,11 @@ export function createImage(options: ImageOptions): ImageEngine {
                                 operations: layer.retouch.operations
                                     .slice(0, layer.retouch.historyIndex)
                                     .map(function (operation) {
-                                        return cacheOperations ? getCachedOperationSnapshot(operation, getLayerRetouchOperationState) : getLayerRetouchOperationState(operation);
+                                        if (cacheOperations) {
+                                            return getCachedOperationSnapshot(operation, getLayerRetouchOperationState);
+                                        }
+
+                                        return getLayerRetouchOperationState(operation);
                                     }),
                                 canUndo: hasPreviousLayerRetouch(layer.id),
                                 canRedo: hasNextLayerRetouch(layer.id),
@@ -912,7 +1025,45 @@ export function createImage(options: ImageOptions): ImageEngine {
         const state = getStateSnapshot(getCachedDocumentSnapshot());
 
         lastNotificationState = {
-            ...state,
+            config: state.config,
+            src: state.src,
+            loading: state.loading,
+            loaded: state.loaded,
+            error: state.error,
+            naturalWidth: state.naturalWidth,
+            naturalHeight: state.naturalHeight,
+            canvasWidth: state.canvasWidth,
+            canvasHeight: state.canvasHeight,
+            canvasBackground: state.canvasBackground,
+            layers: state.layers,
+            selection: state.selection,
+            crop: state.crop,
+            straighten: state.straighten,
+            viewportWidth: state.viewportWidth,
+            viewportHeight: state.viewportHeight,
+            scale: state.scale,
+            fitScale: state.fitScale,
+            fillScale: state.fillScale,
+            minScale: state.minScale,
+            maxScale: state.maxScale,
+            zoomPercent: state.zoomPercent,
+            offsetX: state.offsetX,
+            offsetY: state.offsetY,
+            rotation: state.rotation,
+            flipX: state.flipX,
+            flipY: state.flipY,
+            fitMode: state.fitMode,
+            transform: state.transform,
+            isFitted: state.isFitted,
+            isActualSize: state.isActualSize,
+            isZoomed: state.isZoomed,
+            canUndo: state.canUndo,
+            canRedo: state.canRedo,
+            canZoomIn: state.canZoomIn,
+            canZoomOut: state.canZoomOut,
+            canPan: state.canPan,
+            isFullscreen: state.isFullscreen,
+            fullscreenSupported: state.fullscreenSupported,
         };
         return state;
     }
@@ -971,7 +1122,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function setViewport(value: ImageTypes.FullscreenViewport) {
         if (configValues.viewport === value) return;
 
@@ -999,7 +1150,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Canvas Controls ----------------------------------------------------------------------------------------
+    // region --- Canvas Controls --------------------------------------------------------------------------------------
     function getCanvasWidth() {
         return configValues.canvasWidth;
     }
@@ -1196,7 +1347,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Layer Controls -----------------------------------------------------------------------------------------
+    // region --- Layer Controls ---------------------------------------------------------------------------------------
     const layers: ImageTypes.LayerState[] = [];
     let nextLayerId = 1;
 
@@ -1256,7 +1407,7 @@ export function createImage(options: ImageOptions): ImageEngine {
         layers.push({
             id: id,
             source: source,
-            sourceReference: sourceReference !== undefined ? sourceReference : typeof source === "string" ? source : null,
+            sourceReference: resolveSourceReference(sourceReference, source),
             name: name,
             visible: visible,
             opacity: opacity,
@@ -3020,7 +3171,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Selection Controls -------------------------------------------------------------------------------------
+    // region --- Selection Controls -----------------------------------------------------------------------------------
     let selection: ImageSelection | null = null;
 
     function setSelection(value: ImageSelection) {
@@ -3290,7 +3441,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Crop Controls ------------------------------------------------------------------------------------------
+    // region --- Crop Controls ----------------------------------------------------------------------------------------
     let crop: ImageCrop | null = null;
 
     function setCrop(value: ImageCrop) {
@@ -3362,7 +3513,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Straighten Controls ------------------------------------------------------------------------------------
+    // region --- Straighten Controls ----------------------------------------------------------------------------------
     let straighten = 0;
 
     function setStraighten(degrees: number) {
@@ -3400,12 +3551,22 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- History Controls ---------------------------------------------------------------------------------------
+    // region --- History Controls -------------------------------------------------------------------------------------
     const undoStack: ImageTypes.DocumentState[] = [];
     const redoStack: ImageTypes.DocumentState[] = [];
     let transactionState: ImageTypes.DocumentState | null = null;
 
+    function resolveSourceReference(reference: string | null | undefined, source: unknown) {
+        if (reference !== undefined) return reference;
+
+        return typeof source === "string" ? source : null;
+    }
+
     function getDocumentState(copyOperations: boolean = false): ImageTypes.DocumentState {
+        function getOperations<T>(operations: T[], copy: (operation: T) => T): T[] {
+            return copyOperations ? operations.map(copy) : operations;
+        }
+
 
         // Internal snapshots share immutable operations; serialization receives independent copies.
         return {
@@ -3433,11 +3594,7 @@ export function createImage(options: ImageOptions): ImageEngine {
                     mask: layer.mask
                         ? {
                                 enabled: layer.mask.enabled,
-                                operations: copyOperations
-                                    ? layer.mask.operations.map(function (operation) {
-                                            return getLayerMaskOperationState(operation);
-                                        })
-                                    : layer.mask.operations,
+                                operations: getOperations(layer.mask.operations, getLayerMaskOperationState),
                                 operationIndex: layer.mask.operationIndex,
                             }
                         : null,
@@ -3445,33 +3602,21 @@ export function createImage(options: ImageOptions): ImageEngine {
                     liquify: layer.liquify
                         ? {
                                 enabled: layer.liquify.enabled,
-                                operations: copyOperations
-                                    ? layer.liquify.operations.map(function (operation) {
-                                            return getLayerLiquifyOperationState(operation);
-                                        })
-                                    : layer.liquify.operations,
+                                operations: getOperations(layer.liquify.operations, getLayerLiquifyOperationState),
                                 historyIndex: layer.liquify.historyIndex,
                             }
                         : null,
                     paint: layer.paint
                         ? {
                                 enabled: layer.paint.enabled,
-                                operations: copyOperations
-                                    ? layer.paint.operations.map(function (operation) {
-                                            return getLayerPaintOperationState(operation);
-                                        })
-                                    : layer.paint.operations,
+                                operations: getOperations(layer.paint.operations, getLayerPaintOperationState),
                                 historyIndex: layer.paint.historyIndex,
                             }
                         : null,
                     retouch: layer.retouch
                         ? {
                                 enabled: layer.retouch.enabled,
-                                operations: copyOperations
-                                    ? layer.retouch.operations.map(function (operation) {
-                                            return getLayerRetouchOperationState(operation);
-                                        })
-                                    : layer.retouch.operations,
+                                operations: getOperations(layer.retouch.operations, getLayerRetouchOperationState),
                                 historyIndex: layer.retouch.historyIndex,
                             }
                         : null,
@@ -3680,7 +3825,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Persistence --------------------------------------------------------------------------------------------
+    // region --- Persistence ------------------------------------------------------------------------------------------
     function getSerializedDocument() {
         const state = getDocumentState(true);
 
@@ -3692,13 +3837,27 @@ export function createImage(options: ImageOptions): ImageEngine {
             }
 
             return {
-                ...serializedLayer,
+                mask: serializedLayer.mask,
+                liquify: serializedLayer.liquify,
+                paint: serializedLayer.paint,
+                retouch: serializedLayer.retouch,
+                id: serializedLayer.id,
+                opacity: serializedLayer.opacity,
+                visible: serializedLayer.visible,
+                name: serializedLayer.name,
+                transform: serializedLayer.transform,
+                adjustments: serializedLayer.adjustments,
                 source: sourceReference,
             };
         });
 
         return {
-            ...state,
+            selection: state.selection,
+            canvasWidth: state.canvasWidth,
+            canvasHeight: state.canvasHeight,
+            canvasBackground: state.canvasBackground,
+            crop: state.crop,
+            straighten: state.straighten,
             layers: serializedLayers,
         };
     }
@@ -4259,7 +4418,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Rendering ----------------------------------------------------------------------------------------------
+    // region --- Rendering --------------------------------------------------------------------------------------------
     const layerProxies: Map<string, ImageTypes.LayerProxy> = new Map();
     let documentRenderCanvas: HTMLCanvasElement | null = null;
     let layerPerspectiveCanvas: HTMLCanvasElement | null = null;
@@ -4287,8 +4446,8 @@ export function createImage(options: ImageOptions): ImageEngine {
             throw new TypeError(`createImage: preview dimensions must be finite numbers of at least 1 pixel.`);
         }
 
-        const width = getRasterDimension(crop ? crop.width : getCanvasWidth());
-        const height = getRasterDimension(crop ? crop.height : getCanvasHeight());
+        const width = getRasterDimension(crop?.width ?? getCanvasWidth());
+        const height = getRasterDimension(crop?.height ?? getCanvasHeight());
         const outputScale = Math.min(1, Math.floor(maxWidth) / width, Math.floor(maxHeight) / height);
 
         return applyDocumentRender(target, outputScale, true, true);
@@ -4383,7 +4542,7 @@ export function createImage(options: ImageOptions): ImageEngine {
         sampleX = Math.floor(sampleX - (crop ? crop.x : 0));
         sampleY = Math.floor(sampleY - (crop ? crop.y : 0));
 
-        if (sampleX < 0 || sampleY < 0 || sampleX >= getRasterDimension(crop ? crop.width : getCanvasWidth()) || sampleY >= getRasterDimension(crop ? crop.height : getCanvasHeight())) {
+        if (sampleX < 0 || sampleY < 0 || sampleX >= getRasterDimension(crop?.width ?? getCanvasWidth()) || sampleY >= getRasterDimension(crop?.height ?? getCanvasHeight())) {
             return null;
         }
 
@@ -4528,7 +4687,10 @@ export function createImage(options: ImageOptions): ImageEngine {
                 if (getCanvasBackground() !== "transparent") {
                     context.fillStyle = getCanvasBackground();
 
-                    context.fillRect(0, 0, outputCrop ? getCanvasWidth() : width, outputCrop ? getCanvasHeight() : height);
+                    const fillWidth = outputCrop ? getCanvasWidth() : width;
+                    const fillHeight = outputCrop ? getCanvasHeight() : height;
+
+                    context.fillRect(0, 0, fillWidth, fillHeight);
                 }
 
                 for (const layer of layers) {
@@ -4550,7 +4712,11 @@ export function createImage(options: ImageOptions): ImageEngine {
 
                         context.translate(x, y);
                         context.rotate(rotation * Math.PI / 180);
-                        context.scale(flipX ? -scaleX : scaleX, flipY ? -scaleY : scaleY);
+
+                        const horizontalScale = flipX ? -scaleX : scaleX;
+                        const verticalScale = flipY ? -scaleY : scaleY;
+
+                        context.scale(horizontalScale, verticalScale);
 
                         if (layer.transform.perspective) {
                             if (!applyLayerPerspectiveRender(context, layer, source, sourceScaleX, sourceScaleY)) {
@@ -4582,7 +4748,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
         if (typeof source === "string") return null;
 
-        const src = "currentSrc" in source && typeof source.currentSrc === "string" && source.currentSrc || ("src" in source && typeof source.src === "string" ? source.src : undefined);
+        const src = ("currentSrc" in source && typeof source.currentSrc === "string" && source.currentSrc) || ("src" in source && typeof source.src === "string" ? source.src : undefined);
         let width = "width" in source && typeof source.width === "number" ? source.width : NaN;
         let height = "height" in source && typeof source.height === "number" ? source.height : NaN;
 
@@ -4601,8 +4767,8 @@ export function createImage(options: ImageOptions): ImageEngine {
             return null;
         }
 
-        const previewWidth = Math.floor(crop ? crop.width : getCanvasWidth()) * outputScale;
-        const previewHeight = Math.floor(crop ? crop.height : getCanvasHeight()) * outputScale;
+        const previewWidth = Math.floor(crop?.width ?? getCanvasWidth()) * outputScale;
+        const previewHeight = Math.floor(crop?.height ?? getCanvasHeight()) * outputScale;
 
         if (width < previewWidth * 2 && height < previewHeight * 2) {
             return null;
@@ -4830,7 +4996,9 @@ export function createImage(options: ImageOptions): ImageEngine {
                         }
 
                         const sample = (sampleY * width + sampleX) * 4;
-                        const weight = (column ? fractionX : 1 - fractionX) * (row ? fractionY : 1 - fractionY);
+                        const weightX = column ? fractionX : 1 - fractionX;
+                        const weightY = row ? fractionY : 1 - fractionY;
+                        const weight = weightX * weightY;
                         const coverage = original.data[sample + 3] * weight;
 
                         red += original.data[sample] * coverage;
@@ -4863,7 +5031,15 @@ export function createImage(options: ImageOptions): ImageEngine {
     }
 
     function getRenderedLayerSource(layer: ImageTypes.LayerState, proxy: ImageTypes.LayerProxy | null = null): ImageTypes.LayerSource | null {
-        let source: ImageTypes.LayerSource | null = proxy ? proxy.canvas : typeof layer.source === "string" ? null : layer.source;
+        let source: ImageTypes.LayerSource | null;
+
+        if (proxy) {
+            source = proxy.canvas;
+        } else if (typeof layer.source === "string") {
+            source = null;
+        } else {
+            source = layer.source;
+        }
 
         if (!source) return null;
 
@@ -4985,7 +5161,13 @@ export function createImage(options: ImageOptions): ImageEngine {
             const color = index / 255;
             const linear = (color <= 0.04045 ? color / 12.92 : Math.pow((color + 0.055) / 1.055, 2.4)) * exposure;
 
-            colors[index] = values.exposure ? Math.min(1, linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055) : color;
+            if (values.exposure) {
+                const encoded = linear <= 0.0031308 ? linear * 12.92 : 1.055 * Math.pow(linear, 1 / 2.4) - 0.055;
+
+                colors[index] = Math.min(1, encoded);
+            } else {
+                colors[index] = color;
+            }
         }
 
         for (let index = 0; index < data.length; index += 4) {
@@ -5270,7 +5452,9 @@ export function createImage(options: ImageOptions): ImageEngine {
                                 }
 
                                 const sample = ((sampleY - original.y) * (size + 1) + sampleX - original.x) * 4;
-                                const weight = (column ? fractionX : 1 - fractionX) * (row ? fractionY : 1 - fractionY);
+                                const weightX = column ? fractionX : 1 - fractionX;
+                                const weightY = row ? fractionY : 1 - fractionY;
+                                const weight = weightX * weightY;
                                 const coverage = original.pixels.data[sample + 3] * weight;
 
                                 red += original.pixels.data[sample] * coverage;
@@ -5667,8 +5851,26 @@ export function createImage(options: ImageOptions): ImageEngine {
             const sampled = frame as ImageTypes.LiquifyFrame;
 
             if (sampled.samples.length < (sampled.restore >= 0 ? 1 : 4)) {
-                const x = sampled.restore >= 0 ? sampled.x : sampled.samples.length % 2 ? sampled.x1 : sampled.x0;
-                const y = sampled.restore >= 0 ? sampled.y : sampled.samples.length < 2 ? sampled.y0 : sampled.y1;
+                let x;
+
+                if (sampled.restore >= 0) {
+                    x = sampled.x;
+                } else if (sampled.samples.length % 2) {
+                    x = sampled.x1;
+                } else {
+                    x = sampled.x0;
+                }
+
+                let y;
+
+                if (sampled.restore >= 0) {
+                    y = sampled.y;
+                } else if (sampled.samples.length < 2) {
+                    y = sampled.y0;
+                } else {
+                    y = sampled.y1;
+                }
+
                 const index = sampled.index - 1;
 
                 stack.push({
@@ -6227,7 +6429,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- View State ---------------------------------------------------------------------------------------------
+    // region --- View State -------------------------------------------------------------------------------------------
     let fitted = true; // true = the view is the auto-fit, not manual navigation (so rotation & resize keep it fitted)
 
     function getNaturalWidth() {
@@ -6366,7 +6568,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Coordinate Conversion ----------------------------------------------------------------------------------
+    // region --- Coordinate Conversion --------------------------------------------------------------------------------
     function getCanvasPoint(x: number, y: number) {
         const nextX = Number(x);
         const nextY = Number(y);
@@ -6586,7 +6788,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Zoom Controls ------------------------------------------------------------------------------------------
+    // region --- Zoom Controls ----------------------------------------------------------------------------------------
     function setZoom(value: number) {
         if (destroyed) return false;
 
@@ -6680,7 +6882,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Fit Controls -------------------------------------------------------------------------------------------
+    // region --- Fit Controls -----------------------------------------------------------------------------------------
     // Set the view to the current fit mode: contain fits the whole image, cover fills, actual is 1:1. Recenters.
     function applyFit() {
         const canvasWidth = getCanvasWidth();
@@ -6773,7 +6975,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Pan Controls -------------------------------------------------------------------------------------------
+    // region --- Pan Controls -----------------------------------------------------------------------------------------
     function setPan(x: number, y: number) {
         if (destroyed) return false;
 
@@ -6824,7 +7026,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Rotation Controls --------------------------------------------------------------------------------------
+    // region --- Rotation Controls ------------------------------------------------------------------------------------
     function setRotation(degrees: number) {
         if (destroyed) return false;
 
@@ -6864,7 +7066,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Flip Controls ------------------------------------------------------------------------------------------
+    // region --- Flip Controls ----------------------------------------------------------------------------------------
     function setFlipHorizontal(enabled: boolean) {
         if (destroyed) return false;
 
@@ -6911,7 +7113,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Fullscreen Controls ------------------------------------------------------------------------------------
+    // region --- Fullscreen Controls ----------------------------------------------------------------------------------
     let fullscreenPending = 0;
     let fullscreenActive = isFullscreenActive();
 
@@ -7017,7 +7219,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Sources ------------------------------------------------------------------------------------------------
+    // region --- Sources ----------------------------------------------------------------------------------------------
     let loaded = false;
     let hasError = false;
     let errorMessage = "";
@@ -7074,7 +7276,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Pointer Controls ---------------------------------------------------------------------------------------
+    // region --- Pointer Controls -------------------------------------------------------------------------------------
     const doubleTapDelay = 300;
     const tapMoveTolerance = 8; // px of movement below which a press still counts as a tap, not a drag
     const activePointers: Map<number, { x: number, y: number }> = new Map(); // pointerId → last client position, so drag/pinch can measure deltas
@@ -7328,7 +7530,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
+    // region --- Keyboard Shortcuts -----------------------------------------------------------------------------------
     function setKeyboardShortcuts(enabled: boolean) {
         if (destroyed) return false;
 
@@ -7452,7 +7654,7 @@ export function createImage(options: ImageOptions): ImageEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy() {
         if (destroyed) return;
 

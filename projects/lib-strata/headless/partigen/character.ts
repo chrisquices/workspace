@@ -1,6 +1,6 @@
-import { getNumber, getRecord, validateKeys } from "./geometry.js";
-import { getPartigenMatrixProduct, getPartigenSceneFrame, parsePartigenScene } from "./scene.js";
-import type { PartigenCharacterAbilities, PartigenMatrix, PartigenPoint, PartigenPreparedCharacter, PartigenPreparedScene, PartigenRenderPart } from "./types.js";
+import { getNumber, getRecord, validateKeys } from "#headless/partigen/geometry.js";
+import { getPartigenMatrixProduct, getPartigenSceneFrame, parsePartigenScene } from "#headless/partigen/scene.js";
+import type { PartigenCharacterAbilities, PartigenMatrix, PartigenPoint, PartigenPreparedCharacter, PartigenPreparedScene, PartigenRenderPart } from "#headless/partigen/types.js";
 
 /** Character assets and legacy shape instructions share the same geometry compiler. */
 export function parsePartigenDefinition(input: unknown): PartigenPreparedScene {
@@ -72,7 +72,15 @@ export function parsePartigenDefinition(input: unknown): PartigenPreparedScene {
 
         for (const rawPatch of entry.parts) {
             const patch = getRecord(rawPatch, "Expression part");
-            const keys = ["part", ...(patch.paths === undefined ? [] : ["paths"]), ...(patch.transform === undefined ? [] : ["transform"])];
+            const keys = ["part"];
+
+            if (patch.paths !== undefined) {
+                keys.push("paths");
+            }
+
+            if (patch.transform !== undefined) {
+                keys.push("transform");
+            }
 
             validateKeys(patch, keys, "Expression part");
 
@@ -88,11 +96,19 @@ export function parsePartigenDefinition(input: unknown): PartigenPreparedScene {
         const parts = rawParts.map(function (part, index) {
             const patch = patches.get(index);
 
-            return {
+            const result = {
                 ...part,
-                ...(patch?.paths === undefined ? {} : { paths: patch.paths }),
-                ...(patch?.transform === undefined ? {} : { transform: patch.transform }),
             };
+
+            if (patch?.paths !== undefined) {
+                result.paths = patch.paths;
+            }
+
+            if (patch?.transform !== undefined) {
+                result.transform = patch.transform;
+            }
+
+            return result;
         });
         const prepared = parsePartigenScene({
             ...model,

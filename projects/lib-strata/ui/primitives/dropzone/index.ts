@@ -1,1 +1,1 @@
-export { default as Dropzone } from "./Dropzone.vue";
+export { default as Dropzone } from "#ui/primitives/dropzone/Dropzone.vue";

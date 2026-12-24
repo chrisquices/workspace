@@ -1,5 +1,5 @@
-export { default as Avatar } from "./Avatar.vue";
+export { default as Avatar } from "#ui/primitives/avatar/Avatar.vue";
 
-export { default as AvatarFallback } from "./AvatarFallback.vue";
+export { default as AvatarFallback } from "#ui/primitives/avatar/AvatarFallback.vue";
 
-export { default as AvatarImage } from "./AvatarImage.vue";
+export { default as AvatarImage } from "#ui/primitives/avatar/AvatarImage.vue";

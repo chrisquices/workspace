@@ -3,8 +3,8 @@ import type { EditablePreviewProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { EditablePreview, injectEditableRootContext, useForwardProps } from "reka-ui";
-import { inputSizes } from "../input/index.js";
-import { cn } from "../../utils.js";
+import { inputSizes } from "#ui/primitives/input/index.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<EditablePreviewProps & {
     class?: HTMLAttributes["class"]

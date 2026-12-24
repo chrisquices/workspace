@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import type { CaptionVariants } from "./index.js";
+import type { CaptionVariants } from "#ui/primitives/caption/index.js";
 import { Primitive } from "reka-ui";
-import { cn } from "../../utils.js";
-import { captionVariants } from "./index.js";
+import { cn } from "#ui/utils.js";
+import { captionVariants } from "#ui/primitives/caption/index.js";
 
 interface Props extends PrimitiveProps {
     variant?: CaptionVariants["variant"]

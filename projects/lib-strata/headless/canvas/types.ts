@@ -1,3 +1,5 @@
+type CanvasToggleUpdate = { enabled?: boolean };
+
 export type CanvasTool = "select" | "hand" | "draw" | "eraser" | "rectangle" | "ellipse" | "diamond" | "triangle" | "line" | "arrow" | "text" | "note";
 
 export type CanvasJson = null | boolean | number | string | CanvasJson[] | {
@@ -359,12 +361,12 @@ export interface CanvasReactiveViewport {
 
 export interface CanvasReactiveZoom extends Omit<CanvasViewportConfig["zoom"], "pinch"> {
     get pinch(): { enabled: boolean }
-    set pinch(value: { enabled?: boolean })
+    set pinch(value: CanvasToggleUpdate)
 }
 
 export interface CanvasReactivePan extends Omit<CanvasViewportConfig["pan"], "dragPan"> {
     get dragPan(): { enabled: boolean }
-    set dragPan(value: { enabled?: boolean })
+    set dragPan(value: CanvasToggleUpdate)
 }
 
 export interface CanvasReactiveHighlight extends Omit<CanvasShapesConfig["hover"], "pulse"> {
@@ -379,7 +381,7 @@ export interface CanvasReactiveLabel extends Omit<CanvasShapesConfig["label"], "
 
 export interface CanvasReactiveLock extends Omit<CanvasShapesConfig["lock"], "icon"> {
     get icon(): { enabled: boolean }
-    set icon(value: { enabled?: boolean })
+    set icon(value: CanvasToggleUpdate)
 }
 
 export interface CanvasReactiveShapes extends Omit<CanvasShapesConfig, "overlap" | "label" | "groupLabel" | "stroke" | "hover" | "selected" | "text" | "lock"> {
@@ -407,7 +409,7 @@ export interface CanvasReactiveGrid extends Omit<CanvasConfigValues["grid"], "do
     get fade(): CanvasConfigValues["grid"]["fade"]
     set fade(value: Partial<CanvasConfigValues["grid"]["fade"]>)
     get snapping(): { enabled: boolean }
-    set snapping(value: { enabled?: boolean })
+    set snapping(value: CanvasToggleUpdate)
 }
 
 export interface CanvasReactiveGuide extends Omit<CanvasConfigValues["alignment"]["guide"], "pulse"> {
@@ -435,29 +437,29 @@ export interface CanvasReactiveMeasurement extends Omit<CanvasMeasurementConfig,
 export interface CanvasReactiveTools {
     activeTool: CanvasTool | null
     get select(): { enabled: boolean }
-    set select(value: { enabled?: boolean })
+    set select(value: CanvasToggleUpdate)
     get hand(): { enabled: boolean }
-    set hand(value: { enabled?: boolean })
+    set hand(value: CanvasToggleUpdate)
     get draw(): { enabled: boolean }
-    set draw(value: { enabled?: boolean })
+    set draw(value: CanvasToggleUpdate)
     get eraser(): { enabled: boolean }
-    set eraser(value: { enabled?: boolean })
+    set eraser(value: CanvasToggleUpdate)
     get rectangle(): { enabled: boolean }
-    set rectangle(value: { enabled?: boolean })
+    set rectangle(value: CanvasToggleUpdate)
     get ellipse(): { enabled: boolean }
-    set ellipse(value: { enabled?: boolean })
+    set ellipse(value: CanvasToggleUpdate)
     get diamond(): { enabled: boolean }
-    set diamond(value: { enabled?: boolean })
+    set diamond(value: CanvasToggleUpdate)
     get triangle(): { enabled: boolean }
-    set triangle(value: { enabled?: boolean })
+    set triangle(value: CanvasToggleUpdate)
     get line(): { enabled: boolean }
-    set line(value: { enabled?: boolean })
+    set line(value: CanvasToggleUpdate)
     get arrow(): { enabled: boolean }
-    set arrow(value: { enabled?: boolean })
+    set arrow(value: CanvasToggleUpdate)
     get text(): { enabled: boolean }
-    set text(value: { enabled?: boolean })
+    set text(value: CanvasToggleUpdate)
     get note(): { enabled: boolean }
-    set note(value: { enabled?: boolean })
+    set note(value: CanvasToggleUpdate)
 }
 
 export interface CanvasReactiveConfig {
@@ -493,6 +495,8 @@ export interface CanvasOptions {
     config: CanvasConfig
 }
 
+export type CanvasShapeChange = { id: string, changes: CanvasShapeUpdate };
+
 export interface CanvasEngine {
     readonly config: CanvasReactiveConfig
     getState(): CanvasState
@@ -501,10 +505,7 @@ export interface CanvasEngine {
     addShapes(shapes: CanvasShapeConfig[]): string[] | false
     getShape(id: string): CanvasShape | null
     setShape(id: string, update: CanvasShapeUpdate): boolean
-    setShapes(updates: Array<{
-        id: string
-        changes: CanvasShapeUpdate
-    }>): boolean
+    setShapes(updates: CanvasShapeChange[]): boolean
     removeShapes(ids: string[]): boolean
     clear(): boolean
 

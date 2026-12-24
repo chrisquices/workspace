@@ -1,15 +1,15 @@
-import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { ToastReactiveConfig } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { ToastOptions, ToastEngine, ToastConfigFields, ToastState, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastReference, ToastTarget, ToastId, ToastEntry, ToastTimerKind, ToastPromiseOptions, ToastPromiseHandle } from "./types.js";
+import { callConsumer, createNotifier, createErrorReporter, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { ToastReactiveConfig } from "#headless/toast/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { ToastOptions, ToastEngine, ToastConfigFields, ToastState, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastReference, ToastTarget, ToastId, ToastEntry, ToastTimerKind, ToastPromiseOptions, ToastPromiseHandle } from "#headless/toast/types.js";
 
-export type { ToastConfigSnapshot, ToastId, ToastVariant, ToastStatus, ToastReference, ToastTarget, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastState, ToastError, ToastConfig, ToastReactiveConfig, ToastOptions, ToastPromiseOptions, ToastPromiseHandle, ToastEngine } from "./types.js";
+export type { ToastConfigSnapshot, ToastId, ToastVariant, ToastStatus, ToastReference, ToastTarget, ToastContent, ToastInput, ToastPatch, ToastSnapshot, ToastState, ToastError, ToastConfig, ToastReactiveConfig, ToastOptions, ToastPromiseOptions, ToastPromiseHandle, ToastEngine } from "#headless/toast/types.js";
 
 // The engine owns admission, expiry and automatic removal independently of rendering.
 // References identify a lifetime within this engine; delayed callers must retain both.
 export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngine<T> {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: hostElement, config: config } = options;
@@ -34,7 +34,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
             throw new TypeError(`createToaster: 'options' must be an object.`);
         }
 
-        if (options.element !== null && (!options.element || options.element.nodeType !== 1 || !options.element.ownerDocument)) {
+        if (options.element === undefined) {
             throw new TypeError(`createToaster: 'element' must be a DOM element or null.`);
         }
 
@@ -43,17 +43,25 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
 
     function validateConfig(update?: ConfigUpdate<keyof ToastConfigFields<T>>) {
+        if (!update && hostElement !== null && (!hostElement || hostElement.nodeType !== 1 || !hostElement.ownerDocument)) {
+            throw new TypeError(`createToaster: 'element' must be a DOM element or null.`);
+        }
+
         if (update) {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                maxVisible: configValues.maxVisible,
+                durationMs: configValues.durationMs,
+                removalDelayMs: configValues.removalDelayMs,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
                 ...(update.values as Partial<ToastConfigFields<T>>),
                 [update.key]: update.value,
             };
@@ -104,7 +112,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const configValues: ToastConfigFields<T> = {
         maxVisible: maxVisible,
         durationMs: durationMs,
@@ -117,11 +125,6 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
     function init() {
         try {
             registerAllEventListeners();
-            notifier.subscribe(function () {
-                if (configValues.onChange) {
-                    callConsumer(configValues.onChange, getState());
-                }
-            });
             notify();
         } catch (error) {
             destroy();
@@ -132,22 +135,26 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = [];
 
-    function registerEventListener(): void {
-
-        // Reserved by the shared engine layout; the host anchor is inert.
+    function registerEventListener(listener: () => void): void {
+        cleanups.push(notifier.subscribe(listener));
     }
 
     function registerAllEventListeners(): void {
 
-        // Consumers translate their own events into explicit engine actions.
+        // State — forward changes to the configured callback
+        registerEventListener(function () {
+            if (configValues.onChange) {
+                callConsumer(configValues.onChange, getState());
+            }
+        });
     }
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier<ToastState<T>, number>(getState);
     const subscribers = new Map<(state: ToastState<T>) => void, () => void>();
     let lastEmittedState: ToastState<T> | null = null;
@@ -222,7 +229,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<ToastConfigFields<T>, ToastReactiveConfig<T>>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -268,12 +275,12 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     // endregion
 
-    // region ----- Records ------------------------------------------------------------------------------------------------
+    // region --- Records ----------------------------------------------------------------------------------------------
     const entries = new Map<ToastId, ToastEntry<T>>();
     let nextId = 0;
     let nextGeneration = 0;
@@ -485,7 +492,11 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         const ordinaryDurationMs = patch.durationMs ?? entry.ordinaryDurationMs;
         const variant = patch.variant ?? previous.variant;
         const snapshot: ToastSnapshot<T> = {
-            ...previous,
+            id: previous.id,
+            generation: previous.generation,
+            status: previous.status,
+            removalDelayMs: previous.removalDelayMs,
+            paused: previous.paused,
             title: patch.title ?? previous.title,
             description: patch.description ?? previous.description,
             variant: variant,
@@ -514,7 +525,17 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     function getToastCopy(snapshot: ToastSnapshot<T>): ToastSnapshot<T> {
         return {
-            ...snapshot,
+            id: snapshot.id,
+            generation: snapshot.generation,
+            status: snapshot.status,
+            title: snapshot.title,
+            description: snapshot.description,
+            variant: snapshot.variant,
+            durationMs: snapshot.durationMs,
+            removalDelayMs: snapshot.removalDelayMs,
+            paused: snapshot.paused,
+            priority: snapshot.priority,
+            data: snapshot.data,
         };
     }
 
@@ -527,7 +548,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Queue --------------------------------------------------------------------------------------------------
+    // region --- Queue ------------------------------------------------------------------------------------------------
     const visibleIds: ToastId[] = [];
     const queuedIds: ToastId[] = [];
 
@@ -573,7 +594,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Timing -------------------------------------------------------------------------------------------------
+    // region --- Timing -----------------------------------------------------------------------------------------------
     function syncExpiry(entry: ToastEntry<T>, reset: boolean): void {
         if (entry.snapshot.status === "dismissing") return;
 
@@ -663,7 +684,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Pause and Resume ---------------------------------------------------------------------------------------
+    // region --- Pause and Resume -------------------------------------------------------------------------------------
     const pauseReasons = new Set<string>();
 
     function isPaused(entry: ToastEntry<T>): boolean {
@@ -758,7 +779,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Dismissal ----------------------------------------------------------------------------------------------
+    // region --- Dismissal --------------------------------------------------------------------------------------------
     function hideToast(target: ToastTarget): boolean {
         if (destroyed) return false;
 
@@ -848,7 +869,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Promises -----------------------------------------------------------------------------------------------
+    // region --- Promises ---------------------------------------------------------------------------------------------
     function createPromiseToast<TResult>(operation: PromiseLike<TResult> | (() => PromiseLike<TResult>), messages: ToastPromiseOptions<TResult, T>): ToastPromiseHandle<TResult> | null {
         if (destroyed) return null;
 
@@ -906,7 +927,8 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
         return {
             toast: {
-                ...reference,
+                id: reference.id,
+                generation: reference.generation,
             },
             promise: promise.then(
                 function (value) {
@@ -944,7 +966,11 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
             const nextVariant = captured.variant ?? variant;
 
             entry.snapshot = {
-                ...entry.snapshot,
+                id: entry.snapshot.id,
+                generation: entry.snapshot.generation,
+                status: entry.snapshot.status,
+                removalDelayMs: entry.snapshot.removalDelayMs,
+                paused: entry.snapshot.paused,
                 title: captured.title ?? "",
                 description: captured.description ?? "",
                 data: captured.data,
@@ -963,7 +989,8 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
             reportError("promise-content-failed", "A toast message could not be prepared.", {
                 toast: {
-                    ...reference,
+                    id: reference.id,
+                    generation: reference.generation,
                 },
                 error: error,
             });
@@ -985,7 +1012,7 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 

@@ -1,6 +1,6 @@
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { matchesVueComponentOrRoot } from "./matches-vue-component-or-root.js";
-import { isImportedLucideIcon } from "./is-imported-lucide-icon.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { matchesVueComponentOrRoot } from "#eslint/matches-vue-component-or-root.js";
+import { isImportedLucideIcon } from "#eslint/is-imported-lucide-icon.js";
 
 function meaningfulChildren(node) {
     return node.children.filter(function (child) {

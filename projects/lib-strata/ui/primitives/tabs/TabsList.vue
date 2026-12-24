@@ -3,8 +3,8 @@ import type { TabsListProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { TabsList } from "reka-ui";
-import { inputHeights } from "../input/index.js";
-import { cn } from "../../utils.js";
+import { inputHeights } from "#ui/primitives/input/index.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<TabsListProps & {
     class?: HTMLAttributes["class"]

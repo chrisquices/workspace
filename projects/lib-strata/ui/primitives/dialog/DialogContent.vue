@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import type { DialogContentEmits, DialogContentProps } from "reka-ui";
 import type { CSSProperties, HTMLAttributes } from "vue";
-import type { DraggableEngine, DraggableState } from "../../../headless/draggable/index.js";
-import { createDraggable } from "../../../headless/draggable/index.js";
+import type { DraggableEngine, DraggableState } from "#headless/draggable/index.js";
+import { createDraggable } from "#headless/draggable/index.js";
 import { X } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { DialogContent, DialogPortal, useForwardPropsEmits } from "reka-ui";
 import { computed, inject, onBeforeUnmount, ref, shallowRef, watch } from "vue";
-import { cn } from "../../utils.js";
-import { dialogProcessingKey } from "./context.js";
-import DialogClose from "./DialogClose.vue";
-import DialogOverlay from "./DialogOverlay.vue";
+import { cn } from "#ui/utils.js";
+import { dialogProcessingKey } from "#ui/primitives/dialog/context.js";
+import DialogClose from "#ui/primitives/dialog/DialogClose.vue";
+import DialogOverlay from "#ui/primitives/dialog/DialogOverlay.vue";
 
 defineOptions({
     inheritAttrs: false,

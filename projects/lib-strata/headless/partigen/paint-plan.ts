@@ -1,4 +1,4 @@
-import type { PaintGradient, PaintPass, PaintPath, PaintPlan, PaintPoint, PartigenShapeCommand } from "./types.js";
+import type { PaintGradient, PaintPass, PaintPath, PaintPlan, PaintPoint, PartigenShapeCommand } from "#headless/partigen/types.js";
 
 export const maxPaintDimension = 2048;
 
@@ -84,9 +84,15 @@ function getFill(value: unknown): string | PaintGradient {
     };
 }
 
+const commandLengths = new Map([
+    ["M", 3],
+    ["L", 3],
+    ["C", 7],
+    ["Z", 1],
+]);
+
 function getCommand(value: unknown): PartigenShapeCommand {
-    if (!Array.isArray(value) || !["M", "L", "C", "Z"].includes(value[0])
-        || value.length !== (value[0] === "Z" ? 1 : value[0] === "C" ? 7 : 3)) {
+    if (!Array.isArray(value) || value.length !== commandLengths.get(value[0])) {
         throw new TypeError(`Use M, L, C, or Z with the matching number of coordinates.`);
     }
 

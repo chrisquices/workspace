@@ -1,5 +1,5 @@
-import { hasAsChild } from "./match-component-structure.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import { hasAsChild } from "#eslint/match-component-structure.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 export function getComponentLabelContent(node) {
     if (!matchesVueComponentName(node, "Caption") || !hasAsChild(node)) {

@@ -2,8 +2,8 @@
 import type { HTMLAttributes } from "vue";
 import { CheckIcon } from "@lucide/vue";
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue";
-import { cn } from "../../utils.js";
-import { getAnswerKeyShortcuts, injectQuestionnaireItemContext } from "./useQuestionnaire.js";
+import { cn } from "#ui/utils.js";
+import { getAnswerKeyShortcuts, injectQuestionnaireItemContext } from "#ui/blocks/questionnaire/useQuestionnaire.js";
 
 const props = withDefaults(defineProps<{
 

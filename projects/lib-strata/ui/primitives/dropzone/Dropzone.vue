@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { Component, HTMLAttributes } from "vue";
 import { CloudUpload } from "@lucide/vue";
-import { Caption } from "../caption/index.js";
-import { DotLoader } from "../dot-loader/index.js";
-import { cn } from "../../utils.js";
+import { Caption } from "#ui/primitives/caption/index.js";
+import { DotLoader } from "#ui/primitives/dot-loader/index.js";
+import { cn } from "#ui/utils.js";
 
 const props = withDefaults(defineProps<{
     type: "fullscreen"

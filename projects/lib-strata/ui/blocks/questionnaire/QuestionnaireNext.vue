@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
-import type { ButtonVariants } from "../../primitives/button/index.js";
+import type { ButtonVariants } from "#ui/primitives/button/index.js";
 import { Primitive } from "reka-ui";
 import { computed } from "vue";
-import { cn } from "../../utils.js";
-import { buttonVariants } from "../../primitives/button/index.js";
-import { injectQuestionnaireRootContext } from "./useQuestionnaire.js";
+import { cn } from "#ui/utils.js";
+import { buttonVariants } from "#ui/primitives/button/index.js";
+import { injectQuestionnaireRootContext } from "#ui/blocks/questionnaire/useQuestionnaire.js";
 
 const props = withDefaults(defineProps<PrimitiveProps & {
     class?: HTMLAttributes["class"]

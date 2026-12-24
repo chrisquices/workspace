@@ -1,15 +1,15 @@
 <script lang="ts" setup>
 import type { CalendarRootEmits, CalendarRootProps, DateValue } from "reka-ui";
 import type { HTMLAttributes, Ref } from "vue";
-import type { LayoutTypes } from "./index.js";
+import type { LayoutTypes } from "#ui/primitives/calendar/index.js";
 import { getLocalTimeZone, today } from "@internationalized/date";
 import { createReusableTemplate, reactiveOmit, useVModel } from "@vueuse/core";
 import { CalendarRoot, useDateFormatter, useForwardPropsEmits } from "reka-ui";
 import { createYear, createYearRange, toDate } from "reka-ui/date";
 import { computed, toRaw } from "vue";
-import { cn } from "../../utils.js";
-import { NativeSelect, NativeSelectOption } from "../native-select/index.js";
-import { CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell, CalendarHeader, CalendarHeading, CalendarNextButton, CalendarPrevButton } from "./index.js";
+import { cn } from "#ui/utils.js";
+import { NativeSelect, NativeSelectOption } from "#ui/primitives/native-select/index.js";
+import { CalendarCell, CalendarCellTrigger, CalendarGrid, CalendarGridBody, CalendarGridHead, CalendarGridRow, CalendarHeadCell, CalendarHeader, CalendarHeading, CalendarNextButton, CalendarPrevButton } from "#ui/primitives/calendar/index.js";
 
 const props = withDefaults(defineProps<CalendarRootProps & { class?: HTMLAttributes["class"], layout?: LayoutTypes, yearRange?: DateValue[] }>(), {
     modelValue: undefined,

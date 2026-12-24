@@ -1,4 +1,4 @@
-import type { SelectionShortcutCoordinator, SelectionShortcutTarget } from "./types.js";
+import type { SelectionShortcutCoordinator, SelectionShortcutTarget } from "#headless/selection/types.js";
 
 const coordinators = new WeakMap<Document, SelectionShortcutCoordinator>();
 const editableSelector = "input, textarea, select, [role=\"textbox\"], [role=\"searchbox\"], [role=\"combobox\"]";
@@ -23,7 +23,7 @@ export function registerSelectionShortcuts(target: SelectionShortcutTarget): () 
 
     if (focused) registered.active = focused;
 
-    return function unregister() {
+    return function removeRegistration() {
         registered.targets.delete(target);
 
         if (registered.active === target) {
@@ -80,16 +80,17 @@ function createCoordinator(document: Document): SelectionShortcutCoordinator {
         active: null,
         destroy: destroy,
     };
+    const controller = new AbortController();
     const blockedEvents = new WeakSet<KeyboardEvent>();
 
-    function activate(event: Event) {
+    function setActiveTarget(event: Event) {
         const target = findTarget(coordinator, event.target as Node | null);
 
         if (target) coordinator.active = target;
     }
 
     // Remember overlays before their Escape handler can close and unmount them.
-    function captureKeydown(event: KeyboardEvent) {
+    function handleKeydownCapture(event: KeyboardEvent) {
         if (document.querySelector(overlaySelector)) {
             blockedEvents.add(event);
         }
@@ -123,17 +124,21 @@ function createCoordinator(document: Document): SelectionShortcutCoordinator {
         resolveTarget(coordinator)?.handleKeydown(event);
     }
 
-    function destroy() {
-        document.removeEventListener("pointerdown", activate, true);
-        document.removeEventListener("focusin", activate, true);
-        document.removeEventListener("keydown", captureKeydown, true);
-        document.removeEventListener("keydown", handleKeydown);
+    function registerEventListener<K extends keyof DocumentEventMap>(type: K, listener: (event: DocumentEventMap[K]) => void, capture = false) {
+        document.addEventListener(type, listener, {
+            capture: capture,
+            signal: controller.signal,
+        });
     }
 
-    document.addEventListener("pointerdown", activate, true);
-    document.addEventListener("focusin", activate, true);
-    document.addEventListener("keydown", captureKeydown, true);
-    document.addEventListener("keydown", handleKeydown);
+    function destroy() {
+        controller.abort();
+    }
+
+    registerEventListener("pointerdown", setActiveTarget, true);
+    registerEventListener("focusin", setActiveTarget, true);
+    registerEventListener("keydown", handleKeydownCapture, true);
+    registerEventListener("keydown", handleKeydown);
 
     return coordinator;
 }

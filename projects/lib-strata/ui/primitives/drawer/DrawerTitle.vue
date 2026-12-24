@@ -3,7 +3,7 @@ import type { DrawerTitleProps } from "vaul-vue";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { DrawerTitle } from "vaul-vue";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = defineProps<DrawerTitleProps & { class?: HTMLAttributes["class"] }>();
 

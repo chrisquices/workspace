@@ -3,8 +3,8 @@ import type { PrimitiveProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { Primitive } from "reka-ui";
 import { computed } from "vue";
-import { cn } from "../../utils.js";
-import { injectQuestionnaireRootContext } from "./useQuestionnaire.js";
+import { cn } from "#ui/utils.js";
+import { injectQuestionnaireRootContext } from "#ui/blocks/questionnaire/useQuestionnaire.js";
 
 const props = withDefaults(defineProps<PrimitiveProps & {
     class?: HTMLAttributes["class"]

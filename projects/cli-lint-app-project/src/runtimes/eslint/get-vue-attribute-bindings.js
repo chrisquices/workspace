@@ -1,5 +1,5 @@
-import { getStaticTemplateValue } from "./get-static-template-value.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { getStaticTemplateValue } from "#eslint/get-static-template-value.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 const bindings = new WeakMap();
 

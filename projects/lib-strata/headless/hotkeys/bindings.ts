@@ -1,4 +1,4 @@
-import type { HotkeyBinding, HotkeyShortcut } from "./types.js";
+import type { HotkeyBinding, HotkeyShortcut } from "#headless/hotkeys/types.js";
 
 type Modifier = "ctrl" | "alt" | "shift" | "meta" | "mod";
 
@@ -93,7 +93,7 @@ export function validateBindingShape(input: unknown, patch = false): asserts inp
     }
 }
 
-export function captureBinding(input: HotkeyBinding): CapturedBinding {
+function readBinding(input: HotkeyBinding): CapturedBinding {
     validateBindingShape(input);
 
     const value = Object.assign({}, input);
@@ -203,7 +203,7 @@ function parseShortcut(input: unknown): ParsedShortcut {
     });
 }
 
-export function matchesShortcut(shortcut: ParsedShortcut, event: KeyboardEvent, platform: "mac" | "standard"): boolean {
+function isShortcutMatch(shortcut: ParsedShortcut, event: KeyboardEvent, platform: "mac" | "standard"): boolean {
     const modifiers = shortcut.modifiers;
     const ctrl = modifiers.includes("ctrl") || (modifiers.includes("mod") && platform === "standard");
     const meta = modifiers.includes("meta") || (modifiers.includes("mod") && platform === "mac");
@@ -215,7 +215,7 @@ export function matchesShortcut(shortcut: ParsedShortcut, event: KeyboardEvent, 
         && event.altKey === modifiers.includes("alt") && (event.shiftKey === shift || (symbol && !shift));
 }
 
-export function describeShortcut(shortcut: ParsedShortcut, platform: "mac" | "standard"): HotkeyShortcut {
+function formatShortcut(shortcut: ParsedShortcut, platform: "mac" | "standard"): HotkeyShortcut {
     const modifiers = new Set(shortcut.modifiers.map(function (modifier) {
         if (modifier !== "mod") return modifier;
 
@@ -262,7 +262,7 @@ export function describeShortcut(shortcut: ParsedShortcut, platform: "mac" | "st
 }
 
 /** Inspect the event's path without relying on constructors from the current window. */
-export function inputCategory(event: KeyboardEvent): "editable" | "control" | null {
+function getInputCategory(event: KeyboardEvent): "editable" | "control" | null {
     let editableResolved = false;
 
     for (const target of event.composedPath()) {
@@ -305,3 +305,5 @@ export function inputCategory(event: KeyboardEvent): "editable" | "control" | nu
 
     return null;
 }
+
+export { readBinding as captureBinding, isShortcutMatch as matchesShortcut, formatShortcut as describeShortcut, getInputCategory as inputCategory };

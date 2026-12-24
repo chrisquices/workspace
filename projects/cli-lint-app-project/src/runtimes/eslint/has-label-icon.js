@@ -1,5 +1,5 @@
-import { nonIconExports } from "./is-imported-lucide-icon.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
+import { nonIconExports } from "#eslint/is-imported-lucide-icon.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
 
 
 // Dynamic bindings are accepted syntactically because the runtime component is unknown.

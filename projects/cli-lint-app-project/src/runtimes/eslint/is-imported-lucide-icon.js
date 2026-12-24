@@ -1,6 +1,6 @@
 import { camelize, capitalize, isHTMLTag, isMathMLTag, isSVGTag } from "@vue/shared";
-import { resolveImportOrigin } from "./resolve-import-origin.js";
-import { resolveVueTemplateBinding } from "./resolve-vue-template-binding.js";
+import { resolveImportOrigin } from "#eslint/resolve-import-origin.js";
+import { resolveVueTemplateBinding } from "#eslint/resolve-vue-template-binding.js";
 
 export const lucideSources = new Set(["@lucide/vue", "lucide-vue-next"]);
 

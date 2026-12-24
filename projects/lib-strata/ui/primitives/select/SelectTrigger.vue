@@ -4,8 +4,8 @@ import type { HTMLAttributes } from "vue";
 import { ChevronDown } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { SelectIcon, SelectTrigger, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
-import { inputHeights } from "../input/index.js";
+import { cn } from "#ui/utils.js";
+import { inputHeights } from "#ui/primitives/input/index.js";
 
 const props = withDefaults(
     defineProps<SelectTriggerProps & { class?: HTMLAttributes["class"], size?: keyof typeof inputHeights }>(),

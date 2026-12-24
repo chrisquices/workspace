@@ -1,9 +1,9 @@
-import { callConsumer, createNotifier } from "../core/index.js";
-import { getPartigenParticleDestinations } from "./geometry.js";
-import { applyPartigenParticleMotion, getPartigenParticleMotion } from "./motion.js";
-import { getPartigenBlendedFrame, parsePartigenDefinition } from "./character.js";
-import { getPartigenMatrixProduct, getPartigenPartBounds, getPartigenSceneFrame, getPartigenSceneParticles } from "./scene.js";
-import type { PartigenBounds, PartigenMatrix, PartigenPreparedScene, PartigenRenderPart, PartigenEllipse, PartigenExpression, PartigenGrain, PartigenMorph, PartigenObjectRuntimeOptions, PartigenObjectRuntime, PartigenParticle, PartigenPoint, PartigenRenderFrame, PartigenState } from "./types.js";
+import { callConsumer, createNotifier } from "#headless/core/index.js";
+import { getPartigenParticleDestinations } from "#headless/partigen/geometry.js";
+import { applyPartigenParticleMotion, getPartigenParticleMotion } from "#headless/partigen/motion.js";
+import { getPartigenBlendedFrame, parsePartigenDefinition } from "#headless/partigen/character.js";
+import { getPartigenMatrixProduct, getPartigenPartBounds, getPartigenSceneFrame, getPartigenSceneParticles } from "#headless/partigen/scene.js";
+import type { PartigenBounds, PartigenMatrix, PartigenPreparedScene, PartigenRenderPart, PartigenEllipse, PartigenExpression, PartigenGrain, PartigenMorph, PartigenObjectRuntimeOptions, PartigenObjectRuntime, PartigenParticle, PartigenPoint, PartigenRenderFrame, PartigenState } from "#headless/partigen/types.js";
 
 /** One object's simulation. Its scene supplies the environment, clock, and rendering. */
 export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions): PartigenObjectRuntime {
@@ -27,7 +27,9 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
         pose.outline = [];
         pose.eyes = [];
         pose.surfaceBounds = activeBounds;
-        pose.parts = activeScene.character ? characterPose : getPartigenSceneFrame(activeScene, reducedMotion ? 1 : 0);
+        const initialProgress = reducedMotion ? 1 : 0;
+
+        pose.parts = activeScene.character ? characterPose : getPartigenSceneFrame(activeScene, initialProgress);
         playback = activeScene.animation ? "playing" : "none";
 
         setParticleCount(Math.round(7000 * activeScene.factor * activeScene.factor));
@@ -35,7 +37,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
         syncSize();
     }
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier<PartigenState, number>(getState);
     const subscribers = new Map<(state: PartigenState) => void, () => void>();
     let lastEmittedState: PartigenState | null = null;
@@ -170,7 +172,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Rendering ----------------------------------------------------------------------------------------------
+    // region --- Rendering --------------------------------------------------------------------------------------------
     let width = environment.width;
     let height = environment.height;
     let scale = Math.min(1, Math.min(width, height) / 280);
@@ -234,7 +236,10 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     function getBounds(): PartigenBounds {
         const local = {
-            ...pose.surfaceBounds,
+            left: pose.surfaceBounds.left,
+            top: pose.surfaceBounds.top,
+            right: pose.surfaceBounds.right,
+            bottom: pose.surfaceBounds.bottom,
         };
 
         if (pose.solidity < 1) {
@@ -289,7 +294,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Body Geometry ------------------------------------------------------------------------------------------
+    // region --- Body Geometry ----------------------------------------------------------------------------------------
     const outline: number[] = [];
     const particles: PartigenParticle[] = [];
     const grains: PartigenGrain[] = [];
@@ -378,7 +383,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Shape Transformation -----------------------------------------------------------------------------------
+    // region --- Shape Transformation ---------------------------------------------------------------------------------
     let shape: PartigenState["shape"] = "body";
     let morph: PartigenMorph | null = null;
     let activeScene: PartigenPreparedScene | null = null;
@@ -571,11 +576,23 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
         const dissolving = progress < transition.dissolveEnd;
         const assembling = progress < transition.assembleEnd;
-        const phase = dissolving
-            ? progress / transition.dissolveEnd
-            : assembling ? (progress - transition.dissolveEnd) / (transition.assembleEnd - transition.dissolveEnd) : 1;
+        let phase;
 
-        pose.solidity = dissolving ? 1 - phase : assembling ? 0 : (progress - transition.assembleEnd) / (1 - transition.assembleEnd);
+        if (dissolving) {
+            phase = progress / transition.dissolveEnd;
+        } else if (assembling) {
+            phase = (progress - transition.dissolveEnd) / (transition.assembleEnd - transition.dissolveEnd);
+        } else {
+            phase = 1;
+        }
+
+        if (dissolving) {
+            pose.solidity = 1 - phase;
+        } else if (assembling) {
+            pose.solidity = 0;
+        } else {
+            pose.solidity = (progress - transition.assembleEnd) / (1 - transition.assembleEnd);
+        }
 
         if (!assembling) {
             pose.parts = current.parts;
@@ -791,7 +808,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Idle Animation -----------------------------------------------------------------------------------------
+    // region --- Idle Animation ---------------------------------------------------------------------------------------
     let reducedMotion = environment.reducedMotion;
     let animating = false;
     let elapsed = 0;
@@ -928,7 +945,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Bounce -------------------------------------------------------------------------------------------------
+    // region --- Bounce -----------------------------------------------------------------------------------------------
     let bounceStarted: number | null = null;
     const anticipationDuration = 0.18;
     const takeoffDuration = 0.1;
@@ -1013,7 +1030,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Movement -----------------------------------------------------------------------------------------------
+    // region --- Movement ---------------------------------------------------------------------------------------------
     let positionRatio: PartigenPoint = {
         x: options.x / width,
         y: options.y / height,
@@ -1082,7 +1099,8 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
         if (remaining < 0.001) {
             positionRatio = {
-                ...targetRatio,
+                x: targetRatio.x,
+                y: targetRatio.y,
             };
             targetRatio = null;
             return;
@@ -1091,7 +1109,8 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
         const fraction = Math.min(1, hopDistance * scale / remaining);
 
         hopFromRatio = {
-            ...positionRatio,
+            x: positionRatio.x,
+            y: positionRatio.y,
         };
         hopToRatio = {
             x: positionRatio.x + (targetRatio.x - positionRatio.x) * fraction,
@@ -1105,7 +1124,8 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
         if (getPositionDistance(targetRatio, positionRatio) < 0.001) {
             positionRatio = {
-                ...targetRatio,
+                x: targetRatio.x,
+                y: targetRatio.y,
             };
             targetRatio = null;
         } else {
@@ -1152,7 +1172,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Expressions --------------------------------------------------------------------------------------------
+    // region --- Expressions ------------------------------------------------------------------------------------------
     let expression: PartigenExpression = null;
     let curiosity = 0;
     let happiness = 0;
@@ -1245,7 +1265,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Attention ----------------------------------------------------------------------------------------------
+    // region --- Attention --------------------------------------------------------------------------------------------
     let attentionTarget: PartigenPoint | null = null;
     let gazeX = 0;
     let gazeY = 0;
@@ -1346,7 +1366,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Character Poses ----------------------------------------------------------------------------------------
+    // region --- Character Poses --------------------------------------------------------------------------------------
     let characterPose: PartigenRenderPart[] = [];
     let expressionFrom: PartigenRenderPart[] | null = null;
     let expressionTarget: PartigenRenderPart[] = [];
@@ -1465,7 +1485,7 @@ export function getPartigenObjectRuntime(options: PartigenObjectRuntimeOptions):
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 

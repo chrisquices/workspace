@@ -1,6 +1,7 @@
-import { getChainedMethods } from "./get-chained-methods.js";
+import { getChainedMethods } from "#eslint/get-chained-methods.js";
 
 function requiresMultilineLayout(node, sourceCode) {
+
     // Array layout requires multiline literals to retain their line breaks.
     if (node.type === "ArrayExpression" && node.loc.start.line !== node.loc.end.line) {
         return true;

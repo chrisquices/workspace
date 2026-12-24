@@ -1,9 +1,9 @@
-import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { ClipboardReactiveConfig } from "./types.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { ClipboardBlobAccess, ClipboardCapabilities, ClipboardCapturedRepresentation, ClipboardEngine, ClipboardMimeType, ClipboardNativeAccess, ClipboardNativeMethod, ClipboardOperation, ClipboardOperationTicket, ClipboardOptions, ClipboardConfigFields, ClipboardReadItem, ClipboardState, ClipboardWriteItem } from "./types.js";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { ClipboardReactiveConfig } from "#headless/clipboard/types.js";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { ClipboardBlobAccess, ClipboardCapabilities, ClipboardCapturedRepresentation, ClipboardEngine, ClipboardMimeType, ClipboardNativeAccess, ClipboardNativeMethod, ClipboardOperation, ClipboardOperationTicket, ClipboardOptions, ClipboardConfigFields, ClipboardReadItem, ClipboardState, ClipboardWriteItem } from "#headless/clipboard/types.js";
 
-export type { ClipboardConfigSnapshot, ClipboardCapabilities, ClipboardConfig, ClipboardEngine, ClipboardError, ClipboardMimeType, ClipboardOperation, ClipboardOptions, ClipboardReactiveConfig, ClipboardReadItem, ClipboardRepresentation, ClipboardState, ClipboardValue, ClipboardWriteItem } from "./types.js";
+export type { ClipboardConfigSnapshot, ClipboardCapabilities, ClipboardConfig, ClipboardEngine, ClipboardError, ClipboardMimeType, ClipboardOperation, ClipboardOptions, ClipboardReactiveConfig, ClipboardReadItem, ClipboardRepresentation, ClipboardState, ClipboardValue, ClipboardWriteItem } from "#headless/clipboard/types.js";
 
 /**
  * Native clipboard calls stay in the action's synchronous turn to preserve browser activation.
@@ -16,7 +16,7 @@ export type { ClipboardConfigSnapshot, ClipboardCapabilities, ClipboardConfig, C
  */
 export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: element, config: config } = options;
@@ -43,7 +43,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -53,7 +53,8 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
                 ...(update.values as Partial<ClipboardConfigFields>),
                 [update.key]: update.value,
             };
@@ -80,7 +81,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument = element.ownerDocument;
     const defaultView = ownerDocument.defaultView!;
     const configValues: ClipboardConfigFields = {
@@ -90,36 +91,35 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
     let destroyed = false;
 
     function init(): void {
-        registerAllEventListeners();
-
         capabilities = getCapabilities();
 
-        notifier.subscribe(function () {
-            if (!destroyed && onChange) {
-                callConsumer(onChange, getState());
-            }
-        });
+        registerAllEventListeners();
+
         notify();
     }
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = [];
 
-    function registerEventListener(): void {
-
-        // Required structural slot; this engine owns no DOM listeners.
+    function registerEventListener(listener: () => void): void {
+        cleanups.push(notifier.subscribe(listener));
     }
 
     function registerAllEventListeners(): void {
 
-        // The consumer calls actions from its own events; no clipboard listeners or polling are installed.
+        // State — forward changes to the configured callback
+        registerEventListener(function () {
+            if (!destroyed && onChange) {
+                callConsumer(onChange, getState());
+            }
+        });
     }
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     const notifier = createNotifier<ClipboardState, number>(getState);
     const subscribers = new Map<(state: ClipboardState) => void, () => void>();
     let lastEmittedState: ClipboardState | null = null;
@@ -189,7 +189,11 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
         return {
             config: configuration.getSnapshot(),
             capabilities: {
-                ...capabilities!,
+                secureContext: capabilities!.secureContext,
+                writeText: capabilities!.writeText,
+                readText: capabilities!.readText,
+                write: capabilities!.write,
+                read: capabilities!.read,
             },
             pending: activeOperation?.kind ?? null,
             destroyed: destroyed,
@@ -198,7 +202,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<ClipboardConfigFields, ClipboardReactiveConfig>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -238,7 +242,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     function handleOperationFailure(ticket: ClipboardOperationTicket): void {
@@ -274,7 +278,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     // endregion
 
-    // region ----- Capabilities -------------------------------------------------------------------------------------------
+    // region --- Capabilities -----------------------------------------------------------------------------------------
     let capabilities: ClipboardCapabilities | null = null;
 
     function getCapabilities(): ClipboardCapabilities {
@@ -370,7 +374,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     // endregion
 
-    // region ----- Operations ---------------------------------------------------------------------------------------------
+    // region --- Operations -------------------------------------------------------------------------------------------
     let activeOperation: ClipboardOperationTicket | null = null;
 
     function startOperation(kind: ClipboardOperation): ClipboardOperationTicket | null {
@@ -428,7 +432,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     // endregion
 
-    // region ----- Text ---------------------------------------------------------------------------------------------------
+    // region --- Text -------------------------------------------------------------------------------------------------
     function setClipboardText(text: string): Promise<boolean> {
         if (destroyed) return Promise.resolve(false);
 
@@ -523,7 +527,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     // endregion
 
-    // region ----- Rich Content -------------------------------------------------------------------------------------------
+    // region --- Rich Content -----------------------------------------------------------------------------------------
     let blobAccess: ClipboardBlobAccess | null = null;
 
     function setClipboardData(item: ClipboardWriteItem): Promise<boolean> {
@@ -702,7 +706,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
                 const blobType = Reflect.apply(blobAccess.type, value, []);
                 const blobSize = Reflect.apply(blobAccess.size, value, []);
 
-                valid = blobType === type && (type !== "image/png" || typeof blobSize === "number" && blobSize > 0);
+                valid = blobType === type && (type !== "image/png" || (typeof blobSize === "number" && blobSize > 0));
             }
         } catch {
 
@@ -805,7 +809,7 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 

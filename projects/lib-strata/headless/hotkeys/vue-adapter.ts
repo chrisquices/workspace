@@ -1,8 +1,8 @@
 import { computed, getCurrentScope, onScopeDispose, shallowReadonly, shallowRef, toValue, watch } from "vue";
 import type { MaybeRefOrGetter } from "vue";
-import { createHotkeys } from "./index.js";
-import type { HotkeyBinding, HotkeysConfig, HotkeysEngine, HotkeysState } from "./index.js";
-import { captureHotkeysConfig } from "./configuration.js";
+import { createHotkeys } from "#headless/hotkeys/index.js";
+import type { HotkeyBinding, HotkeysConfig, HotkeysEngine, HotkeysState } from "#headless/hotkeys/index.js";
+import { captureHotkeysConfig } from "#headless/hotkeys/configuration.js";
 
 export interface UseHotkeysOptions {
     config: MaybeRefOrGetter<HotkeysConfig>
@@ -10,7 +10,7 @@ export interface UseHotkeysOptions {
 }
 
 /** One engine per Vue scope; source configuration changes preserve registered bindings. */
-export function useHotkeys(options: UseHotkeysOptions) {
+function createHotkeysAdapter(options: UseHotkeysOptions) {
     if (!getCurrentScope()) {
         throw new TypeError(`useHotkeys requires an active Vue scope.`);
     }
@@ -26,7 +26,7 @@ export function useHotkeys(options: UseHotkeysOptions) {
     const destroyEngine = instance.destroy;
     let disposed = false;
 
-    instance.destroy = dispose;
+    instance.destroy = removeInstance;
 
     const stopWatching = watch(
         config,
@@ -52,9 +52,9 @@ export function useHotkeys(options: UseHotkeysOptions) {
         },
     );
 
-    onScopeDispose(dispose);
+    onScopeDispose(removeInstance);
 
-    function dispose(): void {
+    function removeInstance(): void {
         if (disposed) return;
 
         disposed = true;
@@ -87,3 +87,5 @@ function getChanges<T extends object>(value: T | undefined, previous: T | undefi
 
     return Object.keys(changes).length ? changes : undefined;
 }
+
+export { createHotkeysAdapter as useHotkeys };

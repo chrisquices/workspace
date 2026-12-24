@@ -1,7 +1,7 @@
-import { getUnreassignedVariableInitializer } from "./get-unreassigned-variable-initializer.js";
-import { resolveVariableBinding } from "./resolve-variable-binding.js";
-import { getStaticPropertyName } from "./get-static-property-name.js";
-import { unwrapExpression } from "./unwrap-expression.js";
+import { getUnreassignedVariableInitializer } from "#eslint/get-unreassigned-variable-initializer.js";
+import { resolveVariableBinding } from "#eslint/resolve-variable-binding.js";
+import { getStaticPropertyName } from "#eslint/get-static-property-name.js";
+import { unwrapExpression } from "#eslint/unwrap-expression.js";
 
 export function resolveImportOrigin(expression, sourceCode, seen = new Set()) {
     const node = unwrapExpression(expression);

@@ -1,7 +1,7 @@
 import { computed, nextTick, onScopeDispose, shallowReadonly, shallowRef, toValue, watch, watchPostEffect } from "vue";
 import type { MaybeRefOrGetter } from "vue";
-import { createSelection } from "./index.js";
-import type { SelectionConfig, SelectionEngine, SelectionState } from "./index.js";
+import { createSelection } from "#headless/selection/index.js";
+import type { SelectionConfig, SelectionEngine, SelectionState } from "#headless/selection/index.js";
 
 export interface UseSelectionOptions<TKey> {
     element: MaybeRefOrGetter<HTMLElement | null | undefined>
@@ -9,7 +9,7 @@ export interface UseSelectionOptions<TKey> {
 }
 
 /** Synchronize native selection configuration and preserve the engine when its element changes. */
-export function useSelection<TKey = string | number>(options: UseSelectionOptions<TKey>) {
+function createSelectionAdapter<TKey = string | number>(options: UseSelectionOptions<TKey>) {
     const element = computed(function () { return toValue(options.element) ?? null; });
     const engine = shallowRef<SelectionEngine<TKey> | null>(null);
     const state = shallowRef<SelectionState<TKey> | null>(null);
@@ -111,7 +111,7 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
     const selectedCount = computed(() => state.value?.selectedCount ?? 0);
     const selectedKeys = computed(() => new Set(selected.value));
 
-    function includesMultiple(key: TKey): boolean {
+    function hasMultiple(key: TKey): boolean {
         return selectedCount.value > 1 && selectedKeys.value.has(key);
     }
 
@@ -122,7 +122,7 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         selected: selected,
         selectedKeys: selectedKeys,
         selectedCount: selectedCount,
-        includesMultiple: includesMultiple,
+        includesMultiple: hasMultiple,
 
         clear() {
             return engine.value?.clear();
@@ -152,7 +152,7 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         },
 
         targets(key: TKey): TKey[] {
-            return includesMultiple(key) ? selected.value : [key];
+            return hasMultiple(key) ? selected.value : [key];
         },
 
         focusedIndex: computed(() => state.value?.focused ?? null),
@@ -160,3 +160,5 @@ export function useSelection<TKey = string | number>(options: UseSelectionOption
         marquee: computed(function () { return state.value?.marquee ?? null; }),
     };
 }
+
+export { createSelectionAdapter as useSelection };

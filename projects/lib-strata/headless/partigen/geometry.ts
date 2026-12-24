@@ -1,4 +1,4 @@
-import type { PartigenPoint, PartigenPreparedShape, PartigenShapeTransition, PartigenTriangle } from "./types.js";
+import type { PartigenPoint, PartigenPreparedShape, PartigenShapeTransition, PartigenTriangle } from "#headless/partigen/types.js";
 
 /** Parse the data contract without touching an engine or renderer. */
 export function parsePartigenShape(input: unknown): PartigenPreparedShape {
@@ -193,13 +193,29 @@ export function parseOutline(input: unknown): PartigenPoint[] {
         }
 
         const operation: unknown = command[0];
-        const expected = index === 0 ? ["M"] : index === input.length - 1 ? ["Z"] : ["L", "C"];
+        let expected;
+
+        if (index === 0) {
+            expected = ["M"];
+        } else if (index === input.length - 1) {
+            expected = ["Z"];
+        } else {
+            expected = ["L", "C"];
+        }
 
         if (typeof operation !== "string" || !expected.includes(operation)) {
             throw new TypeError(`${name} must use ${expected.join(" or ")}.`);
         }
 
-        const length = operation === "Z" ? 1 : operation === "C" ? 7 : 3;
+        let length;
+
+        if (operation === "Z") {
+            length = 1;
+        } else if (operation === "C") {
+            length = 7;
+        } else {
+            length = 3;
+        }
 
         if (command.length !== length) {
             throw new TypeError(`${name} must contain exactly ${length} entries.`);

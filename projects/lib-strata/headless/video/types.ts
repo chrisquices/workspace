@@ -274,14 +274,9 @@ export interface VideoReactiveConfigPlayback {
     muted: VideoConfigFields["muted"]
     rate: VideoConfigFields["playbackRate"]
     get autoplay(): VideoReactiveConfigPlaybackAutoplay
-    set autoplay(value: {
-        enabled?: VideoConfigInputFields["autoplayEnabled"]
-        muted?: VideoConfigInputFields["autoplayMutedEnabled"]
-    })
+    set autoplay(value: NonNullable<NonNullable<VideoConfig["playback"]>["autoplay"]>)
     get loop(): VideoReactiveConfigPlaybackLoop
-    set loop(value: {
-        enabled?: VideoConfigInputFields["loopEnabled"]
-    })
+    set loop(value: NonNullable<NonNullable<VideoConfig["playback"]>["loop"]>)
 }
 
 export interface VideoReactiveConfigThumbnails {
@@ -322,55 +317,23 @@ export interface VideoReactiveConfig {
     playerContainer: VideoConfigFields["playerContainer"]
     sources: VideoConfigFields["sources"]
     get playback(): VideoReactiveConfigPlayback
-    set playback(value: {
-        volume?: VideoConfigInputFields["volume"]
-        muted?: VideoConfigInputFields["muted"]
-        rate?: VideoConfigInputFields["playbackRate"]
-        autoplay?: {
-            enabled?: VideoConfigInputFields["autoplayEnabled"]
-            muted?: VideoConfigInputFields["autoplayMutedEnabled"]
-        }
-        loop?: {
-            enabled?: VideoConfigInputFields["loopEnabled"]
-        }
-    })
+    set playback(value: NonNullable<VideoConfig["playback"]>)
     poster?: VideoConfigFields["poster"]
     get thumbnails(): VideoReactiveConfigThumbnails
-    set thumbnails(value: {
-        src?: VideoConfigInputFields["thumbnails"]
-        scale?: VideoConfigInputFields["thumbnailScale"]
-    })
+    set thumbnails(value: NonNullable<VideoConfig["thumbnails"]>)
     captions: VideoConfigFields["captions"]
     caption: VideoConfigFields["caption"]
     get shortcuts(): VideoReactiveConfigShortcuts
-    set shortcuts(value: {
-        enabled?: VideoConfigInputFields["keyboardShortcutsEnabled"]
-        seekStep?: VideoConfigInputFields["keyboardSeekStep"]
-        volumeStep?: VideoConfigInputFields["keyboardVolumeStep"]
-    })
+    set shortcuts(value: NonNullable<VideoConfig["shortcuts"]>)
     get touchGestures(): VideoReactiveConfigTouchGestures
-    set touchGestures(value: {
-        enabled?: VideoConfigInputFields["touchGesturesEnabled"]
-    })
+    set touchGestures(value: NonNullable<VideoConfig["touchGestures"]>)
     mediaSession: VideoConfigFields["mediaSession"]
     get watchProgress(): VideoReactiveConfigWatchProgress
-    set watchProgress(value: {
-        enabled?: VideoConfigInputFields["watchProgressEnabled"]
-        saveInterval?: VideoConfigInputFields["watchProgressSaveInterval"]
-    })
+    set watchProgress(value: NonNullable<VideoConfig["watchProgress"]>)
     get persistSettings(): VideoReactiveConfigPersistSettings
-    set persistSettings(value: {
-        enabled?: VideoConfigInputFields["persistSettingsEnabled"]
-    })
+    set persistSettings(value: NonNullable<VideoConfig["persistSettings"]>)
     get events(): VideoReactiveConfigEvents
-    set events(value: {
-        onSingleClick?: VideoConfigInputFields["onSingleClick"]
-        onDoubleClick?: VideoConfigInputFields["onDoubleClick"]
-        onSingleTap?: VideoConfigInputFields["onSingleTap"]
-        onDoubleTap?: VideoConfigInputFields["onDoubleTap"]
-        onChange?: VideoConfigInputFields["onChange"]
-        onError?: VideoConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<VideoConfig["events"]>)
 }
 
 export type VideoConfigSnapshot = Readonly<Omit<VideoReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

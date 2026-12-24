@@ -1,8 +1,8 @@
-import { matchComponentStructure } from "./match-component-structure.js";
-import { getComponentStructureEntry } from "./get-component-structure-entry.js";
-import { walkComponentStructure } from "./walk-component-structure.js";
-import { getVueAttributeBindings } from "./get-vue-attribute-bindings.js";
-import { getComponentLabelContent } from "./get-component-label-content.js";
+import { matchComponentStructure } from "#eslint/match-component-structure.js";
+import { getComponentStructureEntry } from "#eslint/get-component-structure-entry.js";
+import { walkComponentStructure } from "#eslint/walk-component-structure.js";
+import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
+import { getComponentLabelContent } from "#eslint/get-component-label-content.js";
 
 const definitions = new Set();
 const labelsBySource = new WeakMap();

@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import type { GridItemLabelVariants } from "./index.js";
-import { computed } from "vue";
-import { cn } from "../../utils.js";
-import { gridItemLabelVariants } from "./index.js";
-import { TruncateMiddle } from "../truncate-middle/index.js";
-
-type GridItemLabelTruncate = boolean | "middle" | "end";
+import type { GridItemLabelVariants } from "#ui/primitives/grid/index.js";
+import { cn } from "#ui/utils.js";
+import { gridItemLabelVariants } from "#ui/primitives/grid/index.js";
+import { TruncateMiddle } from "#ui/primitives/truncate-middle/index.js";
 
 interface Props {
     class?: HTMLAttributes["class"]

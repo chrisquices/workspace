@@ -1,1 +1,1 @@
-export { default as Spacer } from "./Spacer.vue";
+export { default as Spacer } from "#ui/primitives/spacer/Spacer.vue";

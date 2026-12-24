@@ -1,16 +1,16 @@
-import SignalsmithStretchModule from "../../vendor/signalsmith-stretch/signalsmith-stretch.js";
-import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "../core/index.js";
-import type { ConfigUpdate } from "../core/index.js";
-import type { AudioConfigFields, AudioConfigValues, AudioReactiveConfig, AudioSource, AudioMediaSession, AudioState, AudioOptions, AudioEngine, StretchNode, SignalsmithStretchFactory, AudioWindow } from "./types.js";
+import { createMediaSessionSnapshot } from "#headless/core/media.js";
+import SignalsmithStretch from "signalsmith-stretch";
+import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
+import type { ConfigUpdate } from "lib-strata/headless/core";
+import type { AudioConfigFields, AudioConfigValues, AudioReactiveConfig, AudioSource, AudioMediaSession, AudioState, AudioOptions, AudioEngine, StretchNode, AudioWindow } from "#headless/audio/types.js";
 
-export type { AudioConfigSnapshot, AudioReactiveConfig, AudioSource, AudioArtwork, AudioMediaSession, AudioError, AudioState, AudioConfig, AudioOptions, AudioEngine } from "./types.js";
+export type { AudioConfigSnapshot, AudioReactiveConfig, AudioSource, AudioArtwork, AudioMediaSession, AudioError, AudioState, AudioConfig, AudioOptions, AudioEngine } from "#headless/audio/types.js";
 
-const SignalsmithStretch = SignalsmithStretchModule as SignalsmithStretchFactory;
 export const AUDIO_WAVEFORM_SIZE = 2048;
 
 export function createAudio(options: AudioOptions): AudioEngine {
 
-    // region ----- Configuration ------------------------------------------------------------------------------------------
+    // region --- Configuration ----------------------------------------------------------------------------------------
     validateOptions();
 
     const { element: audio, config: config } = options;
@@ -71,7 +71,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
 
         options = {
-            ...options,
+            element: options.element,
             config: captureEngineConfig(options.config, configurationLayout),
         };
     }
@@ -81,7 +81,20 @@ export function createAudio(options: AudioOptions): AudioEngine {
             if (destroyed) return false;
 
             const values = {
-                ...configValues,
+                audioId: configValues.audioId,
+                onChange: configValues.onChange,
+                onError: configValues.onError,
+                playerContainer: configValues.playerContainer,
+                autoplayEnabled: configValues.autoplayEnabled,
+                keyboardShortcutsEnabled: configValues.keyboardShortcutsEnabled,
+                keyboardSeekStep: configValues.keyboardSeekStep,
+                keyboardVolumeStep: configValues.keyboardVolumeStep,
+                mediaSession: configValues.mediaSession,
+                pitchShiftEnabled: configValues.pitchShiftEnabled,
+                waveformEnabled: configValues.waveformEnabled,
+                watchProgressEnabled: configValues.watchProgressEnabled,
+                watchProgressSaveInterval: configValues.watchProgressSaveInterval,
+                persistSettingsEnabled: configValues.persistSettingsEnabled,
                 sources: getSources(),
                 volume: getVolume(),
                 muted: isMuted(),
@@ -243,7 +256,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Init ---------------------------------------------------------------------------------------------------
+    // region --- Init -------------------------------------------------------------------------------------------------
     const ownerDocument = audio.ownerDocument;
     const browserNavigator = ownerDocument.defaultView?.navigator ?? null;
     let destroyed = false;
@@ -254,16 +267,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         keyboardShortcutsEnabled: keyboardShortcutsEnabled,
         keyboardSeekStep: keyboardSeekStep,
         keyboardVolumeStep: keyboardVolumeStep,
-        mediaSession: mediaSession
-            ? {
-                    ...mediaSession,
-                    artwork: mediaSession.artwork?.map(function (item) {
-                        return {
-                            ...item,
-                        };
-                    }),
-                }
-            : null,
+        mediaSession: createMediaSessionSnapshot(mediaSession),
         pitchShiftEnabled: pitchShiftEnabled,
         waveformEnabled: waveformEnabled,
         watchProgressEnabled: watchProgressEnabled,
@@ -306,7 +310,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         applyMediaSession();
 
         if (configValues.waveformEnabled && isPlaying()) {
-            preparePlaybackAudio();
+            createPlaybackAudio();
         }
 
         if (configValues.autoplayEnabled) {
@@ -322,7 +326,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Event Listeners ----------------------------------------------------------------------------------------
+    // region --- Event Listeners --------------------------------------------------------------------------------------
     const cleanups: (() => void)[] = []; // teardown functions, collected so everything can be undone at once
 
     let playerCleanup: (() => void) | null = null;
@@ -351,7 +355,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             audio,
             "play",
             function () {
-                preparePlaybackAudio();
+                createPlaybackAudio();
                 notify();
             },
         );
@@ -389,7 +393,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             audio,
             "seeking",
             function () {
-                disconnectWaveform();
+                removeWaveformConnection();
                 notify();
             },
         );
@@ -408,7 +412,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             audio,
             "pause",
             function () {
-                disconnectWaveform();
+                removeWaveformConnection();
                 setBuffering(false);
                 saveWatchProgress(true);
                 notify();
@@ -418,7 +422,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             audio,
             "ended",
             function () {
-                disconnectWaveform();
+                removeWaveformConnection();
                 setBuffering(false);
                 saveWatchProgress(true);
                 notify();
@@ -438,7 +442,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             audio,
             "waiting",
             function () {
-                disconnectWaveform();
+                removeWaveformConnection();
                 setBuffering(true);
                 notify();
             },
@@ -447,7 +451,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             audio,
             "stalled",
             function () {
-                disconnectWaveform();
+                removeWaveformConnection();
                 setBuffering(true);
                 notify();
             },
@@ -498,7 +502,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             audio,
             "error",
             function () {
-                disconnectWaveform();
+                removeWaveformConnection();
                 reportMediaError();
             },
         );
@@ -523,7 +527,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- State --------------------------------------------------------------------------------------------------
+    // region --- State ------------------------------------------------------------------------------------------------
     let stateChanged = false; // engine-owned primitives mark changes at their mutation sites
     let hasNotified = false;
     let observedMedia: ReturnType<typeof getMediaObservation>;
@@ -551,22 +555,60 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (!wrapped) {
             function callListener(state: AudioState) {
                 listener({
-                    ...state,
+                    config: state.config,
+                    source: state.source,
+                    paused: state.paused,
+                    ended: state.ended,
+                    playing: state.playing,
+                    buffering: state.buffering,
+                    seeking: state.seeking,
+                    live: state.live,
+                    currentTime: state.currentTime,
+                    currentTimeFormatted: state.currentTimeFormatted,
+                    duration: state.duration,
+                    durationFormatted: state.durationFormatted,
+                    remainingTime: state.remainingTime,
+                    remainingTimeFormatted: state.remainingTimeFormatted,
+                    volume: state.volume,
+                    volumeFormatted: state.volumeFormatted,
+                    muted: state.muted,
+                    playbackRate: state.playbackRate,
+                    loop: state.loop,
+                    abLoopStart: state.abLoopStart,
+                    abLoopEnd: state.abLoopEnd,
+                    abLoopStartFormatted: state.abLoopStartFormatted,
+                    abLoopEndFormatted: state.abLoopEndFormatted,
+                    abLoopReady: state.abLoopReady,
+                    abLoopPhase: state.abLoopPhase,
+                    autoplay: state.autoplay,
+                    autoplayAttempted: state.autoplayAttempted,
+                    autoplayBlocked: state.autoplayBlocked,
+                    keyboardShortcuts: state.keyboardShortcuts,
+                    persistSettings: state.persistSettings,
                     sources: state.sources.map(function (source) {
                         return {
-                            ...source,
+                            src: source.src,
+                            type: source.type,
                         };
                     }),
                     bufferedRanges: state.bufferedRanges.map(function (range) {
                         return {
-                            ...range,
+                            startPercent: range.startPercent,
+                            endPercent: range.endPercent,
                         };
                     }),
                     pitchShift: {
-                        ...state.pitchShift,
+                        supported: state.pitchShift.supported,
+                        enabled: state.pitchShift.enabled,
+                        active: state.pitchShift.active,
+                        semitones: state.pitchShift.semitones,
                     },
                     watchProgress: {
-                        ...state.watchProgress,
+                        enabled: state.watchProgress.enabled,
+                        restored: state.watchProgress.restored,
+                        savedTime: state.watchProgress.savedTime,
+                        savedTimeFormatted: state.watchProgress.savedTimeFormatted,
+                        watchedPercent: state.watchProgress.watchedPercent,
                     },
                 });
             }
@@ -697,7 +739,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Reactive Configuration ---------------------------------------------------------------------------------
+    // region --- Reactive Configuration -------------------------------------------------------------------------------
     const configuration = createEngineConfig<AudioConfigFields, AudioReactiveConfig>({
         layout: configurationLayout,
         excludeSnapshot: ["document", "source", "src", "sources"],
@@ -759,7 +801,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Error Handling -----------------------------------------------------------------------------------------
+    // region --- Error Handling ---------------------------------------------------------------------------------------
     let reportError = createErrorReporter(onError);
 
     function reportMediaError(playbackError: unknown = null) {
@@ -798,7 +840,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- State Readings -----------------------------------------------------------------------------------------
+    // region --- State Readings ---------------------------------------------------------------------------------------
     // Native media properties and storage can change outside this engine. Observe their published
 
     // primitives without formatting or serializing the full state; public reads always remain live.
@@ -1001,7 +1043,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Settings -----------------------------------------------------------------------------------------------
+    // region --- Settings ---------------------------------------------------------------------------------------------
     function setAudioId(value: string | undefined) {
         if (configValues.audioId === value) return;
 
@@ -1081,7 +1123,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Sources ------------------------------------------------------------------------------------------------
+    // region --- Sources ----------------------------------------------------------------------------------------------
     let sourceRevision = 0;
 
     function load(revision = ++sourceRevision): boolean {
@@ -1168,7 +1210,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Playback Controls --------------------------------------------------------------------------------------
+    // region --- Playback Controls ------------------------------------------------------------------------------------
     let buffering = false;
 
     function setBuffering(enabled: boolean) {
@@ -1193,7 +1235,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         const revision = sourceRevision;
 
-        preparePlaybackAudio();
+        createPlaybackAudio();
 
         if (destroyed || revision !== sourceRevision) {
             return false;
@@ -1397,7 +1439,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Playback Rate Controls ---------------------------------------------------------------------------------
+    // region --- Playback Rate Controls -------------------------------------------------------------------------------
     const minimumPlaybackRate = 0.5;
     const maximumPlaybackRate = 2;
     let playbackRateRevision = 0;
@@ -1454,7 +1496,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Loop Controls ------------------------------------------------------------------------------------------
+    // region --- Loop Controls ----------------------------------------------------------------------------------------
     function setLoop(enabled: boolean): boolean {
         if (destroyed) return false;
 
@@ -1480,7 +1522,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- AB Loop Controls ---------------------------------------------------------------------------------------
+    // region --- AB Loop Controls -------------------------------------------------------------------------------------
     let abLoopStart: number | null = null;
     let abLoopEnd = 0;
 
@@ -1488,18 +1530,18 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (destroyed) return false;
 
         // The numeric setter historically uses zero to reset A.
-        return updateAbLoopStart(parseAbLoopTime(value) || null);
+        return syncAbLoopStart(parseAbLoopTime(value) || null);
     }
 
-    function cycleAbLoop(): boolean {
+    function toggleAbLoop(): boolean {
         if (destroyed) return false;
         if (isAbLoopReady()) return clearAbLoop();
         if (abLoopStart !== null) return setAbLoopEnd();
 
-        return updateAbLoopStart(parseAbLoopTime(getCurrentTime()));
+        return syncAbLoopStart(parseAbLoopTime(getCurrentTime()));
     }
 
-    function updateAbLoopStart(time: number | null) {
+    function syncAbLoopStart(time: number | null) {
         if (abLoopStart === time) return true;
 
         abLoopStart = time;
@@ -1568,7 +1610,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Volume Controls ----------------------------------------------------------------------------------------
+    // region --- Volume Controls --------------------------------------------------------------------------------------
     function setVolume(value: number): boolean {
         if (destroyed) return false;
 
@@ -1650,7 +1692,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Autoplay Controls --------------------------------------------------------------------------------------
+    // region --- Autoplay Controls ------------------------------------------------------------------------------------
     let autoplayAttempted = false;
     let autoplayBlocked = false;
     let autoplayAttempt = 0;
@@ -1701,7 +1743,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             return false;
         }
 
-        preparePlaybackAudio();
+        createPlaybackAudio();
 
         if (destroyed || attempt !== autoplayAttempt) {
             return false;
@@ -1739,7 +1781,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Keyboard Shortcuts -------------------------------------------------------------------------------------
+    // region --- Keyboard Shortcuts -----------------------------------------------------------------------------------
     function setKeyboardShortcuts(enabled: boolean): boolean {
         if (destroyed) return false;
 
@@ -1896,7 +1938,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Media Session ------------------------------------------------------------------------------------------
+    // region --- Media Session ----------------------------------------------------------------------------------------
     function getMediaSessionState() {
         const enabled = configValues.mediaSession !== undefined && configValues.mediaSession !== null;
 
@@ -2080,7 +2122,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Persisted Settings -------------------------------------------------------------------------------------
+    // region --- Persisted Settings -----------------------------------------------------------------------------------
     const persistSettingsKey = "audio-settings";
 
     function getPersistedSettings() {
@@ -2193,7 +2235,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Watch Progress -----------------------------------------------------------------------------------------
+    // region --- Watch Progress ---------------------------------------------------------------------------------------
     let watchProgressRestored = false;
     let lastWatchProgressSaveTime = 0;
 
@@ -2319,7 +2361,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Web Audio Routing --------------------------------------------------------------------------------------
+    // region --- Web Audio Routing ------------------------------------------------------------------------------------
     let audioContext: AudioContext | null = null;
     let mediaElementSource: MediaElementAudioSourceNode | null = null;
     let playbackOutput: AudioNode | null = null;
@@ -2352,7 +2394,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
     }
 
-    function preparePlaybackAudio() {
+    function createPlaybackAudio() {
         if (configValues.waveformEnabled && !createAudioContext()) {
             reportWaveformError("waveform-unavailable", "Waveform analysis is unavailable in this browser.");
 
@@ -2370,7 +2412,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
 
         syncPitchOutput();
-        connectWaveform();
+        createWaveformConnection();
     }
 
     function isSourceCrossOrigin() {
@@ -2393,12 +2435,12 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
     }
 
-    function canRouteSource() {
+    function isSourceRoutable() {
         return Boolean(audio.crossOrigin || audio.hasAttribute?.("crossorigin")) || !isSourceCrossOrigin();
     }
 
     // A browser allows one source node for the lifetime of the element. Install an audible route immediately.
-    function ensurePlaybackOutput(context: AudioContext) {
+    function createPlaybackOutput(context: AudioContext) {
         if (playbackOutput) return playbackOutput;
 
         try {
@@ -2414,7 +2456,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         return playbackOutput;
     }
 
-    function routePitchOutput(node: StretchNode | null) {
+    function setPitchOutput(node: StretchNode | null) {
         const source = mediaElementSource;
         const context = audioContext;
 
@@ -2456,18 +2498,18 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function clearAudioGraph() {
-        disconnectWaveform();
+        removeWaveformConnection();
 
         if (mediaElementSource) {
             mediaElementSource.disconnect();
         }
 
         if (pendingPitchShiftNode) {
-            disposePitchNode(pendingPitchShiftNode);
+            removePitchNode(pendingPitchShiftNode);
         }
 
         if (pitchShiftNode) {
-            disposePitchNode(pitchShiftNode);
+            removePitchNode(pitchShiftNode);
         }
 
         if (audioContext) {
@@ -2491,7 +2533,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Waveform -----------------------------------------------------------------------------------------------
+    // region --- Waveform ---------------------------------------------------------------------------------------------
     let waveformAnalyser: AnalyserNode | null = null;
     let waveformError: string | null = null;
     let bassSpectrum: Float32Array<ArrayBuffer> | null = null;
@@ -2502,11 +2544,11 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
 
         configValues.waveformEnabled = enabled;
-        if (enabled && isPlaying()) preparePlaybackAudio();
+        if (enabled && isPlaying()) createPlaybackAudio();
         if (!enabled) resetWaveformSource();
     }
 
-    function reportWaveformError(id: string, message: string) {
+    function reportWaveformError(id: "waveform-cross-origin" | "waveform-source-tap-failed" | "waveform-unavailable", message: string) {
         if (waveformError === id) return;
 
         waveformError = id;
@@ -2515,12 +2557,12 @@ export function createAudio(options: AudioOptions): AudioEngine {
     }
 
     function resetWaveformSource() {
-        disconnectWaveform();
+        removeWaveformConnection();
 
         waveformError = null;
     }
 
-    function disconnectWaveform() {
+    function removeWaveformConnection() {
         if (!waveformAnalyser) return;
 
         playbackOutput?.disconnect(waveformAnalyser);
@@ -2528,7 +2570,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         waveformAnalyser = null;
     }
 
-    function canReadWaveform() {
+    function isWaveformReadable() {
         if (audio.readyState < audio.HAVE_CURRENT_DATA) {
             return false;
         }
@@ -2537,14 +2579,14 @@ export function createAudio(options: AudioOptions): AudioEngine {
             && isPlaying() && !isSeeking() && !isBuffering() && !audio.error;
     }
 
-    function connectWaveform() {
+    function createWaveformConnection() {
         const context = audioContext;
 
-        if (!context || waveformAnalyser || !canReadWaveform() || (!getSource() && !audio.srcObject)) {
+        if (!context || waveformAnalyser || !isWaveformReadable() || (!getSource() && !audio.srcObject)) {
             return;
         }
 
-        if (!canRouteSource()) {
+        if (!isSourceRoutable()) {
             reportWaveformError("waveform-cross-origin", "Waveform analysis requires CORS access to this audio source.");
 
             return;
@@ -2563,7 +2605,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
             analyser.fftSize = AUDIO_WAVEFORM_SIZE;
             analyser.smoothingTimeConstant = 0;
-            const output = ensurePlaybackOutput(context);
+            const output = createPlaybackOutput(context);
 
             if (!output) {
                 reportWaveformError("waveform-source-tap-failed", "The audio could not be connected to the waveform analyser.");
@@ -2586,7 +2628,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             throw new TypeError(`createAudio: waveform samples must be a Float32Array.`);
         }
 
-        if (!waveformAnalyser || !canReadWaveform() || samples.length === 0) {
+        if (!waveformAnalyser || !isWaveformReadable() || samples.length === 0) {
             samples.fill(0);
 
             return false;
@@ -2604,7 +2646,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
     function readBassLevel(): number {
         const analyser = waveformAnalyser;
 
-        if (!analyser || !audioContext || !canReadWaveform() || typeof analyser.getFloatFrequencyData !== "function") {
+        if (!analyser || !audioContext || !isWaveformReadable() || typeof analyser.getFloatFrequencyData !== "function") {
             return 0;
         }
 
@@ -2634,7 +2676,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Pitch Shifter ------------------------------------------------------------------------------------------
+    // region --- Pitch Shifter ----------------------------------------------------------------------------------------
     const minimumPitchSemitones = -12; // clamp floor — deeper than this is rarely musical
     const maximumPitchSemitones = 12; // clamp ceiling — higher than this is rarely musical
     let pitchSemitones = 0; // the requested shift in semitones (0 = no shift)
@@ -2794,7 +2836,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 return;
             }
 
-            failPitchNode(node, "pitch-shift-update-failed", "The pitch shift could not be applied.");
+            handlePitchFailure(node, "pitch-shift-update-failed", "The pitch shift could not be applied.");
         }
 
         try {
@@ -2813,25 +2855,25 @@ export function createAudio(options: AudioOptions): AudioEngine {
         return true;
     }
 
-    function disposePitchNode(node: StretchNode) {
+    function removePitchNode(node: StretchNode) {
         node.onprocessorerror = null;
 
         node.disconnect();
         node.port.close?.();
     }
 
-    function failPitchNode(node: StretchNode, id: string, message: string) {
+    function handlePitchFailure(node: StretchNode, id: "pitch-shift-cross-origin" | "pitch-shift-source-tap-failed" | "pitch-shift-update-failed" | "pitch-shift-worklet-failed", message: string) {
         if (destroyed || (node !== pitchShiftNode && node !== pendingPitchShiftNode)) {
             return;
         }
 
-        routePitchOutput(null);
+        setPitchOutput(null);
 
         pitchShiftNode = null;
         pendingPitchShiftNode = null;
         pitchShiftGraphPromise = null;
 
-        disposePitchNode(node);
+        removePitchNode(node);
         reportError(id, message);
         notify();
     }
@@ -2845,17 +2887,17 @@ export function createAudio(options: AudioOptions): AudioEngine {
         }
 
         if (!isPitchShiftEnabled() || getPitchSemitones() === 0) {
-            routePitchOutput(null);
+            setPitchOutput(null);
 
             return;
         }
 
         if (!getSource() && !audio.srcObject) return;
 
-        if (!canRouteSource()) {
-            failPitchNode(node, "pitch-shift-cross-origin", "This audio cannot be pitch shifted because its source comes from another site.");
-        } else if (!ensurePlaybackOutput(context) || !routePitchOutput(node)) {
-            failPitchNode(node, "pitch-shift-source-tap-failed", "The audio could not be routed through the pitch shifter.");
+        if (!isSourceRoutable()) {
+            handlePitchFailure(node, "pitch-shift-cross-origin", "This audio cannot be pitch shifted because its source comes from another site.");
+        } else if (!createPlaybackOutput(context) || !setPitchOutput(node)) {
+            handlePitchFailure(node, "pitch-shift-source-tap-failed", "The audio could not be routed through the pitch shifter.");
         }
     }
 
@@ -2868,7 +2910,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             return false;
         }
 
-        if (!canRouteSource()) {
+        if (!isSourceRoutable()) {
             reportError("pitch-shift-cross-origin", "This audio cannot be pitch shifted because its source comes from another site.");
 
             return false;
@@ -2876,7 +2918,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
         resumeAudioContext();
 
-        if (context.state === "running" && (getSource() || audio.srcObject) && !ensurePlaybackOutput(context)) {
+        if (context.state === "running" && (getSource() || audio.srcObject) && !createPlaybackOutput(context)) {
             reportError("pitch-shift-source-tap-failed", "The audio could not be routed through the pitch shifter.");
 
             return false;
@@ -2885,14 +2927,14 @@ export function createAudio(options: AudioOptions): AudioEngine {
         const node = await SignalsmithStretch(context);
 
         if (destroyed) {
-            disposePitchNode(node);
+            removePitchNode(node);
 
             return false;
         }
 
         pendingPitchShiftNode = node;
         node.onprocessorerror = function () {
-            failPitchNode(node, "pitch-shift-worklet-failed", "The pitch processor stopped.");
+            handlePitchFailure(node, "pitch-shift-worklet-failed", "The pitch processor stopped.");
         };
 
         try {
@@ -2904,7 +2946,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
             if (pendingPitchShiftNode === node) {
                 pendingPitchShiftNode = null;
 
-                disposePitchNode(node);
+                removePitchNode(node);
 
                 if (!destroyed && isPitchShiftEnabled()) {
                     reportError("pitch-shift-worklet-failed", "The pitch shifter could not be started.");
@@ -2928,7 +2970,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
 
     // endregion
 
-    // region ----- Destroy ------------------------------------------------------------------------------------------------
+    // region --- Destroy ----------------------------------------------------------------------------------------------
     function destroy(): void {
         if (destroyed) return;
 
@@ -2975,7 +3017,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         decreaseVolume: decreaseVolume,
         toggleMuted: toggleMuted,
         toggleLoop: toggleLoop,
-        cycleAbLoop: cycleAbLoop,
+        cycleAbLoop: toggleAbLoop,
         setAbLoopStart: setAbLoopStart,
         setAbLoopEnd: setAbLoopEnd,
         clearAbLoop: clearAbLoop,

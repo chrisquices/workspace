@@ -1,6 +1,6 @@
-import { cva, type VariantProps } from "../../utils.js";
+import { cva, type VariantProps } from "#ui/utils.js";
 
-export { default as Input } from "./Input.vue";
+export { default as Input } from "#ui/primitives/input/Input.vue";
 
 export const inputHeights = {
     '2xs': "h-control-height-2xs",

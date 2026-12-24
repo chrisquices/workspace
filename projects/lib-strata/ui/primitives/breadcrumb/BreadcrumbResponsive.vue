@@ -2,10 +2,14 @@
 import { computed, reactive, useTemplateRef, watch } from "vue";
 import type { HTMLAttributes } from "vue";
 import { useResizeObserver } from "@vueuse/core";
-import { cn } from "../../utils.js";
-import { BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "./index.js";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../dropdown-menu/index.js";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../tooltip/index.js";
+import { cn } from "#ui/utils.js";
+import { BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "#ui/primitives/breadcrumb/index.js";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "#ui/primitives/dropdown-menu/index.js";
+import { Tooltip, TooltipContent, TooltipTrigger } from "#ui/primitives/tooltip/index.js";
+
+type BreadcrumbLinkProps<T> = { item: T };
+
+type CurrentBreadcrumbProps<T> = { item: T, measuring: boolean };
 
 const props = defineProps<{
     items: readonly T[]
@@ -13,8 +17,8 @@ const props = defineProps<{
 }>();
 
 defineSlots<{
-    link(props: { item: T }): unknown
-    current?(props: { item: T, measuring: boolean }): unknown
+    link(props: BreadcrumbLinkProps<T>): unknown
+    current?(props: CurrentBreadcrumbProps<T>): unknown
     trailing?(): unknown
 }>();
 

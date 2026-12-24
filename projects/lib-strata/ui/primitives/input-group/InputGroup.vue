@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
 import { provide, toRef } from "vue";
-import type { InputVariants } from "../input/index.js";
-import { inputHeights } from "../input/index.js";
-import { cn } from "../../utils.js";
-import { inputGroupSizeKey } from "./context.js";
+import type { InputVariants } from "#ui/primitives/input/index.js";
+import { inputHeights } from "#ui/primitives/input/index.js";
+import { cn } from "#ui/utils.js";
+import { inputGroupSizeKey } from "#ui/primitives/input-group/context.js";
 
 const props = withDefaults(defineProps<{
     class?: HTMLAttributes["class"]

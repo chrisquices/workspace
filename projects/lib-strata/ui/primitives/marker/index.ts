@@ -1,10 +1,10 @@
-import { cva, type VariantProps } from "../../utils.js";
+import { cva, type VariantProps } from "#ui/utils.js";
 
-export { default as Marker } from "./Marker.vue";
+export { default as Marker } from "#ui/primitives/marker/Marker.vue";
 
-export { default as MarkerContent } from "./MarkerContent.vue";
+export { default as MarkerContent } from "#ui/primitives/marker/MarkerContent.vue";
 
-export { default as MarkerIcon } from "./MarkerIcon.vue";
+export { default as MarkerIcon } from "#ui/primitives/marker/MarkerIcon.vue";
 
 export const markerVariants = cva(
     "gap-2 text-sm text-foreground-muted [a]:hover:text-foreground [a]:underline-offset-3 [a]:underline [&_svg:not([class*='size-'])]:size-4 min-h-4 text-left group/marker relative flex w-full items-center",

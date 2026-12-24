@@ -4,8 +4,8 @@ import type { HTMLAttributes } from "vue";
 import { Search } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { ListboxFilter, useForwardProps } from "reka-ui";
-import { cn } from "../../utils.js";
-import { useCommand } from "./index.js";
+import { cn } from "#ui/utils.js";
+import { useCommand } from "#ui/primitives/command/index.js";
 
 defineOptions({
     inheritAttrs: false,

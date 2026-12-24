@@ -2,10 +2,10 @@
 import type { HTMLAttributes } from "vue";
 import { AudioWaveform, Gauge, Music, Pause, Play, Repeat, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch } from "vue";
-import { createAudio, type AudioArtwork, type AudioConfig, type AudioError, type AudioSource } from "../../../headless/audio/index.js";
-import { cn } from "../../utils.js";
-import { Button } from "../../primitives/button/index.js";
-import { Slider } from "../../primitives/slider/index.js";
+import { createAudio, type AudioArtwork, type AudioConfig, type AudioError, type AudioSource } from "#headless/audio/index.js";
+import { cn } from "#ui/utils.js";
+import { Button } from "#ui/primitives/button/index.js";
+import { Slider } from "#ui/primitives/slider/index.js";
 
 const props = withDefaults(defineProps<{
     size?: "full" | "compact" | "square"
@@ -161,6 +161,17 @@ const isPlaying = computed(() => !!state.value?.playing);
 const isMuted = computed(() => !!state.value?.muted);
 const isLooping = computed(() => !!state.value?.loop);
 const abLoopPhase = computed(() => state.value?.abLoopPhase ?? "idle");
+const abLoopLabel = computed(() => {
+    if (abLoopPhase.value === "idle") {
+        return "Set A-B loop start";
+    }
+
+    if (abLoopPhase.value === "pending") {
+        return "Set A-B loop end";
+    }
+
+    return "Clear A-B loop";
+});
 const currentTimeFormatted = computed(() => state.value?.currentTimeFormatted ?? "0:00");
 const duration = computed(() => state.value?.duration ?? 0);
 const durationFormatted = computed(() => state.value?.durationFormatted ?? "0:00");
@@ -302,8 +313,8 @@ const volumeIcon = computed(() => {
                         variant="ghost"
                         size="icon"
                         :class="cn('rounded-full text-sm', abLoopPhase !== 'idle' ? 'bg-primary/15 text-primary hover:bg-primary/15' : 'text-foreground')"
-                        :aria-label="abLoopPhase === 'idle' ? 'Set A-B loop start' : abLoopPhase === 'pending' ? 'Set A-B loop end' : 'Clear A-B loop'"
-                        :title="abLoopPhase === 'idle' ? 'Set A-B loop start' : abLoopPhase === 'pending' ? 'Set A-B loop end' : 'Clear A-B loop'"
+                        :aria-label="abLoopLabel"
+                        :title="abLoopLabel"
                         @click="cycleAB"
                     >
                         A·B
@@ -507,8 +518,8 @@ const volumeIcon = computed(() => {
                     variant="ghost"
                     size="icon"
                     :class="cn('rounded-full text-sm font-semibold', abLoopPhase !== 'idle' ? 'bg-primary/15 text-primary hover:bg-primary/15' : 'text-foreground')"
-                    :aria-label="abLoopPhase === 'idle' ? 'Set A-B loop start' : abLoopPhase === 'pending' ? 'Set A-B loop end' : 'Clear A-B loop'"
-                    :title="abLoopPhase === 'idle' ? 'Set A-B loop start' : abLoopPhase === 'pending' ? 'Set A-B loop end' : 'Clear A-B loop'"
+                    :aria-label="abLoopLabel"
+                    :title="abLoopLabel"
                     @click="cycleAB"
                 >
                     A·B

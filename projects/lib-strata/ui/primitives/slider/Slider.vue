@@ -3,7 +3,7 @@ import type { SliderRootEmits, SliderRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack, useForwardPropsEmits } from "reka-ui";
-import { cn } from "../../utils.js";
+import { cn } from "#ui/utils.js";
 
 const props = withDefaults(defineProps<SliderRootProps & {
     class?: HTMLAttributes["class"]
@@ -55,7 +55,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
             :class="cn(
                 'ring-ring/50 block shrink-0 rounded-full border shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50',
                 props.variant === 'accent' ? 'border-accent bg-accent' : 'border-primary bg-white',
-                props.size === 'sm' ? 'size-3' : 'size-4',
+                { 'size-3': props.size === 'sm', 'size-4': props.size !== 'sm' },
             )"
         />
     </SliderRoot>

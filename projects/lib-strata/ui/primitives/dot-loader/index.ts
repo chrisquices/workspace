@@ -1,1 +1,1 @@
-export { default as DotLoader } from "./DotLoader.vue";
+export { default as DotLoader } from "#ui/primitives/dot-loader/DotLoader.vue";

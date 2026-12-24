@@ -5,9 +5,9 @@ import { X } from "@lucide/vue";
 import { reactiveOmit } from "@vueuse/core";
 import { DialogClose, DialogContent, DialogPortal, useForwardPropsEmits } from "reka-ui";
 import { computed, inject } from "vue";
-import { cn } from "../../utils.js";
-import { sheetPortalToKey } from "./context.js";
-import SheetOverlay from "./SheetOverlay.vue";
+import { cn } from "#ui/utils.js";
+import { sheetPortalToKey } from "#ui/primitives/sheet/context.js";
+import SheetOverlay from "#ui/primitives/sheet/SheetOverlay.vue";
 
 interface SheetContentProps extends DialogContentProps {
     class?: HTMLAttributes["class"]

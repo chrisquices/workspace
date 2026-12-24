@@ -322,23 +322,11 @@ export interface TextToSpeechReactiveConfigEvents {
 
 export interface TextToSpeechReactiveConfig {
     get voice(): TextToSpeechReactiveConfigVoice
-    set voice(value: {
-        uri?: TextToSpeechConfigInputFields["voiceURI"]
-        lang?: TextToSpeechConfigInputFields["lang"]
-        loadTimeoutMs?: TextToSpeechConfigInputFields["voiceLoadTimeoutMs"]
-    })
+    set voice(value: NonNullable<TextToSpeechConfig["voice"]>)
     get speech(): TextToSpeechReactiveConfigSpeech
-    set speech(value: {
-        rate?: TextToSpeechConfigInputFields["rate"]
-        pitch?: TextToSpeechConfigInputFields["pitch"]
-        volume?: TextToSpeechConfigInputFields["volume"]
-    })
+    set speech(value: NonNullable<TextToSpeechConfig["speech"]>)
     get events(): TextToSpeechReactiveConfigEvents
-    set events(value: {
-        onChange?: TextToSpeechConfigInputFields["onChange"]
-        onBoundary?: TextToSpeechConfigInputFields["onBoundary"]
-        onError?: TextToSpeechConfigInputFields["onError"]
-    })
+    set events(value: NonNullable<TextToSpeechConfig["events"]>)
 }
 
 export type TextToSpeechConfigSnapshot = Readonly<Omit<TextToSpeechReactiveConfig, "events" | "document" | "source" | "src" | "sources">>;

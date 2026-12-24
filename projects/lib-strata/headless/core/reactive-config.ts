@@ -1,5 +1,5 @@
-import { createConfigUpdater } from "./config-updates.js";
-import type { ConfigUpdate, ReactiveConfigController, ReactiveConfigOptions } from "./types.js";
+import { createConfigUpdater } from "#headless/core/config-updates.js";
+import type { ConfigUpdate, ReactiveConfigController, ReactiveConfigOptions } from "#headless/core/types.js";
 
 export function createReactiveConfig<T extends object>(options: ReactiveConfigOptions<T>): ReactiveConfigController<T> {
     const views = new Map<string, object>();
@@ -78,10 +78,29 @@ export function createReactiveConfig<T extends object>(options: ReactiveConfigOp
         const handler = options.apply && Object.hasOwn(options.apply, update.key) ? options.apply[update.key] : undefined;
 
         if (handler) {
-            handler(update.value as T[typeof update.key], {
-                ...update,
+            const applied: typeof update = {
+                key: update.key,
+                value: update.value,
                 path: update.applyPath ?? update.path,
-            });
+            };
+
+            if (Object.hasOwn(update, "previous")) {
+                applied.previous = update.previous;
+            }
+
+            if (Object.hasOwn(update, "applyPath")) {
+                applied.applyPath = update.applyPath;
+            }
+
+            if (Object.hasOwn(update, "values")) {
+                applied.values = update.values;
+            }
+
+            if (Object.hasOwn(update, "patches")) {
+                applied.patches = update.patches;
+            }
+
+            handler(update.value as T[typeof update.key], applied);
         } else if (!Object.is(options.values[update.key], update.value)) {
             Reflect.set(options.values, update.key, update.value);
             options.notify();

@@ -8,7 +8,7 @@ function isCall(statement, name) {
         && call.callee.type === "Identifier" && call.callee.name === name;
 }
 
-function isDestructuring(statement, name) {
+function isDestructuring(statement, name, optionsType) {
     if (statement?.type !== "VariableDeclaration" || !["const", "let"].includes(statement.kind) || statement.declarations.length !== 1) {
         return false;
     }
@@ -25,14 +25,18 @@ function isDestructuring(statement, name) {
 
     if (name !== "options") return true;
 
-    const properties = declaration.id.properties;
+    const keys = new Set();
 
-    return properties.length === 2 && ["element", "config"].every(function (key) {
-        return (properties.some(function (property) {
-            return (property.type === "Property"
-                && !property.computed && (property.key.type === "Identifier" ? property.key.name : property.key.value) === key);
-        }));
-    });
+    for (const property of declaration.id.properties) {
+        if (property.type !== "Property" || property.computed) return false;
+
+        const key = property.key.name ?? property.key.value;
+
+        if (typeof key !== "string" || keys.has(key) || !optionsType.getProperty(key)) return false;
+        keys.add(key);
+    }
+
+    return keys.has("config") && (!optionsType.getProperty("element") || keys.has("element"));
 }
 
 function isFunction(statement, name) {
@@ -52,7 +56,7 @@ export default {
         schema: [],
         messages: {
             first: "Place exactly one Configuration region as the first content inside the factory.",
-            structure: "Configuration must contain only validateOptions();, const destructuring of only element and config from options, const or let destructuring of config, validateConfig();, function validateOptions() {}, and function validateConfig() {}, in that order. validateConfig may accept one optional update parameter. Close the region after those declarations.",
+            structure: "Configuration must contain only validateOptions();, const destructuring of config, element when declared, and any other declared fields from options, const or let destructuring of config, validateConfig();, function validateOptions() {}, and function validateConfig() {}, in that order. validateConfig may accept one optional update parameter. Close the region after those declarations.",
             spacing: "Use {{count}} blank line(s) {{position}}; do not insert other comments or content in that gap.",
         },
     },
@@ -114,9 +118,12 @@ export default {
             }
 
             const contents = statements.filter(function (statement) { return (statement.range[0] > opening.range[1] && statement.range[0] < closing.range[0]); });
-            const valid = contents.length === 6 && contents.every(function (statement) { return (statement.range[1] < closing.range[0]); })
+            const services = source.parserServices;
+            const parameter = services.esTreeNodeToTSNodeMap.get(node.params[0]);
+            const optionsType = parameter && services.program.getTypeChecker().getTypeAtLocation(parameter);
+            const valid = optionsType && contents.length === 6 && contents.every(function (statement) { return (statement.range[1] < closing.range[0]); })
                 && isCall(contents[0], "validateOptions")
-                && isDestructuring(contents[1], "options")
+                && isDestructuring(contents[1], "options", optionsType)
                 && isDestructuring(contents[2], "config")
                 && isCall(contents[3], "validateConfig")
                 && isFunction(contents[4], "validateOptions")

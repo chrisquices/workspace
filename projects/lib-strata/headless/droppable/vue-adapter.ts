@@ -1,7 +1,7 @@
 import { computed, nextTick, shallowReadonly, shallowRef, toValue, watch, watchPostEffect } from "vue";
 import type { MaybeRefOrGetter } from "vue";
-import { createDroppable } from "./index.js";
-import type { DroppableConfig, DroppableEngine, DroppableState } from "./index.js";
+import { createDroppable } from "#headless/droppable/index.js";
+import type { DroppableConfig, DroppableEngine, DroppableState } from "#headless/droppable/index.js";
 
 export interface UseDroppableOptions<TPayload, TTarget> {
     element: MaybeRefOrGetter<HTMLElement | null | undefined>
@@ -9,7 +9,7 @@ export interface UseDroppableOptions<TPayload, TTarget> {
 }
 
 /** Bind the native drag engine to a Vue scope; targets use the engine's own binding API. */
-export function useDroppable<TPayload = unknown, TTarget = unknown>(options: UseDroppableOptions<TPayload, TTarget>) {
+function createDroppableAdapter<TPayload = unknown, TTarget = unknown>(options: UseDroppableOptions<TPayload, TTarget>) {
     const engine = shallowRef<DroppableEngine<TPayload, TTarget> | null>(null);
     const state = shallowRef<DroppableState<TPayload, TTarget> | null>(null);
     const config = computed(function (): DroppableConfig<TPayload, TTarget> {
@@ -37,23 +37,15 @@ export function useDroppable<TPayload = unknown, TTarget = unknown>(options: Use
         if (!root) return;
 
         let active = true;
-        let instance: DroppableEngine<TPayload, TTarget> | null = null;
-        let unsubscribe: (() => void) | undefined;
 
         onCleanup(function () {
             active = false;
-
-            unsubscribe?.();
-            instance?.destroy();
-
-            engine.value = null;
-            state.value = null;
         });
         await nextTick();
 
         if (!active) return;
 
-        instance = createDroppable<TPayload, TTarget>({
+        const instance = createDroppable<TPayload, TTarget>({
             element: root,
             config: config.value,
         });
@@ -64,7 +56,16 @@ export function useDroppable<TPayload = unknown, TTarget = unknown>(options: Use
             return;
         }
 
-        unsubscribe = instance.subscribe(function (value) { state.value = value; });
+        const unsubscribe = instance.subscribe(function (value) { state.value = value; });
+
+        onCleanup(function () {
+            unsubscribe();
+            instance.destroy();
+
+            engine.value = null;
+            state.value = null;
+        });
+
         engine.value = instance;
         state.value = instance.getState();
     });
@@ -86,3 +87,5 @@ export function useDroppable<TPayload = unknown, TTarget = unknown>(options: Use
         state: shallowReadonly(state),
     };
 }
+
+export { createDroppableAdapter as useDroppable };

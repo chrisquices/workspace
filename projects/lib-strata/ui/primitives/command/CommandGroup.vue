@@ -4,9 +4,9 @@ import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { ListboxGroup, ListboxGroupLabel, useId } from "reka-ui";
 import { computed, onMounted, onUnmounted } from "vue";
-import { Caption } from "../caption/index.js";
-import { cn } from "../../utils.js";
-import { provideCommandGroupContext, useCommand } from "./index.js";
+import { Caption } from "#ui/primitives/caption/index.js";
+import { cn } from "#ui/utils.js";
+import { provideCommandGroupContext, useCommand } from "#ui/primitives/command/index.js";
 
 const props = defineProps<ListboxGroupProps & {
     class?: HTMLAttributes["class"]

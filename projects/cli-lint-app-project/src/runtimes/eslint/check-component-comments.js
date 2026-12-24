@@ -1,12 +1,12 @@
-import { getPreviousNonWhitespaceToken } from "./get-previous-non-whitespace-token.js";
-import { matchComponentStructure } from "./match-component-structure.js";
-import { getComponentStructureEntry } from "./get-component-structure-entry.js";
-import { walkComponentStructure } from "./walk-component-structure.js";
-import { matchesVueComponentName } from "./matches-vue-component-name.js";
-import { getVueAttributeBindings } from "./get-vue-attribute-bindings.js";
-import { isImportedLucideIcon } from "./is-imported-lucide-icon.js";
-import { getComponentLabel } from "./get-component-label.js";
-import { toTitleCase } from "./title-case.js";
+import { getPreviousNonWhitespaceToken } from "#eslint/get-previous-non-whitespace-token.js";
+import { matchComponentStructure } from "#eslint/match-component-structure.js";
+import { getComponentStructureEntry } from "#eslint/get-component-structure-entry.js";
+import { walkComponentStructure } from "#eslint/walk-component-structure.js";
+import { matchesVueComponentName } from "#eslint/matches-vue-component-name.js";
+import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
+import { isImportedLucideIcon } from "#eslint/is-imported-lucide-icon.js";
+import { getComponentLabel } from "#eslint/get-component-label.js";
+import { toTitleCase } from "#eslint/title-case.js";
 
 const commentBans = new WeakMap();
 

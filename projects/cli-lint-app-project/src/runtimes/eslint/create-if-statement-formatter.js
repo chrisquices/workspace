@@ -1,4 +1,4 @@
-import { isLineDirective } from "./is-line-directive.js";
+import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export function createIfStatementFormatter(context) {
     const sourceCode = context.sourceCode;

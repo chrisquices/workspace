@@ -3,8 +3,8 @@ import type { ScrollAreaRootProps } from "reka-ui";
 import type { HTMLAttributes } from "vue";
 import { reactiveOmit } from "@vueuse/core";
 import { ScrollAreaCorner, ScrollAreaRoot, ScrollAreaViewport } from "reka-ui";
-import { cn } from "../../utils.js";
-import ScrollBar from "./ScrollBar.vue";
+import { cn } from "#ui/utils.js";
+import ScrollBar from "#ui/primitives/scroll-area/ScrollBar.vue";
 
 const props = defineProps<ScrollAreaRootProps & { class?: HTMLAttributes["class"] }>();
 

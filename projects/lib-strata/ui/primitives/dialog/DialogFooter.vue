@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue";
-import { cn } from "../../utils.js";
-import { Button } from "../button/index.js";
-import DialogClose from "./DialogClose.vue";
+import { cn } from "#ui/utils.js";
+import { Button } from "#ui/primitives/button/index.js";
+import DialogClose from "#ui/primitives/dialog/DialogClose.vue";
 
 const props = withDefaults(defineProps<{
     class?: HTMLAttributes["class"]

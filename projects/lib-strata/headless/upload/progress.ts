@@ -1,4 +1,4 @@
-import type { UploadProgress } from "./types.js";
+import type { UploadProgress } from "#headless/upload/types.js";
 
 interface TransferSample {
     time: number
@@ -58,7 +58,7 @@ export function createMeter(now: number): TransferMeter {
 }
 
 /** Sample cumulative counters; retain the boundary needed for a five-second rolling average. */
-export function measureRate(meter: TransferMeter, loaded: number, now: number): number | null {
+function getTransferRate(meter: TransferMeter, loaded: number, now: number): number | null {
     if (!meter.observed) return null;
 
     const samples = meter.samples;
@@ -121,7 +121,7 @@ export function createProgress(values: ProgressValues): UploadProgress {
     });
 }
 
-export function emptyProgress(): UploadProgress {
+function createEmptyProgress(): UploadProgress {
     return createProgress({
         loaded: 0,
         total: null,
@@ -160,3 +160,5 @@ function formatSpeed(bytes: number): string {
     }
     return `${speedNumber.format(bytes)} ${units[unit]}`;
 }
+
+export { getTransferRate as measureRate, createEmptyProgress as emptyProgress };

@@ -18,12 +18,12 @@
 // text, entities, and surrounding whitespace. Mixed content stays manual.
 
 import { normalizeClass } from "@vue/shared";
-import { getVueAttributeBindings } from "./get-vue-attribute-bindings.js";
-import { isImportedLucideIcon } from "./is-imported-lucide-icon.js";
-import { isDynamicLabelIcon } from "./has-label-icon.js";
-import { getComponentLabel } from "./get-component-label.js";
-import { getComponentLabelContent } from "./get-component-label-content.js";
-import { checkTitleCase, titleCaseMessage } from "./title-case.js";
+import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
+import { isImportedLucideIcon } from "#eslint/is-imported-lucide-icon.js";
+import { isDynamicLabelIcon } from "#eslint/has-label-icon.js";
+import { getComponentLabel } from "#eslint/get-component-label.js";
+import { getComponentLabelContent } from "#eslint/get-component-label-content.js";
+import { checkTitleCase, titleCaseMessage } from "#eslint/title-case.js";
 
 function isNamedSlot(node) {
     if (node.type !== "VElement" || node.rawName !== "template") {

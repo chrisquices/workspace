@@ -1,4 +1,4 @@
-import { lucideSources, nonIconExports } from "./is-imported-lucide-icon.js";
+import { lucideSources, nonIconExports } from "#eslint/is-imported-lucide-icon.js";
 
 export function getImportedLucideIcons(program) {
     const names = new Set();
