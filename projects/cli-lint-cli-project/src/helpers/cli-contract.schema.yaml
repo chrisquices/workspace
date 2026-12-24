@@ -8,12 +8,13 @@ properties:
   metadata:
     type: object
     additionalProperties: false
-    required: [id, title, description]
+    required: [id, title, description, is_public_repo]
     properties:
       id: { type: string, pattern: '^urn:cli-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
       title: { $ref: '#/$defs/text' }
       description: { $ref: '#/$defs/text' }
       long_description: { $ref: '#/$defs/text' }
+      is_public_repo: { type: boolean }
       tech_stack:
         type: array
         items:

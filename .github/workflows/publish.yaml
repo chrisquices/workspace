@@ -33,6 +33,10 @@ jobs:
             echo "Skipping superseded commit $GITHUB_SHA"
           fi
 
+      - name: Install contract reader
+        if: steps.tip.outputs.current == 'true'
+        run: python3 -m pip install --target vendor/pyyaml PyYAML==6.0.3
+
       - name: Publish changed public projects and profile
         if: steps.tip.outputs.current == 'true'
         env:

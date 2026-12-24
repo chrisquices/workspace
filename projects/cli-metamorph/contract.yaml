@@ -20,6 +20,7 @@ metadata:
     | PDF, DOCX, XLSX, PPTX, archives, fonts and executables | Document properties and file headers | Read-only |
 
     MetaMorph also reads other formats supported by the bundled ExifTool. It checks file contents even when a file has been renamed. If it cannot identify the format, it still returns available filesystem details. Use the `--schema` flag for the full format list, field mappings and limits.
+  is_public_repo: true
   tech_stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white

@@ -8,6 +8,7 @@ metadata:
     The linter edits only `cli-*` folders directly inside `projects/`. It creates missing source and image folders, updates ignore rules and repairs contract formatting when the parsed values stay unchanged. The bundled Clang parser checks source syntax without compiling the project. Missing headers and conditional code can affect detection.
 
     The linter prints a readable terminal report. Redirect output to get JSON, which lists repairs under `result.fixed`, unresolved findings under `result.violations` and incomplete checks under `result.errors`. Exit codes are 0 for success, 1 for violations or incomplete checks, 2 for invalid options and 3 for unreadable input.
+  is_public_repo: false
   tech_stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white

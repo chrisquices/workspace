@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Publish selected project trees as independent, single-commit snapshots."""
 
-import json
 import os
 from pathlib import Path
 import re
@@ -9,8 +8,13 @@ import subprocess
 import sys
 
 
-CONFIG = Path(__file__).resolve().with_name("public-repos.json")
-ROOT = CONFIG.parents[2]
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "vendor/pyyaml"))
+try:
+    import yaml
+except ImportError:
+    sys.exit("Install PyYAML to read project contracts.")
+
 OWNER = "chrisquices"
 ACTIONS = os.environ.get("GITHUB_ACTIONS") == "true"
 BASE = f"https://github.com/{OWNER}" if ACTIONS else f"git@github.com:{OWNER}"
@@ -25,39 +29,47 @@ def git(*args):
     ).strip()
 
 
-def selected_projects(source=None):
-    config = git("show", f"{source}:{CONFIG.relative_to(ROOT)}") if source else CONFIG.read_text(encoding="utf-8")
-    names = json.loads(config)
-    if not isinstance(names, list):
-        raise ValueError("Expected an array of project names in public-repos.json.")
-    projects = ROOT / "projects"
-    if projects.is_symlink():
-        raise ValueError("The projects directory cannot be a symbolic link.")
+class ContractLoader(yaml.BaseLoader):
+    pass
+
+
+# Only resolve plain true/false. PyYAML also treats "on" and "yes" as opt-ins by default.
+ContractLoader.add_implicit_resolver("!boolean", re.compile(r"^(true|True|TRUE|false|False|FALSE)$"), list("tTfF"))
+ContractLoader.add_constructor("!boolean", lambda loader, node: loader.construct_scalar(node).lower() == "true")
+
+
+def selected_projects(source):
+    names = []
     seen = set()
-    for name in names:
-        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
+    for entry in git("ls-tree", "-rz", source, "--", "projects/").split("\0"):
+        if not entry:
+            continue
+        info, path = entry.split("\t", 1)
+        match = re.fullmatch(r"projects/([^/]+)/contract[.]yaml", path)
+        if not match:
+            continue
+        if not info.startswith("100"):
+            raise ValueError(f"{path} must be a regular file.")
+        contract = yaml.load(git("show", f"{source}:{path}"), Loader=ContractLoader)
+        metadata = contract.get("metadata") if isinstance(contract, dict) else None
+        public = metadata.get("is_public_repo") if isinstance(metadata, dict) else None
+        if not isinstance(public, bool):
+            raise ValueError(f"{path}: metadata.is_public_repo must be a boolean.")
+        if not public:
+            continue
+        name = match.group(1)
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name):
             raise ValueError(f"Invalid project name: {name!r}")
         if name.lower() == "workspace" or name.lower() in seen:
             raise ValueError(f"Reserved or duplicate destination: {name}")
         seen.add(name.lower())
-        if not source:
-            folder = projects / name
-            if folder.is_symlink() or not folder.is_dir() or name not in os.listdir(projects):
-                raise ValueError(f"No matching project folder: {name}")
+        names.append(name)
     return names
 
 
 def publish(name, source):
     destination = f"{BASE}/{name}.git"
-    try:
-        tree = git("rev-parse", "--verify", "--quiet", f"{source}:projects/{name}")
-    except subprocess.CalledProcessError as error:
-        if error.returncode != 1:
-            raise
-        print(f"Skipping {name}. No projects/{name} in the selected commit.")
-        return
-    if git("cat-file", "-t", tree) != "tree":
-        raise ValueError(f"projects/{name} must be a tracked directory.")
+    tree = git("rev-parse", "--verify", f"{source}:projects/{name}")
 
     try:
         listing = git("ls-remote", "--refs", destination, MAIN)
@@ -92,12 +104,10 @@ def main():
         raise ValueError("Run this workflow from the workspace repository.")
     if ACTIONS:
         source = os.environ["GITHUB_SHA"]
-        names = selected_projects(source)
     else:
-        names = selected_projects()
         git(*FETCH, "origin", f"{MAIN}:refs/remotes/origin/main")
         source = git("rev-parse", "--verify", "refs/remotes/origin/main")
-    for name in names:
+    for name in selected_projects(source):
         publish(name, source)
 
 
@@ -108,5 +118,5 @@ if __name__ == "__main__":
         main()
     except subprocess.CalledProcessError as error:
         sys.exit(error.stderr.strip() or str(error))
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, yaml.YAMLError) as error:
         sys.exit(f"Publication failed: {error}")

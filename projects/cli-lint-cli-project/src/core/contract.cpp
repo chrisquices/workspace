@@ -155,6 +155,7 @@ void validate(const Json &value, const Json &schema, const Json &root, const Doc
         string type = schema["type"];
         require((type == "array" && value.is_array()) || (type == "object" && value.is_object()) ||
                     (type == "string" && value.is_string()) ||
+                    (type == "boolean" && value.is_boolean()) ||
                     (type == "integer" && value.is_number_integer()) ||
                     (type == "number" && (value.is_number() || expression(value))),
                 "Expected " + type);

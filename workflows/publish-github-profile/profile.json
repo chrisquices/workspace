@@ -92,6 +92,12 @@
       "category": "CLI Tools",
       "items": [
         {
+          "project": "cli-metamorph",
+          "name": "MetaMorph",
+          "description": "Offline file metadata editing",
+          "logoUrl": "projects/cli-metamorph/src/img/logo.svg"
+        },
+        {
           "project": "cli-sneakpeek",
           "name": "SneakPeek",
           "description": "Offline file previews",

@@ -3,6 +3,7 @@ metadata:
   title: SneakPeek
   description: Create one local preview from one file, offline.
   long_description: Choose a single frame, skim a video on a contact sheet or watch a short loop. SneakPeek also renders document pages, extracts cover art and turns recordings into waveforms or audio clips. All processing stays on your Mac.
+  is_public_repo: true
   tech_stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
