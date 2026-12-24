@@ -75,7 +75,24 @@ Build HearSay.
 ./build.sh
 ```
 
-Start a session and exchange JSON lines over standard input and output.
+**Session commands**
+
+Launch HearSay with the four required flags shown in [Examples](#43-examples).
+Wait for `ready`, then send one JSON object per line on standard input.
+HearSay writes one JSON object per line. Each has either a `result` event and null `error`,
+or a null `result` and an `error` object with an `id` and `message`.
+
+- `{"op":"start"}` starts microphone input. Wait for `listening`, then read `transcript_partial` and `transcript_final`.
+- `{"op":"speak","text":"Hello"}` plays a complete reply. Supply 1–8192 bytes of UTF-8 text. Wait for `playback_finished` for the optional saved `audio_path`.
+- `{"op":"speak","turn":1,"text":"Hello"}` queues a phrase for a numbered reply. Use the transcript’s positive turn ID for each phrase.
+- `{"op":"finish","turn":1}` closes that numbered reply after the last phrase.
+- `{"op":"interrupt"}` cancels the current reply and reports `interrupted`.
+- `{"op":"stop"}` stops listening and playback and returns to `idle`.
+- `{"op":"quit"}` ends the session and emits `shutdown`.
+
+Session errors include a `turn` when applicable.
+
+**Executable path** (requires `--language`, `--temperature`, `--silence-ms`, and `--interrupt`)
 
 ```bash
 ./dist/hearsay

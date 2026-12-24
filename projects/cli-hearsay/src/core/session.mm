@@ -20,13 +20,18 @@ static void sendEvent(NSString *event, Turn turn = 0, NSDictionary *fields = nil
     if (turn) json[@"turn"] = @(turn);
     if (fields) [json addEntriesFromDictionary:fields];
     auto line = [NSJSONSerialization dataWithJSONObject:json options:NSJSONWritingWithoutEscapingSlashes error:nil];
-    if (!line) exit(1);
-    writeEvent(std::string(static_cast<const char *>(line.bytes), line.length));
+    if (!line) {
+        writeResponse(nullptr, {{"id", "serialization-error"}, {"message", "Cannot encode session event."}});
+        return;
+    }
+    const auto *bytes = static_cast<const char *>(line.bytes);
+    writeResponse(nlohmann::json::parse(bytes, bytes + line.length));
 }
 
 static void errorEvent(const string& reason, Turn turn = 0) {
-    NSString *message = [NSString stringWithUTF8String:reason.c_str()] ?: @"Unknown error";
-    sendEvent(@"error", turn, @{@"message":message});
+    nlohmann::json error{{"id", "session-error"}, {"message", reason.empty() ? "Unknown error" : reason}};
+    if (turn) error["turn"] = turn;
+    writeResponse(nullptr, std::move(error));
 }
 
 struct Reply {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <nlohmann/json.hpp>
 #include <cerrno>
 #include <cstdlib>
 #include <unistd.h>
@@ -13,7 +14,9 @@
 
 namespace hearsay {
 
-inline void writeEvent(std::string data) {
+inline void writeResponse(nlohmann::json result, nlohmann::json error = nullptr) {
+    nlohmann::json response{{"result", std::move(result)}, {"error", std::move(error)}};
+    auto data = response.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
     data.push_back('\n');
     const int destination = STDOUT_FILENO;
     size_t offset = 0;

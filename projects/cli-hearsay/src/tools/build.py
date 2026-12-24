@@ -45,7 +45,7 @@ def compile_sources(folder):
     objects.remove(main)
     link(host, [main], ["-Wl,-sectcreate,__TEXT,__info_plist," + str(SRC / "tools/Info.plist"),
                        "-Wl,-dead_strip,-headerpad,0x4000,-no_adhoc_codesign"],
-         ["Foundation", "AudioToolbox"])
+         ["Foundation", "AudioToolbox", "Metal"])
     engine = folder / "engine.dylib"
     link(engine, [*objects, ORT / "lib/libonnxruntime.a", LAME / "libmp3lame/.libs/libmp3lame.a"],
          ["-dynamiclib", "-L", MLX / "lib", "-lmlx", "-Wl,-rpath,@loader_path",

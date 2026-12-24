@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <AudioToolbox/AudioToolbox.h>
+#import <Metal/Metal.h>
 #include "hearsay.hpp"
 #include <algorithm>
 #include "contract.hpp"
@@ -172,7 +173,9 @@ static Run loadRuntime() {
 static int startSession(const cli_contract::Input& input) {
     double started = now();
     auto options = optionsFor(input);
-    writeEvent(R"({"event":"loading"})");
+    if (!MTLCreateSystemDefaultDevice())
+        throw runtime_error("HearSay requires access to a Metal device.");
+    writeResponse({{"event", "loading"}});
     auto run = loadRuntime();
     Assets assets{asset("index"), asset("weights"), asset("silero")};
     return run(options, assets, started, releaseFiles);
@@ -184,7 +187,7 @@ int main(int argc, char **argv) {
         try {
             return cli_contract::run(argc, argv, startSession);
         } catch (const std::exception& e) {
-            fprintf(stderr, "hearsay: %s\n", e.what());
+            writeResponse(nullptr, {{"id", "startup-error"}, {"message", e.what()}});
             return 1;
         }
     }

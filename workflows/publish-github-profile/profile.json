@@ -98,6 +98,12 @@
           "logoUrl": "projects/cli-frametag/src/img/logo.svg"
         },
         {
+          "project": "cli-hearsay",
+          "name": "HearSay",
+          "description": "Offline speech recognition and text-to-speech",
+          "logoUrl": "projects/cli-hearsay/src/img/logo.svg"
+        },
+        {
           "project": "cli-metamorph",
           "name": "MetaMorph",
           "description": "Offline file metadata editing",
