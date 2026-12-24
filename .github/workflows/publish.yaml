@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: publish-main
+  cancel-in-progress: false
+
 jobs:
   publish:
     if: github.repository == 'chrisquices/workspace' && !github.event.deleted
@@ -17,7 +21,20 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check that this commit is still on top of main
+        id: tip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$tip" = "$GITHUB_SHA" ]; then
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping superseded commit $GITHUB_SHA"
+          fi
+
       - name: Publish changed public projects and profile
+        if: steps.tip.outputs.current == 'true'
         env:
           BEFORE: ${{ github.event.before }}
           WORKSPACE_TOKEN: ${{ secrets.WORKSPACE_TOKEN }}
