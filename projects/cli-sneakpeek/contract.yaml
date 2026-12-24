@@ -27,12 +27,10 @@ metadata:
       - Apple silicon Mac running macOS 26 or later.
       - About 430 MB for the executable, plus space for temporary files and previews.
     build:
-      - Xcode Command Line Tools and Homebrew.
+      - Xcode Command Line Tools.
       - Python 3.9 or later with pip.
       - Internet access for the first build. Build dependencies are cached in `~/Library/Caches/cli-sneakpeek/`.
   how-to-install: Place the standalone executable in the project’s `dist` folder and give it execute permission. If you have the source, follow the build instructions below.
-  how-to-build-the-binary:
-    - brew install libarchive meson ninja pkgconf cmake
 
 commands:
   build:

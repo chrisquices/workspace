@@ -50,7 +50,7 @@ Choose a single frame, skim a video on a contact sheet or watch a short loop. Sn
 
 ### 2.2 Building from source
 
-- Xcode Command Line Tools and Homebrew.
+- Xcode Command Line Tools.
 - Python 3.9 or later with pip.
 - Internet access for the first build. Build dependencies are cached in `~/Library/Caches/cli-sneakpeek/`.
 
@@ -380,7 +380,6 @@ Export the machine-readable contract.
 Build SneakPeek from the project folder.
 
 ```bash
-brew install libarchive meson ninja pkgconf cmake
 ./build.sh
 ```
 

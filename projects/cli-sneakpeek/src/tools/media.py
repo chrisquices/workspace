@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
+from dependencies import REQUIREMENTS
 from download import download
 
 
@@ -15,7 +16,11 @@ FFMPEG = "ffmpeg-9.1"
 DAV1D = "dav1d-1.5.3"
 LAME = "lame-3.100"
 WEBP = "libwebp-1.6.0"
+PKGCONF = "pkgconf-3.0.11"
 ARCHIVES = {
+    PKGCONF + ".tar.xz": (
+        "https://distfiles.ariadne.space/pkgconf/",
+        "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4"),
     FFMPEG + ".tar.xz": (
         "https://ffmpeg.org/releases/",
         "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"),
@@ -37,15 +42,11 @@ def unpack(cache, work):
         subprocess.run(["tar", "-xf", path, "-C", work], check=True)
 
 
-def libraries(cache):
-    key = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
+def libraries(cache, packages):
+    key = hashlib.sha256(Path(__file__).read_bytes() + REQUIREMENTS.read_bytes()).hexdigest()[:16]
     prefix = cache / ("arm64-" + key)
     if (prefix / "notices").is_file():
         return prefix
-
-    missing = [tool for tool in ("meson", "ninja", "pkg-config", "cmake") if not shutil.which(tool)]
-    if missing:
-        raise SystemExit("Missing media build tools: " + ", ".join(missing))
 
     cache.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=cache) as directory:
@@ -53,11 +54,17 @@ def libraries(cache):
         unpack(cache, work)
         stage = work / "install"
         jobs = str(min(os.cpu_count() or 4, 8))
-        env = dict(os.environ, MACOSX_DEPLOYMENT_TARGET=MACOS_MIN, PKG_CONFIG_PATH="",
+        tools = work / "tools"
+        env = dict(os.environ, PATH=f"{tools}/bin:{packages}/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+                   PYTHONPATH=str(packages), MACOSX_DEPLOYMENT_TARGET=MACOS_MIN, PKG_CONFIG_PATH="",
                    PKG_CONFIG_LIBDIR=str(stage / "lib/pkgconfig"))
 
         def run(*args, cwd=work):
             subprocess.run(args, cwd=cwd, env=env, check=True)
+
+        run("./configure", f"--prefix={tools}", "--disable-shared", "--enable-static", cwd=work / PKGCONF)
+        run("make", "-j" + jobs, "install", cwd=work / PKGCONF)
+        (tools / "bin/pkg-config").symlink_to("pkgconf")
 
         # A release archive has no Git metadata. Use the packaged release number.
         version = work / DAV1D / "include/meson.build"

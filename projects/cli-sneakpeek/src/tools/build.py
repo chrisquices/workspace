@@ -10,7 +10,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 
-from dependencies import CACHE
+from dependencies import CACHE, archive_headers
 from generate_contract import Contract, PACKAGES, header
 from documents import document_flags
 from media import MACOS_MIN, libraries
@@ -45,17 +45,15 @@ def build():
         generated = stage / "contract.hpp"
         generated.write_text("\n".join(header(contract)) + "\n", encoding="utf-8")
 
-        prefix = libraries(CACHE)
-        # The SDK ships libarchive but omits its public headers. Link the system library.
-        archive = subprocess.check_output(["brew", "--prefix", "libarchive"], text=True).strip()
-        headers = ["-isystem", Path(archive) / "include"]
+        prefix = libraries(CACHE, PACKAGES)
+        archive_headers(stage)
         archives = ("avformat", "avcodec", "swscale", "swresample", "avutil", "dav1d", "mp3lame",
                     "webpmux", "webp", "sharpyuv")
         binary = stage / "sneakpeek"
         subprocess.run([
             "clang++", "-std=c++17", "-O2", "-arch", "arm64", "-mmacosx-version-min=" + MACOS_MIN,
             "-Wall", "-Wextra", "-Wpedantic", "-Werror", "-fobjc-arc", "-I", stage,
-            "-isystem", PACKAGES / "nlohmann_json/include", "-isystem", prefix / "include", *headers, "src/main.mm",
+            "-isystem", PACKAGES / "nlohmann_json/include", "-isystem", prefix / "include", "src/main.mm",
             *sorted((ROOT / "src/core").glob("*.cpp")),
             *sorted((ROOT / "src/core").glob("*.mm")),
             *(prefix / "lib" / f"lib{name}.a" for name in archives),

@@ -21,10 +21,20 @@ def packages():
         with tempfile.TemporaryDirectory(dir=CACHE) as work:
             stage = Path(work) / "packages"
             subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check",
-                            "--only-binary=:all:", "--no-deps", "--target", stage,
+                            "--require-hashes", "--only-binary=:all:", "--no-deps", "--target", stage,
                             "-r", REQUIREMENTS], check=True)
             stage.rename(target)
     return target
+
+
+def archive_headers(stage):
+    # The SDK ships libarchive but omits its public headers.
+    archive = download(CACHE, "https://www.libarchive.org/downloads/libarchive-3.8.11.tar.xz",
+                       "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2")
+    with tarfile.open(archive) as package:
+        for name in ("archive.h", "archive_entry.h"):
+            member = "libarchive-3.8.11/libarchive/" + name
+            (stage / name).write_bytes(package.extractfile(member).read())
 
 
 def jsonata():
