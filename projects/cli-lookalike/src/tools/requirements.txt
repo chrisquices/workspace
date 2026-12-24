@@ -1,0 +1,10 @@
+torch==2.8.0
+torchaudio==2.8.0
+numpy==2.2.6
+onnx==1.18.0
+onnxruntime==1.22.0
+meson==1.9.1
+ninja==1.13.0
+cmake==3.31.6
+PyYAML==6.0.3
+nlohmann_json==3.12.0

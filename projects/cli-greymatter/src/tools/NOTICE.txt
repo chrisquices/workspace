@@ -1,0 +1,16 @@
+GreyMatter embeds the following third-party components. Use greymatter --notices
+to read the accompanying licenses and acknowledgments.
+
+Meta PE-Core-L14-336, Apache-2.0. ONNX conversion by onnx-community.
+OpenAI CLIP vocabulary and byte pair encoding, MIT.
+Microsoft E5-base-v2 by intfloat, MIT.
+LAION CLAP HTSAT unfused, Apache-2.0. ONNX conversion by Xenova.
+OpenAI Whisper large-v3-turbo, MIT. GGML Q8_0 weights from ggerganov.
+whisper.cpp and GGML, MIT. miniz, MIT. nlohmann/json, MIT.
+FFmpeg, LGPL 2.1 or later. dav1d, BSD. Microsoft ONNX Runtime, MIT.
+
+The ONNX graphs have been changed to map constant matrices and token tables
+directly from the signed executable. Model sources, revisions and checksums
+are in src/models/inputs.json. The build scripts include the instructions
+to recompile and relink the media libraries. FFmpeg is statically linked.
+This software is based in part on the work of the Independent JPEG Group.

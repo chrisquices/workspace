@@ -1,0 +1,9 @@
+LookAlike includes the following third-party components.
+CopyNCE ViT-S/16 models (Yichen Lu et al., ICCV 2025, eddielyc/CopyNCE)
+and LAION Neural Audio Fingerprint (laion/neural-audio-fingerprint) are
+distributed under Apache 2.0. Checkpoints have been exported to ONNX.
+OpenCV 4.12.0 is Apache 2.0.
+BLAKE3 uses its Apache 2.0 option. ONNX Runtime, nlohmann/json, miniz,
+FFmpeg and dav1d retain their respective licenses, reproduced below.
+FFmpeg is statically linked. See README for source and relinking instructions.
+macOS frameworks are supplied by the operating system.

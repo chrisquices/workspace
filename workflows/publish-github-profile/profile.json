@@ -98,10 +98,22 @@
           "logoUrl": "projects/cli-frametag/src/img/logo.svg"
         },
         {
+          "project": "cli-greymatter",
+          "name": "GreyMatter",
+          "description": "Offline visual, text and sound embeddings",
+          "logoUrl": "projects/cli-greymatter/src/img/logo.svg"
+        },
+        {
           "project": "cli-hearsay",
           "name": "HearSay",
           "description": "Offline speech recognition and text-to-speech",
           "logoUrl": "projects/cli-hearsay/src/img/logo.svg"
+        },
+        {
+          "project": "cli-lookalike",
+          "name": "LookAlike",
+          "description": "Offline duplicate file detection and comparison",
+          "logoUrl": "projects/cli-lookalike/src/img/logo.svg"
         },
         {
           "project": "cli-metamorph",

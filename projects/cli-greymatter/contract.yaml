@@ -1,0 +1,110 @@
+metadata:
+  id: urn:cli-greymatter:contract
+  title: GreyMatter
+  description: Offline visual, text, speech and sound embeddings for Apple silicon.
+  long_description: |-
+    GreyMatter turns local files and English search phrases into embeddings. Your application stores the file embeddings once. When someone searches for “a train at night,” GreyMatter converts the phrase into a vector so the application can rank matching images and video frames without reopening the files.
+
+    PE-Core L/14 336 handles visuals, E5 Base v2 handles text, and CLAP HTSAT unfused handles sounds and music. Apple Vision reads text in images and scanned pages. Whisper Large v3 Turbo (8-bit) transcribes English speech. GreyMatter embeds both kinds of text with E5 and exits after each job.
+
+    **Supported formats**
+
+    | Input or output | Format |
+    |
+  is_public_repo: true
+  tech_stack:
+    - label: C++
+      image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+  requirements:
+    run:
+      - Apple silicon Mac running macOS 14 or later
+      - About 3.33 GB of disk space for the executable
+    build:
+      - Xcode Command Line Tools, Python 3.12 with pip and venv
+      - Internet access for initial downloads and at least 15 GB free for a clean build
+  how-to-install: Run `./build.sh` from the project folder to create `dist/greymatter`. The executable runs offline. Build inputs are listed in [the manifest](src/models/checksums/inputs.json) and cached under `~/Library/Caches/cli-greymatter`. See [third-party notices](src/tools/NOTICE.txt).
+
+commands:
+  build:
+    description: Build GreyMatter.
+    command: ./build.sh
+  run:
+    description: |-
+      Use `query` with one search phrase and `--only` to select a space. Use `extract` with file paths or `--stdin true`. Supply the sampling level and all five extraction switches explicitly in the order shown in [Examples](#43-examples).
+
+      **Batch input**
+
+      Send one UTF-8 JSON object per line, for example `{"id":"82","path":"./lecture.mp4"}`. Each line must contain exactly two strings. The ID must be nonempty and at most 512 bytes. The line limit is 64 KiB. Close stdin after the last record. Direct file paths serve as their own IDs.
+
+      **Output**
+
+      Read one JSON object per line. Success puts the record in `result` with `error` set to null. Failure sets `result` to null and supplies `error.id` and `error.message`. File errors also include `file_id` and `stage`. A malformed batch request stops the process. File processing errors allow the batch to continue.
+
+      - `query` returns a vector for each selected space and its token count.
+      - `embedding` includes the file ID, zero-based index, source and location when available.
+      - `complete` ends a file with counts, accuracy and status (`ok`, `empty`, `partial` or `error`).
+      - `notices` contains the third-party notices in `text`.
+
+      Decode `embedding` from Base64 as little-endian 16-bit floats. Compare normalized vectors only when their `space` identifiers match. Rank by cosine similarity within each space.
+
+      | Kind | Dimensions | Space |
+      | --- | ---: | --- |
+      | Visual | 1024 | `pe-l14-336-40c36ae8-rgb1` |
+      | Text | 768 | `e5-base-v2-f52bf8ec-mean1` |
+      | Sound | 512 | `clap-unfused-c28f2883-slaney1` |
+
+      **Exit codes** — 0 for success, 1 for runtime failure, 2 for invalid input or usage, 3 for incomplete files.
+
+      **Executable path**
+    command: ./dist/greymatter
+  help:
+    description: Show usage and exit.
+    command: ./dist/greymatter --help
+  describe:
+    description: Print the CLI contract as JSON.
+    command: ./dist/greymatter --describe
+
+forms:
+  - {subcommand: query, operands: [phrase], required-options: [only]}
+  - {subcommand: extract, operands: [file], variadic: true, required-options: [accuracy, vectors-only, no-ocr, no-visual, no-speech, no-sound]}
+  - {subcommand: extract, required-options: [stdin, accuracy, vectors-only, no-ocr, no-visual, no-speech, no-sound]}
+  - {required-options: [notices]}
+
+examples:
+  - title: Create a visual query vector
+    command: run
+    subcommand: query
+    operands: ["a train at night"]
+    arguments: {only: visual}
+  - title: Extract embeddings from a video
+    command: run
+    subcommand: extract
+    operands: [lecture.mp4]
+    arguments: {accuracy: high, vectors-only: false, no-ocr: false, no-visual: false, no-speech: false, no-sound: false}
+  - title: Read a batch from standard input
+    command: run
+    subcommand: extract
+    arguments: {stdin: true, accuracy: medium, vectors-only: false, no-ocr: false, no-visual: false, no-speech: false, no-sound: false}
+  - title: Read third-party notices
+    command: run
+    arguments: {notices: true}
+
+options:
+  - name: only
+    type: string
+    description: Select which query vectors to generate.
+    allowed-values: [visual, text, sound, all]
+  - name: accuracy
+    type: string
+    description: Select the media sampling level.
+    allowed-values: [low, medium, high, max]
+  - name: stdin
+    type: boolean
+    allowed-values: [true]
+    description: Read one JSON object per line with string id and path.
+  - {name: vectors-only, type: boolean, description: "Omit passage text, recognized text and transcripts."}
+  - {name: no-ocr, type: boolean, description: Skip text recognition on visual content.}
+  - {name: no-visual, type: boolean, description: Skip image embeddings.}
+  - {name: no-speech, type: boolean, description: Skip English speech transcription.}
+  - {name: no-sound, type: boolean, description: Skip sound and music embeddings.}
+  - {name: notices, type: boolean, allowed-values: [true], description: Print third-party notices and exit.}

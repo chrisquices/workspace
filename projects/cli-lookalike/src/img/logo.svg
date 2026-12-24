@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" xmlns:xlink="http://www.w3.org/1999/xlink" role="img" aria-labelledby="title">
+  <title id="title">LookAlike</title>
+  <defs>
+    <linearGradient id="jade" x1="0" y1="0" x2=".9" y2="1">
+      <stop stop-color="#29DAC7"/>
+      <stop offset="1" stop-color="#079392"/>
+    </linearGradient>
+    <path id="mirror" fill-rule="evenodd" d="M70 9C47 11 24 22 13 43C2 64 3 96 13 117C24 138 47 149 70 151C73 151 76 149 76 145V15C76 11 73 9 70 9ZM57 37C38 42 25 59 25 80S38 118 57 123Z"/>
+  </defs>
+  <g fill="url(#jade)">
+    <use xlink:href="#mirror"/>
+    <use xlink:href="#mirror" transform="translate(160 160) rotate(180)"/>
+  </g>
+  <g fill="#0BACA6">
+    <ellipse cx="47" cy="80" rx="11" ry="17"/>
+    <ellipse cx="113" cy="80" rx="11" ry="17"/>
+  </g>
+</svg>

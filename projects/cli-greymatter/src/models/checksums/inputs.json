@@ -1,0 +1,90 @@
+{
+  "bpe_simple_vocab_16e6.txt.gz": [
+    "https://raw.githubusercontent.com/facebookresearch/perception_models/3e352cca660658d4b5c90f42a7808b11469e4c66/core/vision_encoder/bpe_simple_vocab_16e6.txt.gz",
+    "924691ac288e54409236115652ad4aa250f48203de50a9e4722a6ecd48d6804a"
+  ],
+  "json.MIT": [
+    "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/LICENSE.MIT",
+    "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603"
+  ],
+  "clip.MIT": [
+    "https://raw.githubusercontent.com/openai/CLIP/a1d071733d7111c9c014f024669f959182114e33/LICENSE",
+    "987e63b32f6c89ff5160e429458a872ff048e6860b590a3912e938f9da8f14db"
+  ],
+  "LICENSE.PE": [
+    "https://raw.githubusercontent.com/facebookresearch/perception_models/3e352cca660658d4b5c90f42a7808b11469e4c66/LICENSE.PE",
+    "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  ],
+  "pe-text.onnx": [
+    "https://huggingface.co/onnx-community/PE-Core-L14-336-ONNX/resolve/40c36ae81cea6449c590afcafe4a7378f1f26644/onnx/text_model_fp16.onnx",
+    "bc18980d7f4d185b7b11fdc0e2f943e5c3a6bba7adb622138466b6ba151df08e"
+  ],
+  "pe-vision.onnx": [
+    "https://huggingface.co/onnx-community/PE-Core-L14-336-ONNX/resolve/40c36ae81cea6449c590afcafe4a7378f1f26644/onnx/vision_model_fp16.onnx",
+    "53d712a249dd3a8079951485e91ed9dd889604ae3cab98aa3464007720edbddf"
+  ],
+  "e5.onnx": [
+    "https://huggingface.co/intfloat/e5-base-v2/resolve/f52bf8ec8c7124536f0efb74aca902b2995e5bcd/onnx/model.onnx",
+    "157f97ef1957d34f52efa26f8031371bf9043acc45460cec7ebe94631ac0e96b"
+  ],
+  "e5.txt": [
+    "https://huggingface.co/intfloat/e5-base-v2/resolve/f52bf8ec8c7124536f0efb74aca902b2995e5bcd/vocab.txt",
+    "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  ],
+  "clap-text.onnx": [
+    "https://huggingface.co/Xenova/clap-htsat-unfused/resolve/c28f2883575e590e04d3146ff0713c2448d691ba/onnx/text_model.onnx",
+    "6df7c51f2d78e236a03f2b816e613d538c815639d13644fe7c2124f439da9648"
+  ],
+  "clap-audio.onnx": [
+    "https://huggingface.co/Xenova/clap-htsat-unfused/resolve/c28f2883575e590e04d3146ff0713c2448d691ba/onnx/audio_model.onnx",
+    "a1c2b43c44f71e0fa841a4b86700886c199bf87699ea45632c4d831bc6c88957"
+  ],
+  "clap.json": [
+    "https://huggingface.co/Xenova/clap-htsat-unfused/resolve/c28f2883575e590e04d3146ff0713c2448d691ba/tokenizer.json",
+    "dc239041d98de27ffc3975473a1a23e3db4c937b23c138c38bbc66588bd247e5"
+  ],
+  "clap-config.json": [
+    "https://huggingface.co/Xenova/clap-htsat-unfused/resolve/c28f2883575e590e04d3146ff0713c2448d691ba/preprocessor_config.json",
+    "9739f58296aa6f9ac18008fd0150fb2649bc554985fbde86d0a4041c882ac753"
+  ],
+  "whisper.bin": [
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin",
+    "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1"
+  ],
+  "runtime.tgz": [
+    "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.22.0/aarch64-apple-darwin.tgz",
+    "00fbfd6f08bac2a4e28c66723af900d58d1b4b1c73efba6290637cd3019883d5"
+  ],
+  "ort.zip": [
+    "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.22.0/microsoft.ml.onnxruntime.1.22.0.nupkg",
+    "d571e63a2329baacb713f441e65ad75284de354db6e1ac435fe4bebbb417986a"
+  ],
+  "whisper.tar.gz": [
+    "https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/refs/tags/v1.8.3",
+    "870ba21409cdf66697dc4db15ebdb13bc67037d76c7cc63756c81471d8f1731a"
+  ],
+  "ffmpeg-9.1.tar.xz": [
+    "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+    "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+  ],
+  "dav1d-1.5.3.tar.xz": [
+    "https://download.videolan.org/pub/videolan/dav1d/1.5.3/dav1d-1.5.3.tar.xz",
+    "732010aa5ef461fa93355ed2c6c5fedb48ddc4b74e697eaabe8907eaeb943011"
+  ],
+  "miniz.tar.gz": [
+    "https://codeload.github.com/richgel999/miniz/tar.gz/refs/tags/3.1.0",
+    "09569fc19d060ac9f5999ba9356728c2494ebe6a24ac0eb0a6b6ae3d396cfea6"
+  ],
+  "whisper.MIT": [
+    "https://raw.githubusercontent.com/openai/whisper/main/LICENSE",
+    "b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d"
+  ],
+  "e5.MIT": [
+    "https://raw.githubusercontent.com/microsoft/unilm/master/LICENSE",
+    "904dc4d8749877f1dba1cda48200d2462dccbeb7c134d5e4ef6fa75e0198c8fe"
+  ],
+  "pkgconf-2.3.0.tar.xz": [
+    "https://distfiles.ariadne.space/pkgconf/pkgconf-2.3.0.tar.xz",
+    "3a9080ac51d03615e7c1910a0a2a8df08424892b5f13b0628a204d3fcce0ea8b"
+  ]
+}

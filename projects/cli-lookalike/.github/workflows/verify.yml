@@ -1,0 +1,44 @@
+name: Verify LookAlike
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-cli:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          repository: chrisquices/cli-lint
+          ref: main
+          path: .build/cli-lint
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check source and repository layout
+        run: |
+          for rule in .build/cli-lint/rules/{structure,source}/[a-z]*.py; do
+            python "$rule" .
+          done
+      - name: Install build and fixture tools
+        run: |
+          test "$(uname -m)" = arm64
+          brew install cmake pkgconf ffmpeg
+          python -m pip install -r tools/requirements.txt
+      - name: Compile and sign the standalone binary
+        run: python tools/build.py
+      - name: Check the signed package and CLI behavior
+        run: |
+          for rule in .build/cli-lint/rules/{binary,behavior}/[a-z]*.py; do
+            python "$rule" .
+          done
+      - name: Verify generated fixtures
+        run: python tests/test_cli.py

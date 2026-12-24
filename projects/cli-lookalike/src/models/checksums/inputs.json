@@ -1,0 +1,58 @@
+{
+  "runtime.tgz": [
+    "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.22.0/aarch64-apple-darwin.tgz",
+    "00fbfd6f08bac2a4e28c66723af900d58d1b4b1c73efba6290637cd3019883d5"
+  ],
+  "json.MIT": [
+    "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/LICENSE.MIT",
+    "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603"
+  ],
+  "ort.zip": [
+    "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.22.0/microsoft.ml.onnxruntime.1.22.0.nupkg",
+    "d571e63a2329baacb713f441e65ad75284de354db6e1ac435fe4bebbb417986a"
+  ],
+  "ffmpeg-9.1.tar.xz": [
+    "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+    "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+  ],
+  "dav1d-1.5.3.tar.xz": [
+    "https://download.videolan.org/pub/videolan/dav1d/1.5.3/dav1d-1.5.3.tar.xz",
+    "732010aa5ef461fa93355ed2c6c5fedb48ddc4b74e697eaabe8907eaeb943011"
+  ],
+  "miniz.tar.gz": [
+    "https://codeload.github.com/richgel999/miniz/tar.gz/refs/tags/3.1.0",
+    "09569fc19d060ac9f5999ba9356728c2494ebe6a24ac0eb0a6b6ae3d396cfea6"
+  ],
+  "blake3.tar.gz": [
+    "https://codeload.github.com/BLAKE3-team/BLAKE3/tar.gz/refs/tags/1.8.2",
+    "6b51aefe515969785da02e87befafc7fdc7a065cd3458cf1141f29267749e81f"
+  ],
+  "Apache-2.0": [
+    "https://raw.githubusercontent.com/eddielyc/CopyNCE/c2223d18abf3289202666a0d2b9db1c3a7f1b483/LICENSE",
+    "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  ],
+  "descriptor.pt": [
+    "https://drive.usercontent.google.com/download?id=1fWChrrOovX8JOcNNCgrj6liXR2L8yKEu&export=download&confirm=t",
+    "829fdf4ae032bac24b4fcc60535cfc3b53026af083b33a0b8c71f1973f2166db"
+  ],
+  "matcher.pt": [
+    "https://drive.usercontent.google.com/download?id=1g6bAUTfyEXR20bUbEtHH_i5NBfrbDYHq&export=download&confirm=t",
+    "dd8dea1c345039bbda303c42457aa3a0389d46fb37ea39506bfb1faddedda1df"
+  ],
+  "model.pt": [
+    "https://huggingface.co/laion/neural-audio-fingerprint/resolve/5dd84fa09ddbfb36f0d3740d896fea213cba5d47/model.pt",
+    "2fb85d11bbd5149719e3c289f12830cff7d61aba9bb4e700de37f606eff35b03"
+  ],
+  "model.py": [
+    "https://huggingface.co/laion/neural-audio-fingerprint/resolve/5dd84fa09ddbfb36f0d3740d896fea213cba5d47/model.py",
+    "20533b68449bdf0703df9699d2d0b60c8df8ea233c91cb24b2c2d7b37b4a92a0"
+  ],
+  "opencv-4.12.0.tar.gz": [
+    "https://codeload.github.com/opencv/opencv/tar.gz/refs/tags/4.12.0",
+    "44c106d5bb47efec04e531fd93008b3fcd1d27138985c5baf4eafac0e1ec9e9d"
+  ],
+  "pkgconf-2.3.0.tar.xz": [
+    "https://distfiles.ariadne.space/pkgconf/pkgconf-2.3.0.tar.xz",
+    "3a9080ac51d03615e7c1910a0a2a8df08424892b5f13b0628a204d3fcce0ea8b"
+  ]
+}

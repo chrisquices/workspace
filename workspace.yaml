@@ -10,6 +10,14 @@ projects:
       help: ./projects/cli-frametag/dist/frametag --help
       describe: ./projects/cli-frametag/dist/frametag --describe
 
+  cli-greymatter:
+    description: Offline visual, text, speech and sound embeddings for Apple silicon.
+    commands:
+      build: ./projects/cli-greymatter/build.sh
+      run: ./projects/cli-greymatter/dist/greymatter
+      help: ./projects/cli-greymatter/dist/greymatter --help
+      describe: ./projects/cli-greymatter/dist/greymatter --describe
+
   cli-hearsay:
     description: Local speech recognition and playback on Apple silicon.
     commands:
@@ -33,6 +41,14 @@ projects:
       run: ./projects/cli-lint-workspace/dist/lint-workspace
       help: ./projects/cli-lint-workspace/dist/lint-workspace --help
       describe: ./projects/cli-lint-workspace/dist/lint-workspace --describe
+
+  cli-lookalike:
+    description: Find duplicate files offline on Apple silicon.
+    commands:
+      build: ./projects/cli-lookalike/build.sh
+      run: ./projects/cli-lookalike/dist/lookalike
+      help: ./projects/cli-lookalike/dist/lookalike --help
+      describe: ./projects/cli-lookalike/dist/lookalike --describe
 
   cli-metamorph:
     description: Read, edit, copy and extract file metadata offline on your Mac.
