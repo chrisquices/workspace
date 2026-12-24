@@ -23,7 +23,13 @@ import json, yaml
 with open("contract.yaml") as source:
     print("constexpr char contractJson[] = " + json.dumps(json.dumps(yaml.safe_load(source))) + ";")
 PYTHON
-yaml=$(brew --prefix libyaml)
+# Pinned libyaml static library for Apple silicon macOS 26.
+hash=ccfa9b03cc309ee805fe13767172a1fb1698cbdda862919a883cdf052c60cb48
+curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -H 'Authorization: Bearer QQ==' \
+    "https://ghcr.io/v2/homebrew/core/libyaml/blobs/sha256:$hash" -o "$work/yaml.tar.gz"
+echo "$hash  $work/yaml.tar.gz" | shasum -a 256 -c - >/dev/null
+tar -xzf "$work/yaml.tar.gz" -C "$work" libyaml/0.2.7/include libyaml/0.2.7/lib/libyaml.a
+yaml="$work/libyaml/0.2.7"
 clang++ -I"$yaml/include" -I"$work/packages/nlohmann_json/include" -std=c++20 -O2 -fobjc-arc -I. -Isrc/helpers -I"$work" src/main.mm \
     src/helpers/*.cpp src/helpers/*.mm "$yaml/lib/libyaml.a" -framework Foundation -o "$work/lint-workspace"
 mv "$work/lint-workspace" dist/lint-workspace
