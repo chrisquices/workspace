@@ -36,7 +36,7 @@ This document defines the controlling protocol for every agent action and respon
 
 ---
 
-### How to do changes/edits/creations (THIS RULE IS TO BE IGNORED UNTIL THIS MESSAGE IS REMOVED BY USER)
+### How to do changes/edits/creations
 
 - Whenever you are tasked to make changes/creations to files or otherwise, never do bulk work, always present a piece of the change, an "atomic" 1 step/block, suggest the change to the user, then the user will either approve or deny the change  for you to execute on.
 
