@@ -1,0 +1,96 @@
+{
+  "name": "lib-strata",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./headless/*": {
+      "types": "./dist/headless/*/index.d.ts",
+      "import": "./dist/headless/*/index.js"
+    },
+    "./headless/*/types": {
+      "types": "./dist/headless/*/types.d.ts"
+    },
+    "./headless/*/vue-adapter": {
+      "types": "./dist/headless/*/vue-adapter.d.ts",
+      "import": "./dist/headless/*/vue-adapter.js"
+    },
+    "./headless/partigen/pixi": {
+      "types": "./dist/headless/partigen/pixi.d.ts",
+      "import": "./dist/headless/partigen/pixi.js"
+    },
+    "./headless/partigen/story": {
+      "types": "./dist/headless/partigen/story.d.ts",
+      "import": "./dist/headless/partigen/story.js"
+    },
+    "./headless/selection/page-shortcuts": {
+      "types": "./dist/headless/selection/page-shortcuts.d.ts",
+      "import": "./dist/headless/selection/page-shortcuts.js"
+    },
+    "./ui/primitives/*": {
+      "types": "./dist/ui/primitives/*/index.d.ts",
+      "import": "./dist/ui/primitives/*/index.js"
+    },
+    "./ui/blocks/*": {
+      "types": "./dist/ui/blocks/*/index.d.ts",
+      "import": "./dist/ui/blocks/*/index.js"
+    },
+    "./ui/utils": {
+      "types": "./dist/ui/utils.d.ts",
+      "import": "./dist/ui/utils.js"
+    },
+    "./ui/css/base.css": "./dist/ui/css/base.css",
+    "./ui/fonts/*": "./dist/ui/fonts/*"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "vp build && vue-tsc",
+    "watch": "vp build --watch",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@internationalized/date": "^3.12.4",
+    "@lucide/vue": "^1.17.0",
+    "@vueuse/core": "^12.8.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "reka-ui": "^2.9.8",
+    "tailwind-merge": "^3.2.0",
+    "vaul-vue": "^0.4.1",
+    "vue-input-otp": "^0.3.2"
+  },
+  "peerDependencies": {
+    "@inertiajs/vue3": "^3.0.0",
+    "pixi.js": "^8.23.0",
+    "vue": "^3.5.13"
+  },
+  "peerDependenciesMeta": {
+    "@inertiajs/vue3": {
+      "optional": true
+    },
+    "pixi.js": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@inertiajs/vue3": "^3.0.0",
+    "@napi-rs/canvas": "^0.1.100",
+    "@tailwindcss/vite": "^4.1.11",
+    "@types/node": "^22.13.5",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "pixi.js": "^8.23.0",
+    "tailwindcss": "^4.1.1",
+    "tw-animate-css": "^1.2.5",
+    "typescript": "^5.9.3",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
+    "vite-plus": "1.4.0",
+    "vue": "^3.5.13",
+    "vue-tsc": "^3.3.14"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0"
+  }
+}

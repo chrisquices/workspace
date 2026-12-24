@@ -315,11 +315,8 @@ static void publish(const Path &path, const optional<string> &original, const st
 }
 void Project::ignore(bool apply) {
     Path path = root / ".gitignore";
-    if (!file(".gitignore")) {
-        if (apply && !fs::exists(fs::symlink_status(path)))
-            publish(path, nullopt, "/dist/\n");
+    if (!file(".gitignore"))
         return;
-    }
     auto s = read(path);
     bool ignored = false;
     for (auto pattern : lines(s)) {

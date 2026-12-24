@@ -110,27 +110,42 @@ static void unpack(const Path &dir) {
     if (result.status) throw runtime_error("Cannot extract embedded tools. " + result.diagnostics);
 }
 
-static string laravelEligibility(const Path &path) {
+static void blocked(Json &errors, string tool, string file, string message, string suggestion) {
+    errors.push_back({{"path",file},{"line",nullptr},{"message",message},{"rule",tool},
+                      {"fixed",false},{"suggestion",suggestion}});
+}
+
+static string laravelEligibility(const Path &path, Json &errors) {
     if (!fs::is_regular_file(path/"composer.json")) return "No composer.json";
     ifstream file(path/"composer.json");
     auto manifest = Json::parse(file,nullptr,false);
-    if (!manifest.is_object()) throw runtime_error("Cannot read a valid composer.json object.");
-    if (!manifest.contains("require") || !manifest["require"].contains("laravel/framework") ||
-        !manifest["require"]["laravel/framework"].is_string())
+    if (!manifest.is_object() ||
+        (manifest.contains("require") && !manifest["require"].is_object()) ||
+        (manifest.contains("require") && manifest["require"].contains("laravel/framework") &&
+         !manifest["require"]["laravel/framework"].is_string())) {
+        blocked(errors, "Composer", "composer.json", "Cannot determine Laravel eligibility.",
+                "Check that composer.json is readable, valid JSON and declares dependencies as version strings.");
+        return "Invalid composer.json";
+    }
+    if (!manifest.contains("require") || !manifest["require"].contains("laravel/framework"))
         return "No Laravel framework dependency";
     if (!fs::is_regular_file(path/"bootstrap/app.php")) return "Missing Laravel bootstrap/app.php";
     return {};
 }
 
 static Json checkProject(const Path &path) {
-    const auto laravel = laravelEligibility(path);
+    Json errors = Json::array();
+    const auto laravel = laravelEligibility(path, errors);
     const bool hasApp = fs::is_directory(path/"app");
     string stan = laravel;
     if (stan.empty()) {
+        if (!hasApp)
+            blocked(errors, "Deptrac", "app", "Missing Laravel app directory.", "Restore the app/ directory.");
         for (auto required : {"vendor/autoload.php", "vendor/laravel/framework/src/Illuminate/Foundation/Application.php",
                               "vendor/nesbot/carbon/extension.neon"}) {
             if (!fs::is_regular_file(path/required)) {
-                stan = string("Missing ") + required + ". Install the app's Composer dependencies.";
+                stan = string("Missing ") + required;
+                blocked(errors, "PHPStan", required, "Laravel dependencies are incomplete.", "Run the install command with Composer in the project folder.");
                 break;
             }
         }
@@ -139,6 +154,7 @@ static Json checkProject(const Path &path) {
     const auto &dir = scratch.path;
     struct Check { const char *name; string skip; NSArray<NSString *> *args; };
     Check checks[] = {
+        {"ESLint", "", @[native(dir/"eslint/lint-scripts.js")]},
         {"Rector", laravel, @[@"-n",@"-d",@"memory_limit=1G",native(dir/"phpstan/vendor/bin/rector"),@"process",
                             @"--config",native(dir/"config/rector.php"),@"--output-format=json",
                             @"--no-progress-bar",@"--no-diffs",@"--no-ansi"]},
@@ -151,15 +167,15 @@ static Json checkProject(const Path &path) {
                             @"--configuration",native(dir/"phpstan/config/laravel.neon"),@"--no-progress",@"--error-format=json"]}
     };
     Json report{{"project",path.string()},{"fixed",Json::array()},{"violations",Json::array()},
-                {"errors",Json::array()},{"warnings",Json::array()},{"skipped",Json::object()},{"passed",0},{"total",size(checks)}};
+                {"errors",errors},{"warnings",Json::array()},{"skipped",Json::object()},{"passed",0},{"total",size(checks)}};
     int total = 0;
     for (const auto &check : checks) {
         if (check.skip.empty()) ++total;
-        else report["skipped"][string(check.name)+": "+check.skip] = 1;
+        else if (!laravel.empty()) report["skipped"][string(check.name)+": "+check.skip] = 1;
     }
     if (!total) return report;
     bool interactive = isatty(STDOUT_FILENO) && isatty(STDERR_FILENO);
-    if (interactive) fprintf(stderr,"Preparing bundled PHP tools...\r");
+    if (interactive) fprintf(stderr,"Preparing bundled tools...\r");
     unpack(dir);
     int index = 0;
     for (const auto &check : checks) {
@@ -173,8 +189,8 @@ static Json checkProject(const Path &path) {
                 {"suggestion",suggestion}});
         };
         try {
-            auto output = run(dir/"php", check.args, path, dir);
             string tool = check.name;
+            auto output = run(dir/(tool == "ESLint" ? "node" : "php"), check.args, path, dir);
             // Rector exits successfully with plain text even in JSON mode when no rules are registered.
             if (tool == "Rector" && !output.status && output.diagnostics.empty() &&
                 output.text.find("[WARNING] Register rules or sets in your \"rector.php\" config") != string::npos) {
@@ -184,7 +200,19 @@ static Json checkProject(const Path &path) {
             }
             auto data = Json::parse(output.text,nullptr,false);
             if (!data.is_object()) throw runtime_error(output.diagnostics + output.text);
-            if (tool == "Rector") {
+            if (tool == "ESLint") {
+                if (output.status) throw runtime_error(output.diagnostics);
+                if (data.at("count") == 0) {
+                    report["skipped"]["ESLint: No JavaScript, TypeScript, Vue, HTML or Blade files"] = 1;
+                    continue;
+                }
+                for (const auto &file : data.at("fixed"))
+                    record("fixed",file.get<string>(),nullptr,"Applied ESLint fixes");
+                for (const auto &entry : data.at("findings"))
+                    record(entry.at("fatal").get<bool>() ? "errors" : "violations",
+                           entry.at("path").get<string>(),entry.at("line"),entry.at("message"),entry.at("rule"));
+                if (!data.at("findings").empty()) continue;
+            } else if (tool == "Rector") {
                 const auto &totals = data.at("totals");
                 if (totals.at("changed_files") != 0)
                     for (const auto &file : data.at("changed_files"))
@@ -212,7 +240,7 @@ static Json checkProject(const Path &path) {
                 for (auto &[name,file] : data.at("files").items())
                     for (const auto &entry : file.at("messages"))
                         record("violations",name,entry.at("line"),entry.at("message"),"Deptrac","Remove the forbidden dependency.");
-                if (summary.at("Errors") != 0 || (output.status && report["violations"].empty()))
+                if (summary.at("Errors") != 0 || (output.status && summary.at("Violations") == 0))
                     throw runtime_error(output.diagnostics + output.text);
                 if (summary.at("Violations") != 0) continue;
             } else {
@@ -239,9 +267,10 @@ static int command(const cli_contract::Input &input) {
     if (ec || !fs::is_directory(path))
         return failure("unreadable-input", "Cannot open project folder: " + directory, 3);
     auto name = path.filename().string();
-    if (!name.starts_with("app-") || name.size()==4 || path.parent_path().filename()!="projects" ||
+    const bool eligible = name.starts_with("app-") || name.starts_with("lib-");
+    if (!eligible || name.size() <= 4 || path.parent_path().filename() != "projects" ||
         path.parent_path().parent_path().filename()!="workspace")
-        return failure("invalid-project","Expected workspace/projects/app-<name>.",2);
+        return failure("invalid-project","Expected app-<name> or lib-<name> directly inside workspace/projects.",2);
     auto result = checkProject(path);
     int status = !result["errors"].empty() || !result["violations"].empty();
     if (isatty(STDOUT_FILENO)) return respond(terminalReport(result),status);

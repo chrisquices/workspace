@@ -28,12 +28,12 @@ class RequireDottedStructure implements Rule
             return [];
         }
 
-        if (preg_match('/^(?:general\.php|consumer\.laravel|rules\.phpstan)\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.p[0-9]+\.php$/D', $path) === 1) {
+        if (preg_match('/^(?:general\.php|(?:app|lib)(?:-[a-z0-9]+)*\.laravel|rules\.phpstan)\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.p[0-9]+\.php$/D', $path) === 1) {
             return [];
         }
 
         return [
-            RuleErrorBuilder::message('Place PHPStan rule files directly in rules/ and use scope.domain.subject.action.p<number>.php with lowercase kebab-case segments. Start with general.php, consumer.laravel, or rules.phpstan.')
+            RuleErrorBuilder::message('Place PHPStan rule files directly in rules/ and use scope.domain.subject.action.p<number>.php with lowercase kebab-case segments. Start with general.php, app.laravel, lib.laravel, an exact project name followed by .laravel, or rules.phpstan.')
                 ->identifier('workspace.phpstan.filenames.requireDottedStructure')
                 ->line(1)
                 ->build(),

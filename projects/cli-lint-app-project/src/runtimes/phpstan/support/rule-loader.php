@@ -10,6 +10,10 @@ use ReflectionNamedType;
 /** @return list<string> */
 function ruleFiles(string $prefix): array
 {
+    if (!preg_match('/^[a-z0-9-]+\.[a-z0-9-]+$/D', $prefix)) {
+        return [];
+    }
+
     $files = glob(dirname(__DIR__).'/checks/'.$prefix.'.*.php');
 
     if ($files === false) {

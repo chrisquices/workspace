@@ -35,7 +35,7 @@ projects:
       describe: ./projects/cli-hearsay/dist/hearsay --describe
 
   cli-lint-app-project:
-    description: Check an app project, apply available fixes automatically and report remaining violations.
+    description: Check an app or library, apply available fixes automatically and report remaining violations.
     commands:
       build: ./projects/cli-lint-app-project/build.sh
       run: ./projects/cli-lint-app-project/dist/lint-app-project

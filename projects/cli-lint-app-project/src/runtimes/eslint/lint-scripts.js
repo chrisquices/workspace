@@ -1,0 +1,118 @@
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { ESLint } from "eslint";
+import parser from "@typescript-eslint/parser";
+import html from "@html-eslint/eslint-plugin";
+import vue from "vue-eslint-parser";
+import { lintEmbeddedScripts } from "./lint-embedded-scripts.js";
+
+const project = basename(process.cwd());
+const targets = new Set(["general", project.split("-")[0], project]);
+const runtimeFiles = readdirSync(import.meta.dirname).sort();
+const settings = {};
+if (project.startsWith("app-")) {
+    const componentTsconfig = [resolve("../lib-strata/tsconfig.json"), resolve("tsconfig.json")].find(path => existsSync(path));
+    settings.workspace = { componentTsconfig };
+    const attributes = project + ".vue.attributes.js";
+    if (runtimeFiles.includes(attributes)) {
+        settings.projectAttributes = (await import("./" + attributes)).default;
+    }
+}
+const rules = {};
+const passes = new Map();
+const all = { js: {}, vue: {}, html: {} };
+for (const file of runtimeFiles) {
+    const match = /^([a-z0-9-]+)\.(\w[\w-]*)\.(.+)\.p(\d+)\.js$/.exec(file);
+    if (!match || !targets.has(match[1])) continue;
+    const [, target, category, key, suffix] = match;
+    const priority = Number(suffix);
+    const vueOnly = category === "vue" || category === "ui" ||
+        (category === "inertia" && /^(head|links)\./.test(key));
+    const group = vueOnly ? "vue" : category === "html" ? "html" : "js";
+    const name = target + "." + category + "." + key;
+    if (Object.hasOwn(rules, name)) throw new Error("Duplicate rule: " + name);
+    const module = await import("./" + file);
+    rules[name] = module.default;
+    Object.assign(settings, module.settings);
+    if (!passes.has(priority)) passes.set(priority, { js: {}, vue: {}, html: {} });
+    passes.get(priority)[group]["workspace/" + name] = "error";
+    // Priority zero clears blank lines before layout rules restore required spacing.
+    if (priority !== 0) all[group]["workspace/" + name] = "error";
+}
+
+const ignored = new Set(["node_modules", "vendor", ".git", "dist", "build", "storage",
+    "bootstrap/cache", "resources/js/actions", "resources/js/routes", "resources/js/wayfinder"]);
+
+function* scripts(directory) {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const path = join(directory, entry.name);
+        if (entry.isDirectory() && !ignored.has(entry.name) && !ignored.has(path)) {
+            yield* scripts(path);
+        } else if (entry.isFile() && /\.(?:[cm]?[jt]s|[jt]sx|vue|html|blade\.php)$/.test(entry.name)) {
+            yield path;
+        }
+    }
+}
+
+function createLinter(enabled, fix) {
+    return new ESLint({
+        overrideConfigFile: true,
+        fix,
+        overrideConfig: [
+            {
+                settings,
+                plugins: { workspace: { rules }, html },
+                linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" },
+            },
+            { files: ["**/*.html"], language: "html/html", rules: enabled.html },
+            {
+                files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx,vue}"],
+                rules: enabled.js,
+                languageOptions: { parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+            },
+            {
+                files: ["**/*.{html,blade.php}.inline.{js,mjs}"],
+                rules: { "workspace/general.files.layout.require-final-newline": "off" },
+            },
+            { files: ["**/*.{html,blade.php}.inline.js"], languageOptions: { sourceType: "script" } },
+            { files: ["**/*.vue"], rules: enabled.vue, languageOptions: { parser: vue, parserOptions: { parser } } },
+        ],
+    });
+}
+
+const fixers = [...passes.keys()].sort((a, b) => a - b).map(priority => createLinter(passes.get(priority), true));
+const check = createLinter(all, false);
+const files = [...scripts(".")];
+const report = { count: files.length, fixed: [], findings: [] };
+
+async function lint(path, source, fix = true) {
+    const options = { filePath: path };
+    if (fix) {
+        for (const fixer of fixers) {
+            const [result] = await fixer.lintText(source, options);
+            if (result.fatalErrorCount) return { source, messages: result.messages, fatalErrorCount: result.fatalErrorCount };
+            source = result.output ?? source;
+        }
+    }
+    const [result] = await check.lintText(source, options);
+    return { source, messages: result.messages, fatalErrorCount: result.fatalErrorCount };
+}
+
+for (const path of files) {
+    const original = readFileSync(path, "utf8");
+    const blade = path.endsWith(".blade.php");
+    let { source, messages } = blade ? { source: original, messages: [] } : await lint(path, original);
+    if ((blade || path.endsWith(".html")) && !messages.some(message => message.fatal)) {
+        const embedded = await lintEmbeddedScripts(path, source, lint);
+        source = embedded.source;
+        messages.push(...embedded.messages);
+    }
+    if (!messages.some(message => message.fatal) && source !== original) {
+        writeFileSync(path, source);
+        report.fixed.push(path);
+    }
+    for (const { fatal, line, message, messageId, ruleId } of messages) {
+        report.findings.push({ path, fatal: !!fatal || messageId === "propCheckIncomplete", line: line ?? null, message, rule: ruleId ?? "ESLint" });
+    }
+}
+console.log(JSON.stringify(report));
