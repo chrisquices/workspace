@@ -151,4 +151,6 @@ inline const string unknown = "--invalid-cli-project-option";
 Strings flags(const string &entry);
 bool invocation(const string &entry, const string &executable);
 Json response(const string &text);
+bool errorResponse(const string &text, const string &id);
+string missingValueFlag(Project &project);
 }

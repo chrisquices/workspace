@@ -46,9 +46,8 @@ The linter prints a readable terminal report. Redirect output to get JSON, which
 
 ### 2.2 Building from source
 
-- Xcode Command Line Tools, Homebrew and Python 3 with pip.
-- Internet access to download build dependencies.
-- The build requires llvm@21 21.1.8, libyaml 0.2.5, pcre2 10.47_1 and zstd 1.6.0.
+- Apple silicon, macOS 26 or later, Xcode Command Line Tools and Python 3.9+ with pip.
+- Internet access to download pinned build dependencies.
 
 ---
 
@@ -108,7 +107,6 @@ Export the machine-readable contract.
 Build Lint CLI Project from the project folder.
 
 ```bash
-brew install llvm@21 libyaml pcre2 zstd
 ./build.sh
 ```
 

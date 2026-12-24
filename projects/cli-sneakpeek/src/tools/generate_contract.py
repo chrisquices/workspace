@@ -70,11 +70,14 @@ def discovery(contract, switch):
     if switch == "describe":
         return json.dumps(contract.document, ensure_ascii=False, indent=2) + "\n"
     meta = contract.document["metadata"]
-    lines = [meta["title"], meta["description"], "", "Usage",
-             "  sneakpeek --input <file> --output <file> --overwrite-output <boolean> --type <operation> ...",
-             "", "Options"]
-    for flag, description in GRAMMAR["switches"].items():
-        lines.append(f"  --{flag}  {description}")
+    commands = contract.document["commands"]
+    usage = [commands["run"]["command"]]
+    usage.extend(f"--{name} <{field['type']}>" for name, field in contract.common.items())
+    if contract.groups:
+        usage.append("...")
+    lines = [meta["title"], meta["description"], "", "Usage", "  " + " ".join(usage), "", "Options"]
+    for flag in GRAMMAR["switches"]:
+        lines.append(f"  --{flag}  {commands[flag]['description']}")
 
     def show(option, indent):
         lines.append(f"{indent}--{option['name']} <{option['type']}>  {option['description']}")

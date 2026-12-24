@@ -30,7 +30,7 @@
 
 ## 1. What is Lint Workspace?
 
-Check the workspace root, Markdown, skills and workflows. The linter applies available formatting fixes automatically and reports remaining violations. A clean check exits with 0. Remaining violations return 1.
+Check the workspace root, Markdown, skills and workflows. The linter applies available formatting fixes automatically and reports remaining violations. A clean check exits with 0. Violations or incomplete checks return 1, invalid options return 2 and unreadable input returns 3. Redirect output for a JSON report with `result.fixed`, `result.violations` and `result.errors`.
 
 ---
 
@@ -42,8 +42,8 @@ Check the workspace root, Markdown, skills and workflows. The linter applies ava
 
 ### 2.2 Building from source
 
-- Xcode Command Line Tools, Homebrew and Python 3 with pip.
-- Internet access to download build dependencies.
+- Apple silicon, macOS 26 or later, Xcode Command Line Tools and Python 3.9+ with pip.
+- Internet access to download pinned build dependencies.
 
 ---
 
@@ -103,7 +103,6 @@ Export the machine-readable contract.
 Build Lint Workspace from the project folder.
 
 ```bash
-brew install libyaml
 ./build.sh
 ```
 

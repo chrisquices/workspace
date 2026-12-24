@@ -21,6 +21,22 @@ Json response(const string &text) {
         throw Invalid("Expected one JSON object on standard output.");
     return body;
 }
+bool errorResponse(const string &text, const string &id) {
+    const auto body = response(text);
+    if (body.size() != 2 || !body.contains("result") || !body.at("result").is_null() ||
+        !body.contains("error") || !body.at("error").is_object())
+        return false;
+    const auto &error = body.at("error");
+    return error.contains("id") && error.at("id") == id && error.contains("message") &&
+           error.at("message").is_string() && !trim(error.at("message").get<string>()).empty();
+}
+string missingValueFlag(Project &project) {
+    const auto &first = project.doc().data.at("options").at(0);
+    auto name = first.at("name").get<string>();
+    if (!contains(name, "^[a-z][a-z0-9]*(-[a-z0-9]+)*$") || name == "help" || name == "describe")
+        throw Invalid("Expected a value-taking option at the start of the contract.");
+    return "--" + name;
+}
 void Project::standalone(const string &arg) {
     auto &original = call(arg);
     if (original.status || trim(original.out).empty())
@@ -132,6 +148,7 @@ static Strings splitCommand(const string &command) {
 }
 void Project::examples(bool markdown) {
     Strings rows = markdown ? lines(read(root / "README.md")) : section("Examples");
+    set<Strings> shown;
     auto path = markdown ? "README.md" : target;
     for (size_t i = 0; i < rows.size(); ++i) {
         int start = i + 1;
@@ -157,12 +174,27 @@ void Project::examples(bool markdown) {
                     continue;
                 words.erase(words.begin());
                 validateExample(doc().data, words);
+                if (!markdown)
+                    shown.insert(words);
             } catch (const Json::exception &) {
                 fail("Cannot check this example against malformed contract options.", path, start,
                      "Correct the contract schema violations and rerun.");
             } catch (const Invalid &error) {
                 fail(error.what(), path, start);
             }
+        }
+    }
+    if (!markdown && doc().data.contains("examples")) {
+        for (const auto &sample : doc().data.at("examples")) {
+            if (sample.at("command") != "run")
+                continue;
+            Strings expected;
+            for (const auto &[name, value] : sample.at("arguments").items()) {
+                expected.push_back("--" + name);
+                expected.push_back(value.is_string() ? value.get<string>() : value.dump());
+            }
+            if (!shown.contains(expected))
+                fail("Missing contract example in --help: " + sample.at("title").get<string>());
         }
     }
 }

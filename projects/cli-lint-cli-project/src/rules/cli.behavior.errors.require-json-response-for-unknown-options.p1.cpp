@@ -1,12 +1,11 @@
-// @description An unknown option must produce a JSON error response on standard output.
+// @description Unknown options must return a JSON unknown-option error and a null result.
 
 #include "project.hpp"
 
 namespace cli {
 void require_json_response_for_unknown_options(Project &p) {
-    auto body = response(p.call(unknown).out);
-    if (!body["error"].is_object() || body["error"].empty() || !body.contains("result") ||
-        !body["result"].is_null())
-        p.fail("Expected result set to null and a nonempty error object for " + unknown + ".");
+    for (const auto &flag : Strings{unknown, "--another-invalid-cli-project-option"})
+        if (!errorResponse(p.call(flag).out, "unknown-option"))
+            p.fail("Expected a null result and an unknown-option error with a message for " + flag + ".");
 }
 }

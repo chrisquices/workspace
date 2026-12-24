@@ -43,28 +43,43 @@ def ensure_linter(root, source, name):
         built.parent.rmdir()
 
 
+def unique_object(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("Duplicate key in lint response.")
+    return data
+
+
+def lint_report(name, option, folder):
+    check = subprocess.run(
+        [f"projects/cli-{name}/dist/{name}", option, folder],
+        stdout=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL,
+    )
+    body = json.loads(check.stdout, object_pairs_hook=unique_object)
+    if not isinstance(body, dict) or set(body) != {"result", "error"} or body["error"] is not None:
+        sys.exit(f"Push blocked. Invalid or failed {name} response: {check.stdout}")
+    result = body["result"]
+    fields = ("fixed", "violations", "errors")
+    if not isinstance(result, dict) or not all(isinstance(result.get(k), list) for k in fields):
+        sys.exit(f"Push blocked. Invalid {name} report.")
+    if check.returncode or any(result[k] for k in fields):
+        sys.exit(f"Push blocked. Run {name} on {folder.name} locally and commit the fixes.\n{check.stdout}")
+    return result
+
+
 def lint(root, changed):
-    report = subprocess.check_output(
-        ["projects/cli-lint-workspace/dist/lint-workspace", "--workspace", root], text=True
-    ).strip()
-    print(f"Workspace: {report}", flush=True)
-    if report != "0 fixed | 0 violations":
-        sys.exit("Push blocked. Run lint-workspace locally and commit the fixes.")
+    lint_report("lint-workspace", "--workspace", root)
+    print("Workspace: clean", flush=True)
 
     for folder in sorted((root / "projects").glob("cli-*")):
         if folder.name not in changed or not folder.is_dir():
             continue
         if folder.is_symlink():
             sys.exit(f"Refusing to lint a linked project: {folder.name}")
-        check = subprocess.run(
-            ["projects/cli-lint-cli-project/dist/lint-cli-project", "--project", folder],
-            stdout=subprocess.PIPE, text=True,
-        )
-        if check.returncode:
-            sys.exit(check.stdout or f"Lint failed for {folder.name}.")
-        result = json.loads(check.stdout)["result"]
-        if result["fixed"]:
-            sys.exit(f"Push blocked. Run lint-cli-project on {folder.name} and commit the fixes.")
+        result = lint_report("lint-cli-project", "--project", folder)
+        if (any(type(result.get(key)) is not int for key in ("passed", "total"))
+                or not 0 <= result["passed"] <= result["total"] or result["total"] == 0):
+            sys.exit(f"Push blocked. Invalid rule counts for {folder.name}.")
         print(f"{folder.name}: {result['passed']}/{result['total']} passed", flush=True)
 
 
