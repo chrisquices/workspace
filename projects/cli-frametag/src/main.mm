@@ -6,14 +6,11 @@
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
-#include <functional>
-#include <future>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <cerrno>
 #include <optional>
-#include <queue>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -23,7 +20,6 @@ namespace {
 using namespace frametag;
 namespace fs=std::filesystem;
 using Clock=std::chrono::steady_clock;
-constexpr int maxWorkers=5;
 constexpr std::array<std::string_view,6> categoryNames{
     "general","character","copyright","style","meta","rating"
 };
@@ -38,7 +34,6 @@ struct Options {
     std::vector<fs::path> paths;
     bool recursive=false;
     int threshold=50;
-    size_t parallel=1;
     Categories categories;
     bool grouped=false;
     bool gpu=false;
@@ -81,7 +76,7 @@ struct UnknownOption : std::invalid_argument {
 
 Options parse(int argc, char** argv) {
     Options args;
-    bool positional=false, setThreshold=false, setParallel=false;
+    bool positional=false, setThreshold=false;
     for (int i=1; i<argc; ++i) {
         std::string_view arg=argv[i];
         if (!positional && arg=="--") { positional=true; continue; }
@@ -90,13 +85,6 @@ Options parse(int argc, char** argv) {
             setThreshold=true;
             args.threshold=integer(argv[i],"--threshold needs a whole percentage from 0 to 100.");
             if (args.threshold<0 || args.threshold>100) throw std::invalid_argument("--threshold must be between 0 and 100.");
-        } else if (!positional && arg=="--parallel") {
-            constexpr auto error="Supply --parallel once, followed by an integer from 1 to 5.";
-            if (setParallel || ++i==argc) throw std::invalid_argument(error);
-            setParallel=true;
-            const int workers=integer(argv[i],error);
-            if (workers<1 || workers>maxWorkers) throw std::invalid_argument(error);
-            args.parallel=workers;
         } else if (!positional && arg=="--recursive") {
             args.recursive=true;
         } else if (!positional && arg=="--categories") {
@@ -123,22 +111,6 @@ Options parse(int argc, char** argv) {
         args.gpu=hasGPU();
     }
     return args;
-}
-
-size_t workerLimit(size_t requested) {
-    if (requested==1) return 1;
-    // Based on measured PixAI peaks. Leave space for decoding and use at least one worker.
-    constexpr size_t perWorkerMiB=2560, reserveMiB=512;
-    const auto available=availableBytes();
-    const auto memoryMiB=available.value_or(0)/(1024*1024);
-    size_t workers=requested;
-    while (workers>1 && memoryMiB<reserveMiB+workers*perWorkerMiB) --workers;
-    if (workers<requested) {
-        if (available) std::cerr << "Not enough memory for " << requested << " workers (" << memoryMiB << " MiB available). ";
-        else std::cerr << "Could not determine available memory. ";
-        std::cerr << "Falling back to " << workers << (workers==1 ? " worker.\n" : " workers.\n");
-    }
-    return workers;
 }
 
 void merge(const Model& model, const std::vector<float>& scores, const Options& args, Tags& tags) {
@@ -300,8 +272,7 @@ std::optional<Image> openImage(const fs::path& path) {
 
 class Tagger {
     const Options& args;
-    using Sessions=std::array<std::optional<Session>,maxWorkers>;
-    Sessions sessions;
+    std::optional<Session> session;
     const bool tty=isatty(STDERR_FILENO);
 
     struct TimedPrediction {
@@ -309,8 +280,7 @@ class Tagger {
         double setup, seconds;
     };
 
-    TimedPrediction predict(size_t slot, const Model& model, const Image& image, std::optional<double> timestamp) {
-        auto& session=sessions[slot];
+    TimedPrediction predict(const Model& model, const Image& image, std::optional<double> timestamp) {
         auto failure=[&](const char* cause) {
             session.reset();
             auto at=timestamp ? " at "+std::to_string(*timestamp)+"s" : "";
@@ -324,8 +294,7 @@ class Tagger {
             auto result=session->predict(image);
             return {std::move(result),setup,elapsed(start)};
         } catch (const std::bad_alloc&) {
-            throw failure(args.parallel>1 ? "Insufficient memory for parallel inference. Retry with --parallel 1."
-                                          : "Insufficient memory for one frame. Close other apps and retry.");
+            throw failure("Insufficient memory for one frame. Close other apps and retry.");
         } catch (const std::exception& e) {
             throw failure(e.what());
         }
@@ -334,37 +303,17 @@ class Tagger {
 public:
     explicit Tagger(const Options& args) : args(args) {}
 
-    struct Job {
-        const Model& model;
-        size_t index, total, slot;
-        std::future<TimedPrediction> task;
-    };
-    using Jobs=std::queue<Job>;
-
-    // Destroying the queue waits for outstanding tasks before their sessions are reused.
-    void submit(Jobs& pending, const Model& model, Image image, size_t index, size_t total,
-                std::optional<double> timestamp=std::nullopt) {
-        if (pending.size()>=args.parallel) throw std::logic_error("No free inference worker.");
-        const auto slot=pending.empty() ? 0 : (pending.back().slot+1)%args.parallel;
+    std::vector<float> infer(const Model& model, const Image& image, size_t index, size_t total,
+                             std::optional<double> timestamp=std::nullopt) {
         if (tty) std::cerr << "\033[2K";
-        if (args.parallel==1) std::cerr << index*100/total << "% ";
-        else std::cerr << "Worker " << slot+1 << " ";
+        std::cerr << index*100/total << "% ";
         std::cerr << "[" << index+1 << "/" << total << "] " << model.name << " at " << args.minimum(model) << "%";
         if (timestamp) std::cerr << " • " << *timestamp << "s";
         std::cerr << (args.gpu?" • Metal + CPU":" • CPU") << " …" << (tty?"\r":"\n");
-        const bool readAhead=!timestamp && index+1<total;
-        auto policy=args.parallel>1 || readAhead ? std::launch::async : std::launch::deferred;
-        auto task=std::async(policy,&Tagger::predict,this,slot,std::cref(model),std::move(image),timestamp);
-        pending.push({model,index,total,slot,std::move(task)});
-    }
-
-    std::vector<float> finish(Jobs& pending) {
-        auto job=std::move(pending.front());
-        pending.pop();
-        auto [result,setup,seconds]=job.task.get();
+        auto [result,setup,seconds]=predict(model,image,timestamp);
         if (tty) std::cerr << "\033[2K";
-        std::cerr << (job.index+1)*100/job.total << "% [" << job.index+1 << "/" << job.total << "] "
-                  << job.model.name << " • " << seconds
+        std::cerr << (index+1)*100/total << "% [" << index+1 << "/" << total << "] "
+                  << model.name << " • " << seconds
                   << "s (setup " << setup << "s, inference " << result.inferenceSeconds << "s)";
         if (result.inferenceSeconds>0) std::cerr << " • " << 1/result.inferenceSeconds << " frames/s";
         if (args.gpu) std::cerr << " • Metal " << result.dispatches << " projections, " << result.gpuSeconds << "s";
@@ -387,29 +336,20 @@ public:
         auto tag=[&](const Model& model, std::vector<Frame>& frames) {
             if (frames.empty()) return;
             std::vector<float> scores;
-            Jobs pending;
-            auto collect=[&] {
-                auto values=finish(pending);
+            for (auto& frame:frames) {
+                auto values=infer(model,frame.image,index++,total,frame.seconds);
+                frame.image={};
                 if (scores.empty()) scores=std::move(values);
                 else for (size_t i=0; i<scores.size(); ++i) scores[i]=std::max(scores[i],values[i]);
-            };
-            for (auto& frame:frames) {
-                submit(pending,model,std::move(frame.image),index++,total,frame.seconds);
-                if (pending.size()==args.parallel) collect();
             }
-            while (!pending.empty()) collect();
             merge(model,scores,args,tags);
         };
         tag(pixai,clip.primary);
         if (!clip.secondary.empty()) {
-            // The queue inside tag() drains before cleanup, even if a worker throws.
             struct ReleaseWD {
-                Sessions& sessions;
-                ~ReleaseWD() {
-                    for (auto& session:sessions)
-                        if (session && session->model.family==Family::WD) session.reset();
-                }
-            } release{sessions};
+                std::optional<Session>& session;
+                ~ReleaseWD() { session.reset(); }
+            } release{session};
             tag(wd,clip.secondary);
         }
         return tags;
@@ -440,7 +380,6 @@ int run(int argc,char** argv) {
         return 0;
     }
     auto args=parse(argc,argv);
-    args.parallel=workerLimit(args.parallel);
     bool jsonl=args.paths.size()>1;
     std::vector<Input> inputs;
     for (const auto& path:args.paths) {
@@ -481,51 +420,21 @@ int run(int argc,char** argv) {
         out << "}\n";
         respond(out.str());
     };
-    Tagger::Jobs images;
-    auto finishImage=[&] {
-        auto& input=inputs[images.front().index];
-        Tags tags;
-        try {
-            merge(pixai,tagger.finish(images),args,tags);
-        } catch (const std::exception& e) {
-            input.error=e.what();
-        }
-        emit(input,tags);
-    };
     for (size_t i=0; i<inputs.size(); ++i) {
         auto& input=inputs[i];
-        std::optional<Image> image;
-        if (input.error.empty()) {
-            try {
-                image=openImage(input.path);
-            } catch (const std::exception& e) {
-                input.error=e.what();
-            }
-        }
-        if (image) {
-            // Decode one image ahead of the workers, then free a session in order.
-            if (images.size()==args.parallel) finishImage();
-            try {
-                tagger.submit(images,pixai,std::move(*image),i,inputs.size());
-                continue;
-            } catch (const std::exception& e) {
-                input.error=e.what();
-            }
-        }
-        // Videos use the same workers for their selected frames. Flush earlier
-        // images before switching models or reporting an input error.
-        while (!images.empty()) finishImage();
         Tags tags;
         if (input.error.empty()) {
             try {
-                tags=tagger.video(input.path);
+                if (auto image=openImage(input.path))
+                    merge(pixai,tagger.infer(pixai,*image,i,inputs.size()),args,tags);
+                else
+                    tags=tagger.video(input.path);
             } catch (const std::exception& e) {
                 input.error=e.what();
             }
         }
         emit(input,tags);
     }
-    while (!images.empty()) finishImage();
     double seconds=elapsed(start);
     const auto succeeded=inputs.size()-failed;
     std::cerr << succeeded << "/" << inputs.size() << " files • " << seconds << "s • "

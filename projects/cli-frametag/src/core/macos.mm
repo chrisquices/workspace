@@ -2,7 +2,6 @@
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
 #import <Accelerate/Accelerate.h>
-#include <mach/mach.h>
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
 #include <sys/mman.h>
@@ -71,17 +70,6 @@ unsigned computeThreads() {
     if (sysctlbyname("hw.perflevel0.physicalcpu", &cores, &n, nullptr, 0) != 0 || cores == 0)
         cores = std::max(1u, std::thread::hardware_concurrency() / 2);
     return cores;
-}
-
-std::optional<uint64_t> availableBytes() {
-    vm_statistics64_data_t stats{};
-    mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
-    auto host = mach_host_self();
-    auto result = host_statistics64(host, HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&stats), &count);
-    mach_port_deallocate(mach_task_self(), host);
-    if (result != KERN_SUCCESS) return std::nullopt;
-    // Estimate reclaimable RAM. macOS already includes speculative pages in free_count.
-    return (uint64_t{stats.free_count} + stats.inactive_count) * vm_page_size;
 }
 
 uint64_t peakBytes() {

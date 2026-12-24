@@ -96,7 +96,6 @@ Print the CLI contract as JSON.
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--parallel` (integer) — Maximum workers (1–5, default 1). Reduced if memory is low.
 - `--threshold` (integer) — Minimum confidence in percent (integer, 0–100, default 50).
 - `--categories` (string) — Comma-separated categories. Default: all.
 - `--recursive` (flag) — Include subdirectories. Default: top level only.
@@ -127,11 +126,10 @@ Print the CLI contract as JSON.
 </details>
 
 <details>
-<summary><strong>Scan a folder and its subfolders with two workers</strong></summary>
+<summary><strong>Scan a folder and its subfolders</strong></summary>
 
 ```bash
 ./dist/frametag ./photos \
-    --parallel 2 \
     --threshold 70 \
     --recursive
 ```

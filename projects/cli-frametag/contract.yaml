@@ -40,7 +40,7 @@ commands:
 forms:
   - operands: [PATH]
     variadic: true
-    options: [parallel, threshold, categories, recursive, grouped]
+    options: [threshold, categories, recursive, grouped]
 
 examples:
   - title: Tag a single image
@@ -52,20 +52,14 @@ examples:
     arguments:
       categories: character,rating
       grouped: true
-  - title: Scan a folder and its subfolders with two workers
+  - title: Scan a folder and its subfolders
     command: run
     operands: [./photos]
     arguments:
-      parallel: 2
       threshold: 70
       recursive: true
 
 options:
-  - name: parallel
-    minimum: 1
-    maximum: 5
-    type: integer
-    description: Maximum workers (1–5, default 1). Reduced if memory is low.
   - name: threshold
     minimum: 0
     maximum: 100
