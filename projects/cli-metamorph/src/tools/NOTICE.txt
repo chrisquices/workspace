@@ -1,0 +1,30 @@
+MetaMorph
+
+This executable uses the following third-party software. The signed
+__METAMORPH,__materials section includes license texts, original source
+archives and build and relinking materials. Run src/tools/materials.py to
+retrieve the archive locally. The exact URLs and SHA-256 digests are in
+src/tools/sources.json. No third-party software is downloaded at run time.
+
+ExifTool 13.68, Copyright Phil Harvey. Distributed under the same terms
+as Perl. The bundled XMPStruct.pl iterates structural tags in file order.
+XMP.pm uses an exact URI for the MetaMorph namespace. The source archive
+is unmodified. src/tools/package.py contains both local patches.
+Perl 5.44.0, Copyright Larry Wall and the Perl authors, Artistic License
+1.0 (Perl) or GPL. Includes the core Encode, JSON::PP, MIME::Base64,
+Compress::Raw::Zlib, Compress::Raw::Bzip2, IO::Compress and Digest modules.
+Archive::Zip 1.70, Copyright Ned Konz and contributors, same terms as Perl.
+FFmpeg 9.1, Copyright the FFmpeg developers, LGPL 2.1 or later.
+https://ffmpeg.org/  No GPL or nonfree components are enabled.
+This software is based in part on the work of the Independent JPEG Group.
+TagLib 2.3.2, Copyright Scott Wheeler and contributors, LGPL 2.1.
+utf8cpp 5.0.1, Copyright Nemanja Trifunovic, Boost Software License 1.0.
+JSON for Modern C++ 3.12.0, Copyright Niels Lohmann, MIT license.
+
+The FFprobe and TagLib workers are independently rebuildable. Recipients
+may modify or replace the libraries and relink the workers for their own use
+and reverse engineer them for debugging such modifications. No signing
+service or private key is needed. See README.md for the build steps.
+Apple system libraries including zlib, ImageIO and CommonCrypto are supplied
+by macOS. The packaging approach was informed by FrameTag, HearSay and
+SuperMotion by Christopher Quinonez Cespedes.

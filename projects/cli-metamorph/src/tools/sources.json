@@ -1,0 +1,37 @@
+{
+  "exiftool": {
+    "version": "13.68",
+    "url": "https://downloads.sourceforge.net/project/exiftool/Image-ExifTool-13.68.tar.gz",
+    "sha256": "5924f8d1c12f1ac2327eaa0fc59516506d3ae14fdaf5e691b025a0946c2453ef"
+  },
+  "ffmpeg": {
+    "version": "9.1",
+    "url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+    "sha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433"
+  },
+  "nlohmann-json": {
+    "version": "3.12.0",
+    "url": "https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.tar.gz",
+    "sha256": "4b92eb0c06d10683f7447ce9406cb97cd4b453be18d7279320f7b2f025c10187"
+  },
+  "perl": {
+    "version": "5.44.0",
+    "url": "https://www.cpan.org/src/5.0/perl-5.44.0.tar.xz",
+    "sha256": "505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91"
+  },
+  "taglib": {
+    "version": "2.3.2",
+    "url": "https://taglib.org/releases/taglib-2.3.2.tar.gz",
+    "sha256": "3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc"
+  },
+  "utf8cpp": {
+    "version": "5.0.1",
+    "url": "https://github.com/nemtrif/utfcpp/archive/refs/tags/v5.0.1.tar.gz",
+    "sha256": "e9f2bf7fa5f6a0729cbdb9084658951a05016962c223924b956b1f0f1f607942"
+  },
+  "archive-zip": {
+    "version": "1.70",
+    "url": "https://cpan.metacpan.org/authors/id/P/PH/PHRED/Archive-Zip-1.70.tar.gz",
+    "sha256": "8ac866983d05205f83ff44900d6aac9ca627b23d02a3caed519f7911e4f9c858"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "namespace": "https://metamorph.tools/ns/1.0/",
+  "prefix": "metamorph",
+  "property": "Custom",
+  "encoding": "UTF-8 JSON object",
+  "creation": ["JPEG", "TIFF", "PNG"]
+}

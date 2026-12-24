@@ -1,0 +1,131 @@
+metadata:
+  id: urn:cli-metamorph:contract
+  title: MetaMorph
+  description: Read, edit, copy and extract file metadata offline on your Mac.
+  long_description: |-
+    MetaMorph runs offline as a single executable. Use it from Terminal or a script to inspect local files, edit tags, extract album covers or read the settings saved with a generated image. Each file produces one line of JSON.
+
+    The same field names work across formats. For example, `music.artist` reads the artist from an MP3, FLAC or M4A file. Run `capabilities` on a file to see which fields you can change and which resources you can extract.
+
+    **Supported formats**
+
+    | File type | What you can read | What you can edit |
+    | --- | --- | --- |
+    | JPEG, TIFF | EXIF, XMP, IPTC, dates, camera settings, GPS and previews | Supported camera, location and rights fields, keywords, comments, custom properties and generation settings |
+    | PNG, APNG | Image and animation details, repeated text entries, prompts and workflows | Text, comments, custom properties and supported generation settings |
+    | WebP, GIF, HEIC, AVIF | Image properties and available animation details | Compatible WebP generation settings only |
+    | MP3, FLAC | Audio streams, music tags and embedded artwork | Music tags, comments and ordered cover images with roles |
+    | M4A, MP4 | Tracks, chapters, music tags and artwork | iTunes tags, comments and ordered covers on compatible files |
+    | WAV, Ogg, MOV, MKV, WebM | Streams, tags, chapters and available attachments | Read-only |
+    | PDF, DOCX, XLSX, PPTX, archives, fonts and executables | Document properties and file headers | Read-only |
+
+    MetaMorph also reads other formats supported by the bundled ExifTool. It checks file contents even when a file has been renamed. If it cannot identify the format, it still returns available filesystem details. Use the `--schema` flag for the full format list, field mappings and limits.
+  tech_stack:
+    - label: C++
+      image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+    - label: ExifTool
+      image: https://img.shields.io/badge/ExifTool-235466?style=for-the-badge
+    - label: FFprobe
+      image: https://img.shields.io/badge/FFprobe-00773B?style=for-the-badge&logo=ffmpeg&logoColor=white
+    - label: TagLib
+      image: https://img.shields.io/badge/TagLib-644896?style=for-the-badge
+  requirements:
+    run:
+      - Apple silicon Mac running macOS 14 or later.
+      - Free space for a complete copy of the target when editing.
+    build:
+      - Xcode Command Line Tools and internet access for the first build.
+  how-to-install: Build from source, then run the standalone executable from the project folder.
+
+commands:
+  build:
+    description: Build MetaMorph.
+    command: ./build.sh
+  run:
+    description: |-
+      Run without arguments to show help. Otherwise, append one of these forms to the executable path.
+
+      | Operation | Behavior |
+      | --- | --- |
+      | `FILE ...` or `DIR ...` | Read metadata from files or folders. |
+      | `get FILE FIELD` | Read one value or resource description. |
+      | `capabilities FILE` | List available operations, restrictions and the current revision. |
+      | `set FILE FIELD VALUE` | Create or replace a supported field. |
+      | `add FILE FIELD VALUE` | Append a value and return its assigned path. Duplicates are allowed. |
+      | `update FILE FIELD VALUE` | Change an existing value. |
+      | `delete FILE FIELD` | Remove a field, group or indexed entry. |
+      | `copy SOURCE DESTINATION [FIELD]` | Transfer a field or the supported editable set between two existing files. With `--output`, save a new copy of the destination. |
+      | `extract FILE FIELD --output PATH` | Save a resource, UTF-8 text or structured JSON to a new file. |
+      | `update FILE --from CHANGES.json` | Change existing fields from a sparse JSON object. |
+      | `--stdin [--raw] [--parallel N]` | Read one request per line, such as `{"path":"photo.jpg","id":"1"}`. |
+      | `--normalize` | Read saved `--raw` output from standard input without opening the files. |
+
+      For example, append `get photo.jpg file.name` to the command below to read the filename. Use `--` before literal filenames that look like options or commands.
+
+      For set, add and update, replace VALUE with `--json JSON` or `--file PATH` when appropriate. Only artwork accepts `--type ROLE` with a file. Use `--dry-run` to preview edits. Without it or `--output PATH`, edits replace the target in place after verification. Existing output files are never overwritten. Keep backups and use `--if-revision TOKEN` to guard against concurrent changes.
+
+      Each file produces one JSON line. Check `result.status` and `result.warnings` for partial results. Read normalized fields under `result.data`. On failure, `result` is null. Inspect `error.id`, `error.message` and the failed file under `error.record`. If the receipt is missing or reports `commit_uncertain`, reread the file before retrying.
+
+      | Exit code | Meaning |
+      | --- | --- |
+      | 0 | Success, including an empty batch |
+      | 1 | Parse failure or fatal processing error |
+      | 2 | Invalid command or options |
+      | 3 | File access failure or source changed |
+      | 4 | Incompatible replay record |
+      | 5 | Partial result or batch with failures |
+      | 6 | Resource limit reached |
+      | 7 | Missing, incompatible, unsupported or ambiguous field |
+      | 8 | Write conflict, failed verification or uncertain commit |
+      | 130 | Interrupted |
+    command: ./dist/metamorph
+  help:
+    description: Show this help and exit.
+    command: ./dist/metamorph --help
+  describe:
+    description: Print the CLI contract as JSON.
+    command: ./dist/metamorph --describe
+
+options:
+  - name: parallel
+    description: "Process 1 to 8 reads concurrently, in order. Default 1."
+    type: integer
+  - name: output
+    description: "Publish a new file. Required for extraction."
+    type: file-path
+  - name: if-revision
+    description: "Require the target's current revision to match."
+    type: string
+  - name: json
+    description: "Use one typed JSON value instead of a plain value."
+    type: string
+  - name: from
+    description: "Update existing leaves from a sparse JSON object."
+    type: file-path
+  - name: file
+    description: "Supply local artwork or workflow bytes."
+    type: file-path
+  - name: type
+    description: "Specify an artwork role where the format stores one."
+    type: string
+  - name: version
+    description: "Show build and bundled component versions."
+    type: boolean
+  - name: schema
+    description: "Print machine-readable schemas, coverage and limits."
+    type: boolean
+  - name: raw
+    description: "Return unmerged extraction evidence on reads."
+    type: boolean
+  - name: recursive
+    description: "Descend into directories on reads."
+    type: boolean
+  - name: stdin
+    description: "Read one JSON path request per line until EOF."
+    type: boolean
+  - name: normalize
+    description: "Replay saved raw JSON Lines without reading files."
+    type: boolean
+  - name: dry-run
+    description: "Validate and preview an edit without writing media."
+    type: boolean

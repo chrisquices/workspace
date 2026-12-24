@@ -18,6 +18,14 @@ projects:
       help: ./projects/cli-lint-workspace/dist/lint-workspace --help
       describe: ./projects/cli-lint-workspace/dist/lint-workspace --describe
 
+  cli-metamorph:
+    description: Read, edit, copy and extract file metadata offline on your Mac.
+    commands:
+      build: ./projects/cli-metamorph/build.sh
+      run: ./projects/cli-metamorph/dist/metamorph
+      help: ./projects/cli-metamorph/dist/metamorph --help
+      describe: ./projects/cli-metamorph/dist/metamorph --describe
+
   cli-sneakpeek:
     description: Create one local preview from one file, offline.
     commands:
