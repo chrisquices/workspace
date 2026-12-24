@@ -12,12 +12,6 @@ Run commands from the workspace root.
 
 On Apple silicon with macOS 26 or later, install Xcode Command Line Tools and Python 3.9+ with pip. Both linters download checksum-verified static libraries directly from the Homebrew registry. They do not use locally installed Homebrew packages. The CLI project linter caches about 320 MB of archives on its first build.
 
-For SneakPeek, also install Homebrew and run
-
-```bash
-brew install libarchive meson ninja pkgconf cmake
-```
-
 Each build downloads its own dependencies and writes an executable to its project's `dist/` directory. Run any build independently.
 
 ```bash
@@ -53,7 +47,7 @@ To enable the [pre-commit hook](.githooks/pre-commit), run `git config core.hook
 
 Publication runs one job at a time and skips superseded commits. On every push to `main`, [Publish](.github/workflows/publish.yaml) uses the `WORKSPACE_TOKEN` Actions secret to compare every project in `public-repos.json` with its public repository’s `main` branch. Matching file trees are skipped regardless of commit history or message. It refreshes the profile when its workflow, configuration or a referenced local logo changes. Manual publishing uses SSH.
 
-- Before pushing to `origin/main`, the [pre-push hook](.githooks/pre-push) rebuilds missing or stale linters from the outgoing commit and runs them on a temporary copy of the outgoing commit. It checks the whole workspace and changed CLI projects. Untracked binaries are absent, so binary checks are skipped.
+- Before pushing to `origin/main`, the [pre-push hook](.githooks/pre-push) uses a temporary copy of the outgoing commit to rebuild missing or stale linters and check the whole workspace and changed CLI projects. Changes to the source, build script, or contract of `cli-lint-cli-project` trigger a recheck of every CLI project. Untracked binaries are absent, so binary checks are skipped.
 - Errors, violations or automatic fixes stop the push before publication. Run the relevant linter locally and commit the corrections.
 - `python3 workflows/publish-github-profile/publish.py` generates and publishes the profile from [profile.json](workflows/publish-github-profile/profile.json).
 - `python3 workflows/publish-public-repos/publish.py` publishes a single-commit snapshot from `origin/main` only when the destination branch is missing or its file tree differs. Review [public-repos.json](workflows/publish-public-repos/public-repos.json) first.

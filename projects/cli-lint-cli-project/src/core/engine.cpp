@@ -206,11 +206,19 @@ int Project::lineAt(const File &file, size_t offset) {
     }
     return 1 + (lower_bound(breaks.begin(), breaks.end(), offset) - breaks.begin());
 }
-void Project::source(const function<void(const File &, const string &)> &fn, bool runtime) {
+void Project::source(const function<void(const File &, const string &)> &fn, bool runtime, bool buildOnly) {
     for (auto &f : files) {
         checkCancellation();
-        if (!f.regular || !f.path.starts_with("src/") || assetPath(f.path) || f.path.ends_with(".md") ||
-            (runtime && f.path.starts_with("src/tools/")))
+        if (!f.regular)
+            continue;
+        if (buildOnly) {
+            if (f.path != "build.sh" && !f.path.starts_with("src/tools/"))
+                continue;
+            if (!f.path.ends_with(".py") && !f.path.ends_with(".sh") && !f.path.ends_with(".bash") &&
+                !f.path.ends_with(".zsh") && Path(f.path).has_extension())
+                continue;
+        } else if (!f.path.starts_with("src/") || assetPath(f.path) || f.path.ends_with(".md") ||
+                   (runtime && f.path.starts_with("src/tools/")))
             continue;
         auto [it, fresh] = text.try_emplace(f.path);
         if (fresh) {
@@ -225,7 +233,7 @@ void Project::source(const function<void(const File &, const string &)> &fn, boo
             fn(f, it->second);
     }
 }
-void Project::scan(const Strings &patterns, string suggestion, bool runtime) {
+void Project::scan(const Strings &patterns, string suggestion, bool runtime, bool buildOnly) {
     source(
         [&](auto &f, const string &raw) {
             auto [it, fresh] = scanText.try_emplace(f.path);
@@ -247,7 +255,7 @@ void Project::scan(const Strings &patterns, string suggestion, bool runtime) {
             for (int line : found)
                 fail(rule->description, f.path, line, suggestion);
         },
-        runtime);
+        runtime, buildOnly);
 }
 void Project::native(const string &suffix, const function<void(const string &, const Syntax &)> &fn) {
     source(

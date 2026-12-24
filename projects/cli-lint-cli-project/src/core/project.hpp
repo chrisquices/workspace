@@ -112,8 +112,8 @@ struct Project {
     void fail(string message, string path = "", int line = 0, string suggestion = "");
     void requireFile(string path);
     void only(const string &folder, bool folders);
-    void source(const function<void(const File &, const string &)> &fn, bool runtime = false);
-    void scan(const Strings &patterns, string suggestion, bool runtime = false);
+    void source(const function<void(const File &, const string &)> &fn, bool runtime = false, bool buildOnly = false);
+    void scan(const Strings &patterns, string suggestion, bool runtime = false, bool buildOnly = false);
     void credentials(const Strings &patterns, bool urls);
     void native(const string &suffix, const function<void(const string &, const Syntax &)> &fn);
     const Document &doc();
