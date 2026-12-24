@@ -1,0 +1,88 @@
+metadata:
+  id: urn:cli-hearsay:contract
+  title: HearSay
+  description: Local speech recognition and playback on Apple silicon.
+  long_description: "HearSay runs offline as a single executable. Start it once and send JSON commands from a terminal or another application. The models stay loaded between turns.\n"
+  is_public_repo: false
+  tech_stack:
+    - label: C++
+      image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+    - label: ONNX Runtime
+      image: https://img.shields.io/badge/ONNX_Runtime-005CED?style=for-the-badge&logo=onnx&logoColor=white
+    - label: MLX
+      image: https://img.shields.io/badge/MLX-111111?style=for-the-badge&logo=apple&logoColor=white
+    - label: Metal
+      image: https://img.shields.io/badge/Metal-111111?style=for-the-badge&logo=apple&logoColor=white
+  requirements:
+    run:
+      - Apple silicon Mac running macOS 14 or later
+      - 3.58 GB for the executable and 200 MB of temporary space during startup
+      - Microphone permission for transcription
+    build:
+      - Xcode Command Line Tools
+      - Python 3.11 or later with pip
+      - Internet access for the initial downloads and about 12 GB of free space
+  how-to-install: Run `./build.sh` from the project folder to create the standalone executable `dist/hearsay`.
+
+commands:
+  build:
+    description: Build HearSay.
+    command: ./build.sh
+  run:
+    description: Start a session and exchange JSON lines over standard input and output.
+    command: ./dist/hearsay
+  help:
+    description: Show usage and exit.
+    command: ./dist/hearsay --help
+  describe:
+    description: Print the CLI contract as JSON.
+    command: ./dist/hearsay --describe
+
+forms:
+  - required-options: [language, temperature, silence-ms, interrupt]
+  - required-options: [language, temperature, silence-ms, interrupt, reference-voice]
+  - required-options: [language, temperature, silence-ms, interrupt, save-audio]
+  - required-options: [language, temperature, silence-ms, interrupt, reference-voice, save-audio]
+
+examples:
+  - title: Start an English session
+    command: run
+    arguments:
+      language: en
+      temperature: 0.75
+      silence-ms: 400
+      interrupt: true
+  - title: Use a reference voice and save completed replies
+    command: run
+    arguments:
+      language: en
+      temperature: 0.75
+      silence-ms: 400
+      interrupt: true
+      reference-voice: voice.wav
+      save-audio: ./replies
+
+options:
+  - name: language
+    description: Language code or auto for detection.
+    type: string
+    allowed-values: [auto, en, es, fr, de, it, pt, ru, zh, ja, ko]
+  - name: temperature
+    description: Sampling temperature from 0 to 1.5 inclusive.
+    type: number
+    minimum: 0
+    maximum: 1.5
+  - name: silence-ms
+    description: Positive duration of silence in milliseconds.
+    type: integer
+    minimum: 1
+    maximum: 2147483647
+  - name: interrupt
+    description: Allow speech to interrupt playback.
+    type: boolean
+  - name: reference-voice
+    description: Use up to the first 60 seconds of an MP3 or WAV file.
+    type: file-path
+  - name: save-audio
+    description: Save each completed reply as an MP3 in this directory.
+    type: directory-path

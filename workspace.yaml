@@ -10,6 +10,14 @@ projects:
       help: ./projects/cli-frametag/dist/frametag --help
       describe: ./projects/cli-frametag/dist/frametag --describe
 
+  cli-hearsay:
+    description: Local speech recognition and playback on Apple silicon.
+    commands:
+      build: ./projects/cli-hearsay/build.sh
+      run: ./projects/cli-hearsay/dist/hearsay
+      help: ./projects/cli-hearsay/dist/hearsay --help
+      describe: ./projects/cli-hearsay/dist/hearsay --describe
+
   cli-lint-cli-project:
     description: Check a CLI project, apply available fixes automatically and report remaining violations.
     commands:
