@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" role="img" aria-labelledby="title desc">
+  <title id="title">BGone</title>
+  <desc id="desc">A mountain and sun cut out of a teal picture dissolving into transparent squares</desc>
+  <path fill="#099C91" fill-rule="evenodd" d="
+    M26 7h35v21h21v21h21v31a23 23 0 0 1-23 23H26A21 21 0 0 1 5 82V28A21 21 0 0 1 26 7Z
+    M42 35a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z
+    M18 80l18-22q4-5 9 0l9 10 12-16q4-5 8 0l17 28q3 6-4 6H22q-8 0-4-6Z"/>
+  <rect fill="#32C6B1" x="68" y="7" width="14" height="14" rx="3"/>
+  <rect fill="#32C6B1" x="89" y="28" width="14" height="14" rx="3"/>
+  <rect fill="#099C91" x="96" y="2" width="12" height="12" rx="3"/>
+</svg>

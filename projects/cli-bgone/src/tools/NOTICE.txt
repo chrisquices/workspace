@@ -1,0 +1,66 @@
+BGone
+=====
+
+This repository supplies source and build instructions. It does not distribute
+model weights or a prebuilt binary. No license to BGone's original code is
+granted by the component licenses below. No commercial clearance is implied.
+
+BiRefNet V1 general
+-------------------
+Peng Zheng and collaborators, Bilateral Reference for High-Resolution
+Dichotomous Image Segmentation. The authors' model and the onnx-community
+conversion list MIT. The build checks the V1 weights against the upstream
+FP16 export and embeds a native Core ML program and its weights.
+https://github.com/ZhengPeng7/BiRefNet
+https://huggingface.co/ZhengPeng7/BiRefNet
+https://huggingface.co/onnx-community/BiRefNet-ONNX/tree/534d3c82d3bb8b2f0867db6dfbc3a525b8e42f67
+
+FBA Matting
+-----------
+Marco Forte and François Pitié, F, B, Alpha Matting (2020).
+https://github.com/MarcoForte/FBA_Matting/tree/8dd100d760186150710510ee8d78ed916cdb17a4
+https://huggingface.co/leonelhs/FBA-Matting/tree/82bfd5dc10a8a9efca89c184fd3d598f9c86d06a
+
+The reference code is MIT. The trained model is subject to separate terms.
+The authors state that the weights trained on the Adobe Image Matting
+Dataset may only be used and distributed for NONCOMMERCIAL purposes.
+This also applies to the exported graph embedded by this build. The license
+label on a mirror does not override the authors' model notice. Read the
+agreement before using the weights or sharing any derivative.
+https://github.com/MarcoForte/FBA_Matting#models
+https://drive.google.com/open?id=1MKRen-TDGXYxm9IawPAZrdXQIYhI0XRf
+
+MIT License (BiRefNet and FBA source)
+-------------------------------------
+Copyright (c) 2024 ZhengPeng
+Copyright (c) 2020 Marco Forte
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+ONNX Runtime 1.22.0
+-------------------
+Copyright (c) Microsoft Corporation. MIT.
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+
+The static arm64 library is from the Pyke archive. The matching Microsoft
+NuGet package supplies the headers, LICENSE and ThirdPartyNotices.txt.
+The build embeds both texts after this notice in the signed "notices"
+LC_NOTE. The exact URLs, byte counts and digests for the upstream inputs
+are in src/models/matting/manifest.json. Python, PyTorch, ONNX and the separate
+Python test packages are build or verification tools only.

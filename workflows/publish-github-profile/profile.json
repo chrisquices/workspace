@@ -92,6 +92,12 @@
       "category": "CLI Tools",
       "items": [
         {
+          "project": "cli-bgone",
+          "name": "BGone",
+          "description": "Offline image background removal",
+          "logoUrl": "projects/cli-bgone/src/img/logo.svg"
+        },
+        {
           "project": "cli-frametag",
           "name": "FrameTag",
           "description": "Offline image and video tagging",

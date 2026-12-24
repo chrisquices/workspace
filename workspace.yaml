@@ -2,6 +2,14 @@
 
 # Projects
 projects:
+  cli-bgone:
+    description: Remove the background from one still image.
+    commands:
+      build: ./projects/cli-bgone/build.sh
+      run: ./projects/cli-bgone/dist/bgone
+      help: ./projects/cli-bgone/dist/bgone --help
+      describe: ./projects/cli-bgone/dist/bgone --describe
+
   cli-frametag:
     description: Tag local images, animations and videos.
     commands:
