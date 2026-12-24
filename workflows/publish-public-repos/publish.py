@@ -93,6 +93,9 @@ def publish(name, source):
     # Omit parents so workspace history stays private. The lease rejects concurrent updates.
     snapshot = git("-c", f"user.name={OWNER}", "-c", f"user.email={OWNER}@users.noreply.github.com",
                    "commit-tree", tree, "-m", f"Update {name} from the Workspace monorepo")
+    if git("lfs", "ls-files", snapshot):
+        git("lfs", "fetch", "--include", f"projects/{name}/**", "origin", source)
+        git("lfs", "push", "--all", destination, snapshot)
     git("push", "--no-follow-tags", f"--force-with-lease={MAIN}:{previous}",
         destination, f"{snapshot}:{MAIN}")
     print(f"Published https://github.com/{OWNER}/{name}")

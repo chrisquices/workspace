@@ -112,14 +112,16 @@ def check_push(previous, source):
 def main():
     if sys.argv[1] != "origin":
         return
-    for line in sys.stdin:
+    updates = sys.stdin.read()
+    for line in updates.splitlines():
         ref, source, target, previous = line.split()
         if target != "refs/heads/main" or ref == "(delete)":
             continue
         for key in subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True).split():
             os.environ.pop(key, None)
         check_push(previous, source)
-        return
+        break
+    subprocess.run(["git", "lfs", "pre-push", *sys.argv[1:]], input=updates, text=True, check=True)
 
 
 if __name__ == "__main__":
