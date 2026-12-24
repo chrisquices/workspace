@@ -321,6 +321,20 @@ public:
     }
 };
 
+void reportError(std::string_view id, std::string_view message, const fs::path* file=nullptr) {
+    std::ostringstream out;
+    out << R"({"result":null,"error":{"id":)";
+    writeString(out,id);
+    out << R"(,"message":)";
+    writeString(out,message);
+    if (file) {
+        out << R"(,"file":)";
+        writeString(out,file->native());
+    }
+    out << "}}\n";
+    respond(out.str());
+}
+
 int run(const cli_contract::Input& request) {
     auto start=Clock::now();
     auto args=options(request);
@@ -345,23 +359,20 @@ int run(const cli_contract::Input& request) {
         if (!input.error.empty()) {
             ++failed;
             std::cerr << "frametag: " << input.path.string() << ": " << input.error << '\n';
-            if (!jsonl) return;
+            reportError("tagging-failed",input.error,&input.path);
+            return;
         } else {
             std::cerr << input.path.string() << " • " << tags.size() << " tags\n";
         }
         std::ostringstream out;
-        out << '{';
+        out << R"({"result":{)";
         if (jsonl) {
-            out << "\"file\":";
+            out << R"("file":)";
             writeString(out,input.path.native());
             out << ',';
         }
-        if (input.error.empty()) printTags(out,tags,args);
-        else {
-            out << "\"error\":";
-            writeString(out,input.error);
-        }
-        out << "}\n";
+        printTags(out,tags,args);
+        out << "},\"error\":null}\n";
         respond(out.str());
     };
     for (size_t i=0; i<inputs.size(); ++i) {
@@ -390,16 +401,21 @@ int run(const cli_contract::Input& request) {
 
 int main(int argc,char** argv) {
     @autoreleasepool {
-        try { return cli_contract::run(argc,argv,run); }
-        catch (const std::invalid_argument& ex) {
-            std::ostringstream out;
-            out << "{\"result\":null,\"error\":{\"id\":\"invalid-options\",\"message\":";
-            writeString(out,ex.what());
-            out << "}}\n";
-            try { respond(out.str()); }
-            catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }
-            return 2;
+        try {
+            return cli_contract::run(argc,argv,[](const cli_contract::Input& request) {
+                try { return run(request); }
+                catch (const std::invalid_argument& ex) {
+                    reportError("invalid-options",ex.what());
+                    return 2;
+                }
+                catch (const std::exception& ex) {
+                    reportError("runtime-error",ex.what());
+                    return 1;
+                }
+            });
+        } catch (const std::exception& ex) {
+            std::cerr << "frametag: " << ex.what() << '\n';
+            return 1;
         }
-        catch (const std::exception& ex) { std::cerr << "frametag: " << ex.what() << '\n'; return 1; }
     }
 }

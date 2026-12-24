@@ -34,7 +34,7 @@
 
 FrameTag identifies subjects, characters and visual styles in local media. PixAI processes still images. For video and animation, FrameTag samples frames and combines predictions from PixAI and WD. Both models run offline.
 
-A single file returns JSON. Multiple files or a directory produce one JSON line per file, including its path. Progress and diagnostics go to standard error. Use `--categories` to select general, character, copyright, style, meta or rating tags. Set `FRAMETAG_DEVICE=cpu` to disable Metal.
+Each file produces one JSON line. Success returns `result.tags` and a null `error`. For directories and multiple inputs, `result.file` identifies the path. Failure returns a null `result` and an `error` with `id`, `message` and the file path when available. Progress and diagnostics go to standard error. Use `--categories` to select general, character, copyright, style, meta or rating tags. Set `FRAMETAG_DEVICE=cpu` to disable Metal.
 
 ---
 
