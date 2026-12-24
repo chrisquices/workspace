@@ -30,7 +30,7 @@
 
 ## 1. What is SuperMotion?
 
-SuperMotion uses locally supplied Topaz models to restore detail and interpolate frames. It writes a new MP4, MOV or MKV file and leaves the source intact.
+SuperMotion restores detail and interpolates frames locally. It writes a new MP4, MOV or MKV file and leaves the source intact.
 
 ---
 
@@ -38,19 +38,19 @@ SuperMotion uses locally supplied Topaz models to restore detail and interpolate
 
 ### 2.1 Running SuperMotion
 
-- Apple silicon Mac with macOS 15 or later and a valid Topaz license for this Mac
+- Apple silicon Mac with macOS 15 or later and a valid license for this Mac
 - About 3.8 GB for the executable and another 3.8 GB for its extracted cache
 
 ### 2.2 Building from source
 
 - Xcode Command Line Tools and Python 3.12 with pip and venv
-- Git LFS and a local Topaz license
+- Git LFS and a local license
 
 ---
 
 ## 3. Installation
 
-Run `git lfs pull`, place your own `license.lic` and Topaz model definitions (`prob-4`, `pnat-1`, `iris-2`, `amq-13`, `ganim-1`, `apo-8`, `apf-2`, `cpe-2`, `ref-2`, `prap-3`, each ending in `.json`) in `~/Library/Application Support/cli-supermotion/models/` and run `./build.sh`. Keep `dist/supermotion` private because it contains an extractable copy of your license.
+Run `git lfs pull`, place your own `license.lic` and model definitions (`prob-4`, `pnat-1`, `iris-2`, `amq-13`, `ganim-1`, `apo-8`, `apf-2`, `cpe-2`, `ref-2`, `prap-3`, each ending in `.json`) in `~/Library/Application Support/cli-supermotion/models/` and run `./build.sh`. Keep `dist/supermotion` private because it contains an extractable copy of your license.
 
 ```bash
 chmod +x ./dist/supermotion
