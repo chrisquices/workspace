@@ -9,6 +9,40 @@ import sys
 from tempfile import TemporaryDirectory
 
 
+def ensure_linter(root, source, name):
+    project = Path("projects") / f"cli-{name}"
+    binary = project / "dist" / name
+    folder = root / project
+    script = folder / "build.sh"
+    built = root / binary
+    for path in (project.parent, project, binary.parent, binary, folder, script,
+                 folder / "src", folder / "contract.yaml", built.parent, built):
+        if path.is_symlink():
+            sys.exit(f"Push blocked. Refusing linked linter path: {path}")
+
+    inputs = [f"{source}:{project}/{item}" for item in ("src", "contract.yaml", "build.sh")]
+    stamp = ":".join(subprocess.check_output(["git", "rev-parse", *inputs], text=True).splitlines())
+    attribute = "com.workspace.linter-inputs"
+    if binary.is_file() and os.access(binary, os.X_OK):
+        cached = subprocess.run(
+            ["/usr/bin/xattr", "-p", attribute, binary], capture_output=True, text=True
+        )
+        if cached.returncode == 0 and cached.stdout.strip() == stamp:
+            return
+
+    if built.exists() or any(path.is_symlink() for path in (folder / "src").rglob("*")):
+        sys.exit(f"Push blocked. Unexpected binary or linked source in {project}.")
+    created_dist = not built.parent.exists()
+    subprocess.run([script], cwd=folder, stdin=subprocess.DEVNULL, check=True)
+    if built.parent.is_symlink() or built.is_symlink() or not built.is_file() or not os.access(built, os.X_OK):
+        sys.exit(f"Push blocked. Invalid build output for {name}.")
+    subprocess.run(["/usr/bin/xattr", "-w", attribute, stamp, built], check=True)
+    binary.parent.mkdir(parents=True, exist_ok=True)
+    built.replace(binary)
+    if created_dist:
+        built.parent.rmdir()
+
+
 def lint(root, changed):
     report = subprocess.check_output(
         ["projects/cli-lint-workspace/dist/lint-workspace", "--workspace", root], text=True
@@ -50,6 +84,8 @@ def check_push(previous, source):
             changed = {os.fsdecode(p.split(b"/", 2)[1]) for p in paths.split(b"\0") if b"/" in p}
         else:
             changed = {p.name for p in (root / "projects").iterdir()}
+        for name in ("lint-workspace", "lint-cli-project"):
+            ensure_linter(root, source, name)
         lint(root, changed)
 
 
