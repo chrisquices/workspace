@@ -2,6 +2,14 @@
 
 # Projects
 projects:
+  cli-frametag:
+    description: Tag local images, animations and videos.
+    commands:
+      build: ./projects/cli-frametag/build.sh
+      run: ./projects/cli-frametag/dist/frametag
+      help: ./projects/cli-frametag/dist/frametag --help
+      describe: ./projects/cli-frametag/dist/frametag --describe
+
   cli-lint-cli-project:
     description: Check a CLI project, apply available fixes automatically and report remaining violations.
     commands:

@@ -1,0 +1,36 @@
+metadata:
+  id: urn:cli-frametag:contract
+  title: FrameTag
+  description: Tag local images, animations and videos.
+  is_public_repo: true
+
+commands:
+  build:
+    description: Build FrameTag.
+    command: ./build.sh
+  run:
+    description: Supply one or more files or directories.
+    command: ./dist/frametag
+  help:
+    description: Show usage and exit.
+    command: ./dist/frametag --help
+  describe:
+    description: Print the CLI contract as JSON.
+    command: ./dist/frametag --describe
+
+options:
+  - name: parallel
+    type: integer
+    description: Maximum workers (1–5, default 1). Reduced if memory is low.
+  - name: threshold
+    type: integer
+    description: Minimum confidence in percent (integer, 0–100, default 50).
+  - name: categories
+    type: string
+    description: "Comma-separated categories. Default: all."
+  - name: recursive
+    type: boolean
+    description: "Include subdirectories. Default: top level only."
+  - name: grouped
+    type: boolean
+    description: "Group tags by category. Default: flat."

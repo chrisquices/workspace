@@ -92,6 +92,12 @@
       "category": "CLI Tools",
       "items": [
         {
+          "project": "cli-frametag",
+          "name": "FrameTag",
+          "description": "Offline image and video tagging",
+          "logoUrl": "projects/cli-frametag/src/img/logo.svg"
+        },
+        {
           "project": "cli-metamorph",
           "name": "MetaMorph",
           "description": "Offline file metadata editing",
