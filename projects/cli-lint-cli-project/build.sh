@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export LC_ALL=C
 die(){ echo "$*" >&2; exit 1; }
 for tool in clang++ codesign strip shasum python3 curl tar; do
