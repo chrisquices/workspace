@@ -132,6 +132,12 @@
           "name": "SneakPeek",
           "description": "Offline file previews",
           "logoUrl": "projects/cli-sneakpeek/src/img/logo.svg"
+        },
+        {
+          "project": "cli-supermotion",
+          "name": "SuperMotion",
+          "description": "Local video enhancement and stabilization",
+          "logoUrl": "projects/cli-supermotion/src/img/logo.svg"
         }
       ]
     }

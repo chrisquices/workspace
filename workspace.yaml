@@ -74,6 +74,14 @@ projects:
       help: ./projects/cli-sneakpeek/dist/sneakpeek --help
       describe: ./projects/cli-sneakpeek/dist/sneakpeek --describe
 
+  cli-supermotion:
+    description: Enhance, resize and stabilize local videos on Apple silicon.
+    commands:
+      build: ./projects/cli-supermotion/build.sh
+      run: ./projects/cli-supermotion/dist/supermotion
+      help: ./projects/cli-supermotion/dist/supermotion --help
+      describe: ./projects/cli-supermotion/dist/supermotion --describe
+
 # Skills
 skills:
   laravel-best-practices:
