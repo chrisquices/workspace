@@ -2,6 +2,6 @@
 
 int main(int argc, char* argv[]) {
     @autoreleasepool {
-        return sneakpeek::SneakPeek{}.run(argc, argv);
+        return cli_contract::run(argc, argv, sneakpeek::SneakPeek{});
     }
 }

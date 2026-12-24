@@ -96,10 +96,10 @@ Print the CLI contract as JSON.
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--threshold` (integer) — Minimum confidence in percent (integer, 0–100, default 50).
-- `--categories` (string) — Comma-separated categories. Default: all.
-- `--recursive` (flag) — Include subdirectories. Default: top level only.
-- `--grouped` (flag) — Group tags by category. Default: flat.
+- `--threshold` (integer) — Minimum confidence in percent (integer, 0–100).
+- `--categories` (string) — Comma-separated categories or all.
+- `--recursive` (boolean) — Include subdirectories when scanning folders.
+- `--grouped` (boolean) — Group tags by category instead of returning a flat list.
 
 </details>
 
@@ -109,7 +109,11 @@ Print the CLI contract as JSON.
 <summary><strong>Tag a single image</strong></summary>
 
 ```bash
-./dist/frametag image.jpg
+./dist/frametag image.jpg \
+    --threshold 50 \
+    --categories all \
+    --recursive false \
+    --grouped false
 ```
 
 </details>
@@ -119,8 +123,10 @@ Print the CLI contract as JSON.
 
 ```bash
 ./dist/frametag 'my video.mp4' \
+    --threshold 50 \
     --categories character,rating \
-    --grouped
+    --recursive false \
+    --grouped true
 ```
 
 </details>
@@ -131,7 +137,9 @@ Print the CLI contract as JSON.
 ```bash
 ./dist/frametag ./photos \
     --threshold 70 \
-    --recursive
+    --categories all \
+    --recursive true \
+    --grouped false
 ```
 
 </details>

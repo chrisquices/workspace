@@ -1,4 +1,6 @@
-"""Generate the typed SneakPeek interface from contract.yaml during compilation."""
+# This file must be byte-for-byte identical to every other CLI's src/tools/generate_contract.py.
+# If any copies differ, notify the user immediately.
+"""Generate the native CLI interface from contract.yaml during compilation."""
 
 import json
 from pathlib import Path
@@ -6,15 +8,33 @@ import re
 import shlex
 import sys
 
-from dependencies import jsonata, packages
+import yaml
 
 TOOLS = Path(__file__).resolve().parent
 PROJECT = TOOLS.parents[1]
-PACKAGES = packages()
-sys.path.insert(0, str(PACKAGES))
-import yaml
-
-GRAMMAR = json.loads((TOOLS / "command-line.json").read_text())
+GRAMMAR = {'prefix': '--',
+ 'value': '^(?!-)[^\\u0000]*$',
+ 'integer': '^(0|[1-9][0-9]*)$',
+ 'number': '^(0|[1-9][0-9]*)(\\.[0-9]+)?$',
+ 'boolean': {'true': True, 'false': False},
+ 'max-safe-integer': 9007199254740991,
+ 'switches': {'help': 'Show the available options.',
+              'describe': 'Export the machine-readable contract.'},
+ 'exit-codes': {'success': 0,
+                'failure': {'internal-error': 1,
+                            'unknown-option': 2,
+                            'invalid-options': 2,
+                            'unreadable-input': 3,
+                            'unsupported-input': 3,
+                            'invalid-range': 3,
+                            'output-conflict': 4,
+                            'output-failed': 4,
+                            'helper-unavailable': 5,
+                            'preview-failed': 5,
+                            'cancelled': 130}},
+ 'unknown-option': {'message': "Unknown option '{option}'. Run --help for usage."},
+ 'invalid-option-order': {'message': 'Invalid option order at position {position}. Expected '
+                                     '{expected}, received {received}. {order}'}}
 EXIT_CODES = GRAMMAR["exit-codes"]
 ERRORS = EXIT_CODES["failure"]
 
@@ -47,18 +67,38 @@ class Contract:
                 self.add(fields, option)
             self.branches[name] = fields
 
+        if "forms" in self.document:
+            if self.groups:
+                raise ValueError("Command forms and when-type groups cannot be combined.")
+            used = set()
+            for form in self.document["forms"]:
+                if "options" in form:
+                    raise ValueError("Each form must declare only required-options.")
+                names = form.get("required-options", [])
+                if len(names) != len(set(names)) or not set(names).issubset(self.common):
+                    raise ValueError("Unknown or repeated option in command form.")
+                used.update(names)
+            if used != set(self.common):
+                raise ValueError("Every option must be required by a command form.")
+
     @staticmethod
     def add(fields, option):
         name = option["name"]
         if not re.fullmatch("[a-z][a-z0-9-]*", name) or name in fields or name in GRAMMAR["switches"]:
             raise ValueError(f"Invalid or duplicate option: {name}")
+        if option["type"] not in TYPES or any(k in option for k in ("default", "default-value", "optional", "required")):
+            raise ValueError(f"Expected a typed option with an explicit value: {name}")
         fields[name] = option
 
 
 def format_example(data, sample):
     command = data["commands"][sample["command"]]["command"]
-    lines = [shlex.join(shlex.split(command))]
-    for name, value in sample["arguments"].items():
+    words = shlex.split(command)
+    if "subcommand" in sample:
+        words.append(sample["subcommand"])
+    words.extend(sample.get("operands", []))
+    lines = [shlex.join(words)]
+    for name, value in sample.get("arguments", {}).items():
         if not re.fullmatch("[a-z][a-z0-9-]*", name) or not isinstance(value, (str, bool, int, float)):
             raise ValueError(f"Invalid argument in {sample['title']}: {name}")
         text = str(value).lower() if isinstance(value, bool) else str(value)
@@ -75,7 +115,22 @@ def discovery(contract, switch):
     usage.extend(f"--{name} <{field['type']}>" for name, field in contract.common.items())
     if contract.groups:
         usage.append("...")
-    lines = [meta["title"], meta["description"], "", "Usage", "  " + " ".join(usage), "", "Options"]
+    lines = [meta["title"], meta["description"], "", "Usage"]
+    if "forms" in contract.document:
+        lines.extend(["  " + usage[0] + " [arguments]", "  Available options: " + " ".join(usage[1:])])
+        for form in contract.document["forms"]:
+            parts = [usage[0]]
+            if "subcommand" in form:
+                parts.append(form["subcommand"])
+            parts.extend(form.get("operands", []))
+            if form.get("variadic"):
+                parts.append("...")
+            for name in form.get("required-options", []):
+                parts.append(f"--{name} <{contract.common[name]['type']}>")
+            lines.append("  " + " ".join(parts))
+    else:
+        lines.append("  " + " ".join(usage))
+    lines.extend(["", "Options"])
     for flag in GRAMMAR["switches"]:
         lines.append(f"  --{flag}  {commands[flag]['description']}")
 
@@ -95,7 +150,7 @@ def discovery(contract, switch):
     return "\n".join(lines) + "\n"
 
 
-TYPES = {"file-path": "std::string_view", "hex-color": "std::string_view", "string": "std::string_view", "boolean": "bool", "number": "double", "integer": "std::int64_t"}
+TYPES = {"directory-path": "std::string_view", "file-path": "std::string_view", "hex-color": "std::string_view", "string": "std::string_view", "boolean": "bool", "number": "double", "integer": "std::int64_t"}
 
 
 def identifier(name):
@@ -108,7 +163,8 @@ def response_header():
     ids = {name: "".join(part.capitalize() for part in name.split("-")) for name in ERRORS}
     if len(set(ids.values())) != len(ids):
         raise ValueError("Error IDs must have distinct C++ names.")
-    license_text = next(PACKAGES.glob("nlohmann_json-*.dist-info/licenses/LICENSE")).read_text()
+    from importlib.metadata import distribution
+    license_text = distribution("nlohmann_json").read_text("licenses/LICENSE")
     yield "#pragma once"
     yield "#include <nlohmann/json.hpp>"
     yield RESPONSE
@@ -145,8 +201,11 @@ def parser_header(contract, flags):
     yield f"inline constexpr char contract_json[] = {json_literal(contract.document)};"
     yield "}"
     yield ARGUMENTS
+    if not contract.groups:
+        return
 
     yield "namespace cli_contract::detail {"
+    from dependencies import jsonata
     source, notice = jsonata()
     license_text = "JSONata, Copyright IBM Corp. 2016, 2017, 2018. All rights reserved.\n" + notice
     yield f"[[gnu::used]] inline constexpr char jsonata_license[] = {json.dumps(license_text)};"
@@ -197,9 +256,16 @@ def dispatch(contract, commands):
 
 
 def header(contract):
-    yield from response_header()
+    if contract.groups:
+        yield from response_header()
+    else:
+        yield "#pragma once"
+        yield "#include <nlohmann/json.hpp>"
+        yield "#include <cstdio>"
+        yield "#include <cmath>"
+        yield "namespace cli_contract { enum class ErrorId { UnknownOption, InvalidOptions }; }"
     commands = contract.branches
-    flags = sorted({key for fields in commands.values() for key in fields})
+    flags = sorted(set(contract.common).union(*commands.values()))
     yield from parser_header(contract, flags)
     yield "namespace cli_contract {"
     for switch in GRAMMAR["switches"]:
@@ -208,6 +274,21 @@ def header(contract):
         for line in value.splitlines(keepends=True):
             yield "    " + json.dumps(line, ensure_ascii=False)
         yield ";"
+
+    if not commands:
+        yield "struct Input {"
+        yield "    const detail::Json& values;"
+        yield "    const std::vector<std::string>& operands;"
+        yield "    const std::string& subcommand;"
+        for key, field in contract.common.items():
+            method = identifier(key)
+            kind = TYPES[field["type"]].replace("std::string_view", "std::string")
+            yield f'    {kind} {method}() const {{ return values.at("{key}").get<{kind}>(); }}'
+            if "forms" in contract.document:
+                yield f'    bool has_{method}() const {{ return values.contains("{key}"); }}'
+        yield "};"
+        yield ENTRY
+        return
 
     # A name change must break the signature even when both values have the same scalar type.
     for flag in flags:
@@ -257,6 +338,10 @@ private:
     yield from dispatch(contract, commands)
     yield """    }
 };
+
+inline int run(int argc, const char* const* argv, Commands&& commands) {
+    return commands.run(argc, argv);
+}
 }"""
 
 
@@ -296,7 +381,7 @@ private:
     friend struct Commands;
     struct Error { const char* name; int code; };
 
-    // Defined by generate_contract.py from the shared registry.
+    // Generated from the embedded error registry.
     static Error lookup(ErrorId);
     static int success_code();
 
@@ -416,7 +501,10 @@ class Arguments {
         const auto literals = option.find("allowed-literals");
         if (literals != option.end() && contains(*literals, token)) return token;
         const auto& patterns = rules.at("patterns");
-        if (kind == "string") return token;
+        if (kind == "string" || kind == "directory-path") {
+            if (token.empty()) throw OptionError(flag + " requires a nonempty value.");
+            return token;
+        }
         if (patterns.contains(kind)) {
             if (std::regex_match(token, std::regex(text(patterns.at(kind))))) return token;
         } else if (kind == "boolean") {
@@ -472,8 +560,47 @@ class Arguments {
     }
 
 public:
+    std::vector<std::string> operands;
+    std::string subcommand;
     Json document = Json::parse(contract_json);
     Json values = Json::object();
+
+    void parse_form(int argc, const char* const* argv) {
+        const auto& forms = document.at("forms");
+        std::vector<std::string> names;
+        bool literal = false;
+        for (int i = 1; i < argc; ++i) {
+            std::string word(argv[i]);
+            if (word.empty()) throw OptionError("Expected a nonempty argument.");
+            if (!literal && word == "--") { literal = true; continue; }
+            if (!literal && word.front() == '-' && !(word.size() > 1 && word[1] >= '0' && word[1] <= '9')) {
+                if (!contains(rules.at("flags"), word))
+                    throw OptionError("Unknown option '" + word + "'. Run --help for usage.", ErrorId::UnknownOption);
+                auto name = word.substr(prefix.size());
+                if (values.contains(name)) throw OptionError("Repeated option " + word + ".");
+                if (++i >= argc || !*argv[i] || std::string_view(argv[i]).substr(0,2) == "--")
+                    throw OptionError("Missing separate value for " + word + ".");
+                const auto& options = document.at("options");
+                auto field = std::find_if(options.begin(), options.end(), [&](const Json& f){return f.at("name") == name;});
+                if (field == options.end()) throw OptionError("Unexpected option " + word + ".");
+                values[name] = decode(word, argv[i], *field);
+                check(*field);
+                names.push_back(name);
+            } else if (!literal && operands.empty() && subcommand.empty() &&
+                       std::any_of(forms.begin(), forms.end(), [&](const Json& f){return f.value("subcommand", "") == word;})) {
+                subcommand = word;
+            } else {
+                operands.push_back(word);
+            }
+        }
+        for (const auto& form : forms) {
+            if (form.value("subcommand", "") != subcommand) continue;
+            auto count = form.contains("operands") ? form.at("operands").size() : 0;
+            if (operands.size() < count || (operands.size() > count && !form.value("variadic", false))) continue;
+            if (form.value("required-options", std::vector<std::string>{}) == names) return;
+        }
+        throw OptionError("Expected all arguments in the order shown by --help.");
+    }
 
     Arguments(int argc, const char* const* argv) {
         for (int i = 1; i < argc; ++i) {
@@ -483,6 +610,7 @@ public:
             } catch (const Json::type_error&) {
                 throw OptionError("Arguments must be valid UTF-8.");
             }
+            if (document.contains("forms")) continue;
             if (token.empty() || token.front() != prefix.front()) continue;
             if (contains(rules.at("switches"), token)) throw OptionError("Use " + token + " alone.");
             if (i % 2 == 1 && !contains(rules.at("flags"), token)) {
@@ -492,6 +620,7 @@ public:
             }
         }
 
+        if (document.contains("forms")) { parse_form(argc, argv); return; }
         int index = 1;
         const std::regex syntax(text(rules.at("value")));
         const auto read = [&](const Json& option) {
@@ -520,6 +649,7 @@ public:
     void resolve_bounds();
 
     void validate() const {
+        if (document.contains("forms")) return;
         for (const auto& item : document.at("options")) {
             if (item.contains("name")) check(item);
         }
@@ -574,3 +704,32 @@ inline void Arguments::resolve_bounds() {
 }
 
 }"""
+
+ENTRY = r"""
+template<class Handler>
+int run(int argc, const char* const* argv, Handler handler) {
+    const auto write = [](std::string_view bytes, int status) {
+        return std::fwrite(bytes.data(), 1, bytes.size(), stdout) == bytes.size() && !std::fflush(stdout) ? status : 1;
+    };
+    if (argc == 2 && std::string_view(argv[1]) == "--help") return write(help, 0);
+    if (argc == 2 && std::string_view(argv[1]) == "--describe") return write(describe, 0);
+    try {
+        detail::Arguments args(argc, argv);
+        args.validate();
+        return handler(Input{args.values, args.operands, args.subcommand});
+    } catch (const detail::OptionError& e) {
+        const auto id = e.id == ErrorId::UnknownOption ? "unknown-option" : "invalid-options";
+        detail::Json error = {{"id", id}, {"message", e.what()}};
+        return write(detail::Json{{"result", nullptr}, {"error", error}}.dump() + "\n", 2);
+    }
+}
+}
+"""
+
+
+def generate(directory):
+    (directory / "contract.hpp").write_text("\n".join(header(Contract())) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    generate(Path(sys.argv[1]))

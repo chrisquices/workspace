@@ -1,3 +1,4 @@
+#include "contract.hpp"
 #include "music.hpp"
 
 namespace mm {
@@ -117,13 +118,10 @@ J schema() {
     s["schema"]=schemaId;
     s["name"]="MetaMorph";
     s["version"]="1.0.0";
-    s["commands"]={{"read","FILE... | DIR... | --stdin"},{"get","get FILE FIELD"},{"capabilities","capabilities FILE"},
-        {"normalize","--normalize"},{"schema","--schema"},{"version","--version"},{"help","--help"},{"describe","--describe"},
-        {"set","set FILE FIELD VALUE"},{"update","update FILE FIELD VALUE | update FILE --from PATH"},
-        {"add","add FILE FIELD VALUE"},{"delete","delete FILE FIELD"},{"copy","copy SOURCE DESTINATION [FIELD]"},
-        {"extract","extract FILE FIELD --output PATH"}};
-    s["options"]={{"read",{"--recursive","--parallel","--raw","--stdin"}},{"value",{"positional","--json","--file"}},
-        {"mutation",{"--output","--dry-run","--if-revision"}},{"artwork",{"--type"}},{"end_of_options","--"}};
+    const auto contract=J::parse(cli_contract::describe);
+    s["commands"]=contract.at("commands");
+    s["forms"]=contract.at("forms");
+    s["options"]=contract.at("options");
     s["limits"]={{"request_bytes",requestLimit},{"raw_request_bytes",lineLimit},{"result_bytes",lineLimit},
         {"helper_stdout_bytes",helperLimit},{"helper_stderr_bytes",65536},{"text_bytes",textLimit},
         {"aggregate_text_bytes",totalTextLimit},{"artwork_bytes",pictureLimit},{"artwork_pixels",40000000},

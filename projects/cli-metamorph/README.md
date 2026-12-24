@@ -49,7 +49,7 @@ The same field names work across formats. For example, `music.artist` reads the 
 | WAV, Ogg, MOV, MKV, WebM | Streams, tags, chapters and available attachments | Read-only |
 | PDF, DOCX, XLSX, PPTX, archives, fonts and executables | Document properties and file headers | Read-only |
 
-MetaMorph also reads other formats supported by the bundled ExifTool. It checks file contents even when a file has been renamed. If it cannot identify the format, it still returns available filesystem details. Use the `--schema` flag for the full format list, field mappings and limits.
+MetaMorph also reads other formats supported by the bundled ExifTool. It checks file contents even when a file has been renamed. If it cannot identify the format, it still returns available filesystem details. Use `--schema true` for the full format list, field mappings and limits.
 
 ---
 
@@ -87,11 +87,11 @@ Build MetaMorph.
 ./build.sh
 ```
 
-Run without arguments to show help. Otherwise, append one of these forms to the executable path.
+Use `--help` for complete command forms. Supply options in the order shown.
 
 | Operation | Behavior |
 | --- | --- |
-| `FILE ...` or `DIR ...` | Read metadata from files or folders. |
+| `PATH ... --parallel N --raw BOOL --recursive BOOL` | Read metadata from files or folders. |
 | `get FILE FIELD` | Read one value or resource description. |
 | `capabilities FILE` | List available operations, restrictions and the current revision. |
 | `set FILE FIELD VALUE` | Create or replace a supported field. |
@@ -101,12 +101,14 @@ Run without arguments to show help. Otherwise, append one of these forms to the 
 | `copy SOURCE DESTINATION [FIELD]` | Transfer a field or the supported editable set between two existing files. With `--output`, save a new copy of the destination. |
 | `extract FILE FIELD --output PATH` | Save a resource, UTF-8 text or structured JSON to a new file. |
 | `update FILE --from CHANGES.json` | Change existing fields from a sparse JSON object. |
-| `--stdin [--raw] [--parallel N]` | Read one request per line, such as `{"path":"photo.jpg","id":"1"}`. |
-| `--normalize` | Read saved `--raw` output from standard input without opening the files. |
+| `--stdin true --parallel N --raw BOOL` | Read one request per line, such as `{"path":"photo.jpg","id":"1"}`. |
+| `--normalize true` | Read saved `--raw true` output from standard input without opening the files. |
 
 For example, append `get photo.jpg file.name` to the command below to read the filename. Use `--` before literal filenames that look like options or commands.
 
-For set, add and update, replace VALUE with `--json JSON` or `--file PATH` when appropriate. Only artwork accepts `--type ROLE` with a file. Use `--dry-run` to preview edits. Without it or `--output PATH`, edits replace the target in place after verification. Existing output files are never overwritten. Keep backups and use `--if-revision TOKEN` to guard against concurrent changes.
+For set, add and update, replace VALUE with `--json JSON` or `--file PATH --type ROLE` when appropriate. Use `--type auto` for non-artwork files.
+
+Every edit ends with a destination (`--output PATH` or `--in-place true`), then `--if-revision TOKEN` and `--dry-run true` or `--dry-run false`. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
 
 Each file produces one JSON line. Check `result.status` and `result.warnings` for partial results. Read normalized fields under `result.data`. On failure, `result` is null. Inspect `error.id`, `error.message` and the failed file under `error.record`. If the receipt is missing or reports `commit_uncertain`, reread the file before retrying.
 
@@ -144,20 +146,21 @@ Print the CLI contract as JSON.
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--parallel` (integer) — Process 1 to 8 reads concurrently, in order. Default 1.
+- `--parallel` (integer) — Process 1 to 8 reads concurrently, returning results in order.
 - `--output` (file-path) — Publish a new file. Required for extraction.
-- `--if-revision` (string) — Require the target's current revision to match.
+- `--in-place` (boolean) — Explicitly allow the edit to replace the original file.
+- `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
 - `--json` (string) — Use one typed JSON value instead of a plain value.
 - `--from` (file-path) — Update existing leaves from a sparse JSON object.
 - `--file` (file-path) — Supply local artwork or workflow bytes.
-- `--type` (string) — Specify an artwork role where the format stores one.
-- `--version` (flag) — Show build and bundled component versions.
-- `--schema` (flag) — Print machine-readable schemas, coverage and limits.
-- `--raw` (flag) — Return unmerged extraction evidence on reads.
-- `--recursive` (flag) — Descend into directories on reads.
-- `--stdin` (flag) — Read one JSON path request per line until EOF.
-- `--normalize` (flag) — Replay saved raw JSON Lines without reading files.
-- `--dry-run` (flag) — Validate and preview an edit without writing media.
+- `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
+- `--version` (boolean) — Show build and bundled component versions.
+- `--schema` (boolean) — Print machine-readable schemas, coverage and limits.
+- `--raw` (boolean) — Return unmerged extraction evidence on reads.
+- `--recursive` (boolean) — Descend into directories on reads.
+- `--stdin` (boolean) — Read one JSON path request per line until EOF.
+- `--normalize` (boolean) — Replay saved raw JSON Lines without reading files.
+- `--dry-run` (boolean) — Validate and preview an edit without writing media.
 
 </details>
 
@@ -167,7 +170,10 @@ Print the CLI contract as JSON.
 <summary><strong>Inspect a local image</strong></summary>
 
 ```bash
-./dist/metamorph photo.jpg
+./dist/metamorph photo.jpg \
+    --parallel 1 \
+    --raw false \
+    --recursive false
 ```
 
 </details>
@@ -195,7 +201,9 @@ Print the CLI contract as JSON.
 
 ```bash
 ./dist/metamorph set song.mp3 music.artist 'Example Artist' \
-    --dry-run
+    --output edited.mp3 \
+    --if-revision any \
+    --dry-run true
 ```
 
 </details>
@@ -205,8 +213,9 @@ Print the CLI contract as JSON.
 
 ```bash
 ./dist/metamorph ./photos \
-    --raw \
-    --recursive
+    --parallel 1 \
+    --raw true \
+    --recursive true
 ```
 
 </details>

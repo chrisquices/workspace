@@ -92,7 +92,7 @@ Export the machine-readable contract.
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--workspace` (file-path) — Path to the workspace root.
+- `--workspace` (directory-path) — Path to the workspace root.
 
 </details>
 

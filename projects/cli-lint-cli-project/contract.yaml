@@ -48,4 +48,4 @@ examples:
 options:
   - name: project
     description: Path to the CLI project folder directly inside workspace/projects.
-    type: file-path
+    type: directory-path

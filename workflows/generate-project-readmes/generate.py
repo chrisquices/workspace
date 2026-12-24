@@ -30,13 +30,7 @@ def format_example(data, sample):
         words.append(sample["subcommand"])
     words.extend(sample.get("operands", []))
     lines = [shlex.join(words)]
-    switches = {o["name"] for o in data["options"] if o.get("type") == "flag"}
     for name, value in sample.get("arguments", {}).items():
-        if name in switches:
-            if value is not True:
-                raise ValueError(f"Flag --{name} must be true or omitted.")
-            lines.append(f"    --{name}")
-            continue
         if not re.fullmatch("[a-z][a-z0-9-]*", name) or not isinstance(value, (str, bool, int, float)):
             raise ValueError(f"Invalid argument in {sample['title']}: {name}")
         text = str(value).lower() if isinstance(value, bool) else str(value)

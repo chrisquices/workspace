@@ -33,48 +33,9 @@ static int failure(const std::string &id, const std::string &message, int status
     return respond(body.dump(2, ' ', false, Json::error_handler_t::replace) + "\n", status);
 }
 
-static std::string helpText(const Json &contract) {
-    const auto &meta = contract.at("metadata");
-    const auto &commands = contract.at("commands");
-    std::ostringstream out;
-    out << meta.at("title").get<std::string>() << "\n" << meta.at("description").get<std::string>()
-        << "\n\nUsage\n  " << commands.at("run").at("command").get<std::string>();
-    for (const auto &option : contract.at("options"))
-        out << " --" << option.at("name").get<std::string>() << " <" << option.at("type").get<std::string>() << ">";
-    out << "\n\nOptions\n";
-    for (auto flag : {"help", "describe"})
-        out << "  --" << flag << "  " << commands.at(flag).at("description").get<std::string>() << "\n";
-    for (const auto &option : contract.at("options"))
-        out << "  --" << option.at("name").get<std::string>() << " <" << option.at("type").get<std::string>()
-            << ">  " << option.at("description").get<std::string>() << "\n";
-    out << "\nExamples\n";
-    for (const auto &sample : contract.at("examples")) {
-        out << "  " << commands.at(sample.at("command").get<std::string>()).at("command").get<std::string>();
-        for (const auto &[name, value] : sample.at("arguments").items()) {
-            out << " --" << name << " '";
-            for (char ch : value.is_string() ? value.get<std::string>() : value.dump())
-                out << (ch == '\'' ? "'\\''" : std::string(1, ch));
-            out << "'";
-        }
-        out << "\n";
-    }
-    return out.str();
-}
-
-static int command(int argc, char **argv) {
+static int command(const cli_contract::Input &input) {
     using namespace workspace;
-    if (argc == 2 && std::string_view(argv[1]) == "--describe")
-        return respond(std::string(contractJson) + "\n", 0);
-    if (argc == 2 && std::string_view(argv[1]) == "--help")
-        return respond(helpText(Json::parse(contractJson)), 0);
-    for (int i = 1; i < argc; ++i) {
-        std::string arg = argv[i];
-        if (arg.starts_with("-") && arg != "--workspace" && arg != "--help" && arg != "--describe")
-            return failure("unknown-option", "Unknown option '" + arg + "'. Run --help for usage.", 2);
-    }
-    if (argc != 3 || std::string_view(argv[1]) != "--workspace" || !*argv[2] || *argv[2] == '-')
-        return failure("invalid-options", "Expected --workspace followed by a workspace folder.", 2);
-    auto root = fs::canonical(argv[2]);
+    auto root = fs::canonical(input.workspace());
     if (!fs::is_directory(root))
         return failure("unreadable-input", "Expected a workspace directory.", 3);
     Skills index(root);
@@ -120,7 +81,7 @@ static int command(int argc, char **argv) {
 int main(int argc, char **argv) {
     @autoreleasepool {
         try {
-            return command(argc, argv);
+            return cli_contract::run(argc, argv, command);
         } catch (const std::filesystem::filesystem_error &error) {
             return failure("unreadable-input", error.what(), 3);
         } catch (const std::exception &error) {

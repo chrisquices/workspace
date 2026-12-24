@@ -32,7 +32,8 @@ llvm="$work/llvm@21/21.1.8_1"
 yaml="$work/libyaml/0.2.7"
 pcre="$work/pcre2/10.49"
 zstd="$work/zstd/1.6.0"
-python3 -m pip install --disable-pip-version-check --only-binary=:all: --no-deps --target "$work/packages" nlohmann_json==3.12.0
+python3 -m pip install --disable-pip-version-check --only-binary=:all: --no-deps --target "$work/packages" nlohmann_json==3.12.0 PyYAML==6.0.3
+PYTHONPATH="$work/packages" python3 -B src/tools/generate_contract.py "$work"
 json_include="$work/packages/nlohmann_json/include"
 jsonata="$work/package"
 curl -fsSL https://registry.npmjs.org/jsonata/-/jsonata-2.3.3.tgz -o "$work/jsonata.tgz"
@@ -48,7 +49,7 @@ tar -xzf "$work/jsonata.tgz" -C "$work" package/jsonata.min.js
     echo ')resource";'
  }
  embed schema src/helpers/cli-contract.schema.yaml
- embed contract contract.yaml
+ echo "inline constexpr char generatorSha256[] = \"$(shasum -a 256 src/tools/generate_contract.py | cut -d' ' -f1)\";"
  embed expressions "$jsonata/jsonata.min.js" src/tools/resolve-expressions.js
  echo '}'
 } > "$work/resources.hpp"

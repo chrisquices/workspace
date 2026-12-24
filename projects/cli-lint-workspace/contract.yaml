@@ -44,4 +44,4 @@ examples:
 options:
   - name: workspace
     description: Path to the workspace root.
-    type: file-path
+    type: directory-path

@@ -1,3 +1,4 @@
+#include "contract.hpp"
 #include "mm.hpp"
 #include <deque>
 #include <dirent.h>
@@ -9,88 +10,40 @@
 
 namespace mm {
 namespace {
-constexpr auto help=
-#include "help.inc"
-;
-
-struct Syntax { string message; };
-[[noreturn]] void syntax(string reason="Invalid command or option combination.") {
-    throw Syntax{std::move(reason)};
-}
-
-Options options(int argc,char **argv) {
+Options options(const cli_contract::Input& input) {
     Options o;
-    if (argc==1) {o.op="help";return o;}
-    vector<string> operands;
-    set<string> seen;
-    map<string,string> flags;
-    bool literal=false,command=false;
-    for (int i=1;i<argc;++i) {
-        string arg(argv[i]);
-        if (!utf8(arg)) syntax("Arguments must be UTF-8.");
-        if (!literal && arg=="--") {literal=true;continue;}
-        if (!literal && arg.starts_with("-") && !(arg.size()>1 && std::isdigit(uint8_t(arg[1])))) {
-            if (!seen.insert(arg).second) syntax("Repeated option.");
-            if (oneOf(arg,{"--parallel","--output","--if-revision","--json","--file","--from","--type"})) {
-                if (++i==argc || !*argv[i] || string_view(argv[i]).starts_with("--") || !utf8(argv[i]))
-                    syntax("Missing option argument.");
-                flags[arg]=argv[i];
-            } else if (!oneOf(arg,{"--help","--describe","--version","--schema","--normalize","--raw","--recursive","--stdin","--dry-run"}))
-                syntax("Unknown option '"+arg+"'.");
-        } else if (operands.empty() && !literal && !command && oneOf(arg,
-                   {"get","capabilities","set","add","update","delete","copy","extract"})) {
-            o.op=arg;command=true;
-        } else operands.push_back(arg);
-    }
-    for (string k : {"--help","--describe","--version","--schema","--normalize"}) if (seen.contains(k)) {
-        if (seen.size()!=1 || !operands.empty() || command || literal) syntax();
-        o.op=k.substr(2);
+    const auto& words=input.operands;
+    if (!input.subcommand.empty()) o.op=input.subcommand;
+    if (input.has_normalize()) {o.op="normalize"; return o;}
+    if (o.op=="read") {
+        o.parallel=static_cast<int>(input.parallel());
+        o.raw=input.raw();
+        o.stdinMode=input.has_stdin();
+        if (!o.stdinMode) o.recursive=input.recursive();
+        o.paths=words;
         return o;
     }
-    if (seen.contains("--parallel")) {
-        o.parallel=integer<int>(flags.at("--parallel")).value_or(0);
-        if (o.parallel<1 || o.parallel>maxWorkers) syntax("The worker count must be an integer from 1 to 8.");
-    }
-    o.stdinMode=seen.contains("--stdin");
-    o.raw=seen.contains("--raw");
-    o.recursive=seen.contains("--recursive");
-    o.dryRun=seen.contains("--dry-run");
-    o.revision=flags["--if-revision"];
-    o.output=flags["--output"];
-    o.file=flags["--file"];
-    o.from=flags["--from"];
-    o.role=flags["--type"];
-    if (seen.contains("--json")) o.json=flags["--json"];
-    bool change=oneOf(o.op,{"set","update","add"});
-    if (o.op!="read" && (o.stdinMode || o.raw || o.recursive || seen.contains("--parallel"))) syntax();
-    if (!o.mutation() && (o.dryRun || !o.revision.empty() || (!o.output.empty() && o.op!="extract"))) syntax();
-    if (!change && (o.json || !o.from.empty() || !o.file.empty() || !o.role.empty())) syntax();
-    if (o.op=="read") {
-        if (o.stdinMode?(!operands.empty() || o.recursive):operands.empty()) syntax();
-        o.paths=operands;
-    } else if (o.op=="capabilities") {
-        if (operands.size()!=1) syntax();
-        o.paths=operands;
-    } else if (o.op=="copy") {
-        if (operands.size()!=2 && operands.size()!=3) syntax();
-        o.paths={operands[0],operands[1]};
-        if (operands.size()==3) {
-            o.field=operands[2];
-            if (o.field.empty()) syntax();
+    o.paths.push_back(words.at(0));
+    const size_t fieldIndex=o.op=="copy"?2:1;
+    if (o.op=="copy") o.paths.push_back(words.at(1));
+    if (words.size()>fieldIndex) o.field=words[fieldIndex];
+    if (words.size()>fieldIndex+1) o.value=words[fieldIndex+1];
+    if (input.has_output()) o.output=input.output();
+    if (o.mutation()) {
+        if (o.output.empty() && !(input.has_in_place() && input.in_place()))
+            throw cli_contract::detail::OptionError("Choose an output or explicitly allow an in-place edit.");
+        o.dryRun=input.dry_run();
+        if (input.if_revision()!="any") o.revision=input.if_revision();
+        if (input.has_json()) o.json=input.json();
+        if (input.has_from()) o.from=input.from();
+        if (input.has_file()) {
+            o.file=input.file();
+            if (input.type()!="auto") {
+                if (o.field!="artwork" && !o.field.starts_with("artwork["))
+                    throw cli_contract::detail::OptionError("A role is only valid for artwork.");
+                o.role=input.type();
+            }
         }
-    } else if (!o.from.empty()) {
-        if (o.op!="update" || operands.size()!=1 || o.json || !o.file.empty() || !o.role.empty()) syntax();
-        o.paths=operands;
-    } else {
-        if (operands.size()<2 || operands.size()>3 || operands[1].empty()) syntax();
-        o.paths={operands[0]};
-        o.field=operands[1];
-        if (operands.size()==3) o.value=operands[2];
-        if (change) {
-            if (int(o.value.has_value())+int(o.json.has_value())+int(!o.file.empty())!=1)
-                syntax("Supply exactly one value, --json or --file.");
-            if (!o.role.empty() && (o.file.empty() || !(o.field=="artwork" || o.field.starts_with("artwork[")))) syntax();
-        } else if (o.value || (o.op=="extract" && o.output.empty())) syntax();
     }
     return o;
 }
@@ -309,18 +262,15 @@ int main(int argc, char **argv) {
         sigemptyset(&action.sa_mask);
         for (int sig : {SIGTERM,SIGINT,SIGHUP}) sigaction(sig,&action,nullptr);
         try {
-            auto o=options(argc,argv);
-            if (o.op=="help") emit(help);
-            else if (o.op=="describe") emit(
-    #include "contract.inc"
-            );
-            else if (o.op=="version") emit(response(version())+"\n");
-            else if (o.op=="schema") emit(response(schema())+"\n");
-            else return Batch(o).run();
-            return 0;
-        } catch (const Syntax &e) {
-            const char *id=e.message.starts_with("Unknown option '") ? "unknown-option" : "invalid-options";
-            return report({{"id",id},{"message",e.message+" Run --help for usage."}},2);
+            return cli_contract::run(argc,argv,[](const cli_contract::Input& input) {
+                if (input.has_version()) emit(response(version())+"\n");
+                else if (input.has_schema()) emit(response(schema())+"\n");
+                else {
+                    auto o=options(input);
+                    return Batch(o).run();
+                }
+                return 0;
+            });
         } catch (const OutputFailure &e) {
             if (e.committed) {
                 std::cerr<<"Error: commit_uncertain. Reread the revision before retrying.\n";

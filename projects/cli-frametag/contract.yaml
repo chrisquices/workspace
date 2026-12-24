@@ -40,37 +40,46 @@ commands:
 forms:
   - operands: [PATH]
     variadic: true
-    options: [threshold, categories, recursive, grouped]
+    required-options: [threshold, categories, recursive, grouped]
 
 examples:
   - title: Tag a single image
     command: run
     operands: [image.jpg]
+    arguments:
+      threshold: 50
+      categories: all
+      recursive: false
+      grouped: false
   - title: Group character and rating tags for a video
     command: run
     operands: ["my video.mp4"]
     arguments:
+      threshold: 50
       categories: character,rating
+      recursive: false
       grouped: true
   - title: Scan a folder and its subfolders
     command: run
     operands: [./photos]
     arguments:
       threshold: 70
+      categories: all
       recursive: true
+      grouped: false
 
 options:
   - name: threshold
     minimum: 0
     maximum: 100
     type: integer
-    description: Minimum confidence in percent (integer, 0–100, default 50).
+    description: Minimum confidence in percent (integer, 0–100).
   - name: categories
     type: string
-    description: "Comma-separated categories. Default: all."
+    description: "Comma-separated categories or all."
   - name: recursive
-    type: flag
-    description: "Include subdirectories. Default: top level only."
+    type: boolean
+    description: "Include subdirectories when scanning folders."
   - name: grouped
-    type: flag
-    description: "Group tags by category. Default: flat."
+    type: boolean
+    description: "Group tags by category instead of returning a flat list."

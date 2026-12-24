@@ -96,7 +96,7 @@ Export the machine-readable contract.
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--project` (file-path) — Path to the CLI project folder directly inside workspace/projects.
+- `--project` (directory-path) — Path to the CLI project folder directly inside workspace/projects.
 
 </details>
 

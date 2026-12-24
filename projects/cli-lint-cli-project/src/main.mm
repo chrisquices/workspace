@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
 #include "project.hpp"
-#include "resources.hpp"
+#include "contract.hpp"
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <cstdio>
@@ -88,51 +88,14 @@ static Json checkProject(const Path &path) {
     progress(0, "Scanning project and applying fixes");
     return Project(path).run(progress);
 }
-static std::string helpText(const Json &contract) {
-    const auto &meta = contract.at("metadata");
-    const auto &commands = contract.at("commands");
-    std::ostringstream out;
-    out << meta.at("title").get<std::string>() << "\n" << meta.at("description").get<std::string>()
-        << "\n\nUsage\n  " << commands.at("run").at("command").get<std::string>();
-    for (const auto &option : contract.at("options"))
-        out << " --" << option.at("name").get<std::string>() << " <" << option.at("type").get<std::string>() << ">";
-    out << "\n\nOptions\n";
-    for (auto flag : {"help", "describe"})
-        out << "  --" << flag << "  " << commands.at(flag).at("description").get<std::string>() << "\n";
-    for (const auto &option : contract.at("options"))
-        out << "  --" << option.at("name").get<std::string>() << " <" << option.at("type").get<std::string>()
-            << ">  " << option.at("description").get<std::string>() << "\n";
-    out << "\nExamples\n";
-    for (const auto &sample : contract.at("examples")) {
-        out << "  " << commands.at(sample.at("command").get<std::string>()).at("command").get<std::string>();
-        for (const auto &[name, value] : sample.at("arguments").items()) {
-            out << " --" << name << " '";
-            for (char ch : value.is_string() ? value.get<std::string>() : value.dump())
-                out << (ch == '\'' ? "'\\''" : std::string(1, ch));
-            out << "'";
-        }
-        out << "\n";
-    }
-    return out.str();
-}
-
-static int command(Strings args) {
-    const auto contract = parse(resources::contract).data;
-    if (args == Strings{"--describe"})
-        return jsonResponse(contract, 0);
-    if (args == Strings{"--help"})
-        return respond(helpText(contract), 0);
-    for (auto &arg : args)
-        if (arg.starts_with("-") && arg != "--help" && arg != "--describe" && arg != "--project")
-            return failure("unknown-option", "Unknown option '" + arg + "'. Run --help for usage.", 2);
-    if (args.size() != 2 || args[0] != "--project" || args[1].empty() || args[1].starts_with("-"))
-        return failure("invalid-options", "Expected --project followed by a project folder.", 2);
-    if (args[1].starts_with("~/") && getenv("HOME"))
-        args[1] = string(getenv("HOME")) + args[1].substr(1);
+static int command(const cli_contract::Input &input) {
+    auto directory = input.project();
+    if (directory.starts_with("~/") && getenv("HOME"))
+        directory = string(getenv("HOME")) + directory.substr(1);
     error_code ec;
-    auto path = fs::canonical(args[1], ec);
+    auto path = fs::canonical(directory, ec);
     if (ec || !fs::is_directory(path))
-        return failure("unreadable-input", "Cannot open project folder: " + args[1], 3);
+        return failure("unreadable-input", "Cannot open project folder: " + directory, 3);
     auto result = checkProject(path);
     int status = !result["errors"].empty() || !result["violations"].empty();
     if (isatty(STDOUT_FILENO))
@@ -145,7 +108,7 @@ int main(int argc, char **argv) {
     signal(SIGTERM, [](int signal) { cli::interrupted = signal; });
     @autoreleasepool {
         try {
-            return cli::command({argv + 1, argv + argc});
+            return cli_contract::run(argc, argv, cli::command);
         } catch (const cli::Cancelled &) {
             return cli::failure("cancelled", "Check interrupted.", 128 + cli::interrupted);
         } catch (const std::filesystem::filesystem_error &e) {

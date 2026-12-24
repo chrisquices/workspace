@@ -1,3 +1,4 @@
+#include "contract.hpp"
 #include "inference.hpp"
 #include <algorithm>
 #include <array>
@@ -32,10 +33,10 @@ using Tags=std::unordered_map<std::string,Match>;
 
 struct Options {
     std::vector<fs::path> paths;
-    bool recursive=false;
-    int threshold=50;
+    bool recursive;
+    int threshold;
     Categories categories;
-    bool grouped=false;
+    bool grouped;
     bool gpu=false;
 
     int minimum(const Model& model) const {
@@ -49,6 +50,7 @@ size_t categoryIndex(std::string_view name) {
 
 Categories parseCategories(std::string_view list) {
     Categories selected;
+    if (list=="all") return selected.set();
     for (;;) {
         auto comma=list.find(',');
         auto name=list.substr(0,comma);
@@ -62,46 +64,9 @@ Categories parseCategories(std::string_view list) {
     }
 }
 
-int integer(std::string_view text, const char* error) {
-    int value;
-    auto end=text.data()+text.size();
-    auto [ptr,ec]=std::from_chars(text.data(),end,value);
-    if (ec!=std::errc{} || ptr!=end) throw std::invalid_argument(error);
-    return value;
-}
-
-struct UnknownOption : std::invalid_argument {
-    using std::invalid_argument::invalid_argument;
-};
-
-Options parse(int argc, char** argv) {
-    Options args;
-    bool positional=false, setThreshold=false;
-    for (int i=1; i<argc; ++i) {
-        std::string_view arg=argv[i];
-        if (!positional && arg=="--") { positional=true; continue; }
-        if (!positional && arg=="--threshold") {
-            if (setThreshold || ++i==argc) throw std::invalid_argument("Supply --threshold once, followed by 0 to 100.");
-            setThreshold=true;
-            args.threshold=integer(argv[i],"--threshold needs a whole percentage from 0 to 100.");
-            if (args.threshold<0 || args.threshold>100) throw std::invalid_argument("--threshold must be between 0 and 100.");
-        } else if (!positional && arg=="--recursive") {
-            args.recursive=true;
-        } else if (!positional && arg=="--categories") {
-            if (args.categories.any() || ++i==argc || std::string_view(argv[i]).starts_with("-"))
-                throw std::invalid_argument("Supply --categories once, followed by a list such as general,character.");
-            args.categories=parseCategories(argv[i]);
-        } else if (!positional && arg=="--grouped") {
-            args.grouped=true;
-        } else if (!positional && arg.starts_with("-")) {
-            throw UnknownOption("Unknown option '"+std::string(arg)+"'. Run --help for usage.");
-        } else {
-            if (arg.empty()) throw std::invalid_argument("File and directory paths cannot be empty.");
-            args.paths.emplace_back(arg);
-        }
-    }
-    if (args.paths.empty()) throw std::invalid_argument("Provide at least one file or directory. Run with --help for usage.");
-    if (args.categories.none()) args.categories.set();
+Options options(const cli_contract::Input& input) {
+    Options args{{input.operands.begin(), input.operands.end()}, input.recursive(),
+                 static_cast<int>(input.threshold()), parseCategories(input.categories()), input.grouped()};
     if (const char* device=std::getenv("FRAMETAG_DEVICE")) {
         if (std::string_view(device)=="cpu") return args;
         if (std::string_view(device)!="gpu") throw std::invalid_argument("FRAMETAG_DEVICE must be cpu or gpu.");
@@ -356,30 +321,9 @@ public:
     }
 };
 
-int run(int argc,char** argv) {
+int run(const cli_contract::Input& request) {
     auto start=Clock::now();
-    if (argc==2 && std::string_view(argv[1])=="--describe") {
-        respond(
-#include "contract.inc"
-        );
-        return 0;
-    }
-    if (argc==2 && std::string_view(argv[1])=="--help") {
-        std::ostringstream out;
-        out <<
-#include "help.inc"
-            << "\nCategories:";
-        for (auto name:categoryNames) out << ' ' << name;
-        out << "\n\n"
-                  << "Notes:\n"
-                  << "Images use PixAI. Videos and animations also use WD at a minimum of 80%.\n"
-                  << "Uses Metal when available. Set FRAMETAG_DEVICE=cpu for CPU only.\n"
-                  << "One file returns JSON. Multiple paths or directories return JSON Lines with file paths.\n"
-                  << "Errors go to stderr. Failed files also get an error row in JSON Lines (exit 1 at end).\n";
-        respond(out.str());
-        return 0;
-    }
-    auto args=parse(argc,argv);
+    auto args=options(request);
     bool jsonl=args.paths.size()>1;
     std::vector<Input> inputs;
     for (const auto& path:args.paths) {
@@ -446,11 +390,10 @@ int run(int argc,char** argv) {
 
 int main(int argc,char** argv) {
     @autoreleasepool {
-        try { return run(argc,argv); }
+        try { return cli_contract::run(argc,argv,run); }
         catch (const std::invalid_argument& ex) {
-            const char* code=dynamic_cast<const UnknownOption*>(&ex) ? "unknown-option" : "invalid-options";
             std::ostringstream out;
-            out << "{\"result\":null,\"error\":{\"id\":\"" << code << "\",\"message\":";
+            out << "{\"result\":null,\"error\":{\"id\":\"invalid-options\",\"message\":";
             writeString(out,ex.what());
             out << "}}\n";
             try { respond(out.str()); }
