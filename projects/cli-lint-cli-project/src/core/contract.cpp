@@ -236,9 +236,95 @@ Document parse(const string &text) {
     document.bom = bom;
     return document;
 }
+Strings exampleArguments(const Json &doc, const Json &sample) {
+    Strings args;
+    if (sample.contains("subcommand"))
+        args.push_back(sample.at("subcommand").get<string>());
+    for (auto &word : sample.value("operands", Strings{}))
+        args.push_back(word);
+    if (!sample.contains("arguments"))
+        return args;
+    for (const auto &[name, value] : sample.at("arguments").items()) {
+        args.push_back("--" + name);
+        const auto &options = doc.at("options");
+        auto field = find_if(options.begin(), options.end(), [&](const Json &option) {
+            return option.value("name", "") == name;
+        });
+        if (field != options.end() && field->at("type") == "flag") {
+            if (value != true)
+                throw Invalid("Set --" + name + " to true or omit it.");
+        } else
+            args.push_back(value.is_string() ? value.get<string>() : value.dump());
+    }
+    return args;
+}
+
+static void validateForm(const Json &doc, const Strings &args) {
+    map<string, const Json *> fields;
+    Names commands, supplied;
+    for (const auto &option : doc.at("options"))
+        fields.emplace(option.at("name").get<string>(), &option);
+    for (const auto &form : doc.at("forms"))
+        if (form.contains("subcommand"))
+            commands.insert(form.at("subcommand").get<string>());
+    Strings operands;
+    for (size_t i = 0; i < args.size(); ++i) {
+        if (!args[i].starts_with("--")) {
+            if (args[i].empty() || args[i].starts_with('-'))
+                throw Invalid("Unexpected argument: " + args[i]);
+            operands.push_back(args[i]);
+            continue;
+        }
+        auto name = args[i].substr(2);
+        if (!fields.contains(name) || !supplied.insert(name).second)
+            throw Invalid("Unknown or repeated option " + args[i]);
+        const auto &field = *fields.at(name);
+        if (field.at("type") != "flag") {
+            if (++i == args.size() || args[i].starts_with("--") || args[i].empty())
+                throw Invalid("Missing value for --" + name);
+            decode(args[i], field);
+        }
+    }
+    string command;
+    if (!operands.empty() && commands.contains(operands.front())) {
+        command = operands.front();
+        operands.erase(operands.begin());
+    }
+    for (const auto &form : doc.at("forms")) {
+        if (form.value("subcommand", "") != command)
+            continue;
+        auto count = form.value("operands", Strings{}).size();
+        if (operands.size() < count || (operands.size() > count && !form.value("variadic", false)))
+            continue;
+        auto required = form.value("required-options", Names{});
+        auto allowed = form.value("options", Names{});
+        allowed.insert(required.begin(), required.end());
+        if (includes(supplied.begin(), supplied.end(), required.begin(), required.end()) &&
+            includes(allowed.begin(), allowed.end(), supplied.begin(), supplied.end()))
+            return;
+    }
+    throw Invalid("Example does not match a declared command form.");
+}
+
 void validateSchema(const Document &doc) {
     static const Json schema = parse(resources::schema).data;
     validate(resolve(doc.data), schema, schema, doc, "");
+    if (doc.data.contains("forms")) {
+        Names names;
+        for (const auto &option : doc.data.at("options")) {
+            if (!option.contains("name"))
+                throw Invalid("Command forms cannot be combined with conditional option groups.");
+            names.insert(option.at("name").get<string>());
+        }
+        for (const auto &form : doc.data.at("forms")) {
+            if (form.value("variadic", false) && !form.contains("operands"))
+                throw Invalid("Variadic forms must declare an operand.");
+            for (auto key : {"options", "required-options"})
+                for (auto &name : form.value(key, Strings{}))
+                    if (!names.contains(name))
+                        throw Invalid("Unknown option in command form: " + name);
+        }
+    }
     if (!doc.data.contains("examples"))
         return;
     for (const auto &sample : doc.data.at("examples")) {
@@ -247,11 +333,14 @@ void validateSchema(const Document &doc) {
             throw Invalid("Unknown example command: " + name);
         if (name != "run")
             continue;
-        Strings args;
-        for (auto &[key, value] : sample.at("arguments").items()) {
-            args.push_back("--" + key);
-            args.push_back(value.is_string() ? value.get<string>() : value.dump());
-        }
+        auto args = exampleArguments(doc.data, sample);
+        if (args.empty() || args.front() == "--help" || args.front() == "--describe")
+            throw Invalid("Supply a concrete run example.");
+        if (sample.contains("subcommand") && (!doc.data.contains("forms") ||
+            none_of(doc.data.at("forms").begin(), doc.data.at("forms").end(), [&](const Json &form) {
+                return form.value("subcommand", "") == sample.at("subcommand").get<string>();
+            })))
+            throw Invalid("Undeclared example subcommand.");
         validateExample(doc.data, args);
     }
 }
@@ -282,6 +371,8 @@ void Project::optionKeys(const Names &keys) {
 void validateExample(const Json &doc, const Strings &args) {
     if (args.size() == 1 && (args[0] == "--help" || args[0] == "--describe"))
         return;
+    if (doc.contains("forms"))
+        return validateForm(doc, args);
     if (args.size() % 2)
         throw Invalid("Expected a value for every option.");
     Json values = Json::object();

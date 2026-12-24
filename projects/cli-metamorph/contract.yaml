@@ -87,6 +87,54 @@ commands:
     description: Print the CLI contract as JSON.
     command: ./dist/metamorph --describe
 
+forms:
+  - {operands: [PATH], variadic: true, options: [parallel, raw, recursive]}
+  - {required-options: [stdin], options: [raw, parallel]}
+  - {required-options: [normalize]}
+  - {required-options: [version]}
+  - {required-options: [schema]}
+  - {subcommand: get, operands: [FILE, FIELD]}
+  - {subcommand: capabilities, operands: [FILE]}
+  - {subcommand: extract, operands: [FILE, FIELD], required-options: [output]}
+  - {subcommand: delete, operands: [FILE, FIELD], options: [dry-run, output, if-revision]}
+  - {subcommand: copy, operands: [SOURCE, DESTINATION], options: [dry-run, output, if-revision]}
+  - {subcommand: copy, operands: [SOURCE, DESTINATION, FIELD], options: [dry-run, output, if-revision]}
+  - {subcommand: update, operands: [FILE], required-options: [from], options: [dry-run, output, if-revision]}
+  - {subcommand: set, operands: [FILE, FIELD, VALUE], options: [dry-run, output, if-revision]}
+  - {subcommand: set, operands: [FILE, FIELD], required-options: [json], options: [dry-run, output, if-revision]}
+  - {subcommand: set, operands: [FILE, FIELD], required-options: [file], options: [dry-run, output, if-revision, type]}
+  - {subcommand: add, operands: [FILE, FIELD, VALUE], options: [dry-run, output, if-revision]}
+  - {subcommand: add, operands: [FILE, FIELD], required-options: [json], options: [dry-run, output, if-revision]}
+  - {subcommand: add, operands: [FILE, FIELD], required-options: [file], options: [dry-run, output, if-revision, type]}
+  - {subcommand: update, operands: [FILE, FIELD, VALUE], options: [dry-run, output, if-revision]}
+  - {subcommand: update, operands: [FILE, FIELD], required-options: [json], options: [dry-run, output, if-revision]}
+  - {subcommand: update, operands: [FILE, FIELD], required-options: [file], options: [dry-run, output, if-revision, type]}
+
+examples:
+  - title: Inspect a local image
+    command: run
+    operands: [photo.jpg]
+  - title: Read the artist tag
+    command: run
+    subcommand: get
+    operands: [song.mp3, music.artist]
+  - title: List editable fields and available operations
+    command: run
+    subcommand: capabilities
+    operands: [photo.jpg]
+  - title: Preview an artist change without writing to disk
+    command: run
+    subcommand: set
+    operands: [song.mp3, music.artist, "Example Artist"]
+    arguments:
+      dry-run: true
+  - title: Read raw metadata from a folder and its subfolders
+    command: run
+    operands: [./photos]
+    arguments:
+      raw: true
+      recursive: true
+
 options:
   - name: parallel
     description: "Process 1 to 8 reads concurrently, in order. Default 1."
@@ -111,22 +159,22 @@ options:
     type: string
   - name: version
     description: "Show build and bundled component versions."
-    type: boolean
+    type: flag
   - name: schema
     description: "Print machine-readable schemas, coverage and limits."
-    type: boolean
+    type: flag
   - name: raw
     description: "Return unmerged extraction evidence on reads."
-    type: boolean
+    type: flag
   - name: recursive
     description: "Descend into directories on reads."
-    type: boolean
+    type: flag
   - name: stdin
     description: "Read one JSON path request per line until EOF."
-    type: boolean
+    type: flag
   - name: normalize
     description: "Replay saved raw JSON Lines without reading files."
-    type: boolean
+    type: flag
   - name: dry-run
     description: "Validate and preview an edit without writing media."
-    type: boolean
+    type: flag

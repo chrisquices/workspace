@@ -22,8 +22,9 @@
 <p align="center">
     <a href="#1-what-is-lint-cli-project">What is Lint CLI Project?</a> ·
     <a href="#2-requirements">Requirements</a> ·
-    <a href="#3-usage">Usage</a> ·
-    <a href="#4-building-the-binary">Building the Binary</a>
+    <a href="#3-installation">Installation</a> ·
+    <a href="#4-usage">Usage</a> ·
+    <a href="#5-building-the-binary">Building the Binary</a>
 </p>
 
 <br />
@@ -51,9 +52,20 @@ The linter prints a readable terminal report. Redirect output to get JSON, which
 
 ---
 
-## 3. Usage
+## 3. Installation
 
-### 3.1 Commands
+Run `./build.sh` from the project folder. The executable in `dist/` can then be copied to a directory on your PATH.
+
+```bash
+chmod +x ./dist/lint-cli-project
+./dist/lint-cli-project --help
+```
+
+---
+
+## 4. Usage
+
+### 4.1 Commands
 
 Build Lint CLI Project from the project folder.
 
@@ -79,7 +91,7 @@ Export the machine-readable contract.
 ./dist/lint-cli-project --describe
 ```
 
-### 3.2 Parameters
+### 4.2 Parameters
 
 <details>
 <summary><strong>Parameters</strong></summary>
@@ -88,7 +100,7 @@ Export the machine-readable contract.
 
 </details>
 
-### 3.3 Examples
+### 4.3 Examples
 
 <details>
 <summary><strong>Check a CLI project</strong></summary>
@@ -102,7 +114,7 @@ Export the machine-readable contract.
 
 ---
 
-## 4. Building the Binary
+## 5. Building the Binary
 
 Build Lint CLI Project from the project folder.
 

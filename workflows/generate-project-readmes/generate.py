@@ -25,8 +25,18 @@ ContractLoader.add_constructor("!jsonata", ContractLoader.construct_scalar)
 
 def format_example(data, sample):
     command = data["commands"][sample["command"]]["command"]
-    lines = [shlex.join(shlex.split(command))]
-    for name, value in sample["arguments"].items():
+    words = shlex.split(command)
+    if sample.get("subcommand"):
+        words.append(sample["subcommand"])
+    words.extend(sample.get("operands", []))
+    lines = [shlex.join(words)]
+    switches = {o["name"] for o in data["options"] if o.get("type") == "flag"}
+    for name, value in sample.get("arguments", {}).items():
+        if name in switches:
+            if value is not True:
+                raise ValueError(f"Flag --{name} must be true or omitted.")
+            lines.append(f"    --{name}")
+            continue
         if not re.fullmatch("[a-z][a-z0-9-]*", name) or not isinstance(value, (str, bool, int, float)):
             raise ValueError(f"Invalid argument in {sample['title']}: {name}")
         text = str(value).lower() if isinstance(value, bool) else str(value)
@@ -50,16 +60,26 @@ def render(data):
     meta = data["metadata"]
     commands = data["commands"]
     run = commands["run"]
-    samples = data.get("examples", [])
+    samples = data["examples"]
+    if not any(sample["command"] == "run" and any(sample.get(key) for key in ("subcommand", "operands", "arguments"))
+               for sample in samples):
+        raise ValueError("A concrete run example is required.")
+    for name in ("build", "run", "help", "describe"):
+        if not commands[name]["command"].strip() or not commands[name]["description"].strip():
+            raise ValueError(f"Incomplete command: {name}")
+    for key in ("title", "description", "long_description", "how-to-install"):
+        if not meta[key].strip():
+            raise ValueError(f"Empty metadata.{key}")
     title = escape(meta["title"])
     header = [f'<h1 align="center">{title}</h1>', '<br />',
               f'<div align="center">\n    <img src="./src/img/logo.svg" alt="{title}" height="100">\n</div>',
               '<br />']
     intro = ['<p align="center">', '    ' + escape(meta["description"])]
-    if meta.get("tech_stack"):
-        intro.extend(['    <br />'] * 3)
-        for badge in meta["tech_stack"]:
-            intro.append(f'    <img height="32" src="{escape(badge["image"])}" alt="{escape(badge["label"])}" />')
+    if not meta["tech_stack"]:
+        raise ValueError("At least one technology badge is required.")
+    intro.extend(['    <br />'] * 3)
+    for badge in meta["tech_stack"]:
+        intro.append(f'    <img height="32" src="{escape(badge["image"])}" alt="{escape(badge["label"])}" />')
     header.append("\n".join(intro + ["</p>"]))
 
     sections = []
@@ -79,8 +99,7 @@ def render(data):
     introduction = f"What is {title[:1].upper()}{title[1:]}?"
     section(introduction)
     intro_anchor = introduction.lower().rstrip("?").replace(" ", "-")
-    if meta.get("long_description"):
-        current.append(meta["long_description"])
+    current.append(meta["long_description"])
     previews = meta.get("screenshots-and-previews", [])
     if previews:
         def row(values):
@@ -89,23 +108,21 @@ def render(data):
                                       row([":---:"] * len(previews)),
                                       row(f'![{p["alt"]}]({p["image"]})' for p in previews)]))
 
-    requirements = meta.get("requirements", {})
-    if requirements:
-        section("Requirements")
-        for key, label in (("run", f"Running {title}"), ("build", "Building from source")):
-            if requirements.get(key):
-                subsection(label)
-                current.append("\n".join("- " + item for item in requirements[key]))
-    if meta.get("how-to-install"):
-        section("Installation")
-        help_command = commands.get("help", {}).get("command", run["command"] + " --help")
-        current.extend([meta["how-to-install"], code("chmod +x " + run["command"] + "\n" + help_command)])
+    requirements = meta["requirements"]
+    section("Requirements")
+    for key, label in (("run", f"Running {title}"), ("build", "Building from source")):
+        if not requirements[key] or not all(item.strip() for item in requirements[key]):
+            raise ValueError(f"Missing {key} requirements.")
+        subsection(label)
+        current.append("\n".join("- " + item for item in requirements[key]))
+    section("Installation")
+    current.extend([meta["how-to-install"], code("chmod +x " + run["command"] + "\n" + commands["help"]["command"])])
 
     section("Usage")
     subsection("Commands")
     for spec in commands.values():
         current.extend([spec["description"], code(spec["command"])])
-    options = data.get("options", [])
+    options = data["options"]
     common = [o for o in options if "name" in o]
     groups = [o for o in options if "when-type" in o]
     if common or groups:
@@ -118,13 +135,12 @@ def render(data):
         if group.get("allowed-output-formats"):
             label += " → " + ", ".join(group["allowed-output-formats"])
         current.append(details(label, flags(group["options"])))
-    if samples:
-        subsection("Examples")
-        for sample in samples:
-            body = code(format_example(data, sample))
-            if sample.get("image"):
-                body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
-            current.append(details(sample["title"], body))
+    subsection("Examples")
+    for sample in samples:
+        body = code(format_example(data, sample))
+        if sample.get("image"):
+            body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
+        current.append(details(sample["title"], body))
     section("Building the Binary")
     build = commands["build"]
     current.extend([build["description"], code("\n".join([*meta.get("how-to-build-the-binary", []), build["command"]]))])

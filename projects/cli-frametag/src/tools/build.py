@@ -1,5 +1,6 @@
 """Build the standalone PixAI + WD image and video tagger."""
 import json
+import shlex
 import os
 import platform
 import subprocess
@@ -39,6 +40,20 @@ def prepare_runtime():
     return library
 
 
+def example_lines(contract):
+    flags = {opt["name"] for opt in contract["options"] if opt["type"] == "flag"}
+    for sample in contract["examples"]:
+        args = [Path(contract["commands"][sample["command"]]["command"]).name]
+        if sample.get("subcommand"):
+            args.append(sample["subcommand"])
+        args.extend(sample.get("operands", []))
+        for key, value in sample.get("arguments", {}).items():
+            args.append("--" + key)
+            if key not in flags:
+                args.append(str(value))
+        yield "  " + shlex.join(args)
+
+
 def compile_host(directory, library, headers, ffmpeg_flags):
     import yaml
     contract = yaml.safe_load((ROOT/'contract.yaml').read_text())
@@ -47,12 +62,14 @@ def compile_host(directory, library, headers, ffmpeg_flags):
              '  Available options: ' + ' '.join('--'+o['name'] for o in contract['options']), '', 'Options:']
     for option in contract['options']:
         name = '--'+option['name']
-        if option['type'] != 'boolean':
+        if option['type'] != 'flag':
             name += ' LIST' if option['type']=='string' else ' N'
         lines.append(f"  {name:20} {option['description']}")
     for key in ('help','describe'):
         lines.append(f"  {'--'+key:20} {contract['commands'][key]['description']}")
-    lines.extend(['', 'Examples:', '  frametag --help', '  frametag --describe', ''])
+    lines.extend(['', 'Examples:'])
+    lines.extend(example_lines(contract))
+    lines.append('')
     (directory/'help.inc').write_text(json.dumps('\n'.join(lines)))
     objects = []
     for name in ['main.mm', 'inference.cpp', 'macos.mm', 'projections.mm', 'video.cpp', 'sampling.cpp']:

@@ -17,6 +17,7 @@ properties:
       is_public_repo: { type: boolean }
       tech_stack:
         type: array
+        minItems: 1
         items:
           type: object
           additionalProperties: false
@@ -52,17 +53,31 @@ properties:
       properties:
         description: { $ref: '#/$defs/text' }
         command: { $ref: '#/$defs/text' }
+  forms:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      properties:
+        subcommand: { $ref: '#/$defs/name' }
+        operands: { $ref: '#/$defs/bullets' }
+        variadic: { type: boolean }
+        required-options: { $ref: '#/$defs/names' }
+        options: { $ref: '#/$defs/names' }
   examples:
     type: array
     minItems: 1
     items:
       type: object
       additionalProperties: false
-      required: [title, command, arguments]
+      required: [title, command]
       properties:
         title: { $ref: '#/$defs/text' }
         command: { $ref: '#/$defs/name' }
         image: { $ref: '#/$defs/text' }
+        subcommand: { $ref: '#/$defs/name' }
+        operands: { $ref: '#/$defs/bullets' }
         arguments:
           type: object
           minProperties: 1
@@ -95,7 +110,7 @@ $defs:
     properties:
       name: { $ref: '#/$defs/name' }
       description: { $ref: '#/$defs/text' }
-      type: { enum: [file-path, hex-color, string, integer, number, boolean] }
+      type: { enum: [file-path, hex-color, string, integer, number, boolean, flag] }
       minimum: { type: number }
       maximum: { type: number }
       allowed-values: { type: array, minItems: 1, uniqueItems: true }

@@ -188,12 +188,7 @@ void Project::examples(bool markdown) {
         for (const auto &sample : doc().data.at("examples")) {
             if (sample.at("command") != "run")
                 continue;
-            Strings expected;
-            for (const auto &[name, value] : sample.at("arguments").items()) {
-                expected.push_back("--" + name);
-                expected.push_back(value.is_string() ? value.get<string>() : value.dump());
-            }
-            if (!shown.contains(expected))
+            if (!shown.contains(exampleArguments(doc().data, sample)))
                 fail("Missing contract example in --help: " + sample.at("title").get<string>());
         }
     }

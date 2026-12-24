@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import fcntl
 import json
+import shlex
 import tempfile
 import os
 from pathlib import Path
@@ -15,24 +16,47 @@ from package import adapter, bundle, materials, sign
 SRC = ROOT / "src/core"
 
 
+def example_lines(contract):
+    flags = {opt["name"] for opt in contract["options"] if opt["type"] == "flag"}
+    for sample in contract["examples"]:
+        args = [Path(contract["commands"][sample["command"]]["command"]).name]
+        if sample.get("subcommand"):
+            args.append(sample["subcommand"])
+        args.extend(sample.get("operands", []))
+        for key, value in sample.get("arguments", {}).items():
+            args.append("--" + key)
+            if key not in flags:
+                args.append(str(value))
+        yield "  " + shlex.join(args)
+
+
 def render_help(contract):
     meta = contract["metadata"]
     commands = contract["commands"]
     names = ["--" + opt["name"] for opt in contract["options"]]
     lines = [meta["title"] + " — " + meta["description"], "", "Usage:",
              "  metamorph [options] FILE|DIR ...", "  Available options: " + " ".join(names)]
-    for line in commands["run"]["description"].splitlines():
-        if line.startswith("| `"):
-            lines.append("  metamorph " + line.split("`")[1])
+    for form in contract["forms"]:
+        args = form.get("operands", []).copy()
+        if form.get("subcommand"):
+            args.insert(0, form["subcommand"])
+        if form.get("variadic"):
+            args.append("...")
+        for key in form.get("required-options", []):
+            args.append("--" + key)
+            opt = next(o for o in contract["options"] if o["name"] == key)
+            if opt["type"] != "flag":
+                args.append(opt["type"].upper())
+        lines.append("  metamorph " + " ".join(args))
     lines.extend(["", "Options:"])
     for name, opt in zip(names, contract["options"]):
-        if opt["type"] != "boolean":
+        if opt["type"] != "flag":
             name += " " + opt["type"].upper()
         lines.append(f"  {name:24} {opt['description']}")
     for key in ("help", "describe"):
         lines.append(f"  {'--' + key:24} {commands[key]['description']}")
     lines.extend(["  --                       Treat remaining arguments as literals.",
-                  "", "Examples:", "  metamorph --help", "  metamorph --describe", "",
+                  "", "Examples:", *example_lines(contract), "",
                   "Edits replace the target in place unless you use --dry-run or --output.",
                   "Existing outputs are never overwritten.", ""])
     return "\n".join(lines)

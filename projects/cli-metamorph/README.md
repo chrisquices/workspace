@@ -151,13 +151,63 @@ Print the CLI contract as JSON.
 - `--from` (file-path) — Update existing leaves from a sparse JSON object.
 - `--file` (file-path) — Supply local artwork or workflow bytes.
 - `--type` (string) — Specify an artwork role where the format stores one.
-- `--version` (boolean) — Show build and bundled component versions.
-- `--schema` (boolean) — Print machine-readable schemas, coverage and limits.
-- `--raw` (boolean) — Return unmerged extraction evidence on reads.
-- `--recursive` (boolean) — Descend into directories on reads.
-- `--stdin` (boolean) — Read one JSON path request per line until EOF.
-- `--normalize` (boolean) — Replay saved raw JSON Lines without reading files.
-- `--dry-run` (boolean) — Validate and preview an edit without writing media.
+- `--version` (flag) — Show build and bundled component versions.
+- `--schema` (flag) — Print machine-readable schemas, coverage and limits.
+- `--raw` (flag) — Return unmerged extraction evidence on reads.
+- `--recursive` (flag) — Descend into directories on reads.
+- `--stdin` (flag) — Read one JSON path request per line until EOF.
+- `--normalize` (flag) — Replay saved raw JSON Lines without reading files.
+- `--dry-run` (flag) — Validate and preview an edit without writing media.
+
+</details>
+
+### 4.3 Examples
+
+<details>
+<summary><strong>Inspect a local image</strong></summary>
+
+```bash
+./dist/metamorph photo.jpg
+```
+
+</details>
+
+<details>
+<summary><strong>Read the artist tag</strong></summary>
+
+```bash
+./dist/metamorph get song.mp3 music.artist
+```
+
+</details>
+
+<details>
+<summary><strong>List editable fields and available operations</strong></summary>
+
+```bash
+./dist/metamorph capabilities photo.jpg
+```
+
+</details>
+
+<details>
+<summary><strong>Preview an artist change without writing to disk</strong></summary>
+
+```bash
+./dist/metamorph set song.mp3 music.artist 'Example Artist' \
+    --dry-run
+```
+
+</details>
+
+<details>
+<summary><strong>Read raw metadata from a folder and its subfolders</strong></summary>
+
+```bash
+./dist/metamorph ./photos \
+    --raw \
+    --recursive
+```
 
 </details>
 
