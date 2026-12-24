@@ -42,7 +42,7 @@ Both linters apply available fixes automatically and report remaining violations
 Install PyYAML once. Edit each project’s `contract.yaml` to change its generated README. Refresh the index after changing a contract, skill (`SKILL.md`) or workflow declaration (`metadata.yaml`).
 
 ```bash
-python3 -m pip install --target vendor/sneakpeek-build PyYAML==6.0.3
+python3 -m pip install --target vendor/pyyaml PyYAML==6.0.3
 python3 workflows/generate-project-readmes/generate.py
 python3 workflows/generate-workspace-index/generate.py
 ```
@@ -51,9 +51,9 @@ To enable the [pre-commit hook](.githooks/pre-commit), run `git config core.hook
 
 ## Publish to GitHub
 
-After a push to `main`, [Publish](.github/workflows/publish.yaml) uses the `WORKSPACE_TOKEN` Actions secret to publish changed projects listed in `public-repos.json`. It refreshes the profile when its workflow, configuration or a referenced local logo changes. Manual publishing uses SSH.
+On every push to `main`, [Publish](.github/workflows/publish.yaml) uses the `WORKSPACE_TOKEN` Actions secret to compare every project in `public-repos.json` with its public repository’s `main` branch. Matching file trees are skipped regardless of commit history or message. It refreshes the profile when its workflow, configuration or a referenced local logo changes. Manual publishing uses SSH.
 
 - Before pushing to `origin/main`, the [pre-push hook](.githooks/pre-push) runs the two locally built linters on a temporary copy of the outgoing commit. It checks the whole workspace and changed CLI projects. Untracked binaries are absent, so binary checks are skipped.
 - Errors, violations or automatic fixes stop the push before publication. Run the relevant linter locally and commit the corrections.
 - `python3 workflows/publish-github-profile/publish.py` generates and publishes the profile from [profile.json](workflows/publish-github-profile/profile.json).
-- `python3 workflows/publish-public-repos/publish.py` replaces each configured repository's main branch with a single-commit snapshot from `origin/main`. Review [public-repos.json](workflows/publish-public-repos/public-repos.json) first.
+- `python3 workflows/publish-public-repos/publish.py` publishes a single-commit snapshot from `origin/main` only when the destination branch is missing or its file tree differs. Review [public-repos.json](workflows/publish-public-repos/public-repos.json) first.

@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.append(str(ROOT / "vendor/sneakpeek-build"))
+sys.path.insert(0, str(ROOT / "vendor/pyyaml"))
 try:
     import yaml
 except ImportError:
