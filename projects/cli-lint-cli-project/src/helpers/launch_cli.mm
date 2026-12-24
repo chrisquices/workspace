@@ -56,7 +56,7 @@ struct Capture {
     }
 };
 }
-Output Project::launch(const string &arg, bool isolated) {
+Output Project::launch(const Strings &args, bool isolated, bool session) {
     @autoreleasepool {
         auto path = binary;
         if (isolated) {
@@ -77,8 +77,18 @@ Output Project::launch(const string &arg, bool isolated) {
                                                           relativeToURL:nil];
         if (isolated)
             task.currentDirectoryURL = [task.executableURL URLByDeletingLastPathComponent];
-        task.arguments = @[ [NSString stringWithUTF8String:arg.c_str()] ];
-        task.standardInput = [NSFileHandle fileHandleWithNullDevice];
+        NSMutableArray *arguments = [NSMutableArray array];
+        for (const auto &arg : args)
+            [arguments addObject:[NSString stringWithUTF8String:arg.c_str()]];
+        task.arguments = arguments;
+        if (session) {
+            NSPipe *input = [NSPipe pipe];
+            [input.fileHandleForWriting writeData:[@"{}\n" dataUsingEncoding:NSUTF8StringEncoding]];
+            [input.fileHandleForWriting closeFile];
+            task.standardInput = input.fileHandleForReading;
+        } else {
+            task.standardInput = [NSFileHandle fileHandleWithNullDevice];
+        }
         task.standardOutput = out.pipe;
         task.standardError = err.pipe;
         auto done = dispatch_semaphore_create(0);

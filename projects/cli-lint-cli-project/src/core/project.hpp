@@ -100,7 +100,7 @@ struct Project {
     map<string, Syntax> syntax;
     map<string, Output> outputs;
     optional<PrivateFolder> standaloneFolder;
-    Output launch(const string &arg, bool isolated = false);
+    Output launch(const Strings &args, bool isolated = false, bool session = false);
     optional<Document> contract;
     optional<vector<Slice>> slices;
     Json findings = Json::array();

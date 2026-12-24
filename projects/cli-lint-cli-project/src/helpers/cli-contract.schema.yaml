@@ -74,6 +74,7 @@ properties:
       properties:
         title: { $ref: '#/$defs/text' }
         command: { $ref: '#/$defs/name' }
+        check-session: { type: boolean }
         image: { $ref: '#/$defs/text' }
         subcommand: { $ref: '#/$defs/name' }
         operands: { $ref: '#/$defs/bullets' }
