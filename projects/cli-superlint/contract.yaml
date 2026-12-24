@@ -1,0 +1,55 @@
+metadata:
+  id: urn:cli-superlint:contract
+  title: Superlint
+  description: Check one registered project or skill and apply available fixes.
+  long_description: |-
+    Superlint accepts a single folder directly under workspace/projects or workspace/skills. Rebuild after adding or renaming targets. Supported project prefixes are app-, cli- and lib-.
+
+    Project checks run first, followed by project type and then target-specific checks. Each group sees the previous group's fixes. Skill checks run only on the selected skill. Only run on trusted targets. Checks may execute project binaries and boot Laravel.
+
+    Redirect output for JSON. Exit codes are 0 for success, 1 for violations or incomplete checks, 2 for unsupported targets or arguments and 3 for unreadable paths.
+  is_public_repo: false
+  tech_stack:
+    - label: C++
+      image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+    - label: macOS
+      image: https://img.shields.io/badge/macOS-111111?style=for-the-badge&logo=apple&logoColor=white
+  requirements:
+    run:
+      - Apple silicon Mac.
+    build:
+      - Apple silicon, macOS 26 or later, Xcode Command Line Tools and Python 3.9+ with pip.
+      - Internet access to download pinned build dependencies.
+  how-to-install: Run `./build.sh` from the project folder. The executable in `dist/` can then be copied to a directory on your PATH.
+
+commands:
+  build:
+    description: Build Superlint from the project folder.
+    command: ./build.sh
+
+  run:
+    description: Run Superlint.
+    command: ./dist/superlint
+
+  help:
+    description: Show available options.
+    command: ./dist/superlint --help
+
+  describe:
+    description: Export the machine-readable contract.
+    command: ./dist/superlint --describe
+
+examples:
+  - title: Check a CLI project
+    command: run
+    arguments:
+      path: /path/to/workspace/projects/cli-sneakpeek
+  - title: Check a library
+    command: run
+    arguments:
+      path: /path/to/workspace/projects/lib-strata
+
+options:
+  - name: path
+    description: Path to one registered project or skill.
+    type: directory-path

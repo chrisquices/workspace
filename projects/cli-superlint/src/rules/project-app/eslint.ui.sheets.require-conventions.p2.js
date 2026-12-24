@@ -1,0 +1,96 @@
+// @description Follow the sheets UI component structure and usage conventions.
+import { createUiConventionRule } from "#eslint/combine-ui-rules.js";
+import createComponentRules from "#eslint/create-component-rules.js";
+
+export const structure = [
+    {
+        Comment: {
+            flags: ["required"],
+        },
+    },
+    {
+        Sheet: {
+            flags: ["required", "top-level", "last-in-template", "blank-line-after-if-next-sibling"],
+            children: [
+                {
+                    SheetTrigger: {
+                        flags: ["forbidden"],
+                    },
+                },
+                {
+                    SheetContent: {
+                        flags: ["required"],
+                        children: [
+                            {
+                                SheetHeader: {
+                                    flags: ["required"],
+                                    children: [
+                                        {
+                                            SheetTitle: {
+                                                flags: ["required", "comment-source", "single-liner", "non-empty"],
+                                            },
+                                        },
+                                        {
+                                            SheetDescription: {
+                                                flags: ["optional", "comment-source", "single-liner", "non-empty"],
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                            {
+                                BlankLine: {
+                                    flags: ["required"],
+                                },
+                            },
+                            {
+                                Form: {
+                                    flags: ["optional", "non-empty"],
+                                },
+                            },
+                            {
+                                div: {
+                                    flags: ["optional", "repeatable"],
+                                },
+                            },
+                            {
+                                BlankLine: {
+                                    flags: ["required"],
+                                },
+                            },
+                            {
+                                SheetFooter: {
+                                    flags: ["optional", "unordered"],
+                                    children: [
+                                        {
+                                            Comment: {
+                                                flags: ["required"],
+                                            },
+                                        },
+                                        {
+                                            SheetClose: {
+                                                flags: ["optional", "repeatable", "comment-source", "non-empty"],
+                                            },
+                                        },
+                                        {
+                                            Button: {
+                                                flags: ["optional", "repeatable"],
+                                            },
+                                        },
+                                    ],
+                                },
+                            },
+                        ],
+                    },
+                },
+            ],
+        },
+    },
+];
+
+export default createUiConventionRule({
+    description: "Follow the sheets UI component structure and usage conventions.",
+}, createComponentRules(structure, {
+    propsScope: "family",
+    forbiddenMessage: "Do not use <{{ element }}>. Control <{{ root }}> with v-model:open or :open and @update:open; keep the opener outside <{{ root }}> and preserve its behavior.",
+}));

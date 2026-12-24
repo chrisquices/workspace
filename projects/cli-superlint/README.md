@@ -1,0 +1,137 @@
+<h1 align="center">Superlint</h1>
+
+<br />
+
+<div align="center">
+    <img src="./src/img/logo.svg" alt="Superlint" height="100">
+</div>
+
+<br />
+
+<p align="center">
+    Check one registered project or skill and apply available fixes.
+    <br />
+    <br />
+    <br />
+    <img height="32" src="https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&amp;logo=cplusplus&amp;logoColor=white" alt="C++" />
+    <img height="32" src="https://img.shields.io/badge/macOS-111111?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS" />
+</p>
+
+<br />
+
+<p align="center">
+    <a href="#1-what-is-superlint">What is Superlint?</a> ·
+    <a href="#2-requirements">Requirements</a> ·
+    <a href="#3-installation">Installation</a> ·
+    <a href="#4-usage">Usage</a> ·
+    <a href="#5-building-the-binary">Building the Binary</a>
+</p>
+
+<br />
+
+## 1. What is Superlint?
+
+Superlint accepts a single folder directly under workspace/projects or workspace/skills. Rebuild after adding or renaming targets. Supported project prefixes are app-, cli- and lib-.
+
+Project checks run first, followed by project type and then target-specific checks. Each group sees the previous group's fixes. Skill checks run only on the selected skill. Only run on trusted targets. Checks may execute project binaries and boot Laravel.
+
+Redirect output for JSON. Exit codes are 0 for success, 1 for violations or incomplete checks, 2 for unsupported targets or arguments and 3 for unreadable paths.
+
+---
+
+## 2. Requirements
+
+### 2.1 Running Superlint
+
+- Apple silicon Mac.
+
+### 2.2 Building from source
+
+- Apple silicon, macOS 26 or later, Xcode Command Line Tools and Python 3.9+ with pip.
+- Internet access to download pinned build dependencies.
+
+---
+
+## 3. Installation
+
+Run `./build.sh` from the project folder. The executable in `dist/` can then be copied to a directory on your PATH.
+
+```bash
+chmod +x ./dist/superlint
+./dist/superlint --help
+```
+
+---
+
+## 4. Usage
+
+### 4.1 Commands
+
+Build Superlint from the project folder.
+
+```bash
+./build.sh
+```
+
+Run Superlint.
+
+```bash
+./dist/superlint
+```
+
+Show available options.
+
+```bash
+./dist/superlint --help
+```
+
+Export the machine-readable contract.
+
+```bash
+./dist/superlint --describe
+```
+
+### 4.2 Parameters
+
+<details>
+<summary><strong>Parameters</strong></summary>
+
+- `--path` (directory-path) — Path to one registered project or skill.
+
+</details>
+
+### 4.3 Examples
+
+<details>
+<summary><strong>Check a CLI project</strong></summary>
+
+```bash
+./dist/superlint \
+    --path /path/to/workspace/projects/cli-sneakpeek
+```
+
+</details>
+
+<details>
+<summary><strong>Check a library</strong></summary>
+
+```bash
+./dist/superlint \
+    --path /path/to/workspace/projects/lib-strata
+```
+
+</details>
+
+---
+
+## 5. Building the Binary
+
+Build Superlint from the project folder.
+
+```bash
+./build.sh
+```
+
+---
+
+[Back to top ↑](#1-what-is-superlint)
