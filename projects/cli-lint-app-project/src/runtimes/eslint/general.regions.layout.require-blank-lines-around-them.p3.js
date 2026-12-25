@@ -9,7 +9,7 @@ export default {
         fixable: "whitespace",
         schema: [],
         messages: {
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
             spacing: "Add a blank line {{side}} to separate the code region from surrounding code. Preserve the opening and closing lines, indentation, and enclosed code.",
         },
     },

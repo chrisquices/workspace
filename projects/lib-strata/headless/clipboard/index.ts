@@ -52,12 +52,12 @@ export function createClipboard(options: ClipboardOptions): ClipboardEngine {
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 onChange: configValues.onChange,
                 onError: configValues.onError,
-                ...(update.values as Partial<ClipboardConfigFields>),
+            }, update.values as Partial<ClipboardConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (values.onChange !== undefined && typeof values.onChange !== "function") {
                 throw new TypeError(`events.onChange must be a function when provided.`);

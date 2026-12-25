@@ -64,7 +64,7 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 sources: configValues.sources,
                 fields: configValues.fields,
                 query: configValues.query,
@@ -78,9 +78,9 @@ export function createSearch<T>(options: SearchOptions<T>): SearchEngine<T> {
                 batchSize: configValues.batchSize,
                 onChange: configValues.onChange,
                 onError: configValues.onError,
-                ...(update.values as Partial<SearchConfigFields<T>>),
+            }, update.values as Partial<SearchConfigFields<T>>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (!Array.isArray(values.sources) || values.sources.length === 0) {
                 throw new TypeError(`sources must be a non-empty array.`);

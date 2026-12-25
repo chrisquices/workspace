@@ -79,7 +79,7 @@ export function createSelection<TKey = string | number>(options: SelectionOption
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 onItemClick: configValues.onItemClick,
                 onEnter: configValues.onEnter,
                 onFocusRequest: configValues.onFocusRequest,
@@ -100,9 +100,9 @@ export function createSelection<TKey = string | number>(options: SelectionOption
                 collectIndicesInRect: configValues.collectIndicesInRect,
                 itemSelector: configValues.itemSelector,
                 getItemIndex: configValues.getItemIndex,
-                ...(update.values as Partial<SelectionConfigFields<TKey>>),
+            }, update.values as Partial<SelectionConfigFields<TKey>>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (!Number.isInteger(values.count) || values.count < 0) {
                 throw new TypeError(`items.count must be a non-negative integer.`);

@@ -68,7 +68,7 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 renderer: configValues.renderer,
                 maxObjects: configValues.maxObjects,
                 paintResolution: configValues.paintResolution,
@@ -79,9 +79,9 @@ export function createPartigen(options: PartigenOptions): PartigenEngine {
                 characterColor: configValues.characterColor,
                 onChange: configValues.onChange,
                 onError: configValues.onError,
-                ...(update.values as Partial<PartigenConfigFields>),
+            }, update.values as Partial<PartigenConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (!Number.isFinite(values.brushRadius) || values.brushRadius < 4 || values.brushRadius > 160) {
                 throw new RangeError(`brush.radius must be a finite number from 4 to 160 CSS pixels.`);

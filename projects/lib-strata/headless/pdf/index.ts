@@ -71,7 +71,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
             if (destroyed) return false;
 
             const { key: key, value: value } = update;
-            const candidate = {
+            const candidate = Object.assign({
                 password: configValues.password,
                 httpHeaders: configValues.httpHeaders,
                 pixelRatio: configValues.pixelRatio,
@@ -89,9 +89,9 @@ export function createPdf(options: PdfOptions): PdfEngine {
                 fit: configValues.fit,
                 withCredentials: configValues.withCredentials,
                 maxCanvasPixels: configValues.maxCanvasPixels,
-                ...(update.values as Partial<PdfConfigFields>),
+            }, update.values as Partial<PdfConfigFields>, {
                 [key]: value,
-            };
+            });
 
             if (key === "source") {
                 if (!isValidSource(value)) {

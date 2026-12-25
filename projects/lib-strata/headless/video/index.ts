@@ -86,7 +86,7 @@ export function createVideo(options: VideoOptions): VideoEngine {
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 onChange: configValues.onChange,
                 onError: configValues.onError,
                 playerContainer: configValues.playerContainer,
@@ -115,9 +115,9 @@ export function createVideo(options: VideoOptions): VideoEngine {
                 playbackRate: getPlaybackRate(),
                 loopEnabled: isLoopEnabled(),
                 poster: getPoster() || undefined,
-                ...(update.values as Partial<VideoConfigFields>),
+            }, update.values as Partial<VideoConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (values.videoId !== undefined && typeof values.videoId !== "string") {
                 throw new TypeError(`videoId must be a string when provided.`);

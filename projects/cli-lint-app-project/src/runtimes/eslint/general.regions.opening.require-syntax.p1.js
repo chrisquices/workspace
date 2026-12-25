@@ -9,7 +9,7 @@ export default {
         fixable: "code",
         schema: [],
         messages: {
-            ...cssStyleMessages,
+            invalidCss: cssStyleMessages.invalidCss,
             format: "Use a standalone region opening with this syntax {{example}}. Keep lowercase region, exactly three dashes before a meaningful title, trailing dashes after it, and the correct comment delimiters.",
         },
     },

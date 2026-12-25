@@ -72,16 +72,16 @@ export function createSpeechToText(options: SpeechToTextOptions): SpeechToTextEn
         if (update) {
             if (destroyed || hostLost) return false;
 
-            const values = {
+            const values = Object.assign({
                 lang: configValues.lang,
                 continuous: configValues.continuous,
                 interimResults: configValues.interimResults,
                 maxAlternatives: configValues.maxAlternatives,
                 onChange: configValues.onChange,
                 onError: configValues.onError,
-                ...(update.values as Partial<SpeechToTextConfigFields>),
+            }, update.values as Partial<SpeechToTextConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             validateSpeechSettings(values);
 

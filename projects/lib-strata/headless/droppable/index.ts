@@ -51,7 +51,7 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 onDrop: configValues.onDrop,
                 onChange: configValues.onChange,
                 onError: configValues.onError,
@@ -60,9 +60,9 @@ export function createDroppable<TPayload = unknown, TTarget = unknown>(options: 
                 dragThreshold: configValues.dragThreshold,
                 suppressClick: configValues.suppressClick,
                 autoScroll: configValues.autoScroll,
-                ...(update.values as Partial<DroppableConfigFields<TPayload, TTarget>>),
+            }, update.values as Partial<DroppableConfigFields<TPayload, TTarget>>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (typeof values.getPayload !== "function") {
                 throw new TypeError(`getPayload must be a function.`);

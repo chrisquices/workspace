@@ -94,7 +94,7 @@ export function createImage(options: ImageOptions): ImageEngine {
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 onChange: configValues.onChange,
                 onError: configValues.onError,
                 keyboardShortcutsEnabled: configValues.keyboardShortcutsEnabled,
@@ -118,9 +118,9 @@ export function createImage(options: ImageOptions): ImageEngine {
                 pinchZoomEnabled: configValues.pinchZoomEnabled,
                 doubleClickZoomEnabled: configValues.doubleClickZoomEnabled,
                 src: getSource(),
-                ...(update.values as Partial<ImageConfigFields>),
+            }, update.values as Partial<ImageConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (!values.viewport || typeof values.viewport.addEventListener !== "function" || typeof values.viewport.removeEventListener !== "function" || typeof values.viewport.getBoundingClientRect !== "function" || values.viewport.ownerDocument !== image.ownerDocument) {
                 throw new TypeError(`viewport.element must be a DOM element in the image's document.`);

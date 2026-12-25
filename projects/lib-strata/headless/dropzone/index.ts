@@ -81,7 +81,7 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 accept: configValues.accept,
                 exclude: configValues.exclude,
                 minSize: configValues.minSize,
@@ -98,9 +98,9 @@ export function createDropzone(options: DropzoneOptions): DropzoneEngine {
                 imageThumbnailsEnabled: configValues.imageThumbnailsEnabled,
                 videoThumbnailsEnabled: configValues.videoThumbnailsEnabled,
                 audioThumbnailsEnabled: configValues.audioThumbnailsEnabled,
-                ...(update.values as Partial<DropzoneConfigFields>),
+            }, update.values as Partial<DropzoneConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (values.accept !== undefined && !isValidExtensionList(values.accept)) {
                 throw new TypeError(`files.accept must be a non-empty array of dotted extension strings without surrounding whitespace.`);

@@ -75,7 +75,7 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 onChange: configValues.onChange,
                 onError: configValues.onError,
                 position: configValues.position,
@@ -94,9 +94,9 @@ export function createDraggable(options: DraggableOptions): DraggableEngine {
                 maxHeight: configValues.maxHeight,
                 aspectRatio: configValues.aspectRatio,
                 resizeEdgeSize: configValues.resizeEdgeSize,
-                ...(update.values as Partial<DraggableConfigFields>),
+            }, update.values as Partial<DraggableConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (typeof values.snapEnabled !== "boolean") {
                 throw new TypeError(`snap.enabled must be a boolean.`);

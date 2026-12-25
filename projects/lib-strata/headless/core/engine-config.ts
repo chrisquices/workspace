@@ -113,9 +113,7 @@ export function createEngineConfig<TFields extends object, TConfig extends objec
             if (isSettingsObject(patch)) {
                 validateKeys(patch, entry.keys!, path);
 
-                const result = {
-                    ...patch,
-                };
+                const result = Object.assign({}, patch);
 
                 for (const [key, fallback] of Object.entries(entry.defaults ?? {})) {
                     if (result[key] === undefined) {

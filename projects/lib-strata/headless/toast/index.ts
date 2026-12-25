@@ -56,15 +56,15 @@ export function createToaster<T = unknown>(options: ToastOptions<T>): ToastEngin
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 maxVisible: configValues.maxVisible,
                 durationMs: configValues.durationMs,
                 removalDelayMs: configValues.removalDelayMs,
                 onChange: configValues.onChange,
                 onError: configValues.onError,
-                ...(update.values as Partial<ToastConfigFields<T>>),
+            }, update.values as Partial<ToastConfigFields<T>>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (!Number.isSafeInteger(values.maxVisible) || values.maxVisible < 1) {
                 throw new TypeError(`limits.maxVisible must be a positive safe integer.`);

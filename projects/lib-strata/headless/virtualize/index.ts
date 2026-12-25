@@ -56,7 +56,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 threshold: configValues.threshold,
                 count: configValues.count,
                 getItemKey: configValues.getItemKey,
@@ -66,9 +66,9 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
                 data: configValues.data,
                 onChange: configValues.onChange,
                 onError: configValues.onError,
-                ...(update.values as Partial<VirtualizerConfigFields<T>>),
+            }, update.values as Partial<VirtualizerConfigFields<T>>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (values.data !== undefined && !Array.isArray(values.data)) {
                 throw new TypeError(`items.data must be an array when provided.`);
@@ -317,9 +317,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
                             index: item.index,
                             start: item.start,
                             size: item.size,
-                            style: {
-                                ...item.style,
-                            },
+                            style: Object.assign({}, item.style),
                         };
 
                         if ("item" in item) {
@@ -328,9 +326,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
 
                         return entry as VirtualizerItem<T>;
                     }),
-                    containerStyle: {
-                        ...state.containerStyle,
-                    },
+                    containerStyle: Object.assign({}, state.containerStyle),
                 };
 
                 if (state.range) {
@@ -445,7 +441,7 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
         }
 
         const revision = ++preparationRevision;
-        const values = {
+        const values = Object.assign({
             threshold: configValues.threshold,
             count: configValues.count,
             getItemKey: configValues.getItemKey,
@@ -455,9 +451,9 @@ export function createVirtualizer<T = never>(options: VirtualizerOptions<T>): Vi
             data: configValues.data,
             onChange: configValues.onChange,
             onError: configValues.onError,
-            ...(update.values as Partial<VirtualizerConfigFields<T>>),
+        }, update.values as Partial<VirtualizerConfigFields<T>>, {
             [key]: value,
-        };
+        });
         const layout = getLayout(values);
         const keys = getKeys(layout, revision, values);
 

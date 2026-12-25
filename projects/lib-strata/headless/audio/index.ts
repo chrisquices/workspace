@@ -80,7 +80,7 @@ export function createAudio(options: AudioOptions): AudioEngine {
         if (update) {
             if (destroyed) return false;
 
-            const values = {
+            const values = Object.assign({
                 audioId: configValues.audioId,
                 onChange: configValues.onChange,
                 onError: configValues.onError,
@@ -101,9 +101,9 @@ export function createAudio(options: AudioOptions): AudioEngine {
                 playbackRate: getPlaybackRate(),
                 loopEnabled: isLoopEnabled(),
                 pitchSemitones: getPitchSemitones(),
-                ...(update.values as Partial<AudioConfigFields>),
+            }, update.values as Partial<AudioConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             if (values.onChange !== undefined && typeof values.onChange !== "function") {
                 throw new TypeError(`events.onChange must be a function when provided.`);

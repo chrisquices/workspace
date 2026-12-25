@@ -73,7 +73,7 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
 
             if (destroyed || hostLost) return false;
 
-            const values = {
+            const values = Object.assign({
                 voiceURI: configValues.voiceURI,
                 lang: configValues.lang,
                 rate: configValues.rate,
@@ -83,9 +83,9 @@ export function createTextToSpeech(options: TextToSpeechOptions): TextToSpeechEn
                 onChange: configValues.onChange,
                 onBoundary: configValues.onBoundary,
                 onError: configValues.onError,
-                ...(update.values as Partial<TextToSpeechConfigFields>),
+            }, update.values as Partial<TextToSpeechConfigFields>, {
                 [update.key]: update.value,
-            };
+            });
 
             validateSpeechSettings(values);
 
