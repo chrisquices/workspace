@@ -6,6 +6,8 @@ export default createHeadlessOptionsRule({
     moduleName: "lib-strata/headless/clipboard",
     factoryName: "createClipboard",
     configOrder: [
-        { events: ["onChange", "onError"] },
+        {
+            events: ["onChange", "onError"],
+        },
     ],
 });

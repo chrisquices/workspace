@@ -6,7 +6,20 @@ export default createHeadlessOptionsRule({
     moduleName: "lib-strata/headless/speech-to-text",
     factoryName: "createSpeechToText",
     configOrder: [
-        { recognition: ["lang", {"continuous": ["enabled"]}, {"interimResults": ["enabled"]}, "maxAlternatives"] },
-        { events: ["onChange", "onError"] },
+        {
+            recognition: [
+                "lang",
+                {
+                    continuous: ["enabled"],
+                },
+                {
+                    interimResults: ["enabled"],
+                },
+                "maxAlternatives",
+            ],
+        },
+        {
+            events: ["onChange", "onError"],
+        },
     ],
 });

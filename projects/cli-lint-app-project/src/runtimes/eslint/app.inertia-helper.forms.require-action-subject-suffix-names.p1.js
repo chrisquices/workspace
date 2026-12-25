@@ -27,10 +27,13 @@ export default {
 
                 const factory = resolveImportOrigin(call.callee, sourceCode);
 
-                if (!isInertiaHelperFormImport(factory)) return;
+                if (!isInertiaHelperFormImport(factory)) {
+                    return;
+                }
 
                 const name = node.id.name;
                 const suffix = formSuffix(name);
+
                 if (!suffix) return;
 
                 const stem = name.slice(0, -suffix.length);

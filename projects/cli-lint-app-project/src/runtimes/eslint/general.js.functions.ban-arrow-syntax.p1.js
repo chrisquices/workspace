@@ -45,27 +45,50 @@ export default {
 
         function declarationFor(node) {
             const variable = node.parent;
-            if (variable.type !== "VariableDeclarator" || variable.init !== node) return null;
+
+            if (variable.type !== "VariableDeclarator" || variable.init !== node) {
+                return null;
+            }
 
             const declaration = variable.parent;
-            if (variable.id.type !== "Identifier" || variable.id.typeAnnotation ||
-                declaration.kind !== "const" || declaration.declarations.length !== 1) return null;
+
+            if (variable.id.type !== "Identifier" || variable.id.typeAnnotation
+                || declaration.kind !== "const" || declaration.declarations.length !== 1) {
+                return null;
+            }
 
             const statement = declaration.parent.type === "ExportNamedDeclaration" ? declaration.parent : declaration;
             const container = statement.parent;
-            if (container.type !== "Program" && container.type !== "BlockStatement") return null;
-            if (container.type === "Program" && container.sourceType !== "module") return null;
-            if (container.type === "BlockStatement" && !["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].includes(container.parent.type)) return null;
+
+            if (container.type !== "Program" && container.type !== "BlockStatement") {
+                return null;
+            }
+
+            if (container.type === "Program" && container.sourceType !== "module") {
+                return null;
+            }
+
+            if (container.type === "BlockStatement" && !["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].includes(container.parent.type)) {
+                return null;
+            }
 
             // A hoisted declaration must not change a visible earlier read or a later write.
             const [binding] = sourceCode.getDeclaredVariables(variable);
+
             if (!binding || binding.defs.length !== 1 || binding.references.some(function (ref) {
                 return !ref.init && (ref.isWrite() || ref.identifier.range[0] < declaration.range[0]);
-            })) return null;
+            })) {
+                return null;
+            }
 
-            if (sourceCode.getCommentsInside(declaration).some(function (comment) {
-                return comment.range[0] < node.range[0] || comment.range[1] > node.range[1];
-            })) return null;
+            if (sourceCode
+                .getCommentsInside(declaration)
+                .some(function (comment) {
+                    return comment.range[0] < node.range[0] || comment.range[1] > node.range[1];
+                })) {
+                return null;
+            }
+
             return declaration;
         }
 
@@ -144,7 +167,10 @@ export default {
 
                         const declaration = declarationFor(node);
                         const inline = node.parent.type === "CallExpression" && node.parent.arguments.includes(node);
-                        if (!declaration && !inline) return null;
+
+                        if (!declaration && !inline) {
+                            return null;
+                        }
 
                         const firstToken = sourceCode.getFirstToken(node);
                         const parameterStart = node.async ? firstToken.range[1] : node.range[0];
@@ -164,8 +190,11 @@ export default {
 
                         const name = declaration ? node.parent.id.name : "";
                         const head = `${node.async ? "async " : ""}function ${name}${parameters}`;
-                        const body = sourceCode.text.slice(arrowToken.range[1], node.range[1]).trim();
+                        const body = sourceCode.text
+                            .slice(arrowToken.range[1], node.range[1])
+                            .trim();
                         const functionBody = node.body.type === "BlockStatement" ? body : `{ return (${body}); }`;
+
                         return fixer.replaceText(declaration ?? node, `${head} ${functionBody}`);
                     },
                 });

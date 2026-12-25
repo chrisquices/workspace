@@ -91,8 +91,9 @@ export default {
 
         function reportIssue(node, name) {
             const text = sourceCode.getText(node.key);
-            const collision = node.parent.attributes.some(other => {
+            const collision = node.parent.attributes.some(function (other) {
                 const otherName = getAttributeName(other);
+
                 return other !== node && otherName && caseConverter(otherName) === caseConverter(name);
             });
 

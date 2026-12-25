@@ -96,7 +96,7 @@ export default {
         const options = parseOptions(ruleOptions[0], tokens);
 
         return utils.defineDocumentVisitor(context, {
-            'VStartTag'(node) {
+            VStartTag(node) {
                 const type = options.detectType(node);
                 const lastToken = tokens.getLastToken(node);
                 const prevToken = tokens.getLastToken(node, 1);

@@ -25,7 +25,9 @@ export default {
     },
 
     create(context) {
-        if (context.filename.endsWith("-adapter.ts")) return {};
+        if (context.filename.endsWith("-adapter.ts")) {
+            return {};
+        }
 
         function check(node) {
             const path = getPath(node);

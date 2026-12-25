@@ -637,10 +637,12 @@ export default {
                 includeComments: true,
             })
             .filter(isLineDirective);
-        const ranks = new Map(attributeOrder.map((name, index) => [name, index]));
+        const ranks = new Map(attributeOrder.map(function (name, index) { return ([name, index]); }));
+
         for (const [name, after] of Object.entries(context.settings.projectAttributes ?? {})) {
             ranks.set(name, ranks.get(after) + 0.5);
         }
+
         const actionOrder = context.settings.projectActionAttributeOrder;
         const actionRanks = new Map(ranks);
 

@@ -15,7 +15,9 @@ function isUsingIterationVar(vFor, vBindKey) {
 function checkKey(context, vFor, element) {
     const vBindKey = utils.getDirective(element, "bind", "key");
 
-    if (element.name === "template" || element.name === "slot") return;
+    if (element.name === "template" || element.name === "slot") {
+        return;
+    }
 
     if (vBindKey == null && utils.isCustomComponent(element)) {
         context.report({

@@ -39,7 +39,9 @@ export default {
         }
 
         function validateFactory(factory) {
-            if (!isHeadlessFactory(factory, context)) return;
+            if (!isHeadlessFactory(factory, context)) {
+                return;
+            }
 
             for (const scope of source.scopeManager.scopes) {
                 for (const reference of scope.references) {

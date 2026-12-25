@@ -8,7 +8,11 @@ export default createHeadlessOptionsRule({
     optionOrder: ["config", "bindings"],
     optionalLast: true,
     configOrder: [
-        { input: ["target", "capture", "enabled", "platform"] },
-        { events: ["onChange", "onError"] },
+        {
+            input: ["target", "capture", "enabled", "platform"],
+        },
+        {
+            events: ["onChange", "onError"],
+        },
     ],
 });

@@ -33,7 +33,9 @@ export default {
                 }
 
                 const suffix = formSuffix(node.id.name);
+
                 if (!suffix) return;
+
                 const expected = openableBySuffix[suffix];
                 const configs = call.arguments.length === 1 && call.arguments[0].type !== "SpreadElement"
                     ? bindings.objectProperty(call.arguments[0], "config")
@@ -56,7 +58,7 @@ export default {
                         messageId: "openable",
                         data: {
                             name: node.id.name,
-                            suffix,
+                            suffix: suffix,
                             expected: String(expected),
                         },
                     });

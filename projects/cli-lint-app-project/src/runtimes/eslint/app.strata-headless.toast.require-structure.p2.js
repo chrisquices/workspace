@@ -6,8 +6,14 @@ export default createHeadlessOptionsRule({
     moduleName: "lib-strata/headless/toast",
     factoryName: "createToaster",
     configOrder: [
-        { limits: ["maxVisible"] },
-        { timing: ["durationMs", "removalDelayMs"] },
-        { events: ["onChange", "onError"] },
+        {
+            limits: ["maxVisible"],
+        },
+        {
+            timing: ["durationMs", "removalDelayMs"],
+        },
+        {
+            events: ["onChange", "onError"],
+        },
     ],
 });

@@ -2,4 +2,11 @@
 import vue from "eslint-plugin-vue";
 
 const rule = vue.rules["valid-v-else-if"];
-export default { ...rule, meta: { ...rule.meta, description: rule.meta.docs.description } };
+
+export default {
+    ...rule,
+    meta: {
+        ...rule.meta,
+        description: rule.meta.docs.description,
+    },
+};

@@ -76,10 +76,11 @@ export default {
 
         function reportIssue(node, argument, name) {
             const text = sourceCode.getText(node.key);
-            const collision = node.parent.attributes.some(other =>
-                other !== node && other.directive && other.key.name.name === "on" &&
-                other.key.argument?.type === "VIdentifier" &&
-                caseConverter(other.key.argument.rawName) === caseConverter(name)
+            const collision = node.parent.attributes.some(function (other) {
+                return (other !== node && other.directive && other.key.name.name === "on"
+                    && other.key.argument?.type === "VIdentifier"
+                    && caseConverter(other.key.argument.rawName) === caseConverter(name));
+            },
             );
 
             context.report({

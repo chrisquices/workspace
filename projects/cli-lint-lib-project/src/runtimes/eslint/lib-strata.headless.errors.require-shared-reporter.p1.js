@@ -19,7 +19,9 @@ export default {
         const source = context.sourceCode;
 
         function validateFactory(factory) {
-            if (!isHeadlessFactory(factory, context)) return;
+            if (!isHeadlessFactory(factory, context)) {
+                return;
+            }
 
             const config = source
                 .getScope(factory).set

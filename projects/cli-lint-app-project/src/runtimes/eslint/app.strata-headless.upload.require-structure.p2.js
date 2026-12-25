@@ -7,8 +7,14 @@ export default createHeadlessOptionsRule({
     factoryName: "createUpload",
     optionOrder: ["transport", "config"],
     configOrder: [
-        { queue: ["enabled", "concurrency"] },
-        { files: ["accept", "exclude", "minSize", "maxSize"] },
-        { events: ["onChange", "onError"] },
+        {
+            queue: ["enabled", "concurrency"],
+        },
+        {
+            files: ["accept", "exclude", "minSize", "maxSize"],
+        },
+        {
+            events: ["onChange", "onError"],
+        },
     ],
 });

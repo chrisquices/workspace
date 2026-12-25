@@ -6,10 +6,20 @@ export default createHeadlessOptionsRule({
     moduleName: "lib-strata/headless/partigen",
     factoryName: "createPartigen",
     configOrder: [
-        { rendering: ["factory", "resolution", "background"] },
-        { brush: ["radius", "depth", "mode"] },
-        { character: ["color"] },
-        { limits: ["maxObjects"] },
-        { events: ["onChange", "onError"] },
+        {
+            rendering: ["factory", "resolution", "background"],
+        },
+        {
+            brush: ["radius", "depth", "mode"],
+        },
+        {
+            character: ["color"],
+        },
+        {
+            limits: ["maxObjects"],
+        },
+        {
+            events: ["onChange", "onError"],
+        },
     ],
 });

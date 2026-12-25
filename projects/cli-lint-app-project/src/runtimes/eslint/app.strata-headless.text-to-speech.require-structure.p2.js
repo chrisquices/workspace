@@ -6,8 +6,14 @@ export default createHeadlessOptionsRule({
     moduleName: "lib-strata/headless/text-to-speech",
     factoryName: "createTextToSpeech",
     configOrder: [
-        { voice: ["uri", "lang", "loadTimeoutMs"] },
-        { speech: ["rate", "pitch", "volume"] },
-        { events: ["onChange", "onBoundary", "onError"] },
+        {
+            voice: ["uri", "lang", "loadTimeoutMs"],
+        },
+        {
+            speech: ["rate", "pitch", "volume"],
+        },
+        {
+            events: ["onChange", "onBoundary", "onError"],
+        },
     ],
 });

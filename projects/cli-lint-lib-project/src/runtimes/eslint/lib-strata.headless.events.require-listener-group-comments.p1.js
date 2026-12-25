@@ -20,7 +20,9 @@ export default {
         const source = context.sourceCode;
 
         function validateFactory(factory) {
-            if (!isHeadlessFactory(factory, context)) return;
+            if (!isHeadlessFactory(factory, context)) {
+                return;
+            }
 
             const helper = factory.body.body.find(function (statement) {
                 return (statement.type === "FunctionDeclaration"

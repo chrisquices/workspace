@@ -20,7 +20,9 @@ export default {
 
     create(context) {
         function validateFactory(factory) {
-            if (!isHeadlessFactory(factory, context)) return;
+            if (!isHeadlessFactory(factory, context)) {
+                return;
+            }
 
             const declarations = factory.body.body.filter(function (statement) {
                 return (statement.type === "FunctionDeclaration"
