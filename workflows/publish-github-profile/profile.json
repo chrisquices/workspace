@@ -112,7 +112,7 @@
       "name": "Workspace",
       "logoUrl": ".github/profile/workspace.png",
       "highlight": true,
-      "description": "Where I build my apps, the tools they use and the skills my agents follow."
+      "description": "One place for my docs, skills, custom tooling and specialized workflows."
     },
     {
       "project": "cli-supervisor",
@@ -143,19 +143,19 @@
     {
       "project": "cli-metamorph",
       "name": "MetaMorph",
-      "description": "Remove GPS data from photos, read saved AI prompts and swap cover art.",
+      "description": "Inspect metadata in any file and add, edit or delete supported fields.",
       "logoUrl": "projects/cli-metamorph/src/img/logo.svg"
     },
     {
       "project": "cli-sneakpeek",
       "name": "SneakPeek",
-      "description": "Skim videos, sample audio and preview documents without opening each file.",
+      "description": "Create still and animated thumbnails, contact sheets and samples from images, videos, audio and documents.",
       "logoUrl": "projects/cli-sneakpeek/src/img/logo.svg"
     },
     {
       "project": "cli-supermotion",
       "name": "SuperMotion",
-      "description": "Upscale video to 4K and convert 30 fps footage to 60 or even 120 fps.",
+      "description": "Upscale and stabilize video up to 4K. Convert 30 FPS footage to 60, 90, 120 or even 240 FPS.",
       "logoUrl": "projects/cli-supermotion/src/img/logo.svg"
     },
     {
@@ -167,7 +167,7 @@
     {
       "project": "cli-hearsay",
       "name": "HearSay",
-      "description": "Talk to your AI agent, hear its replies and interrupt it mid-sentence.",
+      "description": "Talk to your AI agent and hear replies in a voice cloned from a short sample.",
       "logoUrl": "projects/cli-hearsay/src/img/logo.svg"
     }
   ]
