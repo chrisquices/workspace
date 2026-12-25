@@ -138,6 +138,19 @@ Detector::Action Detector::process(Frame frame, bool allowSpeech) {
     return Action::started;
 }
 
+bool Detector::containsSpeech(std::span<const float> samples) {
+    while (!samples.empty() && !active) {
+        Frame frame{};
+        const auto count = std::min(frame.size(), samples.size());
+        std::copy_n(samples.begin(), count, frame.begin());
+        process(frame, true);
+        samples = samples.subspan(count);
+    }
+    const bool detected = active;
+    reset();
+    return detected;
+}
+
 std::vector<float> Detector::preview(size_t committed) {
     // Whisper no longer revises this prefix. Preserve its duration, then copy
     // only the remaining window for the asynchronous transcription pass.

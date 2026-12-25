@@ -16,6 +16,7 @@ public:
     ~Detector();
     void reset();
     Action process(Frame frame, bool allowSpeech);
+    bool containsSpeech(std::span<const float> samples);
     void queued(std::span<const float> samples);
     void played();
     void interrupted();

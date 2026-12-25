@@ -445,6 +445,10 @@ public:
             checkPlayback();
         };
         detector = std::make_unique<Detector>(assets.silero, options.silenceMs);
+        if (!options.reference16.empty() && !detector->containsSpeech(options.reference16)) {
+            errorEvent("No speech detected in the reference voice");
+            return shutdown(1);
+        }
         auto token = session;
         dispatch_async(inference, ^{
             @autoreleasepool {
