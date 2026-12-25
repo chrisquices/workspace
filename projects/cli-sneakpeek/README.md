@@ -79,6 +79,18 @@ Build SneakPeek from the project folder.
 
 Generate a preview.
 
+**Warm worker**
+
+Use `--worker true --keep-warm-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Closing stdin ends the worker after pending input.
+
+```json
+{"id":"42","options":{"operation":"static-from-image","input":"photo.jpg","output":"thumbnail.webp","overwrite-output":false,"width":640,"height":"auto","fit":"contain","quality":85}}
+```
+
+Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB. Worker tasks cannot read another stdin stream.
+
+Read JSON Lines on stdout. Each `result.event` is `ready`, `progress` (percent), `output` (the original result in `data`) or `completed` (exit code in `exit_code`). Errors carry `error.event` set to `error`. Use `task_id` to associate events with the request and wait for `completed` before sending the next one.
+
 ```bash
 ./dist/sneakpeek
 ```
@@ -98,12 +110,14 @@ Export the machine-readable contract.
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Shared parameters</strong></summary>
+<summary><strong>Parameters</strong></summary>
 
 - `--operation` (string) — Select the preview operation.
 - `--input` (file-path) — Path to the source file.
 - `--output` (file-path) — Destination path including the filename.
 - `--overwrite-output` (boolean) — Allow replacing an existing output file.
+- `--worker` (boolean) — Start a persistent JSON Lines worker.
+- `--keep-warm-seconds` (integer) — Seconds to wait for another task after the current one finishes.
 
 </details>
 
@@ -369,6 +383,17 @@ Export the machine-readable contract.
     --bitrate 192 \
     --cut-count 1 \
     --cut-duration 10
+```
+
+</details>
+
+<details>
+<summary><strong>Start a worker with a five-second idle timeout</strong></summary>
+
+```bash
+./dist/sneakpeek \
+    --worker true \
+    --keep-warm-seconds 5
 ```
 
 </details>

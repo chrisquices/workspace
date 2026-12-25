@@ -1,5 +1,6 @@
 #include <cerrno>
 #include "runtime.hpp"
+#include "contract.hpp"
 #include <mach-o/ldsyms.h>
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
@@ -54,6 +55,7 @@ Resource::~Resource() {
 }
 
 static void writeResponse(const Json &body) {
+    if (cli_contract::worker::active()) return cli_contract::worker::output(body);
     auto line = body.dump(-1, ' ', false, Json::error_handler_t::replace) + '\n';
     string_view bytes(line);
     const int destination = STDOUT_FILENO;
@@ -76,7 +78,7 @@ void emitError(const Json &error) {
     writeResponse({{"result", nullptr}, {"error", error}});
 }
 
-Network::Network(string_view key) : name(key), weights(key) {
+Network::Network(string_view key) : weights(key) {
     static Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "LookAlike");
     Ort::SessionOptions opts;
     opts.SetIntraOpNumThreads(2);
@@ -84,17 +86,19 @@ Network::Network(string_view key) : name(key), weights(key) {
     opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
     session = Ort::Session(env, weights.bytes.data(), weights.bytes.size(), opts);
 }
-Engine::Engine() = default;
+Engine::Engine(bool warm) : warm(warm) {}
 Engine::~Engine() = default;
 void Engine::release() {
-    net.reset();
+    networks.clear();
 }
 
 Vec Engine::run(string_view name, span<const float> x) {
-    if (!net || net->name != name) {
-        release();
-        net = make_unique<Network>(name);
+    auto found = networks.find(name);
+    if (found == networks.end()) {
+        if (!warm) release();
+        found = networks.emplace(string(name), make_unique<Network>(name)).first;
     }
+    const auto &net = found->second;
     static const auto memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
     vector<int64_t> dims =
         name == "audio" ? vector<int64_t>{1, 16000} : vector<int64_t>{name == "matcher" ? 2 : 1, 3, 224, 224};

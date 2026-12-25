@@ -79,6 +79,19 @@ class Contract:
             for name, group in self.groups.items():
                 for fields in self.forms(group, [option["name"] for option in group["options"]]):
                     self.orders.setdefault(name, []).append(shared + fields)
+        self.worker = "worker" in self.common
+        if self.worker:
+            launch = ["worker", "keep-warm-seconds"]
+            if launch not in self.orders.get("", []) or any(
+                    set(launch).intersection(order) and order != launch
+                    for choices in self.orders.values() for order in choices):
+                raise ValueError("Worker mode requires a separate --worker --keep-warm-seconds form.")
+            for branch in self.branches.values():
+                for name in launch:
+                    del branch[name]
+        self.typed = bool(self.groups) and all(
+            self.orders[key] == [list(branch)] for key, branch in self.branches.items()
+        ) and (not self.orders.get("") or self.worker)
         for sample in self.document.get("examples", []):
             if set(sample) - {"title", "command", "arguments", "image", "check-session"}:
                 raise ValueError("Examples must use named arguments.")
@@ -252,7 +265,6 @@ def needs_resolver(fields):
 
 
 def dispatch(commands):
-    yield "        detail::Arguments args(argc, argv);"
     for name, fields in commands.items():
         yield f'        if (args.values.at("operation") == "{name}") {{'
         if needs_resolver(fields):
@@ -266,7 +278,7 @@ def dispatch(commands):
 
 
 def header(contract):
-    if contract.groups and not contract.has_forms:
+    if contract.typed:
         yield from response_header()
     else:
         yield "#pragma once"
@@ -277,6 +289,8 @@ def header(contract):
     commands = contract.branches
     flags = sorted(set(contract.common).union(*commands.values()))
     yield from parser_header(contract, flags)
+    if contract.worker:
+        yield WORKER
     yield "namespace cli_contract {"
     for switch in GRAMMAR["switches"]:
         value = discovery(contract, switch)
@@ -285,7 +299,7 @@ def header(contract):
             yield "    " + json.dumps(line, ensure_ascii=False)
         yield ";"
 
-    if not commands or contract.has_forms:
+    if not contract.typed:
         fields = contract.common.copy()
         for branch in commands.values():
             for key, field in branch.items():
@@ -300,7 +314,16 @@ def header(contract):
             if contract.has_forms:
                 yield f'    bool has_{method}() const {{ return values.contains("{key}"); }}'
         yield "};"
-        yield ENTRY
+        yield ENTRY_BEGIN
+        if contract.worker:
+            yield """        return worker::serve(args, [&](detail::Arguments& task) {
+            task.validate();
+            return handler(Input{task.values});
+        });"""
+        else:
+            yield """        args.validate();
+        return handler(Input{args.values});"""
+        yield ENTRY_END
         return
 
     # A name change must break the signature even when both values have the same scalar type.
@@ -331,23 +354,31 @@ def header(contract):
         flag = json.dumps(GRAMMAR["prefix"] + switch)
         yield f"            if (flag == {flag}) return Response::write({identifier(switch)}, Response::success_code(), write_error);"
     yield """        }
-        const auto invoke = [&]() -> Response {
-            try {
-                return dispatch(argc, argv);
-            } catch (const detail::OptionError& error) {
-                return Response::failure(error.id, error.what());
-            } catch (...) {
-                return Response::failure(ErrorId::InternalError, "The command could not produce a valid response.");
-            }
+        auto write = [&](const Response& response) {
+            return Response::write(response.line_, response.code_, write_error);
         };
-        const Response response = invoke();
-        return Response::write(response.line_, response.code_, write_error);
+        try {
+            detail::Arguments args(argc, argv);"""
+    if contract.worker:
+        yield """            return worker::serve(args, [&](detail::Arguments& task) {
+                const auto response = dispatch(task);
+                if (!worker::active()) return write(response);
+                worker::output(nlohmann::json::parse(response.line_));
+                return response.code_;
+            });"""
+    else:
+        yield "            return write(dispatch(args));"
+    yield """        } catch (const detail::OptionError& error) {
+            return write(Response::failure(error.id, error.what()));
+        } catch (...) {
+            return write(Response::failure(ErrorId::InternalError, "The command could not produce a valid response."));
+        }
     }
 
 private:
     inline static std::atomic_flag started = ATOMIC_FLAG_INIT;
 
-    Response dispatch(int argc, const char* const* argv) {"""
+    Response dispatch(detail::Arguments& args) {"""
     yield from dispatch(commands)
     yield """    }
 };
@@ -667,7 +698,166 @@ inline void Arguments::resolve_bounds() {
 
 }"""
 
-ENTRY = r"""
+WORKER = r"""#include <cerrno>
+#include <chrono>
+#include <climits>
+#include <csignal>
+#include <poll.h>
+#include <set>
+#include <unistd.h>
+
+namespace cli_contract::worker {
+
+using Json = nlohmann::json;
+using Clock = std::chrono::steady_clock;
+using detail::OptionError;
+
+// A worker executes exactly one request at a time. Only its event writer owns framing.
+inline std::string task_id;
+inline int last_percent = -1;
+inline bool active() { return !task_id.empty(); }
+
+struct BrokenPipe {};
+inline void send(Json result, Json error = nullptr) {
+    auto body = Json{{"result", std::move(result)}, {"error", std::move(error)}};
+    const auto line = body.dump(-1, ' ', false, Json::error_handler_t::replace) + '\n';
+    if (std::fwrite(line.data(), 1, line.size(), stdout) != line.size() || std::fflush(stdout))
+        throw BrokenPipe{};
+}
+
+inline void event(const char* name, Json fields = Json::object()) {
+    fields["event"] = name;
+    if (active()) fields["task_id"] = task_id;
+    send(std::move(fields));
+}
+
+inline void progress(int percent) {
+    if (!active() || percent <= last_percent) return;
+    last_percent = percent;
+    event("progress", {{"percent", percent}});
+}
+
+inline void error(Json value) {
+    value["event"] = "error";
+    if (active()) value["task_id"] = task_id;
+    send(nullptr, std::move(value));
+}
+
+inline void output(const Json& body) {
+    if (!body.at("error").is_null()) error(body.at("error"));
+    else event("output", {{"data", body.at("result")}});
+}
+
+// Use the contract's flag order even if a JSON encoder sorts its keys.
+template<class Run>
+int execute(const std::string& line, Run& run) {
+    std::set<std::string> keys[2];
+    const Json input = Json::parse(line, [&](int depth, Json::parse_event_t type, Json& token) {
+        if (depth > 2 || type == Json::parse_event_t::array_start ||
+            (type == Json::parse_event_t::key && (depth < 1 || !keys[depth - 1].insert(token.get<std::string>()).second)))
+            throw OptionError("Expected one request with unique, scalar options.");
+        return true;
+    }, false);
+    if (!input.is_object() || !input.contains("id") || !input.at("id").is_string())
+        throw OptionError("Expected one JSON object with a string id and an options object.");
+    const auto& id = input.at("id").get_ref<const std::string&>();
+    if (id.empty() || id.size() > 512 || id.find('\0') != id.npos)
+        throw OptionError("The task id must contain 1 to 512 bytes.");
+    task_id = id;
+    if (input.size() != 2 || !input.contains("options") || !input.at("options").is_object())
+        throw OptionError("Supply only id and options.");
+    const Json& options = input.at("options");
+    if (options.contains("stdin") || options.contains("worker") || options.contains("keep-warm-seconds"))
+        throw OptionError("Worker tasks cannot read stdin or start another worker.");
+    if (options.contains("operation") && !options.at("operation").is_string())
+        throw OptionError("Expected a string operation.");
+    static const Json orders = Json::parse(detail::grammar_json).at("orders");
+    const auto operation = options.value("operation", "");
+    if (!orders.contains(operation)) throw OptionError("Missing or invalid operation.");
+    for (const Json& order : orders.at(operation)) {
+        if (order.size() != options.size() || !std::all_of(order.begin(), order.end(),
+                [&](const auto& key) { return options.contains(key.template get<std::string>()); })) continue;
+        std::vector<std::string> words{"worker"};
+        for (const Json& key : order) {
+            const auto& name = key.get_ref<const std::string&>();
+            const Json& value = options.at(name);
+            words.push_back("--" + name);
+            if (!value.is_number() && !value.is_boolean() && !value.is_string())
+                throw OptionError("Expected a scalar value for --" + name + ".");
+            words.push_back(value.is_string() ? value.get<std::string>() : value.dump());
+            if (words.back().find('\0') != std::string::npos)
+                throw OptionError("Option values cannot contain NUL.");
+        }
+        std::vector<const char*> pointers;
+        for (const auto& word : words) pointers.push_back(word.c_str());
+        detail::Arguments args(static_cast<int>(pointers.size()), pointers.data());
+        if (Json(args.values) != options) throw OptionError("Use the JSON types declared by the contract.");
+        progress(0);
+#ifdef __OBJC__
+        @autoreleasepool { return run(args); }
+#else
+        return run(args);
+#endif
+    }
+    throw OptionError("Options do not match a single task in --help.");
+}
+
+template<class Run>
+int serve(detail::Arguments& launch, Run run) {
+    if (!launch.values.contains("worker")) return run(launch);
+    launch.validate();
+    const auto idle = std::chrono::seconds(launch.values.at("keep-warm-seconds").get<int>());
+    std::signal(SIGPIPE, SIG_IGN);
+    try {
+        event("ready");
+        auto deadline = Clock::now() + std::chrono::seconds(10);
+        std::string line;
+        bool oversized = false;
+        for (;;) {
+            const auto remaining = std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now()).count();
+            if (remaining <= 0) return 0;
+            pollfd input{STDIN_FILENO, POLLIN, 0};
+            const int ready = poll(&input, 1, static_cast<int>(std::min<int64_t>(INT_MAX, remaining)));
+            if (!ready || (ready < 0 && errno == EINTR)) continue;
+            if (ready < 0 || input.revents & (POLLERR | POLLNVAL)) return 1;
+            char bytes[8192];
+            const auto size = read(STDIN_FILENO, bytes, sizeof bytes);
+            if (size < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+            if (size < 0) return 1;
+            if (!size && line.empty() && !oversized) return 0;
+            for (ssize_t i = 0; i < (size ? size : 1); ++i) {
+                if (size && bytes[i] != '\n') {
+                    if (line.size() >= 65536) oversized = true;
+                    else line.push_back(bytes[i]);
+                    continue;
+                }
+                int code = 2;
+                last_percent = -1;
+                try {
+                    if (oversized) throw OptionError("Worker request exceeds 64 KiB.");
+                    code = execute(line, run);
+                } catch (const OptionError& ex) {
+                    error({{"id", "invalid-options"}, {"message", ex.what()}});
+                } catch (const std::invalid_argument& ex) {
+                    error({{"id", "invalid-input"}, {"message", ex.what()}});
+                } catch (const std::exception& ex) {
+                    error({{"id", "runtime-error"}, {"message", ex.what()}});
+                    code = 1;
+                }
+                if (!code) progress(100);
+                event("completed", {{"exit_code", code}});
+                task_id.clear();
+                line.clear();
+                oversized = false;
+                if (!size || code == 130) return code == 130 ? 130 : 0;
+                deadline = Clock::now() + idle;
+            }
+        }
+    } catch (const BrokenPipe&) { return 1; }
+}
+}"""
+
+ENTRY_BEGIN = r"""
 template<class Handler>
 int run(int argc, const char* const* argv, Handler handler) {
     const auto write = [](std::string_view bytes, int status) {
@@ -676,10 +866,8 @@ int run(int argc, const char* const* argv, Handler handler) {
     if (argc == 2 && std::string_view(argv[1]) == "--help") return write(help, 0);
     if (argc == 2 && std::string_view(argv[1]) == "--describe") return write(describe, 0);
     try {
-        detail::Arguments args(argc, argv);
-        args.validate();
-        return handler(Input{args.values});
-    } catch (const detail::OptionError& e) {
+        detail::Arguments args(argc, argv);"""
+ENTRY_END = r"""    } catch (const detail::OptionError& e) {
         const auto id = e.id == ErrorId::UnknownOption ? "unknown-option" : "invalid-options";
         detail::Json error = {{"id", id}, {"message", e.what()}};
         return write(detail::Json{{"result", nullptr}, {"error", error}}.dump() + "\n", 2);

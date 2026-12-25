@@ -94,6 +94,7 @@ Response SneakPeek::run_sprite_sheet_from_video(
     };
 
     for (Integer i = 0; i < samples; ++i) {
+        worker::progress(int(99.0 * i / samples));
         const double seconds = i * interval.value;
         const Integer time = std::llround(seconds * 1000);
         bool fresh;

@@ -94,6 +94,7 @@ public:
             check_cancelled();
             if (auto error = encode_page(pdf.get(), first + i, preview, canvas, image)) return *error;
             if (auto error = animation.append(image, (i + 1) * pages.duration.value())) return *error;
+            cli_contract::worker::progress(int((i + 1) * 99LL / pages.count));
         }
         return animation.save(preview);
     }
@@ -149,21 +150,18 @@ private:
 
 Response render_document(const StaticPreview& preview, const Pages& pages) {
     Mapping source(preview.file.fd, preview.source.st_size);
-    Workspace work;
+    static const Pdfium pdfium(runtime_root("__pdf"));
     Input input{source.bytes};
     const auto header = source.bytes.substr(0, 1024);
     const auto first = header.find_first_not_of(" \r\n\t");
     if (first != Text::npos && header.substr(first, 5) == "%PDF-") {
-        work.unpack("__pdf");
-        return Pdfium(work.root).render(preview, source.bytes, pages);
+        return pdfium.render(preview, source.bytes, pages);
     }
+    Workspace work;
     if (const auto extension = input.office_extension(); !extension.empty()) {
-        work.unpack("__pdf");
-        work.unpack("__office");
         print_office(work, source.bytes, extension);
     } else {
         print_html(work, input.html(), pages.last());
-        work.unpack("__pdf");
     }
     check_cancelled();
     Descriptor file(open((work.root / "document.pdf").c_str(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK));
@@ -172,7 +170,7 @@ Response render_document(const StaticPreview& preview, const Pages& pages) {
         throw Failure{ErrorId::PreviewFailed, "The document renderer did not produce a printable PDF."};
     }
     Mapping pdf(file.fd, info.st_size);
-    return Pdfium(work.root).render(preview, pdf.bytes, pages);
+    return pdfium.render(preview, pdf.bytes, pages);
 }
 
 }

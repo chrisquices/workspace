@@ -75,6 +75,18 @@ Build FrameTag.
 
 Supply one file or directory with explicit tagging options.
 
+**Warm worker**
+
+Use `--worker true --keep-warm-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Closing stdin ends the worker after pending input.
+
+```json
+{"id":"42","options":{"input":"image.jpg","threshold":50,"categories":"all","recursive":false,"grouped":false}}
+```
+
+Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB. Worker tasks cannot read another stdin stream.
+
+Read JSON Lines on stdout. Each `result.event` is `ready`, `progress` (percent), `output` (the original result in `data`) or `completed` (exit code in `exit_code`). Errors carry `error.event` set to `error`. Use `task_id` to associate events with the request and wait for `completed` before sending the next one.
+
 ```bash
 ./dist/frametag
 ```
@@ -101,6 +113,8 @@ Print the CLI contract as JSON.
 - `--categories` (string) — Comma-separated categories or all.
 - `--recursive` (boolean) — Include subdirectories when scanning folders.
 - `--grouped` (boolean) — Group tags by category instead of returning a flat list.
+- `--worker` (boolean) — Start a persistent JSON Lines worker.
+- `--keep-warm-seconds` (integer) — Seconds to wait for another task after the current one finishes.
 
 </details>
 
@@ -144,6 +158,17 @@ Print the CLI contract as JSON.
     --categories all \
     --recursive true \
     --grouped false
+```
+
+</details>
+
+<details>
+<summary><strong>Start a worker with a five-second idle timeout</strong></summary>
+
+```bash
+./dist/frametag \
+    --worker true \
+    --keep-warm-seconds 5
 ```
 
 </details>

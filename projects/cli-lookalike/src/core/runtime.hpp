@@ -4,7 +4,6 @@
 
 namespace look {
 struct Network {
-    string name;
     Resource weights;
     Ort::Session session{nullptr};
     explicit Network(string_view key);

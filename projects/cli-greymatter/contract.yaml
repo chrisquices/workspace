@@ -5,7 +5,7 @@ metadata:
   long_description: |-
     GreyMatter turns local files and English search phrases into embeddings. Your application stores the file embeddings once. When someone searches for “a train at night,” GreyMatter converts the phrase into a vector so the application can rank matching images and video frames without reopening the files.
 
-    PE-Core L/14 336 handles visuals, E5 Base v2 handles text, and CLAP HTSAT unfused handles sounds and music. Apple Vision reads text in images and scanned pages. Whisper Large v3 Turbo (8-bit) transcribes English speech. GreyMatter embeds both kinds of text with E5 and exits after each job.
+    PE-Core L/14 336 handles visuals, E5 Base v2 handles text, and CLAP HTSAT unfused handles sounds and music. Apple Vision reads text in images and scanned pages. Whisper Large v3 Turbo (8-bit) transcribes English speech. GreyMatter embeds both kinds of text with E5.
 
     **Supported formats**
 
@@ -56,6 +56,18 @@ commands:
 
       **Exit codes** — 0 for success, 1 for runtime failure, 2 for invalid input or usage, 3 for incomplete files.
 
+      **Warm worker**
+
+      Use `--worker true --keep-warm-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Closing stdin ends the worker after pending input.
+
+      ```json
+      {"id":"42","options":{"operation":"query","phrase":"a train at night","visual":true,"text":false,"sound":false}}
+      ```
+
+      Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB. Worker tasks cannot read another stdin stream.
+
+      Read JSON Lines on stdout. Each `result.event` is `ready`, `progress` (percent), `output` (the original result in `data`) or `completed` (exit code in `exit_code`). Errors carry `error.event` set to `error`. Use `task_id` to associate events with the request and wait for `completed` before sending the next one.
+
       **Executable path**
     command: ./dist/greymatter
   help:
@@ -64,6 +76,10 @@ commands:
   describe:
     description: Print the CLI contract as JSON.
     command: ./dist/greymatter --describe
+
+forms:
+  - required-options: [operation]
+  - required-options: [worker, keep-warm-seconds]
 
 examples:
   - title: Create a visual query vector
@@ -96,11 +112,25 @@ examples:
       visual: true
       speech: true
       sound: true
+  - title: Start a worker with a five-second idle timeout
+    command: run
+    check-session: true
+    arguments: {worker: true, keep-warm-seconds: 5}
 
 options:
   - name: operation
     type: string
     description: Select extract for files or query for a search phrase.
+
+  - name: worker
+    type: boolean
+    allowed-values: [true]
+    description: Start a persistent JSON Lines worker.
+  - name: keep-warm-seconds
+    type: integer
+    minimum: 1
+    maximum: 2147483647
+    description: Seconds to wait for another task after the current one finishes.
 
   - when-operation: extract
     forms:

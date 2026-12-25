@@ -76,7 +76,7 @@ Build LookAlike.
 ./build.sh
 ```
 
-Start with `--operation`. Supply every option for the selected operation in the order shown in [Examples](#43-examples).
+For a single invocation, start with `--operation`. Supply every option for the selected operation in the order shown in [Examples](#43-examples).
 
 - `--operation extract` produces one fingerprint per file. Redirect standard output to a JSON Lines catalog.
 - `--operation compare` compares two files with `--input` and `--against`. For saved fingerprints, supply two single-record catalogs or one two-record catalog with `--input`.
@@ -168,6 +168,18 @@ LookAlike measures still images in sRGB with the long edge scaled to 512 pixels.
 
 **Timestamps** locate audio and video changes on each file’s own timeline. For example, `{"track":"audio","side":"right","start_ms":1000,"end_ms":2000}` covers the second from 1 to 2 seconds, excluding the endpoint. A cut can affect just one side. Sampling starts at 100 ms for audio and 200 ms for video and gets coarser on long recordings.
 
+**Warm worker**
+
+Use `--worker true --keep-warm-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Closing stdin ends the worker after pending input.
+
+```json
+{"id":"42","options":{"operation":"extract","input":"photo.jpg","parallel":1}}
+```
+
+Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB. Worker tasks cannot read another stdin stream.
+
+Read JSON Lines on stdout. Each `result.event` is `ready`, `progress` (percent), `output` (the original result in `data`) or `completed` (exit code in `exit_code`). Errors carry `error.event` set to `error`. Use `task_id` to associate events with the request and wait for `completed` before sending the next one.
+
 **Executable path**
 
 ```bash
@@ -189,9 +201,11 @@ Print the CLI contract as JSON.
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Shared parameters</strong></summary>
+<summary><strong>Parameters</strong></summary>
 
 - `--operation` (string) — Choose extract, compare, scan or match.
+- `--worker` (boolean) — Start a persistent JSON Lines worker.
+- `--keep-warm-seconds` (integer) — Seconds to wait for another task after the current one finishes.
 
 </details>
 
@@ -333,6 +347,17 @@ Print the CLI contract as JSON.
     --operation extract \
     --stdin true \
     --parallel 1
+```
+
+</details>
+
+<details>
+<summary><strong>Start a worker with a five-second idle timeout</strong></summary>
+
+```bash
+./dist/lookalike \
+    --worker true \
+    --keep-warm-seconds 5
 ```
 
 </details>

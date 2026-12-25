@@ -160,6 +160,8 @@ void collect(const fs::path& dir, bool recursive, std::vector<Input>& inputs) {
 
 // Filenames and decoder errors can contain quotes and control characters.
 void respond(std::string_view bytes) {
+    if (cli_contract::worker::active())
+        return cli_contract::worker::output(nlohmann::json::parse(bytes));
     const int destination=STDOUT_FILENO;
     while (!bytes.empty()) {
         auto n=::write(destination,bytes.data(),bytes.size());
@@ -235,9 +237,14 @@ std::optional<Image> openImage(const fs::path& path) {
     return image;
 }
 
+struct Sessions {
+    std::optional<Session> primary, secondary;
+};
+
 class Tagger {
     const Options& args;
-    std::optional<Session> session;
+    Sessions& sessions;
+    const bool directory;
     const bool tty=isatty(STDERR_FILENO);
 
     struct TimedPrediction {
@@ -246,6 +253,7 @@ class Tagger {
     };
 
     TimedPrediction predict(const Model& model, const Image& image, std::optional<double> timestamp) {
+        auto& session = model.family == Family::WD ? sessions.secondary : sessions.primary;
         auto failure=[&](const char* cause) {
             session.reset();
             auto at=timestamp ? " at "+std::to_string(*timestamp)+"s" : "";
@@ -254,7 +262,7 @@ class Tagger {
         };
         try {
             auto start=Clock::now();
-            if (!session || session->model.family!=model.family) session.emplace(model,args.gpu);
+            if (!session) session.emplace(model,args.gpu);
             auto setup=elapsed(start);
             auto result=session->predict(image);
             return {std::move(result),setup,elapsed(start)};
@@ -266,7 +274,8 @@ class Tagger {
     }
 
 public:
-    explicit Tagger(const Options& args) : args(args) {}
+    Tagger(const Options& args, Sessions& sessions, bool directory)
+        : args(args), sessions(sessions), directory(directory) {}
 
     std::vector<float> infer(const Model& model, const Image& image, size_t index, size_t total,
                              std::optional<double> timestamp=std::nullopt) {
@@ -276,6 +285,8 @@ public:
         if (timestamp) std::cerr << " • " << *timestamp << "s";
         std::cerr << (args.gpu?" • Metal + CPU":" • CPU") << " …" << (tty?"\r":"\n");
         auto [result,setup,seconds]=predict(model,image,timestamp);
+        if (total > 1 && !directory)
+            cli_contract::worker::progress(int((index+1)*99/total));
         if (tty) std::cerr << "\033[2K";
         std::cerr << (index+1)*100/total << "% [" << index+1 << "/" << total << "] "
                   << model.name << " • " << seconds
@@ -311,11 +322,9 @@ public:
         };
         tag(pixai,clip.primary);
         if (!clip.secondary.empty()) {
-            struct ReleaseWD {
-                std::optional<Session>& session;
-                ~ReleaseWD() { session.reset(); }
-            } release{session};
+            if (!cli_contract::worker::active()) sessions.primary.reset();
             tag(wd,clip.secondary);
+            if (!cli_contract::worker::active()) sessions.secondary.reset();
         }
         return tags;
     }
@@ -335,7 +344,7 @@ void reportError(std::string_view id, std::string_view message, const fs::path* 
     respond(out.str());
 }
 
-int run(const cli_contract::Input& request) {
+int run(const cli_contract::Input& request, Sessions& sessions) {
     auto start=Clock::now();
     auto args=options(request);
     std::error_code ec;
@@ -349,7 +358,7 @@ int run(const cli_contract::Input& request) {
         inputs.push_back({args.input,{}});
     }
     std::cerr << std::fixed << std::setprecision(3);
-    Tagger tagger(args);
+    Tagger tagger(args,sessions,directory);
     size_t failed=0;
     auto emit=[&](const Input& input, const Tags& tags) {
         if (!input.error.empty()) {
@@ -385,6 +394,7 @@ int run(const cli_contract::Input& request) {
             }
         }
         emit(input,tags);
+        if (directory) cli_contract::worker::progress(int((i+1)*99/inputs.size()));
     }
     double seconds=elapsed(start);
     const auto succeeded=inputs.size()-failed;
@@ -398,8 +408,9 @@ int run(const cli_contract::Input& request) {
 int main(int argc,char** argv) {
     @autoreleasepool {
         try {
-            return cli_contract::run(argc,argv,[](const cli_contract::Input& request) {
-                try { return run(request); }
+            Sessions sessions;
+            return cli_contract::run(argc,argv,[&](const cli_contract::Input& request) {
+                try { return run(request,sessions); }
                 catch (const std::invalid_argument& ex) {
                     reportError("invalid-options",ex.what());
                     return 2;

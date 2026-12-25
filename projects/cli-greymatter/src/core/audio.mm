@@ -141,7 +141,8 @@ void sounds(Job& job,int track) {
 }
 
 void transcribe(Job& job,int track) {
-    SpeechHandle model(nullptr,whisper_free);
+    std::shared_ptr<whisper_context> local;
+    auto& model = job.network.warm ? job.network.speech : local;
     auto params=whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     params.n_threads=4;
     params.print_special=params.print_progress=params.print_realtime=params.print_timestamps=false;
@@ -162,8 +163,10 @@ void transcribe(Job& job,int track) {
             padded.resize(16000,0);
             audio=padded;
         }
-        if(whisper_full(model.get(),params,audio.data(),int(audio.size())))
+        if(whisper_full(model.get(),params,audio.data(),int(audio.size()))) {
+            model.reset();
             throw std::runtime_error("Speech transcription failed");
+        }
         auto base=std::max(0LL,llround(t*1000));
         auto length=std::max(1LL,llround(n/16.));
         for(int i=0; i<whisper_full_n_segments(model.get()); ++i) {
@@ -176,9 +179,9 @@ void transcribe(Job& job,int track) {
                                        {"end_ms",base+last},{"transcriber","Whisper-large-v3-turbo-q8_0"}});
         }
         if(job.needsFlush()) {
-            model.reset();
+            if (!job.network.warm) model.reset();
             @autoreleasepool { job.flush(); }
-            job.network.release();
+            if (!job.network.warm) job.network.release();
         }
         return n;
     });

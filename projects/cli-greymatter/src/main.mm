@@ -5,11 +5,11 @@
 
 
 namespace gm {
-int run(const cli_contract::Input& input) {
+int run(const cli_contract::Input& input, Network& network) {
     if (input.operation() == "query") {
         if (!input.visual() && !input.text() && !input.sound())
             throw cli_contract::detail::OptionError("Enable at least one of --visual, --text or --sound.");
-        query(input.phrase(), input.visual(), input.text(), input.sound());
+        query(network, input.phrase(), input.visual(), input.text(), input.sound());
         return 0;
     }
     auto levels = std::begin(Options::levels);
@@ -21,7 +21,7 @@ int run(const cli_contract::Input& input) {
         .speech = input.speech(),
         .sound = input.sound()
     };
-    return extract(options, input.has_stdin() ? std::nullopt : std::optional(input.input()));
+    return extract(network, options, input.has_stdin() ? std::nullopt : std::optional(input.input()));
 }
 }
 
@@ -29,7 +29,13 @@ int main(int argc, char** argv) {
     signal(SIGPIPE, SIG_IGN);
     @autoreleasepool {
         try {
-            try { return cli_contract::run(argc, argv, gm::run); }
+            try {
+                gm::Network network;
+                return cli_contract::run(argc, argv, [&](const cli_contract::Input& input) {
+                    network.warm = cli_contract::worker::active();
+                    return gm::run(input, network);
+                });
+            }
             catch (const gm::OutputError&) { throw; }
             catch (const gm::Invalid& e) {
                 gm::emitError({{"id","invalid-input"},{"message",e.what()}});

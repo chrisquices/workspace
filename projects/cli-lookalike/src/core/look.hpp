@@ -5,6 +5,7 @@
 #include <cstring>
 #include <algorithm>
 #include <array>
+#include <deque>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -80,8 +81,9 @@ void emit(const Json &result);
 void emitError(const Json &error);
 struct Network;
 struct Engine {
-    unique_ptr<Network> net;
-    Engine();
+    map<string, unique_ptr<Network>, less<>> networks;
+    bool warm;
+    explicit Engine(bool warm);
     ~Engine();
     void release();
     Vec run(string_view, span<const float>);
@@ -119,5 +121,5 @@ bool document(Record &);
 Record extract(const Job &, Engine &, bool);
 Json compare(const Record &, const Record &, Engine &);
 using Emit = function<void(const Json &)>;
-void search(const vector<Record> &, const vector<Record> *, double, unsigned, Emit);
+void search(const vector<Record> &, const vector<Record> *, double, unsigned, deque<Engine> &, Emit);
 } // namespace look

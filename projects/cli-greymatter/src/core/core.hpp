@@ -1,6 +1,7 @@
 #pragma once
 #include <nlohmann/json.hpp>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -8,6 +9,8 @@
 #include <string_view>
 #include <vector>
 #include <stdexcept>
+
+struct whisper_context;
 
 namespace gm {
 using std::string;
@@ -47,10 +50,12 @@ vector<Part> chunks(string_view text);
 
 class Network {
     struct State;
-    std::unique_ptr<State> state;
+    std::map<Encoder, std::unique_ptr<State>> states;
     bool allowGPU=true;
     State& load(Encoder kind);
 public:
+    bool warm = false;
+    std::shared_ptr<whisper_context> speech;
     Network();
     ~Network();
     void release();
@@ -59,6 +64,6 @@ public:
     Floats sound(Floats& features);
 };
 
-void query(const string& phrase, bool visual, bool text, bool sound);
-int extract(const Options& options, const std::optional<string>& path);
+void query(Network& network, const string& phrase, bool visual, bool text, bool sound);
+int extract(Network& network, const Options& options, const std::optional<string>& path);
 }

@@ -275,7 +275,7 @@ void mediaFile(Job& job) {
     job.runStage("ocr",[&]{job.flush();});
     if(a>=0 && job.options.sound) job.runStage("sound",[&]{sounds(job,a);});
     if(a>=0 && job.options.speech) {
-        job.network.release();
+        if (!job.network.warm) job.network.release();
         job.runStage("speech",[&]{transcribe(job,a);});
     }
 }

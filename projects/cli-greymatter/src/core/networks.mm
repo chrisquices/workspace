@@ -91,7 +91,6 @@ constexpr const char* names[] = {"pequery","picture","language","soundquery","so
 }
 
 struct Network::State {
-    Encoder kind;
     Resource data;
     std::unique_ptr<Vision> vision;
     Resource graph;
@@ -100,7 +99,7 @@ struct Network::State {
     Ort::Session session{nullptr};
     Ort::MemoryInfo cpu = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator,OrtMemTypeDefault);
     explicit State(Encoder k,bool allowGPU)
-        : kind(k), data(string(names[int(k)])+".data"),
+        : data(string(names[int(k)])+".data"),
           vision(k==Encoder::Picture && allowGPU?Vision::create(data.bytes):nullptr),
           graph(vision?"accelerated":names[int(k)]),
           ops{{data.bytes,"Tokens16",true,true},{data.bytes,"Tokens32",true,false},
@@ -131,13 +130,13 @@ struct Network::State {
 
 Network::Network()=default;
 Network::~Network()=default;
-void Network::release() { state.reset(); }
+void Network::release() { states.clear(); }
 Network::State& Network::load(Encoder kind) {
-    if (!state || state->kind!=kind) {
-        release();
-        @autoreleasepool { state=std::make_unique<State>(kind,allowGPU); }
+    if (auto found = states.find(kind); found != states.end()) return *found->second;
+    if (!warm) release();
+    @autoreleasepool {
+        return *states.emplace(kind, std::make_unique<State>(kind,allowGPU)).first->second;
     }
-    return *state;
 }
 
 Floats Network::words(Space space, Tokens ids) {
@@ -169,9 +168,10 @@ Floats Network::picture(Floats& pixels) {
         const char* key="pixel_values";
         return net.run(&key,&x,1,"image_embeds",1024);
     } catch(const std::exception& e) {
-        if(!allowGPU || (state && !state->vision)) throw;
+        auto found = states.find(Encoder::Picture);
+        if(!allowGPU || (found != states.end() && !found->second->vision)) throw;
         std::fprintf(stderr,"greymatter: switching to CPU after %s\n",e.what());
-        release();
+        states.erase(Encoder::Picture);
         allowGPU=false;
         return picture(pixels);
     }

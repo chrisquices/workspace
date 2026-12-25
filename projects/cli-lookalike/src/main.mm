@@ -52,7 +52,7 @@ static void addPath(vector<Job> &jobs, const string &name, bool compare) {
     }
     sort(jobs.begin() + first, jobs.end(), [](auto &a, auto &b) { return a.id < b.id; });
 }
-static int run(const Options &opt) {
+static int run(const Options &opt, deque<Engine> &engines) {
     vector<Job> jobs;
     vector<Record> data, catalog;
     if (opt.mode == "match")
@@ -99,6 +99,8 @@ static int run(const Options &opt) {
     bool partial = false;
     const bool detailed = !opt.saved && (opt.mode == "compare" || opt.mode == "scan");
     const unsigned count = workers(opt.parallel, jobs.size());
+    const bool warm = cli_contract::worker::active();
+    while (engines.size() < count) engines.emplace_back(warm);
     // Comparing identical copies should not initialize a decoder or a neural model.
     if (opt.mode == "compare" && jobs.size() == 2 && fs::is_regular_file(jobs[0].path) &&
         fs::is_regular_file(jobs[1].path) && fs::file_size(jobs[0].path) == fs::file_size(jobs[1].path)) {
@@ -111,8 +113,7 @@ static int run(const Options &opt) {
         x.hash = fileHash(jobs[0].path);
         y.hash = fileHash(jobs[1].path);
         if (x.hash == y.hash) {
-            Engine empty;
-            Json result = compare(x, y, empty);
+            Json result = compare(x, y, engines.front());
             Review().describe(result, x, y);
             emit(result);
             return 0;
@@ -124,21 +125,19 @@ static int run(const Options &opt) {
         const size_t capacity = count * 4;
         vector<Record> block(capacity);
         vector<string> failures(capacity);
-        vector<unique_ptr<Engine>> engines;
-        for (unsigned j = 0; j < count; j++)
-            engines.push_back(make_unique<Engine>());
         for (size_t i = 0; i < jobs.size(); i += capacity) {
             size_t n = min(jobs.size() - i, capacity);
             parallelFor(n, count, [&](size_t j, unsigned worker) {
                 failures[j].clear();
                 try {
-                    block[j] = extract(jobs[i + j], *engines[worker], detailed);
+                    block[j] = extract(jobs[i + j], engines[worker], detailed);
                 } catch (const exception &e) {
                     failures[j] = e.what();
                 }
             });
             for (size_t j = 0; j < n; j++) {
                 auto &r = block[j];
+                cli_contract::worker::progress(int((i + j + 1) * (opt.mode == "extract" ? 99 : 80) / jobs.size()));
                 if (opt.progress) {
                     emit({{"type", "progress"},
                           {"id", jobs[i + j].id},
@@ -169,24 +168,25 @@ static int run(const Options &opt) {
             }
         }
     }
+    if (!warm) for (auto &engine : engines) engine.release();
     if (opt.mode == "compare") {
         if (data.size() != 2)
             return 1;
-        Engine engine;
+        auto &engine = engines.front();
         Json result = compare(data[0], data[1], engine);
         if (detailed) {
-            engine.release();
+            if (!warm) engine.release();
             Review review;
             review.describe(result, data[0], data[1]);
             review.assignRegions(result);
         }
         emit(result);
     } else if (opt.mode != "extract")
-        search(data, opt.mode == "match" ? &catalog : nullptr, opt.threshold, count, emit);
+        search(data, opt.mode == "match" ? &catalog : nullptr, opt.threshold, count, engines, emit);
     return partial ? 3 : 0;
 }
 
-static int execute(const cli_contract::Input &input) {
+static int execute(const cli_contract::Input &input, deque<Engine> &engines) {
     Options opt;
     opt.mode = input.operation();
     if (input.has_input()) opt.input = input.input();
@@ -200,14 +200,17 @@ static int execute(const cli_contract::Input &input) {
         throw cli_contract::detail::OptionError("Comparing original files requires --input and --against.");
     if (opt.progress && opt.saved)
         throw invalid_argument("--progress requires scan with original files.");
-    return run(opt);
+    return run(opt, engines);
 }
 } // namespace look
 
 int main(int argc, char **argv) {
     @autoreleasepool {
         try {
-            return cli_contract::run(argc, argv, look::execute);
+            std::deque<look::Engine> engines;
+            return cli_contract::run(argc, argv, [&](const cli_contract::Input &input) {
+                return look::execute(input, engines);
+            });
         } catch (const std::invalid_argument &e) {
             look::emitError({{"id", "invalid-input"}, {"message", e.what()}});
             return 2;

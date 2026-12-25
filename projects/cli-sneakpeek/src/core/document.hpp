@@ -24,6 +24,8 @@ struct Workspace {
     void unpack(const char* section) const;
 };
 
+const fs::path& runtime_root(const char* section);
+
 struct Input {
     Text bytes;
     Text office_extension() const;

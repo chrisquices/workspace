@@ -202,10 +202,9 @@ struct Groups {
 };
 } // namespace
 void search(const vector<Record> &inputs, const vector<Record> *catalog, double threshold, unsigned count,
-            Emit emit) {
+            deque<Engine> &engines, Emit emit) {
     const auto &refs = catalog ? *catalog : inputs;
     // Reuse loaded matcher sessions across groups, including the initial search.
-    vector<Engine> engines(count);
     Groups groups(inputs.size());
     map<pair<size_t, size_t>, Json> connecting;
     bool indexed = refs.size() > 512 && threshold >= 80;

@@ -176,7 +176,7 @@ public:
     }
 
     void print(const Workspace& work, std::string html, Integer lastPage) {
-        const auto binary = work.root / "chrome-headless-shell-mac-arm64/chrome-headless-shell";
+        const auto binary = runtime_root("__chromium") / "chrome-headless-shell-mac-arm64/chrome-headless-shell";
         Child child(work, {binary.string(), "--remote-debugging-pipe", "--no-first-run", "--disable-gpu",
                            "--user-data-dir=" + (work.root / "profile").string(), "--disable-background-networking",
                            "--disable-sync", "--disable-component-update", "--disable-extensions",
@@ -230,7 +230,6 @@ public:
 }
 
 void print_html(const Workspace& work, std::string html, Integer lastPage) {
-    work.unpack("__chromium");
     Browser{}.print(work, std::move(html), lastPage);
 }
 
@@ -249,7 +248,7 @@ void print_office(const Workspace& work, Text bytes, Text extension) {
     const auto source = work.root / ("document." + std::string(extension));
     write_file(source, bytes);
     NSURL* url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:profile.c_str()] isDirectory:YES];
-    const auto app = work.root / "LibreOffice.app/Contents/MacOS/soffice";
+    const auto app = runtime_root("__office") / "LibreOffice.app/Contents/MacOS/soffice";
     constexpr auto policy = R"sb((version 1)
 (allow default)
 (deny network-outbound (remote ip "*:*"))

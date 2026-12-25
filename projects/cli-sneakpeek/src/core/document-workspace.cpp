@@ -18,6 +18,17 @@ Workspace::~Workspace() {
     fs::remove_all(root, error);
 }
 
+// Only the signed runtimes persist. Each input, output and profile has a fresh workspace.
+const fs::path& runtime_root(const char* section) {
+    static Workspace runtime;
+    static std::set<std::string> unpacked;
+    if (!unpacked.count(section)) {
+        runtime.unpack(section);
+        unpacked.emplace(section);
+    }
+    return runtime.root;
+}
+
 void Workspace::unpack(const char* section) const {
     check_cancelled();
     unsigned long length = 0;

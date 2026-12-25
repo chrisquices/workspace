@@ -45,6 +45,7 @@ Response SneakPeek::run_animated_from_video(
             const double until = i + 1 == frames ? (cut + 1) * duration.value
                                                  : cut * duration.value + double(i + 1) / fps.value;
             if (auto error = animation.append(video.image(), until)) return *error;
+            worker::progress(int((cut * frames + i + 1) * 99 / (count.value * frames)));
         }
     }
     return animation.save(preview);

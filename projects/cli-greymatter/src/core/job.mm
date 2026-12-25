@@ -81,8 +81,7 @@ void Job::finish() {
           {"errors",failures},{"accuracy",Options::levels[options.accuracy]}});
 }
 
-int extract(const Options& options,const std::optional<string>& path) {
-    Network net;
+int extract(Network& net,const Options& options,const std::optional<string>& path) {
     size_t items=0;
     bool incomplete=false;
     auto handle=[&](string id,string path) {

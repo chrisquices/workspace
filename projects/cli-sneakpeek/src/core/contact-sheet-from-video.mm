@@ -86,6 +86,7 @@ Response SneakPeek::run_contact_sheet_from_video(
                 return std::nullopt;
             });
             if (error) return *error;
+            worker::progress(int((i + 1) * 99 / count));
         }
     }
     WebPImage result;

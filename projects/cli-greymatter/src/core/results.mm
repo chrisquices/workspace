@@ -1,4 +1,5 @@
 #include "apple.hpp"
+#include "contract.hpp"
 #include <cerrno>
 #include <unistd.h>
 #include <cmath>
@@ -6,6 +7,7 @@
 namespace gm {
 static void writeResponse(Json result, Json error) {
     Json body{{"result", std::move(result)}, {"error", std::move(error)}};
+    if (cli_contract::worker::active()) return cli_contract::worker::output(body);
     auto line = body.dump(-1, ' ', false, Json::error_handler_t::replace) + '\n';
     string_view bytes(line);
     const int destination = STDOUT_FILENO;
@@ -46,15 +48,15 @@ void embed(Json& result, Space space, Floats vector) {
     }
 }
 
-void query(const string& phrase, bool visual, bool text, bool sound) {
+void query(Network& net, const string& phrase, bool visual, bool text, bool sound) {
     if (phrase.size()>16384) throw Invalid("Query exceeds 16 KiB");
-    Network net;
     vector<Json> answers;
     auto add = [&](Space space) {
         auto ids=tokenize(phrase,space);
         Json row={{"type","query"},{"tokens",ids.size()}};
         embed(row,space,net.words(space,std::move(ids)));
         answers.push_back(std::move(row));
+        cli_contract::worker::progress(int(answers.size() * 95 / (visual + text + sound)));
     };
     if(visual) add(Space::Visual);
     if(text) add(Space::Text);
