@@ -127,8 +127,10 @@ def build():
         subprocess.run([*flags, "-arch", "arm64", "-o", "arm64"], cwd=folder, check=True)
         subprocess.run([*flags, "-arch", "x86_64", "-Wl,-sectcreate,__SUPERMOTION,__assets,assets",
                         "-Wl,-segprot,__SUPERMOTION,r,r", "-o", "x86_64"], cwd=folder, check=True)
+        (folder / "assets").unlink()
         binary = folder / OUTPUT.name
         subprocess.run(["lipo", "-create", "arm64", "x86_64", "-output", binary], cwd=folder, check=True)
+        (folder / "x86_64").unlink()
         binary.chmod(0o700)
         subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", binary], check=True)
         if binary.stat().st_size > MAX_BYTES:
@@ -140,7 +142,7 @@ def build():
         env = {"HOME": str(home), "PATH": "/usr/bin:/bin"}
         # A single local frame exercises extraction and encoding without a GPU or activation.
         (home / "frame.ppm").write_bytes(b"P6\n64 64\n255\n" + bytes(64 * 64 * 3))
-        subprocess.run([binary, "frame.ppm", "frame.mov", "--model", "none", "--width", "auto",
+        subprocess.run([binary, "frame.ppm", "frame.mov", "--overwrite-output", "false", "--model", "none", "--width", "auto",
                         "--height", "auto", "--fps", "source", "--stabilize", "false",
                         "--noise", "0", "--grain", "0"], cwd=home, env=env,
                        stdout=subprocess.DEVNULL, check=True)

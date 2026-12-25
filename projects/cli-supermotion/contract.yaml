@@ -21,7 +21,7 @@ commands:
     description: Build a private executable.
     command: ./build.sh
   run:
-    description: Supply local input and output paths followed by all options. The destination must be new. Use `auto` for both dimensions to keep the source size and `source` to keep the frame rate. Run `./dist/supermotion version` to print the version or `./dist/supermotion self-test` to verify the models and license.
+    description: Supply local input and output paths followed by all options. Use `--overwrite-output true` to replace an existing video after a successful render or `false` to require a new destination. Use `auto` for both dimensions to keep the source size and `source` to keep the frame rate. Run `./dist/supermotion version` to print the version or `./dist/supermotion self-test` to verify the models and license.
     command: ./dist/supermotion
   help:
     description: Show usage and exit.
@@ -31,7 +31,7 @@ commands:
     command: ./dist/supermotion --describe
 
 forms:
-  - {operands: [input, output], required-options: [model, width, height, fps, stabilize, noise, grain]}
+  - {operands: [input, output], required-options: [overwrite-output, model, width, height, fps, stabilize, noise, grain]}
   - {subcommand: version}
   - {subcommand: self-test}
 
@@ -39,9 +39,10 @@ examples:
   - title: Interpolate a video to 60 frames per second
     command: run
     operands: [input.mp4, smooth.mp4]
-    arguments: {model: none, width: auto, height: auto, fps: '60', stabilize: false, noise: 0, grain: 0}
+    arguments: {overwrite-output: false, model: none, width: auto, height: auto, fps: '60', stabilize: false, noise: 0, grain: 0}
 
 options:
+  - {name: overwrite-output, type: boolean, description: Allow replacing an existing regular output file. The input cannot be replaced.}
   - name: model
     description: Choose an enhancement model or none to skip enhancement.
     type: string

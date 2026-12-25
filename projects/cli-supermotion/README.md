@@ -69,7 +69,7 @@ Build a private executable.
 ./build.sh
 ```
 
-Supply local input and output paths followed by all options. The destination must be new. Use `auto` for both dimensions to keep the source size and `source` to keep the frame rate. Run `./dist/supermotion version` to print the version or `./dist/supermotion self-test` to verify the models and license.
+Supply local input and output paths followed by all options. Use `--overwrite-output true` to replace an existing video after a successful render or `false` to require a new destination. Use `auto` for both dimensions to keep the source size and `source` to keep the frame rate. Run `./dist/supermotion version` to print the version or `./dist/supermotion self-test` to verify the models and license.
 
 ```bash
 ./dist/supermotion
@@ -92,6 +92,7 @@ Print the contract as JSON.
 <details>
 <summary><strong>Parameters</strong></summary>
 
+- `--overwrite-output` (boolean) — Allow replacing an existing regular output file. The input cannot be replaced.
 - `--model` (string) — Choose an enhancement model or none to skip enhancement.
 - `--width` (string) — Use auto or a width from 1 to 100000 pixels.
 - `--height` (string) — Use auto or a height from 1 to 100000 pixels.
@@ -109,6 +110,7 @@ Print the contract as JSON.
 
 ```bash
 ./dist/supermotion input.mp4 smooth.mp4 \
+    --overwrite-output false \
     --model none \
     --width auto \
     --height auto \

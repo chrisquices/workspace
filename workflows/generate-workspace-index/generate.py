@@ -34,6 +34,9 @@ def entry(path):
     for name, spec in data.get("commands", {}).items():
         if project:
             command, *args = shlex.split(spec["command"])
+            if path.parent.name.startswith("lib-") and command == "npm":
+                commands[name] = shlex.join(["npm", "--prefix", f"./{path.parent.relative_to(ROOT)}", *args])
+                continue
             if not command.startswith("./"):
                 raise ValueError(f"{name} must use a project-relative executable")
             commands[name] = shlex.join([f"./{path.parent.relative_to(ROOT)}/{command[2:]}", *args])

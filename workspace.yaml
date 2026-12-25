@@ -50,6 +50,14 @@ projects:
       help: ./projects/cli-lint-cli-project/dist/lint-cli-project --help
       describe: ./projects/cli-lint-cli-project/dist/lint-cli-project --describe
 
+  cli-lint-lib-project:
+    description: Check the location and folder name of a workspace library.
+    commands:
+      build: ./projects/cli-lint-lib-project/build.sh
+      run: ./projects/cli-lint-lib-project/dist/lint-lib-project
+      help: ./projects/cli-lint-lib-project/dist/lint-lib-project --help
+      describe: ./projects/cli-lint-lib-project/dist/lint-lib-project --describe
+
   cli-lint-workspace:
     description: Check workspace rules and apply available fixes.
     commands:
@@ -82,6 +90,14 @@ projects:
       help: ./projects/cli-sneakpeek/dist/sneakpeek --help
       describe: ./projects/cli-sneakpeek/dist/sneakpeek --describe
 
+  cli-superlint:
+    description: Check one registered project or skill and apply available fixes.
+    commands:
+      build: ./projects/cli-superlint/build.sh
+      run: ./projects/cli-superlint/dist/superlint
+      help: ./projects/cli-superlint/dist/superlint --help
+      describe: ./projects/cli-superlint/dist/superlint --describe
+
   cli-supermotion:
     description: Enhance, resize and stabilize local videos on Apple silicon.
     commands:
@@ -89,6 +105,13 @@ projects:
       run: ./projects/cli-supermotion/dist/supermotion
       help: ./projects/cli-supermotion/dist/supermotion --help
       describe: ./projects/cli-supermotion/dist/supermotion --describe
+
+  lib-strata:
+    description: Strata provides headless TypeScript engines and Vue components for workspace apps.
+    commands:
+      install: npm --prefix ./projects/lib-strata install
+      build: npm --prefix ./projects/lib-strata run build
+      watch: npm --prefix ./projects/lib-strata run watch
 
 # Skills
 skills:

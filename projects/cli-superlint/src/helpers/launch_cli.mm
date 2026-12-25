@@ -98,13 +98,14 @@ Output Project::launch(const Strings &args, bool isolated, bool session) {
         NSError *error = nil;
         if (![task launchAndReturnError:&error])
             throw runtime_error(error.localizedDescription.UTF8String);
-        auto deadline = chrono::steady_clock::now() + chrono::seconds(60);
+        constexpr auto timeout = chrono::seconds(180);
+        auto deadline = chrono::steady_clock::now() + timeout;
         try {
             for (;;) {
                 out.drain();
                 err.drain();
                 if (chrono::steady_clock::now() >= deadline)
-                    throw Invalid("CLI timed out after 60 seconds.");
+                    throw Invalid("CLI timed out after " + to_string(timeout.count()) + " seconds.");
                 if (!dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_MSEC)))
                     break;
             }

@@ -153,7 +153,7 @@ struct Runtime {
 };
 
 // Isolate each render, including the two passes that share motion.json.
-// A same-directory rename publishes the result atomically without overwriting.
+// A same-directory rename publishes the result atomically after rendering succeeds.
 struct Workspace {
     fs::path dir, video;
     explicit Workspace(const fs::path &parent, const string &ext = ".mov") {
@@ -165,10 +165,10 @@ struct Workspace {
     Workspace(const Workspace &) = delete;
     Workspace &operator=(const Workspace &) = delete;
 
-    void publish(const fs::path &dest) const {
+    void publish(const fs::path &dest, bool overwrite) const {
         if (interrupted || !fs::is_regular_file(video) || !fs::file_size(video))
             throw runtime_error("No complete video to save.");
-        if (renamex_np(video.c_str(), dest.c_str(), RENAME_EXCL))
+        if (renamex_np(video.c_str(), dest.c_str(), overwrite ? 0 : RENAME_EXCL))
             throw runtime_error("Cannot publish " + dest.string() + ": " + strerror(errno));
     }
 

@@ -50,6 +50,15 @@ def flags(options):
     return "\n".join(f"- `--{o['name']}` ({o['type']}) — {o['description']}" for o in options)
 
 
+def render_library(data):
+    meta = data["metadata"]
+    commands = data["commands"]
+    return (f'# {meta["title"]}\n\n{meta["description"]}\n\n'
+            '## Build\n\nRun from the library directory.\n\n'
+            f'```sh\n{commands["install"]["command"]}\n{commands["build"]["command"]}\n```\n\n'
+            f'{meta["long_description"]}\n\n## Usage\n\n{data["usage"].strip()}\n')
+
+
 def render(data):
     meta = data["metadata"]
     commands = data["commands"]
@@ -151,7 +160,7 @@ def generate(project):
         sys.exit(f"Refusing to follow a symlink in {project}")
     try:
         data = yaml.load(source.read_text(encoding="utf-8"), Loader=ContractLoader)
-        content = render(data).encode()
+        content = (render_library(data) if project.name.startswith("lib-") else render(data)).encode()
     except (OSError, ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError) as error:
         raise SystemExit(f"{source}: {error}") from error
     if target.exists() and target.read_bytes() == content:

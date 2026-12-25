@@ -46,6 +46,7 @@ struct Job {
     string input, output, ext, fps;
     int width = 0, height = 0;
     double noise = 0, grain = 0;
+    bool overwriteOutput;
     bool stabilize = false;
 };
 
@@ -67,6 +68,7 @@ static Job parse(const cli_contract::Input &request) {
         double rate = rateValue(job.fps);
         if (rate < 1 || rate > 240) throw runtime_error("Use a frame rate from 1 to 240.");
     }
+    job.overwriteOutput = request.overwrite_output();
     job.stabilize = request.stabilize();
     job.noise = request.noise();
     job.grain = request.grain();
@@ -75,8 +77,12 @@ static Job parse(const cli_contract::Input &request) {
     job.input = fs::absolute(files[0]).string();
     job.output = fs::absolute(files[1]).string();
     if (!fs::is_regular_file(job.input)) throw runtime_error("Input must be a local file: " + files[0]);
-    if (fs::symlink_status(job.output).type() != fs::file_type::not_found)
-        throw runtime_error("Output already exists: " + job.output);
+    const auto status = fs::symlink_status(job.output);
+    if (fs::exists(status)) {
+        if (!job.overwriteOutput) throw runtime_error("Output already exists: " + job.output);
+        if (!fs::is_regular_file(status)) throw runtime_error("Output must be a regular file.");
+        if (fs::equivalent(job.input, job.output)) throw runtime_error("Output cannot replace the input.");
+    }
     job.ext = fs::path(job.output).extension().string();
     for (char &c : job.ext) if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
     if (job.ext != ".mp4" && job.ext != ".mov" && job.ext != ".mkv")
@@ -276,7 +282,7 @@ static void convert(Runtime &rt, const Job &job) {
     opts.insert(opts.end(), encoders.begin(), encoders.end());
     opts.push_back(work.video.string());
     render(rt, work, opts, job.model || job.stabilize || rate.rfind("tvai_fi=", 0) == 0, info.duration);
-    work.publish(destination);
+    work.publish(destination, job.overwriteOutput);
 }
 
 static void selfTest(Runtime &rt) {
