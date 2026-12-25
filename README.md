@@ -1,4 +1,8 @@
-# Workspace
+<h1 align="center">Workspace</h1>
+
+<div align="center">
+    <img src="./.github/profile/workspace.png" alt="Workspace" height="100">
+</div>
 
 - [Projects](projects/) — macOS command-line tools and libraries
 - [Skills](skills/) — agent instructions

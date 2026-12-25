@@ -105,7 +105,7 @@
     },
     {
       "name": "Workspace",
-      "logoUrl": ".github/profile/workspace.svg",
+      "logoUrl": ".github/profile/workspace.png",
       "highlight": true,
       "description": "One repository for projects, skills and workflows."
     },
