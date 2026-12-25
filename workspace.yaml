@@ -42,6 +42,14 @@ projects:
       help: ./projects/cli-lookalike/dist/lookalike --help
       describe: ./projects/cli-lookalike/dist/lookalike --describe
 
+  cli-manager:
+    description: Run local CLI jobs and sessions, schedule workers and stream their results.
+    commands:
+      build: ./projects/cli-manager/build.sh
+      run: ./projects/cli-manager/dist/manager
+      help: ./projects/cli-manager/dist/manager --help
+      describe: ./projects/cli-manager/dist/manager --describe
+
   cli-metamorph:
     description: Read, edit, copy and extract file metadata offline on your Mac.
     commands:
