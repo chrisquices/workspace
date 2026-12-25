@@ -170,7 +170,7 @@ LookAlike measures still images in sRGB with the long edge scaled to 512 pixels.
 
 **Warm worker**
 
-Use `--worker true --keep-warm-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Closing stdin ends the worker after pending input.
+Use `--worker true --idle-timeout-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Set `0` to exit after the first task. Closing stdin ends the worker after pending input.
 
 ```json
 {"id":"42","options":{"operation":"extract","input":"photo.jpg","parallel":1}}
@@ -205,7 +205,7 @@ Print the CLI contract as JSON.
 
 - `--operation` (string) — Choose extract, compare, scan or match.
 - `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--keep-warm-seconds` (integer) — Seconds to wait for another task after the current one finishes.
+- `--idle-timeout-seconds` (integer) — Seconds to wait between tasks. Set to 0 to exit immediately after the first task.
 
 </details>
 
@@ -357,7 +357,7 @@ Print the CLI contract as JSON.
 ```bash
 ./dist/lookalike \
     --worker true \
-    --keep-warm-seconds 5
+    --idle-timeout-seconds 5
 ```
 
 </details>

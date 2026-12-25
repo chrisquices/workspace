@@ -104,7 +104,7 @@ Decode `embedding` from Base64 as little-endian 16-bit floats. Compare normalize
 
 **Warm worker**
 
-Use `--worker true --keep-warm-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Closing stdin ends the worker after pending input.
+Use `--worker true --idle-timeout-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Set `0` to exit after the first task. Closing stdin ends the worker after pending input.
 
 ```json
 {"id":"42","options":{"operation":"query","phrase":"a train at night","visual":true,"text":false,"sound":false}}
@@ -139,7 +139,7 @@ Print the CLI contract as JSON.
 
 - `--operation` (string) — Select extract for files or query for a search phrase.
 - `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--keep-warm-seconds` (integer) — Seconds to wait for another task after the current one finishes.
+- `--idle-timeout-seconds` (integer) — Seconds to wait between tasks. Set to 0 to exit immediately after the first task.
 
 </details>
 
@@ -223,7 +223,7 @@ Print the CLI contract as JSON.
 ```bash
 ./dist/greymatter \
     --worker true \
-    --keep-warm-seconds 5
+    --idle-timeout-seconds 5
 ```
 
 </details>

@@ -71,7 +71,7 @@ struct Launch {
 struct Tool {
     string name, path, mode, priority;
     bool enabled, exclusive, notify;
-    int workers, timeout, idle, warm;
+    int workers, timeout, idle, workerIdleTimeout;
     bool available = false;
     string problem;
     vector<vector<string>> orders;

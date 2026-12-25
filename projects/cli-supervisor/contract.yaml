@@ -46,7 +46,7 @@ commands:
           notify: false
           timeout: 0
           idle_timeout: 0
-          keep_warm_seconds: 5
+          worker_idle_timeout_seconds: 5
         hearsay:
           path: ./dist/hearsay
           mode: session
@@ -60,7 +60,7 @@ commands:
       ```
 
       1. Use the executable name as the key under `clis`. Each enabled CLI is checked once with `--describe` during startup. Check `status` for any unavailable CLIs. A disabled CLI cannot run.
-      2. Use `job` for a single invocation, `session` for interactive input, or `worker` for GreyMatter, LookAlike, FrameTag or SneakPeek. Only workers take `keep_warm_seconds`, a required positive integer. The worker has 10 seconds after readiness for its first task.
+      2. Use `job` for a single invocation, `session` for interactive input, or `worker` for GreyMatter, LookAlike, FrameTag or SneakPeek. Workers require `worker_idle_timeout_seconds`. Supervisor passes it as `--idle-timeout-seconds`. Set `0` to exit after the first task or a positive integer to wait that many seconds between tasks. The first task always has 10 seconds to arrive.
       3. With `queue: true`, each running job or warm process occupies one of `max_workers` slots and one of its CLI's `workers` slots. An idle worker keeps both until it exits. Sessions use only their own CLI's `workers` limit. With `max_workers: 1`, a HearSay session and one ordinary job can run together. Both contribute to memory use. Memory measurements are advisory.
       4. High priority runs first, then medium, then low. Ties follow submission order among eligible tasks. An exclusive task waits for all other processes, including sessions and idle workers, and runs alone. No task shortens a worker's idle timer.
       5. With `queue: false`, one ordinary job can run at a time alongside any allowed sessions. Worker CLIs run once and exit. A request that cannot start immediately returns `busy`.

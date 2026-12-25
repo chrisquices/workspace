@@ -81,11 +81,11 @@ class Contract:
                     self.orders.setdefault(name, []).append(shared + fields)
         self.worker = "worker" in self.common
         if self.worker:
-            launch = ["worker", "keep-warm-seconds"]
+            launch = ["worker", "idle-timeout-seconds"]
             if launch not in self.orders.get("", []) or any(
                     set(launch).intersection(order) and order != launch
                     for choices in self.orders.values() for order in choices):
-                raise ValueError("Worker mode requires a separate --worker --keep-warm-seconds form.")
+                raise ValueError("Worker mode requires a separate --worker --idle-timeout-seconds form.")
             for branch in self.branches.values():
                 for name in launch:
                     del branch[name]
@@ -767,7 +767,7 @@ int execute(const std::string& line, Run& run) {
     if (input.size() != 2 || !input.contains("options") || !input.at("options").is_object())
         throw OptionError("Supply only id and options.");
     const Json& options = input.at("options");
-    if (options.contains("stdin") || options.contains("worker") || options.contains("keep-warm-seconds"))
+    if (options.contains("stdin") || options.contains("worker") || options.contains("idle-timeout-seconds"))
         throw OptionError("Worker tasks cannot read stdin or start another worker.");
     if (options.contains("operation") && !options.at("operation").is_string())
         throw OptionError("Expected a string operation.");
@@ -806,7 +806,7 @@ template<class Run>
 int serve(detail::Arguments& launch, Run run) {
     if (!launch.values.contains("worker")) return run(launch);
     launch.validate();
-    const auto idle = std::chrono::seconds(launch.values.at("keep-warm-seconds").get<int>());
+    const auto idle = std::chrono::seconds(launch.values.at("idle-timeout-seconds").get<int>());
     std::signal(SIGPIPE, SIG_IGN);
     try {
         event("ready");
@@ -849,7 +849,8 @@ int serve(detail::Arguments& launch, Run run) {
                 task_id.clear();
                 line.clear();
                 oversized = false;
-                if (!size || code == 130) return code == 130 ? 130 : 0;
+                if (code == 130) return 130;
+                if (!size || idle.count() == 0) return 0;
                 deadline = Clock::now() + idle;
             }
         }

@@ -33,7 +33,7 @@ commands:
 
       **Warm worker**
 
-      Use `--worker true --keep-warm-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Closing stdin ends the worker after pending input.
+      Use `--worker true --idle-timeout-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Set `0` to exit after the first task. Closing stdin ends the worker after pending input.
 
       ```json
       {"id":"42","options":{"input":"image.jpg","threshold":50,"categories":"all","recursive":false,"grouped":false}}
@@ -52,7 +52,7 @@ commands:
 
 forms:
   - required-options: [input, threshold, categories, recursive, grouped]
-  - required-options: [worker, keep-warm-seconds]
+  - required-options: [worker, idle-timeout-seconds]
 
 examples:
   - title: Tag a single image
@@ -82,7 +82,7 @@ examples:
   - title: Start a worker with a five-second idle timeout
     command: run
     check-session: true
-    arguments: {worker: true, keep-warm-seconds: 5}
+    arguments: {worker: true, idle-timeout-seconds: 5}
 
 options:
   - name: input
@@ -106,8 +106,8 @@ options:
     type: boolean
     allowed-values: [true]
     description: Start a persistent JSON Lines worker.
-  - name: keep-warm-seconds
+  - name: idle-timeout-seconds
     type: integer
-    minimum: 1
+    minimum: 0
     maximum: 2147483647
-    description: Seconds to wait for another task after the current one finishes.
+    description: Seconds to wait between tasks. Set to 0 to exit immediately after the first task.

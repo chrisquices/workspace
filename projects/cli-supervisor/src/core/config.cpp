@@ -179,7 +179,7 @@ Config::Config(Json input, const fs::path& base) : data(std::move(input)) {
     for (const auto& [name, values] : data["clis"].items()) {
         require(regex_match(name, regex("[a-z][a-z0-9-]*")), "Invalid CLI name: " + name);
         fields(values, {"enabled","path","mode","workers","priority","notify","exclusive",
-                        "timeout","idle_timeout","keep_warm_seconds"});
+                        "timeout","idle_timeout","worker_idle_timeout_seconds"});
         auto& cli = tools[name];
         cli.name = name;
         cli.path = (base / text(values,"path")).lexically_normal().string();
@@ -194,8 +194,8 @@ Config::Config(Json input, const fs::path& base) : data(std::move(input)) {
         cli.notify = boolean(values,"notify");
         cli.timeout = integer(values,"timeout",0);
         cli.idle = integer(values,"idle_timeout",0);
-        if (cli.mode == "worker") cli.warm = integer(values,"keep_warm_seconds");
-        else require(!values.contains("keep_warm_seconds"), "Only a worker accepts keep_warm_seconds.");
+        if (cli.mode == "worker") cli.workerIdleTimeout = integer(values,"worker_idle_timeout_seconds",0);
+        else require(!values.contains("worker_idle_timeout_seconds"), "Only a worker accepts worker_idle_timeout_seconds.");
     }
 }
 
@@ -205,7 +205,7 @@ void Tool::discover(const Json& contract) {
     bool worker = false;
     for (const auto& common : forms(contract)) {
         if (find(common.begin(), common.end(), "worker") != common.end()) {
-            worker = common == vector<string>{"worker","keep-warm-seconds"};
+            worker = common == vector<string>{"worker","idle-timeout-seconds"};
             continue;
         }
         if (find(common.begin(), common.end(), "operation") == common.end()) {

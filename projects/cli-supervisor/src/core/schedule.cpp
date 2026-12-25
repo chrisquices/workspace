@@ -63,7 +63,7 @@ bool Supervisor::dispatch(Task& task) {
     auto& p = processes.emplace_back(tool);
     p.warm = config.queue && tool.mode == "worker";
     try {
-        if (p.warm) p.spawn({"--worker","true","--keep-warm-seconds",to_string(tool.warm)},true);
+        if (p.warm) p.spawn({"--worker","true","--idle-timeout-seconds",to_string(tool.workerIdleTimeout)},true);
         else p.spawn(task.arguments,tool.mode == "session");
     } catch (const exception& ex) {
         processes.pop_back();

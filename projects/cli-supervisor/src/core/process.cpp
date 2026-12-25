@@ -128,6 +128,6 @@ void Process::assign(Task next) {
 
 bool Process::reusable() const {
     return ready && !task && terminating == Time{} && input.value >= 0 &&
-           Clock::now() < idleSince + Seconds(tool.warm);
+           Clock::now() < idleSince + Seconds(tool.workerIdleTimeout);
 }
 }
