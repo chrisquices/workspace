@@ -4,6 +4,7 @@ import { ESLint } from "eslint";
 import parser from "@typescript-eslint/parser";
 import html from "@html-eslint/eslint-plugin";
 import vue from "vue-eslint-parser";
+import { clearComponentProjects } from "#eslint/check-component-props.js";
 import { lintEmbeddedScripts } from "#eslint/lint-embedded-scripts.js";
 
 const project = basename(process.cwd());
@@ -53,6 +54,13 @@ for (const file of groups[groupName] ?? []) {
 
     Object.assign(settings, module.settings);
 
+    // Priority zero clears blank lines before layout rules restore required spacing.
+    if (priority !== 0) {
+        all[group]["workspace/" + name] = "error";
+    }
+
+    if (!module.default.meta.fixable) continue;
+
     if (!passes.has(priority)) {
         passes.set(priority, {
             js: {},
@@ -62,11 +70,6 @@ for (const file of groups[groupName] ?? []) {
     }
 
     passes.get(priority)[group]["workspace/" + name] = "error";
-
-    // Priority zero clears blank lines before layout rules restore required spacing.
-    if (priority !== 0) {
-        all[group]["workspace/" + name] = "error";
-    }
 }
 
 const ignored = new Set([
@@ -170,7 +173,7 @@ const report = {
     findings: [],
 };
 
-async function lint(path, source, fix = true) {
+async function lint(path, source, fix) {
     const options = {
         filePath: path,
     };
@@ -189,6 +192,11 @@ async function lint(path, source, fix = true) {
 
             source = result.output ?? source;
         }
+
+        return {
+            source: source,
+            messages: [],
+        };
     }
 
     const [result] = await check.lintText(source, options);
@@ -200,25 +208,53 @@ async function lint(path, source, fix = true) {
     };
 }
 
-for (const path of files) {
-    const original = readFileSync(path, "utf8");
+async function lintFile(path, original, fix) {
     const blade = path.endsWith(".blade.php");
-    const initial = blade ? { source: original, messages: [] } : await lint(path, original);
+    const initial = blade ? { source: original, messages: [] } : await lint(path, original, fix);
     let source = initial.source;
     const messages = initial.messages;
 
     if ((blade || path.endsWith(".html")) && !messages.some(function (message) { return (message.fatal); })) {
-        const embedded = await lintEmbeddedScripts(path, source, lint);
+        const embedded = await lintEmbeddedScripts(
+            path,
+            source,
+            function (name, code, safeToFix) {
+                return lint(name, code, fix && safeToFix);
+            },
+        );
 
         source = embedded.source;
 
         messages.push(...embedded.messages);
     }
 
-    if (!messages.some(function (message) { return (message.fatal); }) && source !== original) {
-        writeFileSync(path, source);
-        report.fixed.push(path);
+    return {
+        source: source,
+        messages: messages,
+    };
+}
+
+const failures = new Map();
+
+if (fixers.length) {
+    for (const path of files) {
+        const original = readFileSync(path, "utf8");
+        const { source, messages } = await lintFile(path, original, true);
+
+        if (messages.some(function (message) { return (message.fatal); })) {
+            failures.set(path, messages);
+        } else if (source !== original) {
+            writeFileSync(path, source);
+            report.fixed.push(path);
+        }
     }
+}
+
+// Final checks share one fresh view of the component types after all fixes are on disk.
+clearComponentProjects();
+
+for (const path of files) {
+    const messages = failures.get(path) ?? (await lintFile(path, readFileSync(path, "utf8"), false)).messages;
 
     for (const { fatal, line, message, messageId, ruleId } of messages) {
         report.findings.push({

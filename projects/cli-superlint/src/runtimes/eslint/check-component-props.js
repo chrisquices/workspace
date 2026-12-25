@@ -1,12 +1,10 @@
 import { getVueAttributeBindings } from "#eslint/get-vue-attribute-bindings.js";
 import { unknownTemplateValue } from "#eslint/get-static-template-value.js";
-import { statSync } from "node:fs";
 import { createRequire } from "node:module";
-import { basename, dirname } from "node:path";
+import { basename } from "node:path";
 
 const libraryRequire = createRequire(import.meta.url);
 const projects = new Map();
-const sources = new WeakMap();
 
 const kebab = function (name) {
     return (name
@@ -14,25 +12,18 @@ const kebab = function (name) {
         .toLowerCase());
 };
 
-function stamp(path) {
-    const stat = statSync(path, {
-        throwIfNoEntry: false,
-    });
-
-    return stat ? `${stat.mtimeMs}:${stat.size}` : "";
+export function clearComponentProjects() {
+    projects.clear();
 }
 
 function readProject(configFile) {
     const cached = projects.get(configFile);
 
-    if (cached && [...cached.files].every(function ([path, version]) { return (stamp(path) === version); })) {
-        return cached;
-    }
+    if (cached) return cached;
 
     const ts = libraryRequire("typescript");
     const vue = libraryRequire("@vue/language-core");
     const { proxyCreateProgram } = libraryRequire("@volar/typescript");
-    const configFiles = new Set();
     const configHost = {
         useCaseSensitiveFileNames: ts.sys.useCaseSensitiveFileNames,
         getCurrentDirectory: ts.sys.getCurrentDirectory,
@@ -41,12 +32,7 @@ function readProject(configFile) {
         getDirectories: ts.sys.getDirectories,
         readDirectory: ts.sys.readDirectory,
         realpath: ts.sys.realpath,
-
-        readFile(path) {
-            configFiles.add(path);
-
-            return ts.sys.readFile(path);
-        },
+        readFile: ts.sys.readFile,
 
         onUnRecoverableConfigFileDiagnostic(error) {
             throw new Error(`Cannot read component prop sources: ${ts.flattenDiagnosticMessageText(error.messageText, " ")}`);
@@ -117,22 +103,12 @@ function readProject(configFile) {
         components.set(name, components.has(name) ? null : path);
     }
 
-    const watched = new Set([
-        ...configFiles,
-        ...program
-            .getSourceFiles()
-            .map(function (file) { return (file.fileName); }),
-    ]);
-
-    for (const path of config.fileNames) watched.add(dirname(path));
-
     const project = {
         ts: ts,
         program: program,
         checker: checker,
         components: components,
         props: new Map(),
-        files: new Map([...watched].map(function (path) { return ([path, stamp(path)]); })),
     };
 
     projects.set(configFile, project);
@@ -343,23 +319,17 @@ export function checkComponentProps(context, instance) {
 
     if (!bindings) return;
 
-    let project = sources.get(sourceCode);
+    let project;
     let props;
 
     try {
+        const configFile = context.settings.workspace.componentTsconfig;
 
-        if (!project) {
-            const configFile = context.settings.workspace.componentTsconfig;
-
-            if (!configFile) {
-                throw new Error("No component tsconfig.json found.");
-            }
-
-            project = readProject(configFile);
-
-            sources.set(sourceCode, project);
+        if (!configFile) {
+            throw new Error("No component tsconfig.json found.");
         }
 
+        project = readProject(configFile);
         props = readProps(project, instance.entry.name);
     } catch (error) {
         context.report({
