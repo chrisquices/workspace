@@ -122,6 +122,12 @@
           "logoUrl": "projects/cli-lookalike/src/img/logo.svg"
         },
         {
+          "project": "cli-manager",
+          "name": "Manager",
+          "description": "Local CLI job scheduling and live progress",
+          "logoUrl": "projects/cli-manager/src/img/logo.svg"
+        },
+        {
           "project": "cli-metamorph",
           "name": "MetaMorph",
           "description": "Offline file metadata editing",

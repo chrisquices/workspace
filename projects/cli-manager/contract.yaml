@@ -4,7 +4,7 @@ metadata:
   description: Run local CLI jobs and sessions, schedule workers and stream their results.
   long_description: |-
     Manager runs one local service for your applications. Connect over a private Unix socket or authenticated HTTP on this Mac. Jobs continue if the client disconnects. The CLI processes own their models and caches.
-  is_public_repo: false
+  is_public_repo: true
   tech_stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
