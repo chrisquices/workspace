@@ -89,23 +89,23 @@ def section_label(label, top):
 
 def app_card(item, lines, x, y, height):
     placeholder = item.get("placeholder", False)
-    size = 34 if placeholder else 60
+    size = 38 if placeholder else 68
     return f"""<g transform="translate({x} {y})">
-  <rect class="{'placeholder' if placeholder else 'app'}" x="-130" width="260" height="{height}" rx="24"/>
-  <rect class="{'card' if placeholder else 'backplate'}" x="-30" y="16" width="60" height="60" rx="15"/>
-  <image x="{-size//2}" y="{46 - size//2}" width="{size}" height="{size}" xlink:href="{logo_url(item['logoUrl'])}"/>
-  <text class="name" y="103" font-size="19">{escape(item['name'])}</text>
-  {summary(lines, 0, 128)}
+  <rect class="{'placeholder' if placeholder else 'app'}" x="-142" width="284" height="{height}" rx="24"/>
+  <rect class="{'card' if placeholder else 'backplate'}" x="-34" y="18" width="68" height="68" rx="17"/>
+  <image x="{-size//2}" y="{52 - size//2}" width="{size}" height="{size}" xlink:href="{logo_url(item['logoUrl'])}"/>
+  <text class="name" y="115" font-size="20">{escape(item['name'])}</text>
+  {summary(lines, 0, 142)}
 </g>"""
 
 
 def infrastructure_card(item, lines, x, y, height):
     style = "hub" if item.get("highlight") else "card"
     return f"""<g transform="translate({x} {y})">
-  <rect class="{style}" x="-116" width="232" height="{height}" rx="17"/>
-  <image x="{-26 - 4 * len(item['name'])}" y="15" width="42" height="32" xlink:href="{logo_url(item['logoUrl'])}"/>
-  <text class="name" x="25" y="37">{escape(item['name'])}</text>
-  {summary(lines, 0, 66)}
+  <rect class="{style}" x="-124" width="248" height="{height}" rx="19"/>
+  <image x="{-35 - 4 * len(item['name'])}" y="21" width="48" height="48" xlink:href="{logo_url(item['logoUrl'])}"/>
+  <text class="name" x="29" y="51" font-size="18">{escape(item['name'])}</text>
+  {summary(lines, 0, 93)}
 </g>"""
 
 
@@ -128,18 +128,18 @@ def diagram(profile):
     margin = 10
     gap = 16
     labels = profile["labels"]
-    apps, app_height = row(profile["apps"], 25, 128)
-    middle, middle_height = row(profile["infrastructure"], 28, 66)
+    apps, app_height = row(profile["apps"], 25, 142)
+    middle, middle_height = row(profile["infrastructure"], 28, 103)
     if len(middle) != 3:
         raise ValueError("Expected a central workspace and one infrastructure card on each side.")
-    width = max(840, len(apps) * 308)
+    width = max(840, len(apps) * 332)
     app_top = margin + 30
     fork = app_top + app_height + 32
     top = fork + 28
     bottom = top + middle_height
     parts = [section_label(labels["apps"], app_top), connector(f"M0 {top}V{fork}")]
     for i, (item, lines) in enumerate(apps):
-        x = (2 * i + 1 - len(apps)) * 154
+        x = (2 * i + 1 - len(apps)) * 166
         parts.append(app_card(item, lines, x, app_top, app_height))
         end = x - 14 if x > 0 else x + 14
         bend = f"H{end}Q{x} {fork} {x} {fork-14}" if x else ""
@@ -147,10 +147,10 @@ def diagram(profile):
     parts.append(f'<circle class="joint" cy="{fork}" r="4"/>')
 
     parts.append(section_label(labels["infrastructure"], top))
-    for x, (item, lines) in zip((-294, 0, 294), middle):
+    for x, (item, lines) in zip((-286, 0, 286), middle):
         parts.append(infrastructure_card(item, lines, x, top, middle_height))
     for side in (-1, 1):
-        parts.append(connector(f"M{168*side} {top + middle_height/2:g}H{126*side}", arrow=True))
+        parts.append(connector(f"M{155*side} {top + middle_height/2:g}H{131*side}", arrow=True))
 
     y = bottom
     tools = profile["tools"]
