@@ -1,9 +1,9 @@
-<h1 align="center">Manager</h1>
+<h1 align="center">Supervisor</h1>
 
 <br />
 
 <div align="center">
-    <img src="./src/img/logo.svg" alt="Manager" height="100">
+    <img src="./src/img/logo.svg" alt="Supervisor" height="100">
 </div>
 
 <br />
@@ -20,7 +20,7 @@
 <br />
 
 <p align="center">
-    <a href="#1-what-is-manager">What is Manager?</a> ·
+    <a href="#1-what-is-supervisor">What is Supervisor?</a> ·
     <a href="#2-requirements">Requirements</a> ·
     <a href="#3-installation">Installation</a> ·
     <a href="#4-usage">Usage</a> ·
@@ -29,15 +29,15 @@
 
 <br />
 
-## 1. What is Manager?
+## 1. What is Supervisor?
 
-Manager runs one local service for your applications. Connect over a private Unix socket or authenticated HTTP on this Mac. Jobs continue if the client disconnects. The CLI processes own their models and caches.
+Supervisor runs one local service for your applications. Connect over a private Unix socket or authenticated HTTP on this Mac. Jobs continue if the client disconnects. The CLI processes own their models and caches.
 
 ---
 
 ## 2. Requirements
 
-### 2.1 Running Manager
+### 2.1 Running Supervisor
 
 - Apple silicon with macOS 26 or later.
 - A trusted local YAML file and executable paths for the CLIs you enable.
@@ -54,8 +54,8 @@ Manager runs one local service for your applications. Connect over a private Uni
 Run `./build.sh` from the project folder. The signed executable is standalone. Keep the settings and log directory private.
 
 ```bash
-chmod +x ./dist/manager
-./dist/manager --help
+chmod +x ./dist/supervisor
+./dist/supervisor --help
 ```
 
 ---
@@ -64,7 +64,7 @@ chmod +x ./dist/manager
 
 ### 4.1 Commands
 
-Build Manager.
+Build Supervisor.
 
 ```bash
 ./build.sh
@@ -74,7 +74,7 @@ Select one transport at startup. Start on Unix for a native Mac app, or on HTTP 
 
 **Settings**
 
-Keep `manager.yaml`, logs and credentials in your application's private data directory outside the source checkout. These examples use a `dist` folder beside `manager.yaml` containing the standalone binaries. You can instead set each `path` to an absolute executable path.
+Keep `supervisor.yaml`, logs and credentials in your application's private data directory outside the source checkout. These examples use a `dist` folder beside `supervisor.yaml` containing the standalone binaries. You can instead set each `path` to an absolute executable path.
 
 ```yaml
 queue: true
@@ -114,7 +114,7 @@ clis:
 **Connection**
 
 - Unix uses a private socket directory owned by your account (mode 700). Connect with a stream socket, for example Swift's `NWConnection` with `.unix(path:)`. Send one UTF-8 JSON object per line and read newline-delimited replies. Keep a separate connection open with `{"operation":"subscribe"}` to receive a snapshot and live events.
-- HTTP listens on `127.0.0.1` only. Manager creates the token file in a private directory if missing. Read the file, trim its trailing newline and send `Authorization: Bearer <token>`. Use `GET /status`, `GET /events` for server-sent events or `POST /command` with `Content-Type: application/json`. For a browser, set the optional top-level `http_origin` to the exact origin, such as `http://localhost:5173`, and use an authenticated fetch stream.
+- HTTP listens on `127.0.0.1` only. Supervisor creates the token file in a private directory if missing. Read the file, trim its trailing newline and send `Authorization: Bearer <token>`. Use `GET /status`, `GET /events` for server-sent events or `POST /command` with `Content-Type: application/json`. For a browser, set the optional top-level `http_origin` to the exact origin, such as `http://localhost:5173`, and use an authenticated fetch stream.
 - Treat the socket and token as access to run and configure local executables. The YAML file must be owned by your account and writable only by you. Executable and log paths resolve relative to that file. Use absolute paths for task inputs and outputs.
 
 **Tasks**
@@ -127,7 +127,7 @@ Wait for `ready`. Send a unique string ID and place every CLI flag in `options` 
 
 - Omit `priority` to use the configured value. Set `exclusive` to `true` to request a solo run. A task cannot override a CLI's configured exclusivity.
 - Use `{"operation":"priority","id":"42","priority":"low"}` to reprioritize a queued task or `{"operation":"cancel","id":"42"}` to cancel a queued or running task.
-- Use `{"operation":"status"}` to inspect processes, occupied slots, the queue, memory and recent completions. Use `{"operation":"task","id":"42"}` for a task and its latest output. Manager keeps up to 100 completions in memory. Large results can shorten this history. Disconnecting leaves accepted work running.
+- Use `{"operation":"status"}` to inspect processes, occupied slots, the queue, memory and recent completions. Use `{"operation":"task","id":"42"}` for a task and its latest output. Supervisor keeps up to 100 completions in memory. Large results can shorten this history. Disconnecting leaves accepted work running.
 - Start HearSay with `{"operation":"submit","id":"voice","cli":"hearsay","options":{"language":"en","temperature":0.75,"silence-ms":400,"interrupt":true}}`. Wait for its `ready` output. Send commands with `{"operation":"input","id":"voice","data":{"op":"quit"}}`.
 
 **Events and logs**
@@ -138,26 +138,26 @@ The final state is `succeeded`, `failed`, `crashed`, `cancelled` or `timed_out`.
 
 **Configuration and shutdown**
 
-Read `{"operation":"config"}`, edit the returned `result.config` object and send it back in full with `operation` set to `configure` and the object under `config`. Manager validates the settings and replaces the YAML file atomically. The file is rewritten without comments. Apply the settings with `{"operation":"restart"}` and reconnect after startup.
+Read `{"operation":"config"}`, edit the returned `result.config` object and send it back in full with `operation` set to `configure` and the object under `config`. Supervisor validates the settings and replaces the YAML file atomically. The file is rewritten without comments. Apply the settings with `{"operation":"restart"}` and reconnect after startup.
 
 Use `{"operation":"shutdown"}` to stop. Both shutdown and restart reject new submissions with `draining`, finish accepted tasks and wait for idle workers to exit. End open sessions with their quit commands. The configuration and logs survive restart. The queue and recent history are held in memory.
 
 **Executable path**
 
 ```bash
-./dist/manager
+./dist/supervisor
 ```
 
 Show usage and exit.
 
 ```bash
-./dist/manager --help
+./dist/supervisor --help
 ```
 
 Print the contract as JSON.
 
 ```bash
-./dist/manager --describe
+./dist/supervisor --describe
 ```
 
 ### 4.2 Parameters
@@ -180,11 +180,11 @@ Print the contract as JSON.
 <summary><strong>Listen on a private Unix socket</strong></summary>
 
 ```bash
-./dist/manager \
-    --config ./manager.yaml \
+./dist/supervisor \
+    --config ./supervisor.yaml \
     --user-id paragon \
     --transport unix \
-    --socket ./private/manager.sock
+    --socket ./private/supervisor.sock
 ```
 
 </details>
@@ -193,12 +193,12 @@ Print the contract as JSON.
 <summary><strong>Listen on loopback HTTP</strong></summary>
 
 ```bash
-./dist/manager \
-    --config ./manager.yaml \
+./dist/supervisor \
+    --config ./supervisor.yaml \
     --user-id paragon \
     --transport http \
     --port 8787 \
-    --token-file ./private/manager.token
+    --token-file ./private/supervisor.token
 ```
 
 </details>
@@ -207,7 +207,7 @@ Print the contract as JSON.
 
 ## 5. Building the Binary
 
-Build Manager.
+Build Supervisor.
 
 ```bash
 ./build.sh
@@ -215,4 +215,4 @@ Build Manager.
 
 ---
 
-[Back to top ↑](#1-what-is-manager)
+[Back to top ↑](#1-what-is-supervisor)

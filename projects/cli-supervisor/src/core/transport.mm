@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <CFNetwork/CFNetwork.h>
-#include "manager.hpp"
+#include "supervisor.hpp"
 #include <arpa/inet.h>
 #include <charconv>
 #include <fcntl.h>
@@ -8,7 +8,7 @@
 #include <sys/stat.h>
 #include <sys/un.h>
 
-namespace manager {
+namespace supervisor {
 namespace {
 constexpr size_t maxBody = 1024 * 1024;
 constexpr size_t maxHeaders = 16384;
@@ -44,7 +44,7 @@ string encode(const Json& body) {
     return body.dump(-1,' ',false,Json::error_handler_t::replace);
 }
 
-Json request(Manager& manager, Client& client, const string& line, bool http) {
+Json request(Supervisor& supervisor, Client& client, const string& line, bool http) {
     try {
         auto value = parse(line);
         if (text(value,"operation") == "subscribe") {
@@ -53,7 +53,7 @@ Json request(Manager& manager, Client& client, const string& line, bool http) {
             client.events = true;
             value["operation"] = "status";
         }
-        return response(manager.command(value));
+        return response(supervisor.command(value));
     } catch (const Failure& ex) {
         return error(ex.id,ex.what());
     } catch (const Json::exception&) {
@@ -72,7 +72,7 @@ void respond(Client& client, const string& status, const Json& value, const stri
 }
 
 // CFNetwork decodes HTTP headers. Each connection carries one request or one event stream.
-void httpRequest(Client& client, Manager& manager, int port, const string& bearer, const string& origin) {
+void httpRequest(Client& client, Supervisor& supervisor, int port, const string& bearer, const string& origin) {
     const auto& raw = client.input;
     auto end = raw.find("\r\n\r\n");
     if (end == string::npos) {
@@ -122,9 +122,9 @@ void httpRequest(Client& client, Manager& manager, int port, const string& beare
         client.enqueue("HTTP/1.1 200 OK\r\n"+cors+
             "Content-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n");
         client.events = true;
-        client.push(request(manager,client,R"({"operation":"status"})",true),true);
+        client.push(request(supervisor,client,R"({"operation":"status"})",true),true);
     } else if (line == "GET /status HTTP/1.1") {
-        respond(client,"200 OK",request(manager,client,R"({"operation":"status"})",true),cors);
+        respond(client,"200 OK",request(supervisor,client,R"({"operation":"status"})",true),cors);
     } else if (line == "POST /command HTTP/1.1") {
         size_t size = 0;
         const auto number = from_chars(length.data(),length.data()+length.size(),size);
@@ -133,7 +133,7 @@ void httpRequest(Client& client, Manager& manager, int port, const string& beare
                 "Send application/json with a valid Content-Length.");
         if (raw.size() < end + size) return;
         require(raw.size() == end + size, "Unexpected data after request.");
-        auto reply = request(manager,client,raw.substr(end,size),true);
+        auto reply = request(supervisor,client,raw.substr(end,size),true);
         respond(client,reply.at("error").is_null() ? "200 OK" : "400 Bad Request",reply,cors);
     } else {
         respond(client,"404 Not Found",error("not-found","Unknown endpoint."),cors);
@@ -144,7 +144,7 @@ void httpRequest(Client& client, Manager& manager, int port, const string& beare
 
 Api::Api(const Launch& launch, const string& allowed)
     : listener(::socket(launch.port ? AF_INET : AF_UNIX,SOCK_STREAM,0)), origin(allowed), port(launch.port) {
-    require(listener.value >= 0, "Cannot open the manager listener.");
+    require(listener.value >= 0, "Cannot open the supervisor listener.");
     listener.nonblocking();
     if (port) {
         bearer = token(launch.token);
@@ -170,7 +170,7 @@ Api::Api(const Launch& launch, const string& allowed)
             Fd probe(::socket(AF_UNIX,SOCK_STREAM,0));
             probe.nonblocking();
             require(connect(probe.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr) < 0 &&
-                    errno == ECONNREFUSED && !unlink(addr.sun_path), "Manager is already listening.");
+                    errno == ECONNREFUSED && !unlink(addr.sun_path), "Supervisor is already listening.");
         }
         require(!::bind(listener.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr),
                 "Cannot bind the Unix socket.");
@@ -211,7 +211,7 @@ void Client::flush() {
     }
 }
 
-void Api::receive(Client& client, Manager& manager) {
+void Api::receive(Client& client, Supervisor& supervisor) {
     char bytes[16384];
     auto size = read(client.socket.value,bytes,sizeof bytes);
     if (size < 0 && (errno == EINTR || errno == EAGAIN)) return;
@@ -223,7 +223,7 @@ void Api::receive(Client& client, Manager& manager) {
     client.input.append(bytes,size);
     if (port) {
         @autoreleasepool {
-            try { httpRequest(client,manager,port,bearer,origin); }
+            try { httpRequest(client,supervisor,port,bearer,origin); }
             catch (const Failure& ex) { respond(client,"400 Bad Request",error(ex.id,ex.what())); }
         }
         return;
@@ -233,7 +233,7 @@ void Api::receive(Client& client, Manager& manager) {
         size_t end = client.input.find('\n',start);
         if (end == string::npos) break;
         if (end-start > maxBody) { client.socket.reset(); return; }
-        client.push(request(manager,client,client.input.substr(start,end-start),false),false);
+        client.push(request(supervisor,client,client.input.substr(start,end-start),false),false);
         start = end+1;
         if (client.socket.value < 0) return;
     }
@@ -250,10 +250,10 @@ void Api::watch(vector<pollfd>& descriptors) {
     }
 }
 
-void Api::handle(const map<int,short>& events, Manager& manager) {
+void Api::handle(const map<int,short>& events, Supervisor& supervisor) {
     for (auto& c : clients) {
         if (auto it = events.find(c.socket.value); it != events.end()) {
-            if ((it->second & POLLIN) && !c.closing) receive(c,manager);
+            if ((it->second & POLLIN) && !c.closing) receive(c,supervisor);
             if (it->second & POLLOUT) c.flush();
             if (it->second & (POLLERR|POLLNVAL)) c.socket.reset();
             if (it->second & POLLHUP) {

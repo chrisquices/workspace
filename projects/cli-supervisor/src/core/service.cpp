@@ -1,7 +1,7 @@
-#include "manager.hpp"
+#include "supervisor.hpp"
 
-namespace manager {
-bool Manager::run() {
+namespace supervisor {
+bool Supervisor::run() {
     Time stopped{};
     for (;;) {
         if (stopping && !draining) drain(false);

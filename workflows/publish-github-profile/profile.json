@@ -122,12 +122,6 @@
           "logoUrl": "projects/cli-lookalike/src/img/logo.svg"
         },
         {
-          "project": "cli-manager",
-          "name": "Manager",
-          "description": "Local CLI job scheduling and live progress",
-          "logoUrl": "projects/cli-manager/src/img/logo.svg"
-        },
-        {
           "project": "cli-metamorph",
           "name": "MetaMorph",
           "description": "Offline file metadata editing",
@@ -150,6 +144,12 @@
           "name": "SuperMotion",
           "description": "Local video enhancement and stabilization",
           "logoUrl": "projects/cli-supermotion/src/img/logo.svg"
+        },
+        {
+          "project": "cli-supervisor",
+          "name": "Supervisor",
+          "description": "Local CLI job scheduling and live progress",
+          "logoUrl": "projects/cli-supervisor/src/img/logo.svg"
         }
       ]
     }

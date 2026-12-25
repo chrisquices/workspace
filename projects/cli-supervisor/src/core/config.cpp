@@ -1,10 +1,10 @@
-#include "manager.hpp"
+#include "supervisor.hpp"
 #include <yaml.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <regex>
 
-namespace manager {
+namespace supervisor {
 void require(bool ok, const string& message) {
     if (!ok) throw Failure("invalid-request", message);
 }

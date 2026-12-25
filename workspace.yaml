@@ -42,14 +42,6 @@ projects:
       help: ./projects/cli-lookalike/dist/lookalike --help
       describe: ./projects/cli-lookalike/dist/lookalike --describe
 
-  cli-manager:
-    description: Run local CLI jobs and sessions, schedule workers and stream their results.
-    commands:
-      build: ./projects/cli-manager/build.sh
-      run: ./projects/cli-manager/dist/manager
-      help: ./projects/cli-manager/dist/manager --help
-      describe: ./projects/cli-manager/dist/manager --describe
-
   cli-metamorph:
     description: Read, edit, copy and extract file metadata offline on your Mac.
     commands:
@@ -81,6 +73,14 @@ projects:
       run: ./projects/cli-supermotion/dist/supermotion
       help: ./projects/cli-supermotion/dist/supermotion --help
       describe: ./projects/cli-supermotion/dist/supermotion --describe
+
+  cli-supervisor:
+    description: Run local CLI jobs and sessions, schedule workers and stream their results.
+    commands:
+      build: ./projects/cli-supervisor/build.sh
+      run: ./projects/cli-supervisor/dist/supervisor
+      help: ./projects/cli-supervisor/dist/supervisor --help
+      describe: ./projects/cli-supervisor/dist/supervisor --describe
 
   lib-strata:
     description: Strata provides headless TypeScript engines and Vue components for workspace apps.

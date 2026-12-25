@@ -1,4 +1,4 @@
-#include "manager.hpp"
+#include "supervisor.hpp"
 #include <libproc.h>
 #include <mach/mach.h>
 #include <mach/mach_time.h>
@@ -6,7 +6,7 @@
 #include <ctime>
 #include <cstdio>
 
-namespace manager {
+namespace supervisor {
 string timestamp() {
     using namespace chrono;
     auto now = system_clock::now();

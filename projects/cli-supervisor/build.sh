@@ -4,7 +4,7 @@ export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 cd "$(dirname "$0")"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-cache="$HOME/Library/Caches/cli-manager"
+cache="$HOME/Library/Caches/cli-supervisor"
 mkdir -p "$cache" dist
 sha=ccfa9b03cc309ee805fe13767172a1fb1698cbdda862919a883cdf052c60cb48
 archive="$cache/$sha.tar.gz"
@@ -21,7 +21,7 @@ PYTHONPATH="$work/packages" python3 -B src/tools/generate_contract.py "$work"
 clang++ -std=c++20 -arch arm64 -mmacosx-version-min=26.0 -O2 -Wall -Wextra -Wpedantic -fobjc-arc \
     -I"$work" -Isrc/core -isystem "$work/packages/nlohmann_json/include" -isystem "$work/libyaml/0.2.7/include" \
     src/main.mm src/core/*.cpp src/core/*.mm "$work/libyaml/0.2.7/lib/libyaml.a" \
-    -framework Foundation -framework CFNetwork -Wl,-dead_strip -o "$work/manager"
-codesign --force --sign - --timestamp=none "$work/manager"
-codesign --verify --strict "$work/manager"
-mv -f "$work/manager" dist/manager
+    -framework Foundation -framework CFNetwork -Wl,-dead_strip -o "$work/supervisor"
+codesign --force --sign - --timestamp=none "$work/supervisor"
+codesign --verify --strict "$work/supervisor"
+mv -f "$work/supervisor" dist/supervisor

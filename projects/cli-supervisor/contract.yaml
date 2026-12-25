@@ -1,9 +1,9 @@
 metadata:
-  id: urn:cli-manager:contract
-  title: Manager
+  id: urn:cli-supervisor:contract
+  title: Supervisor
   description: Run local CLI jobs and sessions, schedule workers and stream their results.
   long_description: |-
-    Manager runs one local service for your applications. Connect over a private Unix socket or authenticated HTTP on this Mac. Jobs continue if the client disconnects. The CLI processes own their models and caches.
+    Supervisor runs one local service for your applications. Connect over a private Unix socket or authenticated HTTP on this Mac. Jobs continue if the client disconnects. The CLI processes own their models and caches.
   is_public_repo: true
   tech_stack:
     - label: C++
@@ -21,7 +21,7 @@ metadata:
 
 commands:
   build:
-    description: Build Manager.
+    description: Build Supervisor.
     command: ./build.sh
   run:
     description: |-
@@ -29,7 +29,7 @@ commands:
 
       **Settings**
 
-      Keep `manager.yaml`, logs and credentials in your application's private data directory outside the source checkout. These examples use a `dist` folder beside `manager.yaml` containing the standalone binaries. You can instead set each `path` to an absolute executable path.
+      Keep `supervisor.yaml`, logs and credentials in your application's private data directory outside the source checkout. These examples use a `dist` folder beside `supervisor.yaml` containing the standalone binaries. You can instead set each `path` to an absolute executable path.
 
       ```yaml
       queue: true
@@ -69,7 +69,7 @@ commands:
       **Connection**
 
       - Unix uses a private socket directory owned by your account (mode 700). Connect with a stream socket, for example Swift's `NWConnection` with `.unix(path:)`. Send one UTF-8 JSON object per line and read newline-delimited replies. Keep a separate connection open with `{"operation":"subscribe"}` to receive a snapshot and live events.
-      - HTTP listens on `127.0.0.1` only. Manager creates the token file in a private directory if missing. Read the file, trim its trailing newline and send `Authorization: Bearer <token>`. Use `GET /status`, `GET /events` for server-sent events or `POST /command` with `Content-Type: application/json`. For a browser, set the optional top-level `http_origin` to the exact origin, such as `http://localhost:5173`, and use an authenticated fetch stream.
+      - HTTP listens on `127.0.0.1` only. Supervisor creates the token file in a private directory if missing. Read the file, trim its trailing newline and send `Authorization: Bearer <token>`. Use `GET /status`, `GET /events` for server-sent events or `POST /command` with `Content-Type: application/json`. For a browser, set the optional top-level `http_origin` to the exact origin, such as `http://localhost:5173`, and use an authenticated fetch stream.
       - Treat the socket and token as access to run and configure local executables. The YAML file must be owned by your account and writable only by you. Executable and log paths resolve relative to that file. Use absolute paths for task inputs and outputs.
 
       **Tasks**
@@ -82,7 +82,7 @@ commands:
 
       - Omit `priority` to use the configured value. Set `exclusive` to `true` to request a solo run. A task cannot override a CLI's configured exclusivity.
       - Use `{"operation":"priority","id":"42","priority":"low"}` to reprioritize a queued task or `{"operation":"cancel","id":"42"}` to cancel a queued or running task.
-      - Use `{"operation":"status"}` to inspect processes, occupied slots, the queue, memory and recent completions. Use `{"operation":"task","id":"42"}` for a task and its latest output. Manager keeps up to 100 completions in memory. Large results can shorten this history. Disconnecting leaves accepted work running.
+      - Use `{"operation":"status"}` to inspect processes, occupied slots, the queue, memory and recent completions. Use `{"operation":"task","id":"42"}` for a task and its latest output. Supervisor keeps up to 100 completions in memory. Large results can shorten this history. Disconnecting leaves accepted work running.
       - Start HearSay with `{"operation":"submit","id":"voice","cli":"hearsay","options":{"language":"en","temperature":0.75,"silence-ms":400,"interrupt":true}}`. Wait for its `ready` output. Send commands with `{"operation":"input","id":"voice","data":{"op":"quit"}}`.
 
       **Events and logs**
@@ -93,18 +93,18 @@ commands:
 
       **Configuration and shutdown**
 
-      Read `{"operation":"config"}`, edit the returned `result.config` object and send it back in full with `operation` set to `configure` and the object under `config`. Manager validates the settings and replaces the YAML file atomically. The file is rewritten without comments. Apply the settings with `{"operation":"restart"}` and reconnect after startup.
+      Read `{"operation":"config"}`, edit the returned `result.config` object and send it back in full with `operation` set to `configure` and the object under `config`. Supervisor validates the settings and replaces the YAML file atomically. The file is rewritten without comments. Apply the settings with `{"operation":"restart"}` and reconnect after startup.
 
       Use `{"operation":"shutdown"}` to stop. Both shutdown and restart reject new submissions with `draining`, finish accepted tasks and wait for idle workers to exit. End open sessions with their quit commands. The configuration and logs survive restart. The queue and recent history are held in memory.
 
       **Executable path**
-    command: ./dist/manager
+    command: ./dist/supervisor
   help:
     description: Show usage and exit.
-    command: ./dist/manager --help
+    command: ./dist/supervisor --help
   describe:
     description: Print the contract as JSON.
-    command: ./dist/manager --describe
+    command: ./dist/supervisor --describe
 
 forms:
   - required-options: [config, user-id, transport, socket]
@@ -113,10 +113,10 @@ forms:
 examples:
   - title: Listen on a private Unix socket
     command: run
-    arguments: {config: ./manager.yaml, user-id: paragon, transport: unix, socket: ./private/manager.sock}
+    arguments: {config: ./supervisor.yaml, user-id: paragon, transport: unix, socket: ./private/supervisor.sock}
   - title: Listen on loopback HTTP
     command: run
-    arguments: {config: ./manager.yaml, user-id: paragon, transport: http, port: 8787, token-file: ./private/manager.token}
+    arguments: {config: ./supervisor.yaml, user-id: paragon, transport: http, port: 8787, token-file: ./private/supervisor.token}
 
 options:
   - name: config

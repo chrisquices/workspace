@@ -1,9 +1,9 @@
-#include "manager.hpp"
+#include "supervisor.hpp"
 #include <charconv>
 #include <sys/wait.h>
 
-namespace manager {
-void Manager::line(Process& p, const string& line, bool diagnostic) {
+namespace supervisor {
+void Supervisor::line(Process& p, const string& line, bool diagnostic) {
     if (diagnostic) p.tail = line.substr(0,2048);
     if (!p.task || p.terminating != Time{}) return;
     Task& task = *p.task;
@@ -67,7 +67,7 @@ void Manager::line(Process& p, const string& line, bool diagnostic) {
     publish({{"event",failed ? "error" : "output"},{"id",task.id},{"cli",task.cli},{"output",task.lastOutput}});
 }
 
-void Manager::readOutput(Process& p, bool diagnostic) {
+void Supervisor::readOutput(Process& p, bool diagnostic) {
     Fd& stream = diagnostic ? p.diagnostics : p.output;
     string& buffer = diagnostic ? p.errors : p.lines;
     // Bound each turn so one verbose CLI cannot starve other tasks or status requests.
@@ -102,7 +102,7 @@ void Manager::readOutput(Process& p, bool diagnostic) {
     }
 }
 
-void Manager::ended(Process& p, pid_t pid, int status) {
+void Supervisor::ended(Process& p, pid_t pid, int status) {
     const bool crashed = WIFSIGNALED(status);
     const int code = crashed ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
     if (p.probing) {
@@ -136,7 +136,7 @@ void Manager::ended(Process& p, pid_t pid, int status) {
     }
 }
 
-void Manager::tick(Process& p, const map<int,short>& events) {
+void Supervisor::tick(Process& p, const map<int,short>& events) {
     siginfo_t info{};
     bool exited = !waitid(P_PID,p.pid,&info,WNOHANG | WEXITED | WNOWAIT) && info.si_pid == p.pid;
     try {

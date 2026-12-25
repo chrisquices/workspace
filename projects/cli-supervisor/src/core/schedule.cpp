@@ -1,7 +1,7 @@
-#include "manager.hpp"
+#include "supervisor.hpp"
 
-namespace manager {
-void Manager::probe() {
+namespace supervisor {
+void Supervisor::probe() {
     while (!probes.empty()) {
         auto& tool = *probes.front();
         probes.pop_front();
@@ -20,7 +20,7 @@ void Manager::probe() {
     publish({{"event","ready"},{"log",logPath},{"transport",launch.port ? "http" : "unix"}});
 }
 
-void Manager::schedule() {
+void Supervisor::schedule() {
     if (!ready) {
         if (!draining && processes.empty()) probe();
         return;
@@ -41,7 +41,7 @@ void Manager::schedule() {
     }
 }
 
-bool Manager::dispatch(Task& task) {
+bool Supervisor::dispatch(Task& task) {
     auto& tool = config.tools.at(task.cli);
     Process* reusable = nullptr;
     int workers = 0, instances = 0;
@@ -74,7 +74,7 @@ bool Manager::dispatch(Task& task) {
     return true;
 }
 
-void Manager::start(Process& p, Task&& task) {
+void Supervisor::start(Process& p, Task&& task) {
     p.exclusive = task.exclusive;
     try {
         p.assign(std::move(task));
@@ -91,7 +91,7 @@ void Manager::start(Process& p, Task&& task) {
     publish(std::move(event));
 }
 
-void Manager::finish(Task& task, string state, int code, string message) {
+void Supervisor::finish(Task& task, string state, int code, string message) {
     if (state == "succeeded") task.percent = 100;
     auto summary = task.info();
     summary["state"] = state;

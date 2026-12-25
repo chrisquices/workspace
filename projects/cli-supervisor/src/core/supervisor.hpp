@@ -17,7 +17,7 @@
 #include <vector>
 #include <unistd.h>
 
-namespace manager {
+namespace supervisor {
 using namespace std;
 namespace fs = std::filesystem;
 using Json = nlohmann::ordered_json;
@@ -158,19 +158,19 @@ class Api {
     string bearer, origin;
     int port;
     list<Client> clients;
-    void receive(Client& client, class Manager& manager);
+    void receive(Client& client, class Supervisor& supervisor);
 public:
     Api(const Launch& launch, const string& origin);
     ~Api();
     void watch(vector<pollfd>& descriptors);
-    void handle(const map<int,short>& events, class Manager& manager);
+    void handle(const map<int,short>& events, class Supervisor& supervisor);
     void broadcast(const Json& event);
     bool subscribed() const;
     void finish();
     bool pending() const;
 };
 
-class Manager {
+class Supervisor {
     const Launch& launch;
     Config config;
     Json saved;
@@ -201,7 +201,7 @@ class Manager {
     Json submit(const Json& request);
     Json status(bool live = false) const;
 public:
-    explicit Manager(const Launch& launch);
+    explicit Supervisor(const Launch& launch);
     Json command(const Json& request);
     bool run();
 };

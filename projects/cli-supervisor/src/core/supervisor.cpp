@@ -1,20 +1,20 @@
-#include "manager.hpp"
+#include "supervisor.hpp"
 #include <fcntl.h>
 #include <sys/stat.h>
 
-namespace manager {
-Manager::Manager(const Launch& input) :
+namespace supervisor {
+Supervisor::Supervisor(const Launch& input) :
     launch(input), config(readConfig(input.config),input.config.parent_path()),
     saved(config.data), api(input,config.origin) {
     privateDirectory(config.logs);
     logPath = (config.logs / (timestamp()+"-"+to_string(getpid())+".jsonl")).string();
     log.reset(open(logPath.c_str(),O_WRONLY | O_CREAT | O_APPEND | O_EXCL | O_CLOEXEC,0600));
-    if (log.value < 0) throw runtime_error("Cannot create the manager log.");
+    if (log.value < 0) throw runtime_error("Cannot create the supervisor log.");
     for (auto& [name,tool] : config.tools) if (tool.enabled) probes.push_back(&tool);
     publish({{"event","starting"},{"transport",input.port ? "http" : "unix"}});
 }
 
-void Manager::publish(Json event, bool record) {
+void Supervisor::publish(Json event, bool record) {
     event["timestamp"] = timestamp();
     event["user_id"] = launch.user;
     if (record && log.value >= 0) {
@@ -33,7 +33,7 @@ void Manager::publish(Json event, bool record) {
     if (event["event"] == "ready" || event["event"] == "stopped") report(response(std::move(event)));
 }
 
-Json Manager::status(bool live) const {
+Json Supervisor::status(bool live) const {
     Json tools = Json::object(), tasks = Json::array(), history = Json::array();
     size_t workers = 0, sessions = 0;
     for (const auto& [name,tool] : config.tools) {
@@ -78,7 +78,7 @@ Json Manager::status(bool live) const {
     return result;
 }
 
-void Manager::drain(bool relaunch) {
+void Supervisor::drain(bool relaunch) {
     if (draining) return;
     draining = true;
     restart = relaunch;
@@ -87,12 +87,12 @@ void Manager::drain(bool relaunch) {
     publish({{"event","draining"},{"restart",restart}});
 }
 
-Json Manager::command(const Json& request) {
+Json Supervisor::command(const Json& request) {
     const auto op = text(request,"operation");
     if (op == "submit") return submit(request);
     if (op == "configure") {
         fields(request,{"operation","config"});
-        if (draining) throw Failure("draining","Wait until Manager restarts to change settings.");
+        if (draining) throw Failure("draining","Wait until Supervisor restarts to change settings.");
         require(request.contains("config"),"Supply a complete config.");
         Config next(request.at("config"),launch.config.parent_path());
         saveConfig(launch.config,next.data);
@@ -104,7 +104,7 @@ Json Manager::command(const Json& request) {
         fields(request,{"operation"});
         if (op == "status") return status();
         if (op == "config") return {{"config",saved},{"restart_required",saved != config.data}};
-        if (draining && restart != (op == "restart")) throw Failure("draining","Manager is already draining.");
+        if (draining && restart != (op == "restart")) throw Failure("draining","Supervisor is already draining.");
         if (op == "restart" && !draining) {
             Config next(readConfig(launch.config),launch.config.parent_path());
             privateDirectory(next.logs);
@@ -115,7 +115,7 @@ Json Manager::command(const Json& request) {
     if (op == "priority") fields(request,{"operation","id","priority"});
     else if (op == "input") fields(request,{"operation","id","data"});
     else if (op == "cancel" || op == "task") fields(request,{"operation","id"});
-    else throw Failure("unknown-operation","Unknown manager operation.");
+    else throw Failure("unknown-operation","Unknown supervisor operation.");
     const auto id = text(request,"id");
     for (auto it=waiting.begin(); it!=waiting.end(); ++it) {
         if (it->id != id) continue;
@@ -163,10 +163,10 @@ Json Manager::command(const Json& request) {
     throw Failure("not-found","No matching task for this operation.");
 }
 
-Json Manager::submit(const Json& request) {
-    if (draining) throw Failure("draining",restart ? "Manager is restarting. Submit again after ready." :
-                                      "Manager is shutting down. Start it again before submitting new tasks.");
-    if (!ready) throw Failure("starting","Wait for Manager to finish checking the enabled CLIs.");
+Json Supervisor::submit(const Json& request) {
+    if (draining) throw Failure("draining",restart ? "Supervisor is restarting. Submit again after ready." :
+                                      "Supervisor is shutting down. Start it again before submitting new tasks.");
+    if (!ready) throw Failure("starting","Wait for Supervisor to finish checking the enabled CLIs.");
     fields(request,{"operation","id","cli","options","priority","exclusive"});
     Task task;
     task.id = text(request,"id");
@@ -201,7 +201,7 @@ Json Manager::submit(const Json& request) {
     return item;
 }
 
-void Manager::recordSubmission(const Task& task) {
+void Supervisor::recordSubmission(const Task& task) {
     auto event = task.info();
     if (!config.queue) event["state"] = "accepted";
     event["event"] = config.queue ? "queued" : "accepted";

@@ -1,4 +1,4 @@
-#include "manager.hpp"
+#include "supervisor.hpp"
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
@@ -8,7 +8,7 @@
 
 extern char** environ;
 
-namespace manager {
+namespace supervisor {
 Json response(Json result) { return {{"result",std::move(result)},{"error",nullptr}}; }
 Json error(const string& id, const string& message) {
     return {{"result",nullptr},{"error",{{"id",id},{"message",message}}}};
