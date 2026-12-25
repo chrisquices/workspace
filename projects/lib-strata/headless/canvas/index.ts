@@ -1,3 +1,4 @@
+import { createMergedProperties } from "#headless/core/merge-properties.js";
 import { callConsumer, createErrorReporter, createNotifier, createReactiveConfig } from "lib-strata/headless/core";
 import type { ConfigUpdate } from "lib-strata/headless/core";
 import type { CanvasShapeChange, CanvasPulseConfig, CanvasAnnotationTextConfig, CanvasLabelEditing, CanvasAnnotation, CanvasAnnotationObstacle, CanvasAnnotationIndex, CanvasAnnotationLayout, CanvasAnnotationCache, CanvasAnnotationPlacement, CanvasShapeLabel, CanvasOverlapFailure, CanvasOverlapBudget, CanvasPolygonGeometry, CanvasEllipseGeometry, CanvasPolygonMergeSegment, CanvasLineSegment, CanvasLineGraphEdge, CanvasLineGraphStep, CanvasLineFace, CanvasLineTopology, CanvasMeasurementConfig, CanvasMeasurementUnit, CanvasMeasurement, CanvasTool, CanvasHandle, CanvasInteraction, CanvasPoint, CanvasStrokePoint, CanvasStrokePaintCache, CanvasBounds, CanvasCamera, CanvasStyle, CanvasShapesConfig, CanvasConfigSnapshot, CanvasBinding, CanvasShape, CanvasShapeConfig, CanvasShapeUpdate, CanvasGroup, CanvasDocumentInput, CanvasSerializedDocument, CanvasSnapLine, CanvasState, CanvasExportOptions, CanvasOptions, CanvasReactiveConfig, CanvasConfigValues, CanvasEngine, CanvasSnapshot, CanvasGesture, CanvasLineDraft, CanvasPolygonIntersection, CanvasPolygonSplit } from "#headless/canvas/types.js";
@@ -1255,11 +1256,9 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 return value !== undefined;
             }),
         );
-        const next = {
-            ...shape,
-            ...defined,
+        const next = createMergedProperties(shape, defined, {
             style: getUpdatedStyle(shape.style, changes.style),
-        };
+        });
 
         if (changes.points === undefined && (changes.width !== undefined || changes.height !== undefined)) {
             next.points = shape.points.map(function (point) {
@@ -1845,14 +1844,12 @@ export function createCanvas(options: CanvasOptions): CanvasEngine {
                 }
             }
 
-            const parsed = parseShape({
-                ...shape,
-                style: {
-                    ...shape.style,
+            const parsed = parseShape(createMergedProperties(shape, {
+                style: createMergedProperties(shape.style, {
                     textColor: shape.style.textColor === undefined ? shape.style.stroke : shape.style.textColor,
-                },
+                }),
                 label: shape.label === undefined || (typeof shape.label === "string" && !shape.label.trim()) ? "Label" : shape.label,
-            });
+            }));
 
             if (ids.has(parsed.id)) {
                 throw new TypeError(`createCanvas: document shape ids must be unique.`);

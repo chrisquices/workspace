@@ -1,3 +1,4 @@
+import { createMergedProperties } from "#headless/core/merge-properties.js";
 import { getNumber, getRecord, validateKeys } from "#headless/partigen/geometry.js";
 import { getPartigenMatrixProduct, getPartigenSceneFrame, parsePartigenScene } from "#headless/partigen/scene.js";
 import type { PartigenCharacterAbilities, PartigenMatrix, PartigenPoint, PartigenPreparedCharacter, PartigenPreparedScene, PartigenRenderPart } from "#headless/partigen/types.js";
@@ -96,9 +97,7 @@ export function parsePartigenDefinition(input: unknown): PartigenPreparedScene {
         const parts = rawParts.map(function (part, index) {
             const patch = patches.get(index);
 
-            const result = {
-                ...part,
-            };
+            const result = createMergedProperties(part);
 
             if (patch?.paths !== undefined) {
                 result.paths = patch.paths;
@@ -110,12 +109,11 @@ export function parsePartigenDefinition(input: unknown): PartigenPreparedScene {
 
             return result;
         });
-        const prepared = parsePartigenScene({
-            ...model,
+        const prepared = parsePartigenScene(createMergedProperties(model, {
             target: {
                 parts: parts,
             },
-        });
+        }));
 
         for (let index = 0; index < scene.parts.length; index++) {
             const basePaths = scene.parts[index].paths;

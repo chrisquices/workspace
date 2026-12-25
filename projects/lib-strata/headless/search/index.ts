@@ -1,3 +1,4 @@
+import { createMergedProperties } from "#headless/core/merge-properties.js";
 import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
 import type { SearchReactiveConfig } from "#headless/search/types.js";
 import type { ConfigUpdate } from "lib-strata/headless/core";
@@ -1876,9 +1877,7 @@ function createFieldSnapshot(field: SearchConfigFields<unknown>["fields"][number
 function createItemSnapshot<T>(item: SearchItem<T>): SearchItem<T> {
     const snapshot: SearchItem<T> = {
         id: item.id,
-        fields: {
-            ...item.fields,
-        },
+        fields: createMergedProperties(item.fields),
         data: item.data,
     };
 

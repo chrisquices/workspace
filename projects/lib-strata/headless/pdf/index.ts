@@ -1,3 +1,4 @@
+import { createMergedProperties } from "#headless/core/merge-properties.js";
 import { callConsumer, createErrorReporter, createNotifier, captureEngineConfig, createEngineConfig } from "lib-strata/headless/core";
 import type { PdfReactiveConfig, PdfConfigInputFields } from "#headless/pdf/types.js";
 import type { ConfigUpdate } from "lib-strata/headless/core";
@@ -287,7 +288,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
         viewport: viewport,
         keyboardShortcutsEnabled: keyboardShortcuts,
         password: password,
-        httpHeaders: httpHeaders ? { ...httpHeaders } : undefined,
+        httpHeaders: httpHeaders ? createMergedProperties(httpHeaders) : undefined,
         withCredentials: withCredentials,
         pixelRatio: pixelRatio,
         maxCanvasPixels: maxCanvasPixels,
@@ -881,7 +882,7 @@ export function createPdf(options: PdfOptions): PdfEngine {
 
         try {
             const response = await resolveOperation(defaultView.fetch(new URL(source as string, ownerDocument.baseURI).href, {
-                headers: configValues.httpHeaders ? { ...configValues.httpHeaders } : undefined,
+                headers: configValues.httpHeaders ? createMergedProperties(configValues.httpHeaders) : undefined,
                 credentials: configValues.withCredentials ? "include" : "same-origin",
                 signal: request.signal,
             }));
