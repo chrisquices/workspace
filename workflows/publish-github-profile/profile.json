@@ -83,75 +83,87 @@
       "logoUrl": "https://avatars.githubusercontent.com/u/32097581?v=4&s=96"
     }
   ],
-  "categories": [
+  "apps": [
     {
-      "category": "Apps",
-      "items": []
+      "name": "Paragon",
+      "logoUrl": ".github/profile/paragon.png",
+      "description": "Organizes files and media offline on macOS."
     },
     {
-      "category": "CLI Tools",
-      "items": [
-        {
-          "project": "cli-bgone",
-          "name": "BGone",
-          "description": "Offline image background removal",
-          "logoUrl": "projects/cli-bgone/src/img/logo.svg"
-        },
-        {
-          "project": "cli-frametag",
-          "name": "FrameTag",
-          "description": "Offline image and video tagging",
-          "logoUrl": "projects/cli-frametag/src/img/logo.svg"
-        },
-        {
-          "project": "cli-greymatter",
-          "name": "GreyMatter",
-          "description": "Offline visual, text and sound embeddings",
-          "logoUrl": "projects/cli-greymatter/src/img/logo.svg"
-        },
-        {
-          "project": "cli-hearsay",
-          "name": "HearSay",
-          "description": "Offline speech recognition and text-to-speech",
-          "logoUrl": "projects/cli-hearsay/src/img/logo.svg"
-        },
-        {
-          "project": "cli-lookalike",
-          "name": "LookAlike",
-          "description": "Offline duplicate file detection and comparison",
-          "logoUrl": "projects/cli-lookalike/src/img/logo.svg"
-        },
-        {
-          "project": "cli-metamorph",
-          "name": "MetaMorph",
-          "description": "Offline file metadata editing",
-          "logoUrl": "projects/cli-metamorph/src/img/logo.svg"
-        },
-        {
-          "project": "cli-sneakpeek",
-          "name": "SneakPeek",
-          "description": "Offline file previews",
-          "logoUrl": "projects/cli-sneakpeek/src/img/logo.svg"
-        },
-        {
-          "project": "cli-superlint",
-          "name": "Superlint",
-          "description": "Workspace, project and skill linting",
-          "logoUrl": "projects/cli-superlint/src/img/logo.svg"
-        },
-        {
-          "project": "cli-supermotion",
-          "name": "SuperMotion",
-          "description": "Local video enhancement and stabilization",
-          "logoUrl": "projects/cli-supermotion/src/img/logo.svg"
-        },
-        {
-          "project": "cli-supervisor",
-          "name": "Supervisor",
-          "description": "Local CLI job scheduling and live progress",
-          "logoUrl": "projects/cli-supervisor/src/img/logo.svg"
-        }
-      ]
+      "name": "Other apps",
+      "logoUrl": ".github/profile/other-apps.svg",
+      "placeholder": true,
+      "description": "Can run the same local tools through Supervisor."
+    }
+  ],
+  "infrastructure": [
+    {
+      "project": "cli-superlint",
+      "name": "Superlint",
+      "description": "Checks workspace rules and applies fixes.",
+      "logoUrl": "projects/cli-superlint/src/img/logo.svg"
+    },
+    {
+      "name": "Workspace",
+      "logoUrl": ".github/profile/workspace.svg",
+      "highlight": true,
+      "description": "One repository for projects, skills and workflows."
+    },
+    {
+      "project": "cli-supervisor",
+      "name": "Supervisor",
+      "description": "Schedules CLI jobs and streams live progress.",
+      "logoUrl": "projects/cli-supervisor/src/img/logo.svg"
+    }
+  ],
+  "tools": [
+    {
+      "project": "cli-greymatter",
+      "name": "GreyMatter",
+      "description": "Lets apps search media by meaning with phrases like “a train at night.”",
+      "logoUrl": "projects/cli-greymatter/src/img/logo.svg"
+    },
+    {
+      "project": "cli-lookalike",
+      "name": "LookAlike",
+      "description": "Finds duplicate files even after resizing or format changes.",
+      "logoUrl": "projects/cli-lookalike/src/img/logo.svg"
+    },
+    {
+      "project": "cli-frametag",
+      "name": "FrameTag",
+      "description": "Tags images and videos by subject, character and visual style.",
+      "logoUrl": "projects/cli-frametag/src/img/logo.svg"
+    },
+    {
+      "project": "cli-metamorph",
+      "name": "MetaMorph",
+      "description": "Reads and edits file metadata and extracts cover art.",
+      "logoUrl": "projects/cli-metamorph/src/img/logo.svg"
+    },
+    {
+      "project": "cli-sneakpeek",
+      "name": "SneakPeek",
+      "description": "Creates thumbnails, video previews and audio waveforms.",
+      "logoUrl": "projects/cli-sneakpeek/src/img/logo.svg"
+    },
+    {
+      "project": "cli-supermotion",
+      "name": "SuperMotion",
+      "description": "Upscales video, reduces camera shake and smooths motion.",
+      "logoUrl": "projects/cli-supermotion/src/img/logo.svg"
+    },
+    {
+      "project": "cli-bgone",
+      "name": "BGone",
+      "description": "Removes the background from photos and illustrations.",
+      "logoUrl": "projects/cli-bgone/src/img/logo.svg"
+    },
+    {
+      "project": "cli-hearsay",
+      "name": "HearSay",
+      "description": "Transcribes speech from a microphone and reads text aloud.",
+      "logoUrl": "projects/cli-hearsay/src/img/logo.svg"
     }
   ]
 }
