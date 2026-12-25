@@ -54,7 +54,16 @@ Redirect output for JSON. Exit codes are 0 for success, 1 for violations or inco
 
 ## 3. Installation
 
-Run `./build.sh` from the project folder. The executable in `dist/` can then be copied to a directory on your PATH.
+Build Superlint in `workspace/projects/cli-superlint`. The build registers the folders directly inside `workspace/projects` and `workspace/skills`. Both directories must exist, even if `skills` is empty.
+
+```bash
+mkdir -p workspace/projects workspace/skills
+git clone https://github.com/chrisquices/cli-superlint.git workspace/projects/cli-superlint
+cd workspace/projects/cli-superlint
+./build.sh
+```
+
+You can copy `dist/superlint` to a directory on your PATH. Rebuild after adding or renaming a project or skill.
 
 ```bash
 chmod +x ./dist/superlint

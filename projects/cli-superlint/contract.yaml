@@ -8,7 +8,7 @@ metadata:
     Project checks run first, followed by project type and then target-specific checks. Each group sees the previous group's fixes. Skill checks run only on the selected skill. Only run on trusted targets. Checks may execute project binaries and boot Laravel.
 
     Redirect output for JSON. Exit codes are 0 for success, 1 for violations or incomplete checks, 2 for unsupported targets or arguments and 3 for unreadable paths.
-  is_public_repo: false
+  is_public_repo: true
   tech_stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
@@ -20,7 +20,17 @@ metadata:
     build:
       - Apple silicon, macOS 26 or later, Xcode Command Line Tools and Python 3.9+ with pip.
       - Internet access to download pinned build dependencies.
-  how-to-install: Run `./build.sh` from the project folder. The executable in `dist/` can then be copied to a directory on your PATH.
+  how-to-install: |-
+    Build Superlint in `workspace/projects/cli-superlint`. The build registers the folders directly inside `workspace/projects` and `workspace/skills`. Both directories must exist, even if `skills` is empty.
+
+    ```bash
+    mkdir -p workspace/projects workspace/skills
+    git clone https://github.com/chrisquices/cli-superlint.git workspace/projects/cli-superlint
+    cd workspace/projects/cli-superlint
+    ./build.sh
+    ```
+
+    You can copy `dist/superlint` to a directory on your PATH. Rebuild after adding or renaming a project or skill.
 
 commands:
   build:

@@ -140,6 +140,12 @@
           "logoUrl": "projects/cli-sneakpeek/src/img/logo.svg"
         },
         {
+          "project": "cli-superlint",
+          "name": "Superlint",
+          "description": "Workspace, project and skill linting",
+          "logoUrl": "projects/cli-superlint/src/img/logo.svg"
+        },
+        {
           "project": "cli-supermotion",
           "name": "SuperMotion",
           "description": "Local video enhancement and stabilization",
