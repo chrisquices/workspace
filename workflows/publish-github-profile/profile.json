@@ -83,36 +83,41 @@
       "logoUrl": "https://avatars.githubusercontent.com/u/32097581?v=4&s=96"
     }
   ],
+  "labels": {
+    "apps": "Apps",
+    "infrastructure": "Development & Automation",
+    "tools": "Agent & CLI Tools"
+  },
   "apps": [
     {
       "name": "Paragon",
       "logoUrl": ".github/profile/paragon.png",
-      "description": "Organizes files and media offline on macOS."
+      "description": "Your personal automation toolkit for macOS."
     },
     {
-      "name": "Other apps",
+      "name": "?",
       "logoUrl": ".github/profile/other-apps.svg",
       "placeholder": true,
-      "description": "Can run the same local tools through Supervisor."
+      "description": "Whatever I build next."
     }
   ],
   "infrastructure": [
     {
       "project": "cli-superlint",
       "name": "Superlint",
-      "description": "Checks workspace rules and applies fixes.",
+      "description": "Enforces coding standards so AI agents write code that fits each project.",
       "logoUrl": "projects/cli-superlint/src/img/logo.svg"
     },
     {
       "name": "Workspace",
       "logoUrl": ".github/profile/workspace.png",
       "highlight": true,
-      "description": "One repository for projects, skills and workflows."
+      "description": "Where I build my apps, the tools they use and the skills my agents follow."
     },
     {
       "project": "cli-supervisor",
       "name": "Supervisor",
-      "description": "Schedules CLI jobs and streams live progress.",
+      "description": "Manage all the tools below, set priorities and track progress in real time.",
       "logoUrl": "projects/cli-supervisor/src/img/logo.svg"
     }
   ],
@@ -120,49 +125,49 @@
     {
       "project": "cli-greymatter",
       "name": "GreyMatter",
-      "description": "Lets apps search media by meaning with phrases like “a train at night.”",
+      "description": "Find photos, videos and sounds with a phrase like “a train at night.”",
       "logoUrl": "projects/cli-greymatter/src/img/logo.svg"
     },
     {
       "project": "cli-lookalike",
       "name": "LookAlike",
-      "description": "Finds duplicate files even after resizing or format changes.",
+      "description": "Find duplicate files even if they’ve been renamed, resized or converted.",
       "logoUrl": "projects/cli-lookalike/src/img/logo.svg"
     },
     {
       "project": "cli-frametag",
       "name": "FrameTag",
-      "description": "Tags images and videos by subject, character and visual style.",
+      "description": "Automatically tag images and videos by subject, character and art style.",
       "logoUrl": "projects/cli-frametag/src/img/logo.svg"
     },
     {
       "project": "cli-metamorph",
       "name": "MetaMorph",
-      "description": "Reads and edits file metadata and extracts cover art.",
+      "description": "Remove GPS data from photos, read saved AI prompts and swap cover art.",
       "logoUrl": "projects/cli-metamorph/src/img/logo.svg"
     },
     {
       "project": "cli-sneakpeek",
       "name": "SneakPeek",
-      "description": "Creates thumbnails, video previews and audio waveforms.",
+      "description": "Skim videos, sample audio and preview documents without opening each file.",
       "logoUrl": "projects/cli-sneakpeek/src/img/logo.svg"
     },
     {
       "project": "cli-supermotion",
       "name": "SuperMotion",
-      "description": "Upscales video, reduces camera shake and smooths motion.",
+      "description": "Upscale video to 4K and convert 30 fps footage to 60 or even 120 fps.",
       "logoUrl": "projects/cli-supermotion/src/img/logo.svg"
     },
     {
       "project": "cli-bgone",
       "name": "BGone",
-      "description": "Removes the background from photos and illustrations.",
+      "description": "Remove the background from a photo and save a transparent cutout.",
       "logoUrl": "projects/cli-bgone/src/img/logo.svg"
     },
     {
       "project": "cli-hearsay",
       "name": "HearSay",
-      "description": "Transcribes speech from a microphone and reads text aloud.",
+      "description": "Talk to your AI agent, hear its replies and interrupt it mid-sentence.",
       "logoUrl": "projects/cli-hearsay/src/img/logo.svg"
     }
   ]

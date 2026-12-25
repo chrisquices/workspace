@@ -83,6 +83,10 @@ def summary(lines, x, y):
                      for i, line in enumerate(lines))
 
 
+def section_label(label, top):
+    return f'<text class="section" x="-410" y="{top - 16}" text-anchor="start">{escape(label)}</text>'
+
+
 def app_card(item, lines, x, y, height):
     placeholder = item.get("placeholder", False)
     size = 34 if placeholder else 60
@@ -123,23 +127,26 @@ def diagram(profile):
     # The vertical centerline is x=0. Each tool pair adds one branch and one row.
     margin = 10
     gap = 16
+    labels = profile["labels"]
     apps, app_height = row(profile["apps"], 25, 128)
     middle, middle_height = row(profile["infrastructure"], 28, 66)
     if len(middle) != 3:
         raise ValueError("Expected a central workspace and one infrastructure card on each side.")
     width = max(840, len(apps) * 308)
-    fork = margin + app_height + 32
+    app_top = margin + 30
+    fork = app_top + app_height + 32
     top = fork + 28
     bottom = top + middle_height
-    parts = [connector(f"M0 {top}V{fork}")]
+    parts = [section_label(labels["apps"], app_top), connector(f"M0 {top}V{fork}")]
     for i, (item, lines) in enumerate(apps):
         x = (2 * i + 1 - len(apps)) * 154
-        parts.append(app_card(item, lines, x, margin, app_height))
+        parts.append(app_card(item, lines, x, app_top, app_height))
         end = x - 14 if x > 0 else x + 14
         bend = f"H{end}Q{x} {fork} {x} {fork-14}" if x else ""
         parts.append(connector(f"M0 {fork}{bend}V{fork-24}", arrow=True))
     parts.append(f'<circle class="joint" cy="{fork}" r="4"/>')
 
+    parts.append(section_label(labels["infrastructure"], top))
     for x, (item, lines) in zip((-294, 0, 294), middle):
         parts.append(infrastructure_card(item, lines, x, top, middle_height))
     for side in (-1, 1):
@@ -147,8 +154,12 @@ def diagram(profile):
 
     y = bottom
     tools = profile["tools"]
+    if tools:
+        y += 52
+        parts.append(section_label(labels["tools"], y))
     for i in range(0, len(tools), 2):
-        y += gap if i else 42
+        if i:
+            y += gap
         pair, height = row(tools[i:i+2], 38, 62)
         center = y + height/2
         for x, (item, lines) in zip((-410, 34), pair):
@@ -164,7 +175,7 @@ def diagram(profile):
     return f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
     width="{width}" height="{height}" viewBox="{-width//2} 0 {width} {height}" role="img" aria-labelledby="title desc"
     font-family="{FONT}" font-size="17" text-anchor="middle">
-  <title id="title">Workspace, apps and CLI tools</title>
+  <title id="title">Apps, development, automation and agent tools</title>
   <desc id="desc">{escape(description)}</desc>
   <style>
     .app, .tool, .placeholder {{ fill: #fff; stroke: #d1d9e0; }}
@@ -173,6 +184,7 @@ def diagram(profile):
     .backplate {{ fill: #1a3049; }}
     .card {{ fill: #f6f8fa; stroke: #d1d9e0; }}
     .hub {{ fill: #eaf4ff; stroke: #54a3f7; stroke-width: 1.5; }}
+    .section {{ fill: #0969da; font-size: 13px; font-weight: 600; letter-spacing: .5px; }}
     .name {{ fill: #1f2328; font-weight: 600; }}
     .summary {{ fill: #505c69; font-size: 14px; }}
     .wire, .head {{ fill: none; stroke: #5799d7; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }}
@@ -183,6 +195,7 @@ def diagram(profile):
       .placeholder {{ stroke: #656c76; }}
       .card {{ fill: #161b22; stroke: #3d444d; }}
       .hub {{ fill: #11253c; stroke: #58a6ff; }}
+      .section {{ fill: #79c0ff; }}
       .name {{ fill: #f0f6fc; }}
       .summary {{ fill: #b1bac4; }}
       .joint {{ fill: #0d1117; stroke: #79c0ff; }}
@@ -222,7 +235,7 @@ def render(profile):
 
     files["workspace.svg"] = diagram(profile)
     sections.append("---")
-    sections.append(centered(['<img src="./workspace.svg" alt="Workspace connects CLI tools to Paragon and other apps.">']))
+    sections.append(centered(['<img src="./workspace.svg" alt="Workspace connects Paragon, a personal automation toolkit, to agent and CLI tools.">']))
 
     # GitHub does not expose individual links inside an embedded SVG.
     links = {}
