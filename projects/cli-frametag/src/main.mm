@@ -32,7 +32,7 @@ struct Match {
 using Tags=std::unordered_map<std::string,Match>;
 
 struct Options {
-    std::vector<fs::path> paths;
+    fs::path input;
     bool recursive;
     int threshold;
     Categories categories;
@@ -65,7 +65,7 @@ Categories parseCategories(std::string_view list) {
 }
 
 Options options(const cli_contract::Input& input) {
-    Options args{{input.operands.begin(), input.operands.end()}, input.recursive(),
+    Options args{input.input(), input.recursive(),
                  static_cast<int>(input.threshold()), parseCategories(input.categories()), input.grouped()};
     if (const char* device=std::getenv("FRAMETAG_DEVICE")) {
         if (std::string_view(device)=="cpu") return args;
@@ -338,19 +338,15 @@ void reportError(std::string_view id, std::string_view message, const fs::path* 
 int run(const cli_contract::Input& request) {
     auto start=Clock::now();
     auto args=options(request);
-    bool jsonl=args.paths.size()>1;
+    std::error_code ec;
+    const bool directory=fs::is_directory(args.input,ec);
     std::vector<Input> inputs;
-    for (const auto& path:args.paths) {
-        std::error_code ec;
-        if (!fs::is_directory(path,ec)) {
-            inputs.push_back({path,{}});
-            continue;
-        }
-        jsonl=true;
-        auto first=inputs.size();
-        collect(path,args.recursive,inputs);
-        if (inputs.size()==first) inputs.push_back({path,"No supported media files found."});
-        std::sort(inputs.begin()+first,inputs.end(),naturalLess);
+    if (directory) {
+        collect(args.input,args.recursive,inputs);
+        if (inputs.empty()) inputs.push_back({args.input,"No supported media files found."});
+        std::sort(inputs.begin(),inputs.end(),naturalLess);
+    } else {
+        inputs.push_back({args.input,{}});
     }
     std::cerr << std::fixed << std::setprecision(3);
     Tagger tagger(args);
@@ -366,7 +362,7 @@ int run(const cli_contract::Input& request) {
         }
         std::ostringstream out;
         out << R"({"result":{)";
-        if (jsonl) {
+        if (directory) {
             out << R"("file":)";
             writeString(out,input.path.native());
             out << ',';

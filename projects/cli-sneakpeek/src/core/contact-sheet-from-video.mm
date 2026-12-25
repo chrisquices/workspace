@@ -50,10 +50,10 @@ bool timestamp(CGContextRef context, CTFontRef font, double seconds, double widt
 }
 
 Response SneakPeek::run_contact_sheet_from_video(
-    arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    arg_operation<Text> operation, arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
     arg_tile_width<Dimension> width, arg_tile_height<Dimension> height, arg_fit<Text> fit, arg_quality<Integer> quality,
     arg_tile_rows<Integer> rows, arg_tile_columns<Integer> columns, arg_include_timestamps<bool> timestamps) {
-    StaticPreview preview{input, output, overwrite, type, {width.value}, {height.value}, fit, quality,
+    StaticPreview preview{input, output, overwrite, operation, {width.value}, {height.value}, fit, quality,
                           constants_contact_sheet_from_video::auto_longest_edge};
     if (auto error = preview.prepare()) return *error;
     VideoReader video(preview);

@@ -49,10 +49,10 @@ std::optional<Response> encode_sample(AudioReader& audio, Cuts cuts, int bitrate
 }
 
 Response SneakPeek::run_sample_from_audio(
-    arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    arg_operation<Text> operation, arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
     arg_start_time<double> start, arg_end_time<double> end, arg_bitrate<Integer> bitrate,
     arg_cut_count<Integer> count, arg_cut_duration<double> duration) {
-    Preview preview{input, output, overwrite, type};
+    Preview preview{input, output, overwrite, operation};
     if (auto error = preview.prepare()) return *error;
     const Cuts cuts{start.value, end.value, count.value, duration.value};
     if (auto error = cuts.validate()) return *error;
@@ -67,7 +67,7 @@ Response SneakPeek::run_sample_from_audio(
     };
     if (auto error = files.stage(path.filename(), generate)) return *error;
     if (auto error = files.publish()) return *error;
-    return Response::success({{"type", type.value}, {"input", input.value}, {"format", "mp3"},
+    return Response::success({{"type", operation.value}, {"input", input.value}, {"format", "mp3"},
                               {"outputs", {output.value}}});
 }
 

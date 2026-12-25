@@ -7,7 +7,7 @@ void ban_duplicate_option_names_within_a_command(Project &p) {
     Names common, current;
     bool group = false;
     for (auto &row : p.section("Options")) {
-        if (row.starts_with("When --type \"")) {
+        if (row.starts_with("When --operation \"")) {
             current = common;
             group = true;
         }

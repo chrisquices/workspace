@@ -84,9 +84,8 @@ const J *lookup(const J &tree, const string &field);
 void put(J &tree, const string &field, const J &value);
 
 struct Options {
-    string op = "read", output, revision, file, from, role;
+    string op, input, destination, output, revision, file, from, role;
     optional<string> json, value;
-    vector<string> paths;
     string field;
     int parallel = 1;
     bool raw = false, recursive = false, stdinMode = false, dryRun = false;

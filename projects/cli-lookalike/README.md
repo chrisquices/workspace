@@ -76,16 +76,16 @@ Build LookAlike.
 ./build.sh
 ```
 
-Supply every option for the selected operation in the order shown in [Examples](#43-examples).
+Start with `--operation`. Supply every option for the selected operation in the order shown in [Examples](#43-examples).
 
-- `extract` produces one fingerprint per file. Redirect standard output to a JSON Lines catalog.
-- `compare` requires exactly two files or saved fingerprint records.
-- `scan` groups related files. Each input ID must be unique. Set `--progress true` only for original files.
-- `match` compares incoming files or saved fingerprints against the catalog specified by `--against`.
+- `--operation extract` produces one fingerprint per file. Redirect standard output to a JSON Lines catalog.
+- `--operation compare` compares two files with `--input` and `--against`. For saved fingerprints, supply two single-record catalogs or one two-record catalog with `--input`.
+- `--operation scan` groups related files. Each input ID must be unique. Set `--progress true` only for original files.
+- `--operation match` compares incoming files or saved fingerprints against the catalog specified by `--against`.
 
 **Input and saved fingerprints**
 
-Folders are scanned recursively. LookAlike skips `.DS_Store`. With `--stdin true`, send one UTF-8 JSON object per line, such as `{"id":"42","path":"photo.jpg"}`, then close the stream. IDs must be nonempty and at most 8192 bytes. Each line is limited to 32 MB.
+Use `--input` for one file or folder. Folders are scanned recursively. LookAlike skips `.DS_Store`. To stream original files, replace the input paths with `--stdin true`, send one UTF-8 JSON object per line, such as `{"id":"42","path":"photo.jpg"}`, then close the stream. IDs must be nonempty and at most 8192 bytes. Each line is limited to 32 MB.
 
 For `--fingerprints true` and reference catalogs, keep the complete successful JSON lines from `extract`, including the outer `result` and `error` fields. Resolve failed files before using a catalog. Saved fingerprints never reopen originals. Regenerate incompatible records from their source files.
 
@@ -100,7 +100,7 @@ Each fingerprint includes its file ID, byte count, media type and a list of part
 
 **Output**
 
-Each JSON line contains a `result` object and null `error`, or a null `result` and an `error` object with `id` and `message`. Extraction failures identify the input with `file_id`. Result types are `fingerprint`, `progress`, `comparison`, `group` and `notices`. The threshold controls grouping and matching. Classification boundaries stay fixed.
+Each JSON line contains a `result` object and null `error`, or a null `result` and an `error` object with `id` and `message`. Extraction failures identify the input with `file_id`. Result types are `fingerprint`, `progress`, `comparison` and `group`. The threshold controls grouping and matching. Classification boundaries stay fixed.
 
 LookAlike writes JSON Lines to standard output. A scan with no matches produces no group rows. If A matches B and B matches C, all three belong together. The group also includes the A–C comparison even if that score falls below the cutoff.
 
@@ -119,9 +119,9 @@ Exit codes are `0` for success, `1` for failure, `2` for usage errors and `3` fo
 
 **Reviewing differences**
 
-Run `scan` once on the originals. Each group contains `members` and a `comparisons` array with every pair in input order. Eight files give you 28 comparisons. Select a pair by its `left` and `right` IDs to switch between files without another call. Large groups take more time and memory because the number of pairs grows quadratically.
+Run `--operation scan` once on the originals. Each group contains `members` and a `comparisons` array with every pair in input order. Eight files give you 28 comparisons. Select a pair by its `left` and `right` IDs to switch between files without another call. Large groups take more time and memory because the number of pairs grows quadratically.
 
-Use `compare` to check just two files. Both commands include three arrays alongside each pair’s score. An empty array means there was nothing to report for that part of the comparison.
+Use `--operation compare` to check just two files. Both commands include three arrays alongside each pair’s score. An empty array means there was nothing to report for that part of the comparison.
 
 ```json
 {
@@ -189,15 +189,53 @@ Print the CLI contract as JSON.
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Parameters</strong></summary>
+<summary><strong>Shared parameters</strong></summary>
 
+- `--operation` (string) — Choose extract, compare, scan or match.
+
+</details>
+
+<details>
+<summary><strong>--operation extract</strong></summary>
+
+- `--input` (string) — Path to one file or directory.
+- `--stdin` (boolean) — Read JSON Lines from standard input instead of paths.
+- `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
+
+</details>
+
+<details>
+<summary><strong>--operation compare</strong></summary>
+
+- `--input` (file-path) — First file or saved fingerprint catalog.
+- `--against` (file-path) — Second file or single-record catalog.
+- `--stdin` (boolean) — Read JSON Lines from standard input instead of paths.
+- `--fingerprints` (boolean) — Read saved fingerprint records instead of original files.
+- `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
+
+</details>
+
+<details>
+<summary><strong>--operation scan</strong></summary>
+
+- `--input` (string) — Path to one file, directory or saved fingerprint catalog.
+- `--stdin` (boolean) — Read JSON Lines from standard input instead of paths.
+- `--fingerprints` (boolean) — Read saved fingerprint records instead of original files.
 - `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
 - `--threshold` (number) — Minimum score from 0 to 100 for a group or match.
-- `--against` (file-path) — Match against a JSON Lines catalog produced by extract.
-- `--fingerprints` (boolean) — Read saved fingerprint records instead of original files.
 - `--progress` (boolean) — Include ordered progress rows when scanning original files.
+
+</details>
+
+<details>
+<summary><strong>--operation match</strong></summary>
+
+- `--input` (string) — Path to one file, directory or saved fingerprint catalog.
 - `--stdin` (boolean) — Read JSON Lines from standard input instead of paths.
-- `--notices` (boolean) — Print bundled dependency licenses.
+- `--fingerprints` (boolean) — Read saved fingerprint records instead of original files.
+- `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
+- `--threshold` (number) — Minimum score from 0 to 100 for a group or match.
+- `--against` (file-path) — Path to the reference catalog produced by extract.
 
 </details>
 
@@ -207,7 +245,9 @@ Print the CLI contract as JSON.
 <summary><strong>Extract fingerprints from a folder</strong></summary>
 
 ```bash
-./dist/lookalike extract ./photos \
+./dist/lookalike \
+    --operation extract \
+    --input ./photos \
     --parallel 4
 ```
 
@@ -217,8 +257,24 @@ Print the CLI contract as JSON.
 <summary><strong>Compare two files</strong></summary>
 
 ```bash
-./dist/lookalike compare original.jpg edited.png \
+./dist/lookalike \
+    --operation compare \
+    --input original.jpg \
+    --against edited.png \
     --fingerprints false \
+    --parallel 1
+```
+
+</details>
+
+<details>
+<summary><strong>Compare two saved fingerprints from one catalog</strong></summary>
+
+```bash
+./dist/lookalike \
+    --operation compare \
+    --input pair.jsonl \
+    --fingerprints true \
     --parallel 1
 ```
 
@@ -228,7 +284,9 @@ Print the CLI contract as JSON.
 <summary><strong>Scan a folder for duplicates</strong></summary>
 
 ```bash
-./dist/lookalike scan ./photos \
+./dist/lookalike \
+    --operation scan \
+    --input ./photos \
     --fingerprints false \
     --parallel 4 \
     --threshold 85 \
@@ -241,7 +299,9 @@ Print the CLI contract as JSON.
 <summary><strong>Match a file against saved fingerprints</strong></summary>
 
 ```bash
-./dist/lookalike match new.jpg \
+./dist/lookalike \
+    --operation match \
+    --input new.jpg \
     --fingerprints false \
     --parallel 1 \
     --threshold 80 \
@@ -254,7 +314,9 @@ Print the CLI contract as JSON.
 <summary><strong>Scan a saved fingerprint catalog</strong></summary>
 
 ```bash
-./dist/lookalike scan library.jsonl \
+./dist/lookalike \
+    --operation scan \
+    --input library.jsonl \
     --fingerprints true \
     --parallel 1 \
     --threshold 90 \
@@ -267,19 +329,10 @@ Print the CLI contract as JSON.
 <summary><strong>Extract fingerprints from standard input</strong></summary>
 
 ```bash
-./dist/lookalike extract \
+./dist/lookalike \
+    --operation extract \
     --stdin true \
     --parallel 1
-```
-
-</details>
-
-<details>
-<summary><strong>Read dependency notices</strong></summary>
-
-```bash
-./dist/lookalike \
-    --notices true
 ```
 
 </details>

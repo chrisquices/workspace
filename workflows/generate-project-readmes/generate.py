@@ -25,11 +25,7 @@ ContractLoader.add_constructor("!jsonata", ContractLoader.construct_scalar)
 
 def format_example(data, sample):
     command = data["commands"][sample["command"]]["command"]
-    words = shlex.split(command)
-    if sample.get("subcommand"):
-        words.append(sample["subcommand"])
-    words.extend(sample.get("operands", []))
-    lines = [shlex.join(words)]
+    lines = [command]
     for name, value in sample.get("arguments", {}).items():
         if not re.fullmatch("[a-z][a-z0-9-]*", name) or not isinstance(value, (str, bool, int, float)):
             raise ValueError(f"Invalid argument in {sample['title']}: {name}")
@@ -64,8 +60,7 @@ def render(data):
     commands = data["commands"]
     run = commands["run"]
     samples = data["examples"]
-    if not any(sample["command"] == "run" and any(sample.get(key) for key in ("subcommand", "operands", "arguments"))
-               for sample in samples):
+    if not any(sample["command"] == "run" and sample.get("arguments") for sample in samples):
         raise ValueError("A concrete run example is required.")
     for name in ("build", "run", "help", "describe"):
         if not commands[name]["command"].strip() or not commands[name]["description"].strip():
@@ -127,17 +122,18 @@ def render(data):
         current.extend([spec["description"], code(spec["command"])])
     options = data["options"]
     common = [o for o in options if "name" in o]
-    groups = [o for o in options if "when-type" in o]
+    groups = [o for o in options if "when-operation" in o]
     if common or groups:
         subsection("Parameters")
     if common:
-        label = "Shared parameters" if groups else "Parameters"
+        label = "Shared parameters" if groups and "forms" not in data else "Parameters"
         current.append(details(label, flags(common)))
     for group in groups:
-        label = "--type " + group["when-type"]
+        label = "--operation " + group["when-operation"]
         if group.get("allowed-output-formats"):
             label += " → " + ", ".join(group["allowed-output-formats"])
-        current.append(details(label, flags(group["options"])))
+        current.append(details(label, flags(group["options"])) if group["options"]
+                       else f"`{label}` takes no additional parameters.")
     subsection("Examples")
     for sample in samples:
         body = code(format_example(data, sample))

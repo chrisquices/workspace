@@ -9,7 +9,7 @@ struct Preview {
     arg_input<Text> input;
     arg_output<Text> output;
     arg_overwrite_output<bool> overwrite;
-    arg_type<Text> type;
+    arg_operation<Text> operation;
     Descriptor file{-1};
     struct stat source{};
 

@@ -54,10 +54,10 @@ examples:
   - title: Create a thumbnail up to 640 pixels wide
     command: run
     arguments:
+      operation: static-from-image
       input: photo.jpg
       output: thumbnail.webp
       overwrite-output: false
-      type: static-from-image
       width: 640
       height: auto
       fit: contain
@@ -67,10 +67,10 @@ examples:
     command: run
     image: .github/previews/waveform.webp
     arguments:
+      operation: waveform-image-from-audio
       input: music.wav
       output: waveform.webp
       overwrite-output: false
-      type: waveform-image-from-audio
       width: 1200
       height: 120
       quality: 95
@@ -82,10 +82,10 @@ examples:
   - title: Capture a frame at 0.6 seconds
     command: run
     arguments:
+      operation: static-from-video
       input: lake.mp4
       output: lake.webp
       overwrite-output: false
-      type: static-from-video
       width: 640
       height: auto
       fit: contain
@@ -95,10 +95,10 @@ examples:
   - title: Make a timestamped contact sheet
     command: run
     arguments:
+      operation: contact-sheet-from-video
       input: lake.mp4
       output: sheet.webp
       overwrite-output: false
-      type: contact-sheet-from-video
       tile-width: 320
       tile-height: 180
       fit: contain
@@ -110,10 +110,10 @@ examples:
   - title: Animate the first six seconds
     command: run
     arguments:
+      operation: animated-from-video
       input: lake.mp4
       output: day-night.webp
       overwrite-output: false
-      type: animated-from-video
       width: 480
       height: auto
       fit: contain
@@ -127,10 +127,10 @@ examples:
   - title: Preview the first page of a PDF
     command: run
     arguments:
+      operation: static-from-document
       input: report.pdf
       output: cover.webp
       overwrite-output: false
-      type: static-from-document
       width: 600
       height: 800
       fit: contain
@@ -140,10 +140,10 @@ examples:
   - title: Save a ten-second MP3 sample
     command: run
     arguments:
+      operation: sample-from-audio
       input: recording.mp3
       output: sample.mp3
       overwrite-output: false
-      type: sample-from-audio
       start-time: 0
       end-time: 10
       bitrate: 192
@@ -151,6 +151,10 @@ examples:
       cut-duration: 10
 
 options:
+  - name: "operation"
+    description: "Select the preview operation."
+    type: "string"
+
   - name: "input"
     description: "Path to the source file."
     type: "file-path"
@@ -163,11 +167,7 @@ options:
     description: "Allow replacing an existing output file."
     type: "boolean"
 
-  - name: "type"
-    description: "Select the preview operation."
-    type: "string"
-
-  - when-type: "static-from-image"
+  - when-operation: "static-from-image"
     input-media-type: "image"
     allowed-output-formats: ["webp"]
     constants:
@@ -198,7 +198,7 @@ options:
         minimum: 1
         maximum: 100
 
-  - when-type: "static-from-video"
+  - when-operation: "static-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
     constants:
@@ -234,7 +234,7 @@ options:
         type: "number"
         minimum: 0
 
-  - when-type: "static-from-document"
+  - when-operation: "static-from-document"
     input-media-type: "document"
     allowed-output-formats: ["webp"]
     options:
@@ -266,7 +266,7 @@ options:
         type: "integer"
         minimum: 1
 
-  - when-type: "animated-from-video"
+  - when-operation: "animated-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
     constants:
@@ -305,7 +305,7 @@ options:
       - name: "end-time"
         description: "End time in seconds. Frames at or after this point are skipped."
         type: "number"
-        minimum: !jsonata options[`when-type`="animated-from-video"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-operation`="animated-from-video"].options[name="start-time"].value + 1
 
       - name: "cut-count"
         description: "Number of excerpts to distribute evenly across the selected range."
@@ -323,7 +323,7 @@ options:
         minimum: 1
         maximum: 60
 
-  - when-type: "animated-from-document"
+  - when-operation: "animated-from-document"
     input-media-type: "document"
     allowed-output-formats: ["webp"]
     options:
@@ -365,7 +365,7 @@ options:
         type: "number"
         minimum: 1
 
-  - when-type: "contact-sheet-from-video"
+  - when-operation: "contact-sheet-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
     constants:
@@ -411,7 +411,7 @@ options:
         description: "Show the time of each frame on its tile."
         type: "boolean"
 
-  - when-type: "sprite-sheet-from-video"
+  - when-operation: "sprite-sheet-from-video"
     input-media-type: "video"
     allowed-output-formats: ["webp"]
     constants:
@@ -458,7 +458,7 @@ options:
         type: "number"
         minimum: 1
 
-  - when-type: "waveform-image-from-audio"
+  - when-operation: "waveform-image-from-audio"
     input-media-type: "audio"
     allowed-output-formats: ["webp"]
     options:
@@ -488,7 +488,7 @@ options:
       - name: "end-time"
         description: "End time in seconds. Audio at or after this point is skipped."
         type: "number"
-        minimum: !jsonata options[`when-type`="waveform-image-from-audio"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-operation`="waveform-image-from-audio"].options[name="start-time"].value + 1
 
       - name: "waveform-color"
         description: "Waveform color in #RRGGBB or #RRGGBBAA format."
@@ -498,7 +498,7 @@ options:
         description: "Background color in #RRGGBB or #RRGGBBAA format."
         type: "hex-color"
 
-  - when-type: "waveform-data-from-audio"
+  - when-operation: "waveform-data-from-audio"
     input-media-type: "audio"
     allowed-output-formats: ["json"]
     options:
@@ -510,14 +510,14 @@ options:
       - name: "end-time"
         description: "End time in seconds. Audio at or after this point is skipped."
         type: "number"
-        minimum: !jsonata options[`when-type`="waveform-data-from-audio"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-operation`="waveform-data-from-audio"].options[name="start-time"].value + 1
 
       - name: "waveform-points"
         description: "Number of equal time intervals. Each point records the minimum and maximum amplitude in one interval."
         type: "integer"
         minimum: 1
 
-  - when-type: "sample-from-audio"
+  - when-operation: "sample-from-audio"
     input-media-type: "audio"
     allowed-output-formats: ["mp3"]
     options:
@@ -529,7 +529,7 @@ options:
       - name: "end-time"
         description: "End time in seconds. Audio at or after this point is skipped."
         type: "number"
-        minimum: !jsonata options[`when-type`="sample-from-audio"].options[name="start-time"].value + 1
+        minimum: !jsonata options[`when-operation`="sample-from-audio"].options[name="start-time"].value + 1
 
       - name: "bitrate"
         description: "Constant MP3 bitrate in kilobits per second."
@@ -546,7 +546,7 @@ options:
         type: "number"
         minimum: 1
 
-  - when-type: "artwork-from-audio"
+  - when-operation: "artwork-from-audio"
     input-media-type: "audio"
     allowed-output-formats: ["webp"]
     options:

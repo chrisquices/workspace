@@ -53,17 +53,7 @@ properties:
       properties:
         description: { $ref: '#/$defs/text' }
         command: { $ref: '#/$defs/text' }
-  forms:
-    type: array
-    minItems: 1
-    items:
-      type: object
-      additionalProperties: false
-      properties:
-        subcommand: { $ref: '#/$defs/name' }
-        operands: { $ref: '#/$defs/bullets' }
-        variadic: { type: boolean }
-        required-options: { $ref: '#/$defs/names' }
+  forms: { $ref: '#/$defs/forms' }
   examples:
     type: array
     minItems: 1
@@ -76,8 +66,6 @@ properties:
         command: { $ref: '#/$defs/name' }
         check-session: { type: boolean }
         image: { $ref: '#/$defs/text' }
-        subcommand: { $ref: '#/$defs/name' }
-        operands: { $ref: '#/$defs/bullets' }
         arguments:
           type: object
           minProperties: 1
@@ -119,12 +107,23 @@ $defs:
       allowed-literals:
         properties:
           type: { enum: [integer, number, boolean] }
+  forms:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items:
+      type: object
+      additionalProperties: false
+      required: [required-options]
+      properties:
+        required-options: { $ref: '#/$defs/names' }
   option-group:
     type: object
     additionalProperties: false
-    required: [when-type, options]
+    required: [when-operation, options]
     properties:
-      when-type: { $ref: '#/$defs/name' }
+      when-operation: { $ref: '#/$defs/name' }
+      forms: { $ref: '#/$defs/forms' }
       input-media-type: { $ref: '#/$defs/name' }
       allowed-output-formats: { $ref: '#/$defs/names' }
       constants:

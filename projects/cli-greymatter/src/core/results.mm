@@ -46,18 +46,19 @@ void embed(Json& result, Space space, Floats vector) {
     }
 }
 
-void query(const Options& options, const string& phrase) {
+void query(const string& phrase, bool visual, bool text, bool sound) {
     if (phrase.size()>16384) throw Invalid("Query exceeds 16 KiB");
     Network net;
     vector<Json> answers;
-    for (auto space: {Space::Visual,Space::Text,Space::Sound}) {
-        auto name=space==Space::Visual?"visual":space==Space::Text?"text":"sound";
-        if(options.only!="all" && options.only!=name) continue;
+    auto add = [&](Space space) {
         auto ids=tokenize(phrase,space);
         Json row={{"type","query"},{"tokens",ids.size()}};
         embed(row,space,net.words(space,std::move(ids)));
         answers.push_back(std::move(row));
-    }
+    };
+    if(visual) add(Space::Visual);
+    if(text) add(Space::Text);
+    if(sound) add(Space::Sound);
     // A failed query never leaves the caller with a partial set of spaces.
     for(auto& r:answers) emit(std::move(r));
 }

@@ -25,9 +25,9 @@ const AVPacket* cover_art(const AVFormatContext* input) {
 }
 
 Response SneakPeek::run_artwork_from_audio(
-    arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    arg_operation<Text> operation, arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
     arg_width<Integer> width, arg_height<Integer> height, arg_fit<Text> fit, arg_quality<Integer> quality) {
-    StaticPreview preview{input, output, overwrite, type, width, height, fit, quality};
+    StaticPreview preview{input, output, overwrite, operation, width, height, fit, quality};
     if (auto error = preview.open_input()) return *error;
     MediaDecoder audio;
     if (auto error = audio.open(preview, AVMEDIA_TYPE_AUDIO)) return *error;

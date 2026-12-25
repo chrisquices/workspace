@@ -149,6 +149,7 @@ inline bool assetPath(const string &path) {
 inline const Names folders = {"core", "helpers", "img", "models", "rules", "runtimes", "tools"};
 inline const Names rootFiles = {".gitignore", "README.md", "build.sh", "contract.yaml"};
 inline const string unknown = "--invalid-cli-project-option";
+inline const string positional = "unexpected-positional-argument";
 Strings flags(const string &entry);
 bool invocation(const string &entry, const string &executable);
 Json response(const string &text);

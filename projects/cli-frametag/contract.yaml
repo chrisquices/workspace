@@ -5,7 +5,7 @@ metadata:
   long_description: |-
     FrameTag identifies subjects, characters and visual styles in local media. PixAI processes still images. For video and animation, FrameTag samples frames and combines predictions from PixAI and WD. Both models run offline.
 
-    Each file produces one JSON line. Success returns `result.tags` and a null `error`. For directories and multiple inputs, `result.file` identifies the path. Failure returns a null `result` and an `error` with `id`, `message` and the file path when available. Progress and diagnostics go to standard error. Use `--categories` to select general, character, copyright, style, meta or rating tags. Set `FRAMETAG_DEVICE=cpu` to disable Metal.
+    Each file produces one JSON line. Success returns `result.tags` and a null `error`. For directory inputs, `result.file` identifies the path. Failure returns a null `result` and an `error` with `id`, `message` and the file path when available. Progress and diagnostics go to standard error. Use `--categories` to select general, character, copyright, style, meta or rating tags. Set `FRAMETAG_DEVICE=cpu` to disable Metal.
   is_public_repo: true
   tech_stack:
     - label: C++
@@ -28,7 +28,7 @@ commands:
     description: Build FrameTag.
     command: ./build.sh
   run:
-    description: Supply one or more files or directories.
+    description: Supply one file or directory with explicit tagging options.
     command: ./dist/frametag
   help:
     description: Show usage and exit.
@@ -37,38 +37,36 @@ commands:
     description: Print the CLI contract as JSON.
     command: ./dist/frametag --describe
 
-forms:
-  - operands: [PATH]
-    variadic: true
-    required-options: [threshold, categories, recursive, grouped]
-
 examples:
   - title: Tag a single image
     command: run
-    operands: [image.jpg]
     arguments:
+      input: image.jpg
       threshold: 50
       categories: all
       recursive: false
       grouped: false
   - title: Group character and rating tags for a video
     command: run
-    operands: ["my video.mp4"]
     arguments:
+      input: "my video.mp4"
       threshold: 50
       categories: character,rating
       recursive: false
       grouped: true
   - title: Scan a folder and its subfolders
     command: run
-    operands: [./photos]
     arguments:
+      input: ./photos
       threshold: 70
       categories: all
       recursive: true
       grouped: false
 
 options:
+  - name: input
+    type: string
+    description: Path to one media file or directory.
   - name: threshold
     minimum: 0
     maximum: 100

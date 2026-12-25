@@ -17,9 +17,9 @@ bool append_amplitude(std::string& buffer, float value) {
 }
 
 Response SneakPeek::run_waveform_data_from_audio(
-    arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    arg_operation<Text> operation, arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
     arg_start_time<double> start, arg_end_time<double> end, arg_waveform_points<Integer> points) {
-    Preview preview{input, output, overwrite, type};
+    Preview preview{input, output, overwrite, operation};
     if (auto error = preview.prepare()) return *error;
     const fs::path path(output.value);
     OutputFiles files(preview.source, overwrite.value);
@@ -64,7 +64,7 @@ Response SneakPeek::run_waveform_data_from_audio(
     };
     if (auto failure = files.stage(path.filename(), generate)) return *failure;
     if (auto failure = files.publish()) return *failure;
-    return Response::success({{"type", type.value}, {"input", input.value}, {"format", "json"},
+    return Response::success({{"type", operation.value}, {"input", input.value}, {"format", "json"},
                               {"outputs", {output.value}}});
 }
 

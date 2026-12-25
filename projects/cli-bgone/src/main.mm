@@ -36,14 +36,14 @@ struct Job {
 };
 
 Job parse(const cli_contract::Input& request) {
-    for (const auto& arg : request.operands) {
+    for (const auto& arg : {request.input(), request.output()}) {
         const auto colon = arg.find(':');
         if (arg.empty() || (colon != string::npos && colon < arg.find('/') &&
                 (arg.compare(colon, 3, "://") == 0 || arg.starts_with("file:") || arg.starts_with("data:"))))
             throw Usage("Expected nonempty local file paths.");
     }
     auto level = request.mode();
-    return {request.operands[0], request.operands[1],
+    return {request.input(), request.output(),
             level == "fast" ? Mode::fast : level == "max" ? Mode::max : Mode::balanced};
 }
 

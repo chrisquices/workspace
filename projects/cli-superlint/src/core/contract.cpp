@@ -144,7 +144,7 @@ void validate(const Json &value, const Json &schema, const Json &root, const Doc
     }
     if (schema.contains("oneOf")) {
         auto &branches = schema["oneOf"];
-        validate(value, branches[value.contains("when-type") ? 1 : 0], root, doc, path);
+        validate(value, branches[value.contains("when-operation") ? 1 : 0], root, doc, path);
         return;
     }
     if (schema.contains("type") && schema["type"].is_array()) {
@@ -238,10 +238,6 @@ Document parse(const string &text) {
 }
 Strings exampleArguments(const Json &sample) {
     Strings args;
-    if (sample.contains("subcommand"))
-        args.push_back(sample.at("subcommand").get<string>());
-    for (auto &word : sample.value("operands", Strings{}))
-        args.push_back(word);
     if (!sample.contains("arguments"))
         return args;
     for (const auto &[name, value] : sample.at("arguments").items()) {
@@ -251,76 +247,59 @@ Strings exampleArguments(const Json &sample) {
     return args;
 }
 
-static void validateForm(const Json &doc, const Strings &args) {
-    map<string, const Json *> fields;
-    Names commands;
-    Strings supplied;
-    for (const auto &option : doc.at("options"))
-        fields.emplace(option.at("name").get<string>(), &option);
-    for (const auto &form : doc.at("forms"))
-        if (form.contains("subcommand"))
-            commands.insert(form.at("subcommand").get<string>());
-    Strings operands;
-    bool literal = false;
-    string command;
-    for (size_t i = 0; i < args.size(); ++i) {
-        if (!literal && args[i] == "--") {
-            literal = true;
-            continue;
+static vector<Strings> optionOrders(const Json &scope) {
+    Strings names;
+    for (const auto &field : scope.at("options"))
+        if (field.contains("name"))
+            names.push_back(field.at("name").get<string>());
+    if (!scope.contains("forms"))
+        return {names};
+    vector<Strings> orders;
+    Names used;
+    for (const auto &form : scope.at("forms")) {
+        auto order = form.at("required-options").get<Strings>();
+        for (const auto &name : order) {
+            if (find(names.begin(), names.end(), name) == names.end())
+                throw Invalid("Unknown option in command form: " + name);
+            used.insert(name);
         }
-        if (literal || !args[i].starts_with("--")) {
-            if (args[i].empty() || (!literal && args[i].starts_with('-') && !contains(args[i], "^-[0-9]")))
-                throw Invalid("Unexpected argument: " + args[i]);
-            if (!literal && operands.empty() && command.empty() && commands.contains(args[i]))
-                command = args[i];
-            else
-                operands.push_back(args[i]);
-            continue;
-        }
-        auto name = args[i].substr(2);
-        if (!fields.contains(name) || find(supplied.begin(), supplied.end(), name) != supplied.end())
-            throw Invalid("Unknown or repeated option " + args[i]);
-        supplied.push_back(name);
-        if (++i == args.size() || args[i].starts_with("--") || args[i].empty())
-            throw Invalid("Missing value for --" + name);
-        decode(args[i], *fields.at(name));
+        orders.push_back(move(order));
     }
-    for (const auto &form : doc.at("forms")) {
-        if (form.value("subcommand", "") != command)
-            continue;
-        auto count = form.value("operands", Strings{}).size();
-        if (operands.size() < count || (operands.size() > count && !form.value("variadic", false)))
-            continue;
-        if (form.value("required-options", Strings{}) == supplied)
-            return;
-    }
-    throw Invalid("Example does not match a declared command form.");
+    for (const auto &name : names)
+        if (!used.contains(name))
+            throw Invalid("No command form requires --" + name);
+    return orders;
 }
 
 void validateSchema(const Document &doc) {
     static const Json schema = parse(resources::schema).data;
     validate(resolve(doc.data), schema, schema, doc, "");
-    if (doc.data.contains("forms")) {
-        Names names;
-        for (const auto &option : doc.data.at("options")) {
-            if (!option.contains("name"))
-                throw Invalid("Command forms cannot be combined with conditional option groups.");
-            names.insert(option.at("name").get<string>());
+    optionOrders(doc.data);
+    Names shared, operations;
+    for (const auto &entry : doc.data.at("options")) {
+        if (entry.contains("name")) {
+            const auto name = entry.at("name").get<string>();
+            if (!operations.empty())
+                throw Invalid("Declare shared options before when-operation groups.");
+            if (!shared.insert(name).second || name == "help" || name == "describe")
+                throw Invalid("Duplicate or reserved option: --" + name);
+            if (name == "operation" && entry.at("type") != "string")
+                throw Invalid("--operation must be a string.");
+            continue;
         }
-        Names used;
-        for (const auto &form : doc.data.at("forms")) {
-            if (form.value("variadic", false) && !form.contains("operands"))
-                throw Invalid("Variadic forms must declare an operand.");
-            for (auto &name : form.value("required-options", Strings{})) {
-                if (!names.contains(name))
-                    throw Invalid("Unknown option in command form: " + name);
-                used.insert(name);
-            }
+        const auto operation = entry.at("when-operation").get<string>();
+        if (!operations.insert(operation).second)
+            throw Invalid("Duplicate operation: " + operation);
+        auto names = shared;
+        for (const auto &field : entry.at("options")) {
+            const auto name = field.at("name").get<string>();
+            if (!names.insert(name).second || name == "help" || name == "describe" || name == "operation")
+                throw Invalid("Duplicate or reserved option in " + operation + ": --" + name);
         }
-        for (const auto &name : names)
-            if (!used.contains(name))
-                throw Invalid("No command form requires --" + name);
+        optionOrders(entry);
     }
+    if (shared.contains("operation") != !operations.empty())
+        throw Invalid("Declare a shared --operation selector and a when-operation group for each operation.");
     if (!doc.data.contains("examples"))
         return;
     for (const auto &sample : doc.data.at("examples")) {
@@ -332,11 +311,6 @@ void validateSchema(const Document &doc) {
         auto args = exampleArguments(sample);
         if (args.empty() || args.front() == "--help" || args.front() == "--describe")
             throw Invalid("Supply a concrete run example.");
-        if (sample.contains("subcommand") && (!doc.data.contains("forms") ||
-            none_of(doc.data.at("forms").begin(), doc.data.at("forms").end(), [&](const Json &form) {
-                return form.value("subcommand", "") == sample.at("subcommand").get<string>();
-            })))
-            throw Invalid("Undeclared example subcommand.");
         validateExample(doc.data, args);
     }
 }
@@ -367,59 +341,64 @@ void Project::optionKeys(const Names &keys) {
 void validateExample(const Json &doc, const Strings &args) {
     if (args.size() == 1 && (args[0] == "--help" || args[0] == "--describe"))
         return;
-    if (doc.contains("forms"))
-        return validateForm(doc, args);
-    if (args.size() % 2)
+    if (args.empty() || args.size() % 2)
         throw Invalid("Expected a value for every option.");
     Json values = Json::object();
+    Strings supplied;
     for (size_t i = 0; i < args.size(); i += 2) {
-        if (!args[i].starts_with("--") || args[i + 1].starts_with('-'))
-            throw Invalid("Expected an option followed by its value.");
+        if (!args[i].starts_with("--") || args[i].size() == 2 || args[i + 1].empty() ||
+            args[i + 1].starts_with("--"))
+            throw Invalid("Expected a named option followed by its value.");
         string name = args[i].substr(2);
         if (values.contains(name))
             throw Invalid("Duplicate option " + args[i]);
+        supplied.push_back(name);
         values[name] = args[i + 1];
     }
-    bool dynamic = hasExpressions(doc);
+    const string operation = values.value("operation", "");
+    const bool dynamic = hasExpressions(doc);
     for (int pass = 0; pass < (dynamic ? 2 : 1); pass++) {
         Json resolved;
         if (dynamic)
             resolved = resolve(doc, pass ? values : Json::object());
         const Json &spec = dynamic ? resolved : doc;
-        size_t index = 0;
-        bool grouped = false, selected = false;
-        auto check = [&](const Json &f) {
-            string name = f.at("name");
-            if (index >= args.size() || args[index] != "--" + name)
-                throw Invalid("Expected --" + name + " at position " + to_string(index / 2 + 1) + ".");
-            values[name] = decode(args[index + 1], f);
-            index += 2;
-        };
-        for (auto &entry : spec.at("options")) {
+        const Json *group = nullptr;
+        map<string, const Json *> fields;
+        for (const auto &entry : spec.at("options")) {
             if (entry.contains("name")) {
-                check(entry);
-                continue;
-            }
-            grouped = true;
-            if (entry.at("when-type") != values.value("type", ""))
-                continue;
-            selected = true;
-            for (auto &field : entry.at("options"))
-                check(field);
-            auto formats = entry.value("allowed-output-formats", Strings{});
-            if (!formats.empty()) {
-                string ext = Path(values.value("output", "")).extension();
-                if (ext.starts_with('.'))
-                    ext.erase(0, 1);
-                transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-                if (find(formats.begin(), formats.end(), ext) == formats.end())
-                    throw Invalid("Invalid output format.");
+                fields.emplace(entry.at("name").get<string>(), &entry);
+            } else if (entry.at("when-operation") == operation) {
+                group = &entry;
+                for (const auto &field : entry.at("options"))
+                    fields.emplace(field.at("name").get<string>(), &field);
             }
         }
-        if (grouped && !selected)
-            throw Invalid("Unknown command type.");
-        if (index != args.size())
-            throw Invalid("Unexpected option " + args[index]);
+        if (!operation.empty() && !group)
+            throw Invalid("Unknown operation: " + operation);
+        const auto alternatives = group ? optionOrders(*group) : vector<Strings>{{}};
+        bool matched = false;
+        for (const auto &common : optionOrders(spec)) {
+            if (common.size() > supplied.size() || !equal(common.begin(), common.end(), supplied.begin()))
+                continue;
+            const Strings rest(supplied.begin() + common.size(), supplied.end());
+            if (find(alternatives.begin(), alternatives.end(), rest) != alternatives.end()) {
+                matched = true;
+                break;
+            }
+        }
+        if (!matched)
+            throw Invalid("Example options do not match the required order for this command.");
+        for (size_t i = 0; i < supplied.size(); ++i)
+            values[supplied[i]] = decode(args[i * 2 + 1], *fields.at(supplied[i]));
+        if (group && group->contains("allowed-output-formats")) {
+            const auto formats = group->at("allowed-output-formats").get<Strings>();
+            string ext = Path(values.value("output", "")).extension();
+            if (ext.starts_with('.'))
+                ext.erase(0, 1);
+            transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+            if (find(formats.begin(), formats.end(), ext) == formats.end())
+                throw Invalid("Invalid output format.");
+        }
     }
 }
 }

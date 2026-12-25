@@ -7,9 +7,9 @@
 namespace sneakpeek {
 
 Response SneakPeek::run_static_from_image(
-    arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    arg_operation<Text> operation, arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
     arg_width<Dimension> width, arg_height<Dimension> height, arg_fit<Text> fit, arg_quality<Integer> quality) {
-    StaticPreview preview{input, output, overwrite, type, width, height, fit, quality,
+    StaticPreview preview{input, output, overwrite, operation, width, height, fit, quality,
                           constants_static_from_image::auto_longest_edge};
     if (auto error = preview.prepare()) return *error;
 

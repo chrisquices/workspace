@@ -37,10 +37,10 @@ std::string url_name(const std::string& name) {
 }
 
 Response SneakPeek::run_sprite_sheet_from_video(
-    arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    arg_operation<Text> operation, arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
     arg_tile_width<Dimension> width, arg_tile_height<Dimension> height, arg_fit<Text> fit, arg_quality<Integer> quality,
     arg_tile_rows<Integer> rows, arg_tile_columns<Integer> columns, arg_sampling_interval<double> interval) {
-    StaticPreview preview{input, output, overwrite, type, {width.value}, {height.value}, fit, quality,
+    StaticPreview preview{input, output, overwrite, operation, {width.value}, {height.value}, fit, quality,
                           constants_sprite_sheet_from_video::auto_longest_edge};
     if (auto error = preview.open_input()) return *error;
     const fs::path path(output.value);
@@ -118,7 +118,7 @@ Response SneakPeek::run_sprite_sheet_from_video(
     }
     outputs.push_back(index.string());
     if (auto error = files.publish()) return *error;
-    return Response::success({{"type", type.value}, {"input", input.value}, {"format", "webp"}, {"outputs", outputs}});
+    return Response::success({{"type", operation.value}, {"input", input.value}, {"format", "webp"}, {"outputs", outputs}});
 }
 
 }

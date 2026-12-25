@@ -35,7 +35,7 @@
 
 MetaMorph runs offline as a single executable. Use it from Terminal or a script to inspect local files, edit tags, extract album covers or read the settings saved with a generated image. Each file produces one line of JSON.
 
-The same field names work across formats. For example, `music.artist` reads the artist from an MP3, FLAC or M4A file. Run `capabilities` on a file to see which fields you can change and which resources you can extract.
+The same field names work across formats. For example, `music.artist` reads the artist from an MP3, FLAC or M4A file. Run `--operation capabilities` on a file to see which fields you can change and which resources you can extract.
 
 **Supported formats**
 
@@ -87,28 +87,24 @@ Build MetaMorph.
 ./build.sh
 ```
 
-Use `--help` for complete command forms. Supply options in the order shown.
+Start with `--operation`. Supply flags in the order shown by `--help`. Use `--schema true` or `--version true` alone.
 
 | Operation | Behavior |
 | --- | --- |
-| `PATH ... --parallel N --raw BOOL --recursive BOOL` | Read metadata from files or folders. |
-| `get FILE FIELD` | Read one value or resource description. |
-| `capabilities FILE` | List available operations, restrictions and the current revision. |
-| `set FILE FIELD VALUE` | Create or replace a supported field. |
-| `add FILE FIELD VALUE` | Append a value and return its assigned path. Duplicates are allowed. |
-| `update FILE FIELD VALUE` | Change an existing value. |
-| `delete FILE FIELD` | Remove a field, group or indexed entry. |
-| `copy SOURCE DESTINATION [FIELD]` | Transfer a field or the supported editable set between two existing files. With `--output`, save a new copy of the destination. |
-| `extract FILE FIELD --output PATH` | Save a resource, UTF-8 text or structured JSON to a new file. |
-| `update FILE --from CHANGES.json` | Change existing fields from a sparse JSON object. |
-| `--stdin true --parallel N --raw BOOL` | Read one request per line, such as `{"path":"photo.jpg","id":"1"}`. |
-| `--normalize true` | Read saved `--raw true` output from standard input without opening the files. |
+| `read` | Read one file or folder with `--input`. Use `--stdin true` for JSON Lines such as `{"path":"photo.jpg","id":"1"}`. |
+| `get` | Read one value or resource description with `--field`. |
+| `capabilities` | List available operations, restrictions and the current revision. |
+| `extract` | Save a resource, UTF-8 text or structured JSON to a new file. |
+| `delete` | Remove a field, group or indexed entry. |
+| `copy` | Transfer one field or all editable metadata from `--input` to an existing `--destination`. Use `--output` to save a new copy of the destination. |
+| `set` | Create or replace a supported field. |
+| `add` | Append a value and return its assigned path. Duplicates are allowed. |
+| `update` | Change an existing field or provide a sparse JSON object with `--from`. |
+| `normalize` | Read saved `--raw true` output from standard input without reopening the files. |
 
-For example, append `get photo.jpg file.name` to the command below to read the filename. Use `--` before literal filenames that look like options or commands.
+For set, add and update, choose `--value TEXT`, `--json JSON` or `--file PATH --type ROLE`. Use `--type auto` for non-artwork files.
 
-For set, add and update, replace VALUE with `--json JSON` or `--file PATH --type ROLE` when appropriate. Use `--type auto` for non-artwork files.
-
-Every edit ends with a destination (`--output PATH` or `--in-place true`), then `--if-revision TOKEN` and `--dry-run true` or `--dry-run false`. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
+Every edit ends with `--output PATH` or `--in-place true`, then `--if-revision TOKEN` and `--dry-run true` or `--dry-run false`. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
 
 Each file produces one JSON line. Check `result.status` and `result.warnings` for partial results. Read normalized fields under `result.data`. On failure, `result` is null. Inspect `error.id`, `error.message` and the failed file under `error.record`. If the receipt is missing or reports `commit_uncertain`, reread the file before retrying.
 
@@ -146,23 +142,122 @@ Print the CLI contract as JSON.
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--parallel` (integer) — Process 1 to 8 reads concurrently, returning results in order.
-- `--output` (file-path) — Publish a new file. Required for extraction.
-- `--in-place` (boolean) — Explicitly allow the edit to replace the original file.
-- `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
-- `--json` (string) — Use one typed JSON value instead of a plain value.
-- `--from` (file-path) — Update existing leaves from a sparse JSON object.
-- `--file` (file-path) — Supply local artwork or workflow bytes.
-- `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
+- `--operation` (string) — Choose a metadata operation.
 - `--version` (boolean) — Show build and bundled component versions.
 - `--schema` (boolean) — Print machine-readable schemas, coverage and limits.
-- `--raw` (boolean) — Return unmerged extraction evidence on reads.
-- `--recursive` (boolean) — Descend into directories on reads.
+
+</details>
+
+<details>
+<summary><strong>--operation read</strong></summary>
+
+- `--input` (string) — Path to one file or directory.
 - `--stdin` (boolean) — Read one JSON path request per line until EOF.
-- `--normalize` (boolean) — Replay saved raw JSON Lines without reading files.
+- `--parallel` (integer) — Process 1 to 8 reads concurrently, returning results in order.
+- `--raw` (boolean) — Return unmerged extraction evidence.
+- `--recursive` (boolean) — Descend into subdirectories.
+
+</details>
+
+<details>
+<summary><strong>--operation get</strong></summary>
+
+- `--input` (file-path) — Path to the source file.
+- `--field` (string) — Metadata field path relative to the data object.
+
+</details>
+
+<details>
+<summary><strong>--operation capabilities</strong></summary>
+
+- `--input` (file-path) — Path to the source file.
+
+</details>
+
+<details>
+<summary><strong>--operation extract</strong></summary>
+
+- `--input` (file-path) — Path to the source file.
+- `--field` (string) — Metadata field path relative to the data object.
+- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
+
+</details>
+
+<details>
+<summary><strong>--operation delete</strong></summary>
+
+- `--input` (file-path) — Path to the source file.
+- `--field` (string) — Metadata field path relative to the data object.
+- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
+- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
 - `--dry-run` (boolean) — Validate and preview an edit without writing media.
 
 </details>
+
+<details>
+<summary><strong>--operation copy</strong></summary>
+
+- `--input` (file-path) — Path to the source file.
+- `--destination` (file-path) — Existing file that receives the metadata.
+- `--field` (string) — Metadata field path relative to the data object.
+- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
+- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
+- `--dry-run` (boolean) — Validate and preview an edit without writing media.
+
+</details>
+
+<details>
+<summary><strong>--operation set</strong></summary>
+
+- `--input` (file-path) — Path to the source file.
+- `--field` (string) — Metadata field path relative to the data object.
+- `--value` (string) — Plain text value for the field.
+- `--json` (string) — Use one typed JSON value instead of a plain value.
+- `--file` (file-path) — Supply local artwork or workflow bytes.
+- `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
+- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
+- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
+- `--dry-run` (boolean) — Validate and preview an edit without writing media.
+
+</details>
+
+<details>
+<summary><strong>--operation add</strong></summary>
+
+- `--input` (file-path) — Path to the source file.
+- `--field` (string) — Metadata field path relative to the data object.
+- `--value` (string) — Plain text value for the field.
+- `--json` (string) — Use one typed JSON value instead of a plain value.
+- `--file` (file-path) — Supply local artwork or workflow bytes.
+- `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
+- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
+- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
+- `--dry-run` (boolean) — Validate and preview an edit without writing media.
+
+</details>
+
+<details>
+<summary><strong>--operation update</strong></summary>
+
+- `--input` (file-path) — Path to the source file.
+- `--from` (file-path) — Path to a sparse JSON object containing existing fields to update.
+- `--field` (string) — Metadata field path relative to the data object.
+- `--value` (string) — Plain text value for the field.
+- `--json` (string) — Use one typed JSON value instead of a plain value.
+- `--file` (file-path) — Supply local artwork or workflow bytes.
+- `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
+- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
+- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
+- `--dry-run` (boolean) — Validate and preview an edit without writing media.
+
+</details>
+
+`--operation normalize` takes no additional parameters.
 
 ### 4.3 Examples
 
@@ -170,7 +265,9 @@ Print the CLI contract as JSON.
 <summary><strong>Inspect a local image</strong></summary>
 
 ```bash
-./dist/metamorph photo.jpg \
+./dist/metamorph \
+    --operation read \
+    --input photo.jpg \
     --parallel 1 \
     --raw false \
     --recursive false
@@ -182,7 +279,10 @@ Print the CLI contract as JSON.
 <summary><strong>Read the artist tag</strong></summary>
 
 ```bash
-./dist/metamorph get song.mp3 music.artist
+./dist/metamorph \
+    --operation get \
+    --input song.mp3 \
+    --field music.artist
 ```
 
 </details>
@@ -191,7 +291,9 @@ Print the CLI contract as JSON.
 <summary><strong>List editable fields and available operations</strong></summary>
 
 ```bash
-./dist/metamorph capabilities photo.jpg
+./dist/metamorph \
+    --operation capabilities \
+    --input photo.jpg
 ```
 
 </details>
@@ -200,8 +302,27 @@ Print the CLI contract as JSON.
 <summary><strong>Preview an artist change without writing to disk</strong></summary>
 
 ```bash
-./dist/metamorph set song.mp3 music.artist 'Example Artist' \
+./dist/metamorph \
+    --operation set \
+    --input song.mp3 \
+    --field music.artist \
+    --value 'Example Artist' \
     --output edited.mp3 \
+    --if-revision any \
+    --dry-run true
+```
+
+</details>
+
+<details>
+<summary><strong>Preview copying metadata between two existing files</strong></summary>
+
+```bash
+./dist/metamorph \
+    --operation copy \
+    --input source.jpg \
+    --destination target.jpg \
+    --output edited.jpg \
     --if-revision any \
     --dry-run true
 ```
@@ -212,10 +333,22 @@ Print the CLI contract as JSON.
 <summary><strong>Read raw metadata from a folder and its subfolders</strong></summary>
 
 ```bash
-./dist/metamorph ./photos \
+./dist/metamorph \
+    --operation read \
+    --input ./photos \
     --parallel 1 \
     --raw true \
     --recursive true
+```
+
+</details>
+
+<details>
+<summary><strong>Normalize raw JSON Lines supplied on standard input</strong></summary>
+
+```bash
+./dist/metamorph \
+    --operation normalize
 ```
 
 </details>

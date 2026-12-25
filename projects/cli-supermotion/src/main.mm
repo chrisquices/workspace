@@ -52,7 +52,6 @@ struct Job {
 
 static Job parse(const cli_contract::Input &request) {
     Job job;
-    const auto &files = request.operands;
     for (const auto &model : models)
         if (request.model() == model.name) job.model = &model;
     auto pixels = [](std::string_view value) {
@@ -72,11 +71,9 @@ static Job parse(const cli_contract::Input &request) {
     job.stabilize = request.stabilize();
     job.noise = request.noise();
     job.grain = request.grain();
-    if (files.size() != 2 || files[0].empty() || files[1].empty())
-        throw runtime_error("Supply INPUT and OUTPUT. See --help.");
-    job.input = fs::absolute(files[0]).string();
-    job.output = fs::absolute(files[1]).string();
-    if (!fs::is_regular_file(job.input)) throw runtime_error("Input must be a local file: " + files[0]);
+    job.input = fs::absolute(request.input()).string();
+    job.output = fs::absolute(request.output()).string();
+    if (!fs::is_regular_file(job.input)) throw runtime_error("Input must be a local file: " + request.input());
     const auto status = fs::symlink_status(job.output);
     if (fs::exists(status)) {
         if (!job.overwriteOutput) throw runtime_error("Output already exists: " + job.output);
@@ -231,7 +228,7 @@ static void render(Runtime &rt, const Workspace &work, const Args &options, bool
     if (progress) args.insert(args.end(), {"-progress","pipe:1"});
     args.insert(args.end(), options.begin(), options.end());
     bool checkout = false, rejected = false;
-    const char *failure = "Check the output settings and free disk space, or run 'supermotion self-test'.";
+    const char *failure = "Check the output settings and free disk space, or run 'supermotion --self-test true'.";
     int result = rt.run("ffmpeg", args, [&](const string &line) {
         if (line.find("License checkout successful") != string::npos) checkout = true;
         if (line.find("License checkout failed") != string::npos) rejected = true;
@@ -325,9 +322,9 @@ static int command(const cli_contract::Input &request) {
         std::signal(SIGINT, forwardSignal);
         std::signal(SIGTERM, forwardSignal);
         Json result;
-        if (request.subcommand == "version") {
+        if (request.has_version()) {
             result["version"] = version;
-        } else if (request.subcommand == "self-test") {
+        } else if (request.has_self_test()) {
             Runtime rt;
             selfTest(rt);
             result["verified"] = true;

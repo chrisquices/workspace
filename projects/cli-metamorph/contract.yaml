@@ -5,7 +5,7 @@ metadata:
   long_description: |-
     MetaMorph runs offline as a single executable. Use it from Terminal or a script to inspect local files, edit tags, extract album covers or read the settings saved with a generated image. Each file produces one line of JSON.
 
-    The same field names work across formats. For example, `music.artist` reads the artist from an MP3, FLAC or M4A file. Run `capabilities` on a file to see which fields you can change and which resources you can extract.
+    The same field names work across formats. For example, `music.artist` reads the artist from an MP3, FLAC or M4A file. Run `--operation capabilities` on a file to see which fields you can change and which resources you can extract.
 
     **Supported formats**
 
@@ -44,28 +44,24 @@ commands:
     command: ./build.sh
   run:
     description: |-
-      Use `--help` for complete command forms. Supply options in the order shown.
+      Start with `--operation`. Supply flags in the order shown by `--help`. Use `--schema true` or `--version true` alone.
 
       | Operation | Behavior |
       | --- | --- |
-      | `PATH ... --parallel N --raw BOOL --recursive BOOL` | Read metadata from files or folders. |
-      | `get FILE FIELD` | Read one value or resource description. |
-      | `capabilities FILE` | List available operations, restrictions and the current revision. |
-      | `set FILE FIELD VALUE` | Create or replace a supported field. |
-      | `add FILE FIELD VALUE` | Append a value and return its assigned path. Duplicates are allowed. |
-      | `update FILE FIELD VALUE` | Change an existing value. |
-      | `delete FILE FIELD` | Remove a field, group or indexed entry. |
-      | `copy SOURCE DESTINATION [FIELD]` | Transfer a field or the supported editable set between two existing files. With `--output`, save a new copy of the destination. |
-      | `extract FILE FIELD --output PATH` | Save a resource, UTF-8 text or structured JSON to a new file. |
-      | `update FILE --from CHANGES.json` | Change existing fields from a sparse JSON object. |
-      | `--stdin true --parallel N --raw BOOL` | Read one request per line, such as `{"path":"photo.jpg","id":"1"}`. |
-      | `--normalize true` | Read saved `--raw true` output from standard input without opening the files. |
+      | `read` | Read one file or folder with `--input`. Use `--stdin true` for JSON Lines such as `{"path":"photo.jpg","id":"1"}`. |
+      | `get` | Read one value or resource description with `--field`. |
+      | `capabilities` | List available operations, restrictions and the current revision. |
+      | `extract` | Save a resource, UTF-8 text or structured JSON to a new file. |
+      | `delete` | Remove a field, group or indexed entry. |
+      | `copy` | Transfer one field or all editable metadata from `--input` to an existing `--destination`. Use `--output` to save a new copy of the destination. |
+      | `set` | Create or replace a supported field. |
+      | `add` | Append a value and return its assigned path. Duplicates are allowed. |
+      | `update` | Change an existing field or provide a sparse JSON object with `--from`. |
+      | `normalize` | Read saved `--raw true` output from standard input without reopening the files. |
 
-      For example, append `get photo.jpg file.name` to the command below to read the filename. Use `--` before literal filenames that look like options or commands.
+      For set, add and update, choose `--value TEXT`, `--json JSON` or `--file PATH --type ROLE`. Use `--type auto` for non-artwork files.
 
-      For set, add and update, replace VALUE with `--json JSON` or `--file PATH --type ROLE` when appropriate. Use `--type auto` for non-artwork files.
-
-      Every edit ends with a destination (`--output PATH` or `--in-place true`), then `--if-revision TOKEN` and `--dry-run true` or `--dry-run false`. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
+      Every edit ends with `--output PATH` or `--in-place true`, then `--if-revision TOKEN` and `--dry-run true` or `--dry-run false`. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
 
       Each file produces one JSON line. Check `result.status` and `result.warnings` for partial results. Read normalized fields under `result.data`. On failure, `result` is null. Inspect `error.id`, `error.message` and the failed file under `error.record`. If the receipt is missing or reports `commit_uncertain`, reread the file before retrying.
 
@@ -90,123 +86,150 @@ commands:
     command: ./dist/metamorph --describe
 
 forms:
-  - {operands: [PATH], variadic: true, required-options: [parallel, raw, recursive]}
-  - {required-options: [stdin, parallel, raw]}
-  - {required-options: [normalize]}
-  - {required-options: [version]}
-  - {required-options: [schema]}
-  - {subcommand: get, operands: [FILE, FIELD]}
-  - {subcommand: capabilities, operands: [FILE]}
-  - {subcommand: extract, operands: [FILE, FIELD], required-options: [output]}
-  - {subcommand: delete, operands: [FILE, FIELD], required-options: [output, if-revision, dry-run]}
-  - {subcommand: delete, operands: [FILE, FIELD], required-options: [in-place, if-revision, dry-run]}
-  - {subcommand: copy, operands: [SOURCE, DESTINATION], required-options: [output, if-revision, dry-run]}
-  - {subcommand: copy, operands: [SOURCE, DESTINATION], required-options: [in-place, if-revision, dry-run]}
-  - {subcommand: copy, operands: [SOURCE, DESTINATION, FIELD], required-options: [output, if-revision, dry-run]}
-  - {subcommand: copy, operands: [SOURCE, DESTINATION, FIELD], required-options: [in-place, if-revision, dry-run]}
-  - {subcommand: update, operands: [FILE], required-options: [from, output, if-revision, dry-run]}
-  - {subcommand: update, operands: [FILE], required-options: [from, in-place, if-revision, dry-run]}
-  - {subcommand: set, operands: [FILE, FIELD, VALUE], required-options: [output, if-revision, dry-run]}
-  - {subcommand: set, operands: [FILE, FIELD, VALUE], required-options: [in-place, if-revision, dry-run]}
-  - {subcommand: set, operands: [FILE, FIELD], required-options: [json, output, if-revision, dry-run]}
-  - {subcommand: set, operands: [FILE, FIELD], required-options: [json, in-place, if-revision, dry-run]}
-  - {subcommand: set, operands: [FILE, FIELD], required-options: [file, type, output, if-revision, dry-run]}
-  - {subcommand: set, operands: [FILE, FIELD], required-options: [file, type, in-place, if-revision, dry-run]}
-  - {subcommand: add, operands: [FILE, FIELD, VALUE], required-options: [output, if-revision, dry-run]}
-  - {subcommand: add, operands: [FILE, FIELD, VALUE], required-options: [in-place, if-revision, dry-run]}
-  - {subcommand: add, operands: [FILE, FIELD], required-options: [json, output, if-revision, dry-run]}
-  - {subcommand: add, operands: [FILE, FIELD], required-options: [json, in-place, if-revision, dry-run]}
-  - {subcommand: add, operands: [FILE, FIELD], required-options: [file, type, output, if-revision, dry-run]}
-  - {subcommand: add, operands: [FILE, FIELD], required-options: [file, type, in-place, if-revision, dry-run]}
-  - {subcommand: update, operands: [FILE, FIELD, VALUE], required-options: [output, if-revision, dry-run]}
-  - {subcommand: update, operands: [FILE, FIELD, VALUE], required-options: [in-place, if-revision, dry-run]}
-  - {subcommand: update, operands: [FILE, FIELD], required-options: [json, output, if-revision, dry-run]}
-  - {subcommand: update, operands: [FILE, FIELD], required-options: [json, in-place, if-revision, dry-run]}
-  - {subcommand: update, operands: [FILE, FIELD], required-options: [file, type, output, if-revision, dry-run]}
-  - {subcommand: update, operands: [FILE, FIELD], required-options: [file, type, in-place, if-revision, dry-run]}
+  - required-options: [operation]
+  - required-options: [version]
+  - required-options: [schema]
 
 examples:
   - title: Inspect a local image
     command: run
-    operands: [photo.jpg]
-    arguments:
-      parallel: 1
-      raw: false
-      recursive: false
+    arguments: {operation: read, input: photo.jpg, parallel: 1, raw: false, recursive: false}
   - title: Read the artist tag
     command: run
-    subcommand: get
-    operands: [song.mp3, music.artist]
+    arguments: {operation: get, input: song.mp3, field: music.artist}
   - title: List editable fields and available operations
     command: run
-    subcommand: capabilities
-    operands: [photo.jpg]
+    arguments: {operation: capabilities, input: photo.jpg}
   - title: Preview an artist change without writing to disk
     command: run
-    subcommand: set
-    operands: [song.mp3, music.artist, "Example Artist"]
     arguments:
+      operation: set
+      input: song.mp3
+      field: music.artist
+      value: Example Artist
       output: edited.mp3
+      if-revision: any
+      dry-run: true
+  - title: Preview copying metadata between two existing files
+    command: run
+    arguments:
+      operation: copy
+      input: source.jpg
+      destination: target.jpg
+      output: edited.jpg
       if-revision: any
       dry-run: true
   - title: Read raw metadata from a folder and its subfolders
     command: run
-    operands: [./photos]
-    arguments:
-      parallel: 1
-      raw: true
-      recursive: true
+    arguments: {operation: read, input: ./photos, parallel: 1, raw: true, recursive: true}
+  - title: Normalize raw JSON Lines supplied on standard input
+    command: run
+    arguments: {operation: normalize}
 
 options:
-  - name: parallel
-    description: Process 1 to 8 reads concurrently, returning results in order.
-    minimum: 1
-    maximum: 8
-    type: integer
-  - name: output
-    description: "Publish a new file. Required for extraction."
-    type: file-path
-  - name: in-place
-    description: Explicitly allow the edit to replace the original file.
-    type: boolean
-    allowed-values: [true]
-  - name: if-revision
-    description: "Supply the expected target revision or any to skip the revision check."
-    type: string
-  - name: json
-    description: "Use one typed JSON value instead of a plain value."
-    type: string
-  - name: from
-    description: "Update existing leaves from a sparse JSON object."
-    type: file-path
-  - name: file
-    description: "Supply local artwork or workflow bytes."
-    type: file-path
-  - name: type
-    description: "Supply an artwork role or auto to use the embedded role or format behavior."
-    type: string
-  - name: version
-    allowed-values: [true]
-    description: "Show build and bundled component versions."
-    type: boolean
-  - name: schema
-    allowed-values: [true]
-    description: "Print machine-readable schemas, coverage and limits."
-    type: boolean
-  - name: raw
-    description: "Return unmerged extraction evidence on reads."
-    type: boolean
-  - name: recursive
-    description: "Descend into directories on reads."
-    type: boolean
-  - name: stdin
-    allowed-values: [true]
-    description: "Read one JSON path request per line until EOF."
-    type: boolean
-  - name: normalize
-    allowed-values: [true]
-    description: "Replay saved raw JSON Lines without reading files."
-    type: boolean
-  - name: dry-run
-    description: "Validate and preview an edit without writing media."
-    type: boolean
+  - {name: operation, type: string, description: Choose a metadata operation.}
+  - {name: version, type: boolean, allowed-values: [true], description: Show build and bundled component versions.}
+  - {name: schema, type: boolean, allowed-values: [true], description: "Print machine-readable schemas, coverage and limits."}
+
+  - when-operation: read
+    forms:
+      - required-options: [input, parallel, raw, recursive]
+      - required-options: [stdin, parallel, raw]
+    options:
+      - {name: input, type: string, description: Path to one file or directory.}
+      - {name: stdin, type: boolean, allowed-values: [true], description: Read one JSON path request per line until EOF.}
+      - {name: parallel, type: integer, minimum: 1, maximum: 8, description: "Process 1 to 8 reads concurrently, returning results in order."}
+      - {name: raw, type: boolean, description: Return unmerged extraction evidence.}
+      - {name: recursive, type: boolean, description: Descend into subdirectories.}
+
+  - when-operation: get
+    options:
+      - &input {name: input, type: file-path, description: Path to the source file.}
+      - &field {name: field, type: string, description: Metadata field path relative to the data object.}
+
+  - when-operation: capabilities
+    options:
+      - *input
+
+  - when-operation: extract
+    options:
+      - *input
+      - *field
+      - &output {name: output, type: file-path, description: Path for a new file. Existing files are never overwritten.}
+
+  - when-operation: delete
+    forms:
+      - required-options: [input, field, output, if-revision, dry-run]
+      - required-options: [input, field, in-place, if-revision, dry-run]
+    options:
+      - *input
+      - *field
+      - *output
+      - &in-place {name: in-place, type: boolean, allowed-values: [true], description: Explicitly allow the edit to replace the target file.}
+      - &revision {name: if-revision, type: string, description: Supply the expected target revision or any to skip the revision check.}
+      - &dry-run {name: dry-run, type: boolean, description: Validate and preview an edit without writing media.}
+
+  - when-operation: copy
+    forms:
+      - required-options: [input, destination, output, if-revision, dry-run]
+      - required-options: [input, destination, in-place, if-revision, dry-run]
+      - required-options: [input, destination, field, output, if-revision, dry-run]
+      - required-options: [input, destination, field, in-place, if-revision, dry-run]
+    options:
+      - *input
+      - {name: destination, type: file-path, description: Existing file that receives the metadata.}
+      - *field
+      - *output
+      - *in-place
+      - *revision
+      - *dry-run
+
+  - when-operation: set
+    forms: &write-forms
+      - &value-out {required-options: [input, field, value, output, if-revision, dry-run]}
+      - &value-in {required-options: [input, field, value, in-place, if-revision, dry-run]}
+      - &json-out {required-options: [input, field, json, output, if-revision, dry-run]}
+      - &json-in {required-options: [input, field, json, in-place, if-revision, dry-run]}
+      - &file-out {required-options: [input, field, file, type, output, if-revision, dry-run]}
+      - &file-in {required-options: [input, field, file, type, in-place, if-revision, dry-run]}
+    options: &write-options
+      - *input
+      - *field
+      - &value {name: value, type: string, description: Plain text value for the field.}
+      - &json {name: json, type: string, description: Use one typed JSON value instead of a plain value.}
+      - &file {name: file, type: file-path, description: Supply local artwork or workflow bytes.}
+      - &type {name: type, type: string, description: Supply an artwork role or auto to use the embedded role or format behavior.}
+      - *output
+      - *in-place
+      - *revision
+      - *dry-run
+
+  - when-operation: add
+    forms: *write-forms
+    options: *write-options
+
+  - when-operation: update
+    forms:
+      - required-options: [input, from, output, if-revision, dry-run]
+      - required-options: [input, from, in-place, if-revision, dry-run]
+      - *value-out
+      - *value-in
+      - *json-out
+      - *json-in
+      - *file-out
+      - *file-in
+    options:
+      - *input
+      - {name: from, type: file-path, description: Path to a sparse JSON object containing existing fields to update.}
+      - *field
+      - *value
+      - *json
+      - *file
+      - *type
+      - *output
+      - *in-place
+      - *revision
+      - *dry-run
+
+  - when-operation: normalize
+    options: []

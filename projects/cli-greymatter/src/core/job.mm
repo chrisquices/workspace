@@ -34,7 +34,7 @@ void Job::text(string_view value,Json origin) {
     size_t i=0;
     for(auto& p:pieces) {
         origin["chunk"]=i++;
-        if(!options.vectorsOnly) origin["text"]=std::move(p.text);
+        if(options.includeText) origin["text"]=std::move(p.text);
         record(Space::Text,origin,network.words(Space::Text,std::move(p.ids)));
     }
 }
@@ -81,7 +81,7 @@ void Job::finish() {
           {"errors",failures},{"accuracy",Options::levels[options.accuracy]}});
 }
 
-int extract(const Options& options,const vector<string>& files) {
+int extract(const Options& options,const std::optional<string>& path) {
     Network net;
     size_t items=0;
     bool incomplete=false;
@@ -98,12 +98,8 @@ int extract(const Options& options,const vector<string>& files) {
             ++items;
         }
     };
-    if(!options.stdinMode) {
-        for(auto& path:files) {
-            if(![[NSString alloc] initWithBytes:path.data() length:path.size() encoding:NSUTF8StringEncoding])
-                throw Invalid("Paths must use UTF-8");
-            handle(path,path);
-        }
+    if(path) {
+        handle(*path,*path);
     } else {
         string line;
         while(true) {

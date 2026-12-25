@@ -134,6 +134,8 @@ Print the CLI contract as JSON.
 <details>
 <summary><strong>Parameters</strong></summary>
 
+- `--input` (file-path) — Path to one local still image.
+- `--output` (file-path) — Path for the new PNG cutout.
 - `--mode` (string) — Choose fast for a preview, balanced for refined edges or max for native detail.
 
 </details>
@@ -144,7 +146,9 @@ Print the CLI contract as JSON.
 <summary><strong>Create a fast preview</strong></summary>
 
 ```bash
-./dist/bgone photo.heic preview.png \
+./dist/bgone \
+    --input photo.heic \
+    --output preview.png \
     --mode fast
 ```
 
@@ -154,7 +158,9 @@ Print the CLI contract as JSON.
 <summary><strong>Refine the edges of a portrait</strong></summary>
 
 ```bash
-./dist/bgone portrait.jpg cutout.png \
+./dist/bgone \
+    --input portrait.jpg \
+    --output cutout.png \
     --mode balanced
 ```
 
@@ -164,7 +170,9 @@ Print the CLI contract as JSON.
 <summary><strong>Preserve fine detail at native resolution</strong></summary>
 
 ```bash
-./dist/bgone 'fine hair.png' 'fine hair-cutout.png' \
+./dist/bgone \
+    --input 'fine hair.png' \
+    --output 'fine hair-cutout.png' \
     --mode max
 ```
 

@@ -2,7 +2,7 @@
 // JavaScriptCore calls the function returned by this assignment.
 globalThis.resolveBounds = async function ({ document, values }) {
     try {
-        const group = document.options.find(function (item) { return (item["when-type"] === values.type); });
+        const group = document.options.find(function (item) { return (item["when-operation"] === values.operation); });
         const fields = [...document.options.filter(function (item) { return (item.name); }), ...group.options];
 
         for (const field of fields) field.value = values[field.name];

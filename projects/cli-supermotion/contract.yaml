@@ -21,7 +21,7 @@ commands:
     description: Build a private executable.
     command: ./build.sh
   run:
-    description: Supply local input and output paths followed by all options. Use `--overwrite-output true` to replace an existing video after a successful render or `false` to require a new destination. Use `auto` for both dimensions to keep the source size and `source` to keep the frame rate. Run `./dist/supermotion version` to print the version or `./dist/supermotion self-test` to verify the models and license.
+    description: Supply local paths with `--input` and `--output`, followed by all video options. Use `--overwrite-output true` to replace an existing video after a successful render or `false` to require a new destination. Use `auto` for both dimensions to keep the source size and `source` to keep the frame rate. Run `./dist/supermotion --version true` to print the version or `./dist/supermotion --self-test true` to verify the models and license.
     command: ./dist/supermotion
   help:
     description: Show usage and exit.
@@ -31,17 +31,18 @@ commands:
     command: ./dist/supermotion --describe
 
 forms:
-  - {operands: [input, output], required-options: [overwrite-output, model, width, height, fps, stabilize, noise, grain]}
-  - {subcommand: version}
-  - {subcommand: self-test}
+  - {required-options: [input, output, overwrite-output, model, width, height, fps, stabilize, noise, grain]}
+  - {required-options: [version]}
+  - {required-options: [self-test]}
 
 examples:
   - title: Interpolate a video to 60 frames per second
     command: run
-    operands: [input.mp4, smooth.mp4]
-    arguments: {overwrite-output: false, model: none, width: auto, height: auto, fps: '60', stabilize: false, noise: 0, grain: 0}
+    arguments: {input: input.mp4, output: smooth.mp4, overwrite-output: false, model: none, width: auto, height: auto, fps: '60', stabilize: false, noise: 0, grain: 0}
 
 options:
+  - {name: input, type: file-path, description: Path to the source video.}
+  - {name: output, type: file-path, description: "Destination MP4, MOV or MKV path."}
   - {name: overwrite-output, type: boolean, description: Allow replacing an existing regular output file. The input cannot be replaced.}
   - name: model
     description: Choose an enhancement model or none to skip enhancement.
@@ -53,3 +54,5 @@ options:
   - {name: stabilize, type: boolean, description: Reduce camera shake.}
   - {name: noise, type: number, minimum: 0, maximum: 100, description: Set noise strength.}
   - {name: grain, type: number, minimum: 0, maximum: 100, description: Set grain strength.}
+  - {name: version, type: boolean, allowed-values: [true], description: Print the version and exit.}
+  - {name: self-test, type: boolean, allowed-values: [true], description: Verify the models and license.}

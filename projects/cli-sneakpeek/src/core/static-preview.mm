@@ -38,9 +38,9 @@ bool complete_png(CFDataRef data) {
 }
 
 StaticPreview::StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
-                             arg_type<Text> type, arg_width<Dimension> w, arg_height<Dimension> h,
+                             arg_operation<Text> operation, arg_width<Dimension> w, arg_height<Dimension> h,
                              arg_fit<Text> fit, arg_quality<Integer> quality, Integer autoEdge)
-    : Preview{input, output, overwrite, type}, fit(fit), quality(quality) {
+    : Preview{input, output, overwrite, operation}, fit(fit), quality(quality) {
     // Numeric dimensions are positive. Zero marks an axis awaiting source geometry.
     width.value = std::holds_alternative<Integer>(w.value) ? std::get<Integer>(w.value) : 0;
     height.value = std::holds_alternative<Integer>(h.value) ? std::get<Integer>(h.value) : 0;
@@ -243,7 +243,7 @@ Response StaticPreview::save_webp(const WebPImage& image) const {
     if (auto error = publish(fs::path(output.value), source, overwrite.value, image.data.bytes, image.data.size)) {
         return *error;
     }
-    return Response::success({{"type", type.value}, {"input", input.value}, {"format", "webp"},
+    return Response::success({{"type", operation.value}, {"input", input.value}, {"format", "webp"},
                               {"outputs", {output.value}}, {"width", image.width}, {"height", image.height}});
 }
 

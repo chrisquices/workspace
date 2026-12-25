@@ -307,7 +307,7 @@ class Planner {
     }
 
     void transfer() {
-        const auto &source=plan.hold(o.paths.front());
+        const auto &source=plan.hold(o.input);
         if (sameFile(source.st,target.st)) writeError("write_conflict");
         auto captured=capture(runtime,source);
         auto from=normalize(captured.record);
@@ -680,7 +680,7 @@ J operate(Runtime &runtime,const Options &o,const Input &file,Evidence &ev,Model
     if (!replace) receipt["output"]=o.output;
     if (!plan.assigned.empty()) receipt["field"]=plan.assigned;
     if (o.op=="copy") {
-        receipt["source"]=o.paths[0];
+        receipt["source"]=o.input;
         if (!plan.excluded.empty()) receipt["excluded"]=plan.excluded;
     }
     if (o.dryRun || (replace && plan.changed.empty())) {

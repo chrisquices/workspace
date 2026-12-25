@@ -142,7 +142,8 @@ def build():
         env = {"HOME": str(home), "PATH": "/usr/bin:/bin"}
         # A single local frame exercises extraction and encoding without a GPU or activation.
         (home / "frame.ppm").write_bytes(b"P6\n64 64\n255\n" + bytes(64 * 64 * 3))
-        subprocess.run([binary, "frame.ppm", "frame.mov", "--overwrite-output", "false", "--model", "none", "--width", "auto",
+        subprocess.run([binary, "--input", "frame.ppm", "--output", "frame.mov", "--overwrite-output", "false",
+                        "--model", "none", "--width", "auto",
                         "--height", "auto", "--fps", "source", "--stabilize", "false",
                         "--noise", "0", "--grain", "0"], cwd=home, env=env,
                        stdout=subprocess.DEVNULL, check=True)

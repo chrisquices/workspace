@@ -1,5 +1,5 @@
-GreyMatter embeds the following third-party components. Use greymatter --notices
-to read the accompanying licenses and acknowledgments.
+GreyMatter embeds the following third-party components and their accompanying
+licenses and acknowledgments.
 
 Meta PE-Core-L14-336, Apache-2.0. ONNX conversion by onnx-community.
 OpenAI CLIP vocabulary and byte pair encoding, MIT.

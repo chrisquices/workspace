@@ -169,7 +169,7 @@ async function resolveContract(request) {
             return;
         }
 
-        if (item["when-type"] && values.type && values.type !== item["when-type"]) {
+        if (item["when-operation"] && values.operation && values.operation !== item["when-operation"]) {
             active = false;
         }
 

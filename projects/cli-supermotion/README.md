@@ -69,7 +69,7 @@ Build a private executable.
 ./build.sh
 ```
 
-Supply local input and output paths followed by all options. Use `--overwrite-output true` to replace an existing video after a successful render or `false` to require a new destination. Use `auto` for both dimensions to keep the source size and `source` to keep the frame rate. Run `./dist/supermotion version` to print the version or `./dist/supermotion self-test` to verify the models and license.
+Supply local paths with `--input` and `--output`, followed by all video options. Use `--overwrite-output true` to replace an existing video after a successful render or `false` to require a new destination. Use `auto` for both dimensions to keep the source size and `source` to keep the frame rate. Run `./dist/supermotion --version true` to print the version or `./dist/supermotion --self-test true` to verify the models and license.
 
 ```bash
 ./dist/supermotion
@@ -92,6 +92,8 @@ Print the contract as JSON.
 <details>
 <summary><strong>Parameters</strong></summary>
 
+- `--input` (file-path) — Path to the source video.
+- `--output` (file-path) — Destination MP4, MOV or MKV path.
 - `--overwrite-output` (boolean) — Allow replacing an existing regular output file. The input cannot be replaced.
 - `--model` (string) — Choose an enhancement model or none to skip enhancement.
 - `--width` (string) — Use auto or a width from 1 to 100000 pixels.
@@ -100,6 +102,8 @@ Print the contract as JSON.
 - `--stabilize` (boolean) — Reduce camera shake.
 - `--noise` (number) — Set noise strength.
 - `--grain` (number) — Set grain strength.
+- `--version` (boolean) — Print the version and exit.
+- `--self-test` (boolean) — Verify the models and license.
 
 </details>
 
@@ -109,7 +113,9 @@ Print the contract as JSON.
 <summary><strong>Interpolate a video to 60 frames per second</strong></summary>
 
 ```bash
-./dist/supermotion input.mp4 smooth.mp4 \
+./dist/supermotion \
+    --input input.mp4 \
+    --output smooth.mp4 \
     --overwrite-output false \
     --model none \
     --width auto \

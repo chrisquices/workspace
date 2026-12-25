@@ -30,11 +30,13 @@ commands:
     command: ./build.sh
   run:
     description: |-
-      Use `query` with one search phrase and `--only` to select a space. Use `extract` with file paths or `--stdin true`. Supply the sampling level and all five extraction switches explicitly in the order shown in [Examples](#43-examples).
+      Use `--operation extract` with one local file or a stream of requests. Set `--include-text true` to return the original text alongside text embeddings. OCR and speech transcription can still produce embeddings with `--include-text false`.
+
+      Use `--operation query` with an English phrase. Enable any combination of visual, text and sound search. To search for words in documents, images or transcripts, set `--text true`. Supply every switch for the selected operation in the order shown in [Examples](#43-examples).
 
       **Batch input**
 
-      Send one UTF-8 JSON object per line, for example `{"id":"82","path":"./lecture.mp4"}`. Each line must contain exactly two strings. The ID must be nonempty and at most 512 bytes. The line limit is 64 KiB. Close stdin after the last record. Direct file paths serve as their own IDs.
+      Use `--stdin true` in place of `--input`. Send one UTF-8 JSON object per line, for example `{"id":"82","path":"./lecture.mp4"}`. Each line must contain exactly two strings. The ID must be nonempty and at most 512 bytes. The line limit is 64 KiB. Close stdin after the last record. Direct file paths serve as their own IDs.
 
       **Output**
 
@@ -43,7 +45,6 @@ commands:
       - `query` returns a vector for each selected space and its token count.
       - `embedding` includes the file ID, zero-based index, source and location when available.
       - `complete` ends a file with counts, accuracy and status (`ok`, `empty`, `partial` or `error`).
-      - `notices` contains the third-party notices in `text`.
 
       Decode `embedding` from Base64 as little-endian 16-bit floats. Compare normalized vectors only when their `space` identifiers match. Rank by cosine similarity within each space.
 
@@ -64,47 +65,86 @@ commands:
     description: Print the CLI contract as JSON.
     command: ./dist/greymatter --describe
 
-forms:
-  - {subcommand: query, operands: [phrase], required-options: [only]}
-  - {subcommand: extract, operands: [file], variadic: true, required-options: [accuracy, vectors-only, no-ocr, no-visual, no-speech, no-sound]}
-  - {subcommand: extract, required-options: [stdin, accuracy, vectors-only, no-ocr, no-visual, no-speech, no-sound]}
-  - {required-options: [notices]}
-
 examples:
   - title: Create a visual query vector
     command: run
-    subcommand: query
-    operands: ["a train at night"]
-    arguments: {only: visual}
-  - title: Extract embeddings from a video
+    arguments:
+      operation: query
+      phrase: a train at night
+      visual: true
+      text: false
+      sound: false
+  - title: Extract embeddings and text from a video
     command: run
-    subcommand: extract
-    operands: [lecture.mp4]
-    arguments: {accuracy: high, vectors-only: false, no-ocr: false, no-visual: false, no-speech: false, no-sound: false}
+    arguments:
+      operation: extract
+      input: lecture.mp4
+      accuracy: high
+      include-text: true
+      ocr: true
+      visual: true
+      speech: true
+      sound: true
   - title: Read a batch from standard input
     command: run
-    subcommand: extract
-    arguments: {stdin: true, accuracy: medium, vectors-only: false, no-ocr: false, no-visual: false, no-speech: false, no-sound: false}
-  - title: Read third-party notices
-    command: run
-    arguments: {notices: true}
+    arguments:
+      operation: extract
+      stdin: true
+      accuracy: medium
+      include-text: false
+      ocr: true
+      visual: true
+      speech: true
+      sound: true
 
 options:
-  - name: only
+  - name: operation
     type: string
-    description: Select which query vectors to generate.
-    allowed-values: [visual, text, sound, all]
-  - name: accuracy
-    type: string
-    description: Select the media sampling level.
-    allowed-values: [low, medium, high, max]
-  - name: stdin
-    type: boolean
-    allowed-values: [true]
-    description: Read one JSON object per line with string id and path.
-  - {name: vectors-only, type: boolean, description: "Omit passage text, recognized text and transcripts."}
-  - {name: no-ocr, type: boolean, description: Skip text recognition on visual content.}
-  - {name: no-visual, type: boolean, description: Skip image embeddings.}
-  - {name: no-speech, type: boolean, description: Skip English speech transcription.}
-  - {name: no-sound, type: boolean, description: Skip sound and music embeddings.}
-  - {name: notices, type: boolean, allowed-values: [true], description: Print third-party notices and exit.}
+    description: Select extract for files or query for a search phrase.
+
+  - when-operation: extract
+    forms:
+      - required-options: [input, accuracy, include-text, ocr, visual, speech, sound]
+      - required-options: [stdin, accuracy, include-text, ocr, visual, speech, sound]
+    options:
+      - name: input
+        type: file-path
+        description: Path to one local file.
+      - name: stdin
+        type: boolean
+        allowed-values: [true]
+        description: Read one JSON object per line with string id and path.
+      - name: accuracy
+        type: string
+        description: Select the media sampling level.
+        allowed-values: [low, medium, high, max]
+      - name: include-text
+        type: boolean
+        description: Return passage text, recognized text and transcripts alongside their embeddings.
+      - name: ocr
+        type: boolean
+        description: Recognize and embed text in visual content.
+      - name: visual
+        type: boolean
+        description: Generate embeddings for images and video frames.
+      - name: speech
+        type: boolean
+        description: Transcribe English speech and embed the transcript.
+      - name: sound
+        type: boolean
+        description: Generate embeddings for sounds and music.
+
+  - when-operation: query
+    options:
+      - name: phrase
+        type: string
+        description: English phrase to search for.
+      - name: visual
+        type: boolean
+        description: Generate a query vector for images and video frames.
+      - name: text
+        type: boolean
+        description: Generate a query vector for text, including OCR and speech transcripts.
+      - name: sound
+        type: boolean
+        description: Generate a query vector for sounds and music.

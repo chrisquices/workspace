@@ -76,11 +76,13 @@ Build GreyMatter.
 ./build.sh
 ```
 
-Use `query` with one search phrase and `--only` to select a space. Use `extract` with file paths or `--stdin true`. Supply the sampling level and all five extraction switches explicitly in the order shown in [Examples](#43-examples).
+Use `--operation extract` with one local file or a stream of requests. Set `--include-text true` to return the original text alongside text embeddings. OCR and speech transcription can still produce embeddings with `--include-text false`.
+
+Use `--operation query` with an English phrase. Enable any combination of visual, text and sound search. To search for words in documents, images or transcripts, set `--text true`. Supply every switch for the selected operation in the order shown in [Examples](#43-examples).
 
 **Batch input**
 
-Send one UTF-8 JSON object per line, for example `{"id":"82","path":"./lecture.mp4"}`. Each line must contain exactly two strings. The ID must be nonempty and at most 512 bytes. The line limit is 64 KiB. Close stdin after the last record. Direct file paths serve as their own IDs.
+Use `--stdin true` in place of `--input`. Send one UTF-8 JSON object per line, for example `{"id":"82","path":"./lecture.mp4"}`. Each line must contain exactly two strings. The ID must be nonempty and at most 512 bytes. The line limit is 64 KiB. Close stdin after the last record. Direct file paths serve as their own IDs.
 
 **Output**
 
@@ -89,7 +91,6 @@ Read one JSON object per line. Success puts the record in `result` with `error` 
 - `query` returns a vector for each selected space and its token count.
 - `embedding` includes the file ID, zero-based index, source and location when available.
 - `complete` ends a file with counts, accuracy and status (`ok`, `empty`, `partial` or `error`).
-- `notices` contains the third-party notices in `text`.
 
 Decode `embedding` from Base64 as little-endian 16-bit floats. Compare normalized vectors only when their `space` identifiers match. Rank by cosine similarity within each space.
 
@@ -122,17 +123,33 @@ Print the CLI contract as JSON.
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Parameters</strong></summary>
+<summary><strong>Shared parameters</strong></summary>
 
-- `--only` (string) — Select which query vectors to generate.
-- `--accuracy` (string) — Select the media sampling level.
+- `--operation` (string) — Select extract for files or query for a search phrase.
+
+</details>
+
+<details>
+<summary><strong>--operation extract</strong></summary>
+
+- `--input` (file-path) — Path to one local file.
 - `--stdin` (boolean) — Read one JSON object per line with string id and path.
-- `--vectors-only` (boolean) — Omit passage text, recognized text and transcripts.
-- `--no-ocr` (boolean) — Skip text recognition on visual content.
-- `--no-visual` (boolean) — Skip image embeddings.
-- `--no-speech` (boolean) — Skip English speech transcription.
-- `--no-sound` (boolean) — Skip sound and music embeddings.
-- `--notices` (boolean) — Print third-party notices and exit.
+- `--accuracy` (string) — Select the media sampling level.
+- `--include-text` (boolean) — Return passage text, recognized text and transcripts alongside their embeddings.
+- `--ocr` (boolean) — Recognize and embed text in visual content.
+- `--visual` (boolean) — Generate embeddings for images and video frames.
+- `--speech` (boolean) — Transcribe English speech and embed the transcript.
+- `--sound` (boolean) — Generate embeddings for sounds and music.
+
+</details>
+
+<details>
+<summary><strong>--operation query</strong></summary>
+
+- `--phrase` (string) — English phrase to search for.
+- `--visual` (boolean) — Generate a query vector for images and video frames.
+- `--text` (boolean) — Generate a query vector for text, including OCR and speech transcripts.
+- `--sound` (boolean) — Generate a query vector for sounds and music.
 
 </details>
 
@@ -142,23 +159,29 @@ Print the CLI contract as JSON.
 <summary><strong>Create a visual query vector</strong></summary>
 
 ```bash
-./dist/greymatter query 'a train at night' \
-    --only visual
+./dist/greymatter \
+    --operation query \
+    --phrase 'a train at night' \
+    --visual true \
+    --text false \
+    --sound false
 ```
 
 </details>
 
 <details>
-<summary><strong>Extract embeddings from a video</strong></summary>
+<summary><strong>Extract embeddings and text from a video</strong></summary>
 
 ```bash
-./dist/greymatter extract lecture.mp4 \
+./dist/greymatter \
+    --operation extract \
+    --input lecture.mp4 \
     --accuracy high \
-    --vectors-only false \
-    --no-ocr false \
-    --no-visual false \
-    --no-speech false \
-    --no-sound false
+    --include-text true \
+    --ocr true \
+    --visual true \
+    --speech true \
+    --sound true
 ```
 
 </details>
@@ -167,24 +190,15 @@ Print the CLI contract as JSON.
 <summary><strong>Read a batch from standard input</strong></summary>
 
 ```bash
-./dist/greymatter extract \
+./dist/greymatter \
+    --operation extract \
     --stdin true \
     --accuracy medium \
-    --vectors-only false \
-    --no-ocr false \
-    --no-visual false \
-    --no-speech false \
-    --no-sound false
-```
-
-</details>
-
-<details>
-<summary><strong>Read third-party notices</strong></summary>
-
-```bash
-./dist/greymatter \
-    --notices true
+    --include-text false \
+    --ocr true \
+    --visual true \
+    --speech true \
+    --sound true
 ```
 
 </details>

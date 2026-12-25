@@ -76,11 +76,6 @@ void emitError(const Json &error) {
     writeResponse({{"result", nullptr}, {"error", error}});
 }
 
-void notices() {
-    Resource r("notices");
-    emit({{"type", "notices"}, {"text", string(reinterpret_cast<const char *>(r.bytes.data()), r.bytes.size())}});
-}
-
 Network::Network(string_view key) : name(key), weights(key) {
     static Ort::Env env(ORT_LOGGING_LEVEL_ERROR, "LookAlike");
     Ort::SessionOptions opts;

@@ -78,7 +78,6 @@ template <class F> void parallelFor(size_t size, unsigned count, F body) {
 }
 void emit(const Json &result);
 void emitError(const Json &error);
-void notices();
 struct Network;
 struct Engine {
     unique_ptr<Network> net;

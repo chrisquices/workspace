@@ -21,11 +21,11 @@ Color color(Text hex) {
 }
 
 Response SneakPeek::run_waveform_image_from_audio(
-    arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    arg_operation<Text> operation, arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite,
     arg_width<Integer> width, arg_height<Integer> height, arg_quality<Integer> quality,
     arg_start_time<double> start, arg_end_time<double> end, arg_waveform_color<Text> foreground,
     arg_background_color<Text> background) {
-    StaticPreview preview{input, output, overwrite, type, width, height, {}, quality};
+    StaticPreview preview{input, output, overwrite, operation, width, height, {}, quality};
     if (auto error = preview.prepare()) return *error;
     std::vector<Peak> peaks(width.value);
     Waveform waveform{width.value};

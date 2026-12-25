@@ -2,6 +2,7 @@
 #include <nlohmann/json.hpp>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -30,10 +31,8 @@ enum class Space { Visual, Text, Sound };
 enum class Encoder { VisualQuery, Picture, Language, SoundQuery, Audio };
 
 struct Options {
-    int accuracy = 1;
-    bool ocr = true, visual = true, sound = true, speech = true, vectorsOnly = false;
-    bool stdinMode = false;
-    string only = "all";
+    int accuracy;
+    bool includeText, ocr, visual, speech, sound;
     static constexpr const char* levels[] = {"low", "medium", "high", "max"};
 };
 
@@ -60,6 +59,6 @@ public:
     Floats sound(Floats& features);
 };
 
-void query(const Options& options, const string& phrase);
-int extract(const Options& options, const vector<string>& files);
+void query(const string& phrase, bool visual, bool text, bool sound);
+int extract(const Options& options, const std::optional<string>& path);
 }

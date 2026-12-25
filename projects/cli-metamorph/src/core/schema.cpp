@@ -196,7 +196,7 @@ J schema() {
         {"generation",{"PNG","JPEG","WEBP","TIFF"}},{"artwork_mime_types",{"image/jpeg","image/png"}},
         {"generation_settings",{"seed","steps","cfg_scale","denoise"}},{"workflow",{"PNG"}},
         {"roles",roles},{"without_roles",{"MP4","M4A"}},{"artwork_order","container order, zero-based"},
-        {"default","verified in-place replacement"},{"discovery","capabilities FILE"}};
+        {"discovery","--operation capabilities --input FILE"}};
     s["exit_codes"]={{"0","success"},{"1","parse or fatal failure"},{"2","syntax"},{"3","file access or change"},
         {"4","incompatible replay"},{"5","partial or batch failure"},{"6","resource limit"},{"7","field or operation"},
         {"8","write conflict, verification or publication failure"},{"130","interrupted"}};

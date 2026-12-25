@@ -100,15 +100,15 @@ Export the machine-readable contract.
 <details>
 <summary><strong>Shared parameters</strong></summary>
 
+- `--operation` (string) — Select the preview operation.
 - `--input` (file-path) — Path to the source file.
 - `--output` (file-path) — Destination path including the filename.
 - `--overwrite-output` (boolean) — Allow replacing an existing output file.
-- `--type` (string) — Select the preview operation.
 
 </details>
 
 <details>
-<summary><strong>--type static-from-image → webp</strong></summary>
+<summary><strong>--operation static-from-image → webp</strong></summary>
 
 - `--width` (integer) — Width in pixels. Use "auto" to keep the aspect ratio without upscaling.
 - `--height` (integer) — Height in pixels or "auto". With both dimensions set to "auto", the longest edge is capped.
@@ -118,7 +118,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type static-from-video → webp</strong></summary>
+<summary><strong>--operation static-from-video → webp</strong></summary>
 
 - `--width` (integer) — Width in pixels. Use "auto" to keep the aspect ratio without upscaling.
 - `--height` (integer) — Height in pixels or "auto". With both dimensions set to "auto", the longest edge is capped.
@@ -129,7 +129,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type static-from-document → webp</strong></summary>
+<summary><strong>--operation static-from-document → webp</strong></summary>
 
 - `--width` (integer) — Target width in pixels.
 - `--height` (integer) — Target height in pixels.
@@ -140,7 +140,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type animated-from-video → webp</strong></summary>
+<summary><strong>--operation animated-from-video → webp</strong></summary>
 
 - `--width` (integer) — Width in pixels. Use "auto" to keep the aspect ratio without upscaling.
 - `--height` (integer) — Height in pixels or "auto". With both dimensions set to "auto", the longest edge is capped.
@@ -155,7 +155,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type animated-from-document → webp</strong></summary>
+<summary><strong>--operation animated-from-document → webp</strong></summary>
 
 - `--width` (integer) — Target width in pixels.
 - `--height` (integer) — Target height in pixels.
@@ -168,7 +168,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type contact-sheet-from-video → webp</strong></summary>
+<summary><strong>--operation contact-sheet-from-video → webp</strong></summary>
 
 - `--tile-width` (integer) — Tile width in pixels. Use "auto" to keep the aspect ratio without upscaling.
 - `--tile-height` (integer) — Tile height in pixels or "auto". With both dimensions set to "auto", the longest edge of each tile is capped.
@@ -181,7 +181,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type sprite-sheet-from-video → webp</strong></summary>
+<summary><strong>--operation sprite-sheet-from-video → webp</strong></summary>
 
 - `--tile-width` (integer) — Tile width in pixels. Use "auto" to keep the aspect ratio without upscaling.
 - `--tile-height` (integer) — Tile height in pixels or "auto". With both dimensions set to "auto", the longest edge of each tile is capped.
@@ -194,7 +194,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type waveform-image-from-audio → webp</strong></summary>
+<summary><strong>--operation waveform-image-from-audio → webp</strong></summary>
 
 - `--width` (integer) — Width of the waveform image in pixels.
 - `--height` (integer) — Height of the waveform image in pixels.
@@ -207,7 +207,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type waveform-data-from-audio → json</strong></summary>
+<summary><strong>--operation waveform-data-from-audio → json</strong></summary>
 
 - `--start-time` (number) — Start time in seconds. Audio before this point is skipped.
 - `--end-time` (number) — End time in seconds. Audio at or after this point is skipped.
@@ -216,7 +216,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type sample-from-audio → mp3</strong></summary>
+<summary><strong>--operation sample-from-audio → mp3</strong></summary>
 
 - `--start-time` (number) — Start time in seconds. Audio before this point is skipped.
 - `--end-time` (number) — End time in seconds. Audio at or after this point is skipped.
@@ -227,7 +227,7 @@ Export the machine-readable contract.
 </details>
 
 <details>
-<summary><strong>--type artwork-from-audio → webp</strong></summary>
+<summary><strong>--operation artwork-from-audio → webp</strong></summary>
 
 - `--width` (integer) — Target width in pixels.
 - `--height` (integer) — Target height in pixels.
@@ -243,10 +243,10 @@ Export the machine-readable contract.
 
 ```bash
 ./dist/sneakpeek \
+    --operation static-from-image \
     --input photo.jpg \
     --output thumbnail.webp \
     --overwrite-output false \
-    --type static-from-image \
     --width 640 \
     --height auto \
     --fit contain \
@@ -262,10 +262,10 @@ Export the machine-readable contract.
 
 ```bash
 ./dist/sneakpeek \
+    --operation waveform-image-from-audio \
     --input music.wav \
     --output waveform.webp \
     --overwrite-output false \
-    --type waveform-image-from-audio \
     --width 1200 \
     --height 120 \
     --quality 95 \
@@ -282,10 +282,10 @@ Export the machine-readable contract.
 
 ```bash
 ./dist/sneakpeek \
+    --operation static-from-video \
     --input lake.mp4 \
     --output lake.webp \
     --overwrite-output false \
-    --type static-from-video \
     --width 640 \
     --height auto \
     --fit contain \
@@ -300,10 +300,10 @@ Export the machine-readable contract.
 
 ```bash
 ./dist/sneakpeek \
+    --operation contact-sheet-from-video \
     --input lake.mp4 \
     --output sheet.webp \
     --overwrite-output false \
-    --type contact-sheet-from-video \
     --tile-width 320 \
     --tile-height 180 \
     --fit contain \
@@ -320,10 +320,10 @@ Export the machine-readable contract.
 
 ```bash
 ./dist/sneakpeek \
+    --operation animated-from-video \
     --input lake.mp4 \
     --output day-night.webp \
     --overwrite-output false \
-    --type animated-from-video \
     --width 480 \
     --height auto \
     --fit contain \
@@ -342,10 +342,10 @@ Export the machine-readable contract.
 
 ```bash
 ./dist/sneakpeek \
+    --operation static-from-document \
     --input report.pdf \
     --output cover.webp \
     --overwrite-output false \
-    --type static-from-document \
     --width 600 \
     --height 800 \
     --fit contain \
@@ -360,10 +360,10 @@ Export the machine-readable contract.
 
 ```bash
 ./dist/sneakpeek \
+    --operation sample-from-audio \
     --input recording.mp3 \
     --output sample.mp3 \
     --overwrite-output false \
-    --type sample-from-audio \
     --start-time 0 \
     --end-time 10 \
     --bitrate 192 \

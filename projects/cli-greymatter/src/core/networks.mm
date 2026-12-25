@@ -143,7 +143,7 @@ Network::State& Network::load(Encoder kind) {
 Floats Network::words(Space space, Tokens ids) {
     if (ids.empty()) throw Invalid("Empty query");
     if (space==Space::Visual) {
-        if(ids.size()>32) throw Invalid("Visual queries allow 30 content tokens. For longer phrases use --only text or --only sound.");
+        if(ids.size()>32) throw Invalid("Visual queries allow 30 content tokens. For longer phrases set --visual false and enable --text or --sound.");
         ids.resize(32,0);
     }
     if(ids.size()>512) throw Invalid("Text exceeds the encoder context");

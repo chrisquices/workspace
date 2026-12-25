@@ -75,24 +75,24 @@ commands:
     description: Print the CLI contract as JSON.
     command: ./dist/bgone --describe
 
-forms:
-  - {operands: [input, output.png], required-options: [mode]}
-
 examples:
   - title: Create a fast preview
     command: run
-    operands: [photo.heic, preview.png]
-    arguments: {mode: fast}
+    arguments: {input: photo.heic, output: preview.png, mode: fast}
   - title: Refine the edges of a portrait
     command: run
-    operands: [portrait.jpg, cutout.png]
-    arguments: {mode: balanced}
+    arguments: {input: portrait.jpg, output: cutout.png, mode: balanced}
   - title: Preserve fine detail at native resolution
     command: run
-    operands: ["fine hair.png", "fine hair-cutout.png"]
-    arguments: {mode: max}
+    arguments: {input: "fine hair.png", output: "fine hair-cutout.png", mode: max}
 
 options:
+  - name: input
+    type: file-path
+    description: Path to one local still image.
+  - name: output
+    type: file-path
+    description: Path for the new PNG cutout.
   - name: mode
     description: Choose fast for a preview, balanced for refined edges or max for native detail.
     type: string

@@ -45,11 +45,11 @@ struct StaticPreview : Preview {
     Integer autoLongestEdge = 0;
     CGSize resolvedSource{};
 
-    StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_operation<Text> operation,
                   arg_width<Integer> width, arg_height<Integer> height, arg_fit<Text> fit, arg_quality<Integer> quality)
-        : Preview{input, output, overwrite, type}, width(width), height(height), fit(fit), quality(quality) {}
+        : Preview{input, output, overwrite, operation}, width(width), height(height), fit(fit), quality(quality) {}
 
-    StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_type<Text> type,
+    StaticPreview(arg_input<Text> input, arg_output<Text> output, arg_overwrite_output<bool> overwrite, arg_operation<Text> operation,
                   arg_width<Dimension> width, arg_height<Dimension> height, arg_fit<Text> fit,
                   arg_quality<Integer> quality, Integer autoEdge);
 

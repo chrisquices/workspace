@@ -4,8 +4,7 @@
 
 namespace look {
 struct Options {
-    vector<string> positional;
-    string mode, against;
+    string mode, input, against;
     bool saved = false, stdinInput = false, progress = false;
     double threshold = 80;
     unsigned parallel = 1;
@@ -69,13 +68,18 @@ static int run(const Options &opt) {
                 jobs.push_back({id, path});
             }
         });
-    } else
-        for (auto &name : opt.positional) {
-            if (opt.saved)
-                readCatalog(name, data);
-            else
-                addPath(jobs, name, opt.mode == "compare");
+    } else if (opt.saved) {
+        readCatalog(opt.input, data);
+        if (opt.mode == "compare" && !opt.against.empty()) {
+            if (data.size() != 1)
+                throw invalid_argument("Supply one fingerprint per catalog when comparing two catalogs.");
+            readCatalog(opt.against, data);
         }
+    } else {
+        addPath(jobs, opt.input, opt.mode == "compare");
+        if (opt.mode == "compare")
+            addPath(jobs, opt.against, true);
+    }
     // Filter real paths before duplicate-ID checks, the hash shortcut and worker allocation.
     auto skipped = erase_if(jobs, [](const Job &job) { return job.path.filename() == ".DS_Store"; });
     if (opt.mode == "compare" && skipped)
@@ -183,19 +187,17 @@ static int run(const Options &opt) {
 }
 
 static int execute(const cli_contract::Input &input) {
-    if (input.has_notices()) {
-        notices();
-        return 0;
-    }
     Options opt;
-    opt.mode = input.subcommand;
-    opt.positional = input.operands;
+    opt.mode = input.operation();
+    if (input.has_input()) opt.input = input.input();
     opt.stdinInput = input.has_stdin();
     opt.parallel = input.parallel();
     if (input.has_against()) opt.against = input.against();
     if (input.has_threshold()) opt.threshold = input.threshold();
     if (input.has_fingerprints()) opt.saved = input.fingerprints();
     if (input.has_progress()) opt.progress = input.progress();
+    if (opt.mode == "compare" && !opt.saved && !opt.stdinInput && !input.has_against())
+        throw cli_contract::detail::OptionError("Comparing original files requires --input and --against.");
     if (opt.progress && opt.saved)
         throw invalid_argument("--progress requires scan with original files.");
     return run(opt);

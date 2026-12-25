@@ -12,22 +12,19 @@ namespace mm {
 namespace {
 Options options(const cli_contract::Input& input) {
     Options o;
-    const auto& words=input.operands;
-    if (!input.subcommand.empty()) o.op=input.subcommand;
-    if (input.has_normalize()) {o.op="normalize"; return o;}
+    o.op=input.operation();
+    if (o.op=="normalize") return o;
+    if (input.has_input()) o.input=input.input();
     if (o.op=="read") {
         o.parallel=static_cast<int>(input.parallel());
         o.raw=input.raw();
         o.stdinMode=input.has_stdin();
         if (!o.stdinMode) o.recursive=input.recursive();
-        o.paths=words;
         return o;
     }
-    o.paths.push_back(words.at(0));
-    const size_t fieldIndex=o.op=="copy"?2:1;
-    if (o.op=="copy") o.paths.push_back(words.at(1));
-    if (words.size()>fieldIndex) o.field=words[fieldIndex];
-    if (words.size()>fieldIndex+1) o.value=words[fieldIndex+1];
+    if (o.op=="copy") o.destination=input.destination();
+    if (input.has_field()) o.field=input.field();
+    if (input.has_value()) o.value=input.value();
     if (input.has_output()) o.output=input.output();
     if (o.mutation()) {
         if (o.output.empty() && !(input.has_in_place() && input.in_place()))
@@ -233,8 +230,9 @@ struct Batch {
 
     int run() {
         if (o.stdinMode || o.op=="normalize") stdinLines();
-        else if (o.op!="read") input(o.paths.back());
-        else for (auto &path : o.paths) {
+        else if (o.op!="read") input(o.op=="copy"?o.destination:o.input);
+        else {
+            const auto &path=o.input;
             struct stat st{};
             auto literal=path;
             while (literal.size()>1 && literal.back()=='/') literal.pop_back();
@@ -247,7 +245,7 @@ struct Batch {
         if (interrupted) return 130;
         if (!status) return 0;
         if (o.op=="normalize") return count==1 && status==4?4:5;
-        return (o.stdinMode || directory || (o.op=="read" && o.paths.size()>1))?5:status;
+        return (o.stdinMode || directory)?5:status;
     }
 };
 }

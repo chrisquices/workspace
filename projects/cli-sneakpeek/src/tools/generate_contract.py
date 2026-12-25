@@ -13,7 +13,6 @@ import yaml
 TOOLS = Path(__file__).resolve().parent
 PROJECT = TOOLS.parents[1]
 GRAMMAR = {'prefix': '--',
- 'value': '^(?!-)[^\\u0000]*$',
  'integer': '^(0|[1-9][0-9]*)$',
  'number': '^(0|[1-9][0-9]*)(\\.[0-9]+)?$',
  'boolean': {'true': True, 'false': False},
@@ -33,8 +32,7 @@ GRAMMAR = {'prefix': '--',
                             'preview-failed': 5,
                             'cancelled': 130}},
  'unknown-option': {'message': "Unknown option '{option}'. Run --help for usage."},
- 'invalid-option-order': {'message': 'Invalid option order at position {position}. Expected '
-                                     '{expected}, received {received}. {order}'}}
+}
 EXIT_CODES = GRAMMAR["exit-codes"]
 ERRORS = EXIT_CODES["failure"]
 
@@ -55,10 +53,10 @@ class Contract:
         for entry in self.document["options"]:
             if "name" in entry:
                 if self.groups:
-                    raise ValueError("Declare shared options before when-type groups.")
+                    raise ValueError("Declare shared options before when-operation groups.")
                 self.add(self.common, entry)
                 continue
-            name = entry["when-type"]
+            name = entry["when-operation"]
             if not re.fullmatch("[a-z][a-z0-9-]*", name) or name in self.groups:
                 raise ValueError(f"Invalid or duplicate operation: {name}")
             self.groups[name] = entry
@@ -67,19 +65,43 @@ class Contract:
                 self.add(fields, option)
             self.branches[name] = fields
 
-        if "forms" in self.document:
-            if self.groups:
-                raise ValueError("Command forms and when-type groups cannot be combined.")
-            used = set()
-            for form in self.document["forms"]:
-                if "options" in form:
-                    raise ValueError("Each form must declare only required-options.")
-                names = form.get("required-options", [])
-                if len(names) != len(set(names)) or not set(names).issubset(self.common):
-                    raise ValueError("Unknown or repeated option in command form.")
-                used.update(names)
-            if used != set(self.common):
-                raise ValueError("Every option must be required by a command form.")
+        if self.groups and self.common.get("operation", {}).get("type") != "string":
+            raise ValueError("Declare --operation as a shared string before when-operation groups.")
+        if not self.groups and "operation" in self.common:
+            raise ValueError("Declare a when-operation group for each operation.")
+
+        self.has_forms = "forms" in self.document or any("forms" in group for group in self.groups.values())
+        self.orders = {}
+        for shared in self.forms(self.document, list(self.common)):
+            if "operation" not in shared:
+                self.orders.setdefault("", []).append(shared)
+                continue
+            for name, group in self.groups.items():
+                for fields in self.forms(group, [option["name"] for option in group["options"]]):
+                    self.orders.setdefault(name, []).append(shared + fields)
+        for sample in self.document.get("examples", []):
+            if set(sample) - {"title", "command", "arguments", "image", "check-session"}:
+                raise ValueError("Examples must use named arguments.")
+            if sample["command"] == "run":
+                args = sample.get("arguments", {})
+                if list(args) not in self.orders.get(args.get("operation", ""), []):
+                    raise ValueError(f"Invalid option order in example: {sample['title']}")
+
+    @staticmethod
+    def forms(scope, fields):
+        if "forms" not in scope:
+            return [fields]
+        orders = []
+        for form in scope["forms"]:
+            if set(form) != {"required-options"} or not form["required-options"]:
+                raise ValueError("A form must list required-options.")
+            names = form["required-options"]
+            if names in orders or len(names) != len(set(names)) or not set(names).issubset(fields):
+                raise ValueError("Unknown or repeated option or form.")
+            orders.append(names)
+        if not orders or set().union(*orders) != set(fields):
+            raise ValueError("Every option must be required by a command form.")
+        return orders
 
     @staticmethod
     def add(fields, option):
@@ -93,11 +115,7 @@ class Contract:
 
 def format_example(data, sample):
     command = data["commands"][sample["command"]]["command"]
-    words = shlex.split(command)
-    if "subcommand" in sample:
-        words.append(sample["subcommand"])
-    words.extend(sample.get("operands", []))
-    lines = [shlex.join(words)]
+    lines = [command]
     for name, value in sample.get("arguments", {}).items():
         if not re.fullmatch("[a-z][a-z0-9-]*", name) or not isinstance(value, (str, bool, int, float)):
             raise ValueError(f"Invalid argument in {sample['title']}: {name}")
@@ -111,25 +129,18 @@ def discovery(contract, switch):
         return json.dumps(contract.document, ensure_ascii=False, indent=2) + "\n"
     meta = contract.document["metadata"]
     commands = contract.document["commands"]
-    usage = [commands["run"]["command"]]
-    usage.extend(f"--{name} <{field['type']}>" for name, field in contract.common.items())
-    if contract.groups:
-        usage.append("...")
     lines = [meta["title"], meta["description"], "", "Usage"]
     if "forms" in contract.document:
-        lines.extend(["  " + usage[0] + " [arguments]", "  Available options: " + " ".join(usage[1:])])
-        for form in contract.document["forms"]:
-            parts = [usage[0]]
-            if "subcommand" in form:
-                parts.append(form["subcommand"])
-            parts.extend(form.get("operands", []))
-            if form.get("variadic"):
-                parts.append("...")
-            for name in form.get("required-options", []):
-                parts.append(f"--{name} <{contract.common[name]['type']}>")
-            lines.append("  " + " ".join(parts))
-    else:
-        lines.append("  " + " ".join(usage))
+        lines.append("  " + commands["run"]["command"] + " <options>")
+        lines.append("  Available options: " + " ".join("--" + key for key in contract.common))
+    for operation, orders in contract.orders.items():
+        fields = contract.branches[operation] if operation else contract.common
+        for order in orders:
+            words = [commands["run"]["command"]]
+            for key in order:
+                value = operation if key == "operation" else f"<{fields[key]['type']}>"
+                words.append(f"--{key} {value}")
+            lines.append("  " + " ".join(words))
     lines.extend(["", "Options"])
     for flag in GRAMMAR["switches"]:
         lines.append(f"  --{flag}  {commands[flag]['description']}")
@@ -140,7 +151,7 @@ def discovery(contract, switch):
     for field in contract.common.values():
         show(field, "  ")
     for name, group in contract.groups.items():
-        lines.append(f'  When --type "{name}"')
+        lines.append(f'  When --operation "{name}"')
         for field in group["options"]:
             show(field, "    ")
     lines.extend(["", "Examples"])
@@ -188,10 +199,9 @@ def json_literal(value):
 
 
 def parser_header(contract, flags):
-    grammar = {key: GRAMMAR[key] for key in ("prefix", "value", "integer", "number", "boolean",
-                                             "max-safe-integer", "unknown-option", "invalid-option-order")}
-    grammar["orders"] = {key: "Required order: " + " ".join("--" + name for name in fields)
-                         for key, fields in {"": contract.common, **contract.branches}.items()}
+    grammar = {key: GRAMMAR[key] for key in ("prefix", "integer", "number", "boolean",
+                                             "max-safe-integer", "unknown-option")}
+    grammar["orders"] = contract.orders
     grammar["flags"] = [GRAMMAR["prefix"] + name for name in flags]
     grammar["switches"] = [GRAMMAR["prefix"] + name for name in GRAMMAR["switches"]]
     grammar["patterns"] = {"file-path": r"^(?![a-zA-Z][a-zA-Z0-9+.-]*://)(?!-$)(?:[^/\u0000]*/)*(?!\.{1,2}$)[^/\u0000]+$",
@@ -201,7 +211,7 @@ def parser_header(contract, flags):
     yield f"inline constexpr char contract_json[] = {json_literal(contract.document)};"
     yield "}"
     yield ARGUMENTS
-    if not contract.groups:
+    if not any(needs_resolver(fields) for fields in contract.branches.values()):
         return
 
     yield "namespace cli_contract::detail {"
@@ -237,26 +247,26 @@ def argument_value(key, field):
     return f'{value}.get<{TYPES[field["type"]]}>()'
 
 
-def dispatch(contract, commands):
+def needs_resolver(fields):
+    return any(isinstance(v, dict) and "!jsonata" in v for field in fields.values() for v in field.values())
+
+
+def dispatch(commands):
     yield "        detail::Arguments args(argc, argv);"
     for name, fields in commands.items():
-        if contract.groups:
-            yield f'        if (args.values.at("type") == "{name}") {{'
-        else:
-            yield "        {"
-        if any(isinstance(v, dict) and "!jsonata" in v for field in fields.values() for v in field.values()):
+        yield f'        if (args.values.at("operation") == "{name}") {{'
+        if needs_resolver(fields):
             yield "            args.resolve_bounds();"
         yield "            args.validate();"
         yield f"            return run_{identifier(name)}("
         args = [f"{argument_type(key, field)}{{{argument_value(key, field)}}}" for key, field in fields.items()]
         yield "                " + ",\n                ".join(args) + ");"
         yield "        }"
-    if contract.groups:
-        yield f'        throw detail::OptionError("Invalid value for {GRAMMAR["prefix"]}type.");'
+    yield '        throw detail::OptionError("Invalid value for --operation.");'
 
 
 def header(contract):
-    if contract.groups:
+    if contract.groups and not contract.has_forms:
         yield from response_header()
     else:
         yield "#pragma once"
@@ -275,16 +285,19 @@ def header(contract):
             yield "    " + json.dumps(line, ensure_ascii=False)
         yield ";"
 
-    if not commands:
+    if not commands or contract.has_forms:
+        fields = contract.common.copy()
+        for branch in commands.values():
+            for key, field in branch.items():
+                if TYPES[fields.setdefault(key, field)["type"]] != TYPES[field["type"]]:
+                    raise ValueError(f"Inconsistent option type for --{key} across forms.")
         yield "struct Input {"
         yield "    const detail::Json& values;"
-        yield "    const std::vector<std::string>& operands;"
-        yield "    const std::string& subcommand;"
-        for key, field in contract.common.items():
+        for key, field in fields.items():
             method = identifier(key)
             kind = TYPES[field["type"]].replace("std::string_view", "std::string")
             yield f'    {kind} {method}() const {{ return values.at("{key}").get<{kind}>(); }}'
-            if "forms" in contract.document:
+            if contract.has_forms:
                 yield f'    bool has_{method}() const {{ return values.contains("{key}"); }}'
         yield "};"
         yield ENTRY
@@ -335,7 +348,7 @@ private:
     inline static std::atomic_flag started = ATOMIC_FLAG_INIT;
 
     Response dispatch(int argc, const char* const* argv) {"""
-    yield from dispatch(contract, commands)
+    yield from dispatch(commands)
     yield """    }
 };
 
@@ -474,28 +487,6 @@ class Arguments {
     const std::string& prefix = text(rules.at("prefix"));
     Json* group = nullptr;
 
-    OptionError order_error(int argc, const char* const* argv, int index, const std::string& expected) const {
-        const auto& orders = rules.at("orders");
-        const auto* order = &orders.at("");
-        // The mismatch can precede the selector. Look only in flag positions.
-        const auto selector = prefix + "type";
-        for (int i = 1; i + 1 < argc; i += 2) {
-            if (argv[i] == selector && orders.contains(argv[i + 1])) {
-                order = &orders.at(argv[i + 1]);
-                break;
-            }
-        }
-        auto message = text(rules.at("invalid-option-order").at("message"));
-        const auto replace = [&](std::string_view key, const std::string& value) {
-            message.replace(message.find(key), key.size(), value);
-        };
-        replace("{position}", std::to_string(values.size() + 1));
-        replace("{expected}", expected);
-        replace("{order}", text(*order));
-        replace("{received}", argv[index][0] == prefix.front() ? argv[index] : "a positional argument");
-        return OptionError(message);
-    }
-
     Json decode(const std::string& flag, const std::string& token, const Json& option) const {
         const auto& kind = text(option.at("type"));
         const auto literals = option.find("allowed-literals");
@@ -560,101 +551,72 @@ class Arguments {
     }
 
 public:
-    std::vector<std::string> operands;
-    std::string subcommand;
     Json document = Json::parse(contract_json);
     Json values = Json::object();
 
-    void parse_form(int argc, const char* const* argv) {
-        const auto& forms = document.at("forms");
-        std::vector<std::string> names;
-        bool literal = false;
-        for (int i = 1; i < argc; ++i) {
-            std::string word(argv[i]);
-            if (word.empty()) throw OptionError("Expected a nonempty argument.");
-            if (!literal && word == "--") { literal = true; continue; }
-            if (!literal && word.front() == '-' && !(word.size() > 1 && word[1] >= '0' && word[1] <= '9')) {
-                if (!contains(rules.at("flags"), word))
-                    throw OptionError("Unknown option '" + word + "'. Run --help for usage.", ErrorId::UnknownOption);
-                auto name = word.substr(prefix.size());
-                if (values.contains(name)) throw OptionError("Repeated option " + word + ".");
-                if (++i >= argc || !*argv[i] || std::string_view(argv[i]).substr(0,2) == "--")
-                    throw OptionError("Missing separate value for " + word + ".");
-                const auto& options = document.at("options");
-                auto field = std::find_if(options.begin(), options.end(), [&](const Json& f){return f.at("name") == name;});
-                if (field == options.end()) throw OptionError("Unexpected option " + word + ".");
-                values[name] = decode(word, argv[i], *field);
-                check(*field);
-                names.push_back(name);
-            } else if (!literal && operands.empty() && subcommand.empty() &&
-                       std::any_of(forms.begin(), forms.end(), [&](const Json& f){return f.value("subcommand", "") == word;})) {
-                subcommand = word;
-            } else {
-                operands.push_back(word);
-            }
-        }
-        for (const auto& form : forms) {
-            if (form.value("subcommand", "") != subcommand) continue;
-            auto count = form.contains("operands") ? form.at("operands").size() : 0;
-            if (operands.size() < count || (operands.size() > count && !form.value("variadic", false))) continue;
-            if (form.value("required-options", std::vector<std::string>{}) == names) return;
-        }
-        throw OptionError("Expected all arguments in the order shown by --help.");
-    }
-
     Arguments(int argc, const char* const* argv) {
-        for (int i = 1; i < argc; ++i) {
-            const std::string token(argv[i]);
+        Json names = Json::array();
+        for (int i = 1; i < argc; i += 2) {
+            const std::string flag(argv[i]);
             try {
-                (void)Json(token).dump();
+                (void)Json(flag).dump();
+                if (i + 1 < argc) (void)Json(argv[i + 1]).dump();
             } catch (const Json::type_error&) {
                 throw OptionError("Arguments must be valid UTF-8.");
             }
-            if (document.contains("forms")) continue;
-            if (token.empty() || token.front() != prefix.front()) continue;
-            if (contains(rules.at("switches"), token)) throw OptionError("Use " + token + " alone.");
-            if (i % 2 == 1 && !contains(rules.at("flags"), token)) {
+            if (flag == prefix || flag.rfind(prefix, 0) != 0)
+                throw OptionError("Expected a named option. Run --help for usage.");
+            if (contains(rules.at("switches"), flag)) throw OptionError("Use " + flag + " alone.");
+            if (!contains(rules.at("flags"), flag)) {
                 auto message = text(rules.at("unknown-option").at("message"));
-                message.replace(message.find("{option}"), sizeof("{option}") - 1, token);
+                message.replace(message.find("{option}"), sizeof("{option}") - 1, flag);
                 throw OptionError(message, ErrorId::UnknownOption);
             }
+            const auto name = flag.substr(prefix.size());
+            if (values.contains(name)) throw OptionError("Repeated option " + flag + ".");
+            if (i + 1 >= argc || !*argv[i + 1] || std::string_view(argv[i + 1]).rfind(prefix, 0) == 0)
+                throw OptionError("Missing separate value for " + flag + ".");
+            names.push_back(name);
+            values[name] = argv[i + 1];
         }
 
-        if (document.contains("forms")) { parse_form(argc, argv); return; }
-        int index = 1;
-        const std::regex syntax(text(rules.at("value")));
+        const auto operation = values.value("operation", "");
+        const auto& orders = rules.at("orders");
+        if (!orders.contains(operation))
+            throw OptionError(operation.empty() ? "Missing required option --operation." : "Invalid value for --operation.");
+        const auto& choices = orders.at(operation);
+        if (!contains(choices, names)) {
+            if (choices.size() == 1) {
+                std::string order = "Required order:";
+                for (const auto& name : choices.front()) order += " " + prefix + text(name);
+                throw OptionError(order);
+            }
+            throw OptionError("Expected all options in the order shown by --help.");
+        }
         const auto read = [&](const Json& option) {
             const auto& name = text(option.at("name"));
-            const auto flag = prefix + name;
-            if (index >= argc) throw OptionError("Missing required option " + flag + ".");
-            if (argv[index] != flag) throw order_error(argc, argv, index, flag);
-            ++index;
-            if (index >= argc || !std::regex_match(argv[index], syntax)) {
-                throw OptionError("Missing separate value for " + flag + ".");
-            }
-            values[name] = decode(flag, argv[index++], option);
+            if (values.contains(name))
+                values[name] = decode(prefix + name, text(values.at(name)), option);
         };
         for (auto& item : document.at("options")) {
             if (item.contains("name")) {
                 read(item);
-            } else if (item.at("when-type") == values.at("type")) {
+            } else if (item.at("when-operation") == operation) {
                 group = &item;
                 for (const auto& option : item.at("options")) read(option);
                 break;
             }
         }
-        if (index != argc) throw OptionError("Unexpected argument " + std::string(argv[index]) + ".");
     }
 
     void resolve_bounds();
 
     void validate() const {
-        if (document.contains("forms")) return;
-        for (const auto& item : document.at("options")) {
-            if (item.contains("name")) check(item);
-        }
+        for (const auto& option : document.at("options"))
+            if (option.contains("name") && values.contains(text(option.at("name")))) check(option);
         if (group) {
-            for (const auto& option : group->at("options")) check(option);
+            for (const auto& option : group->at("options"))
+                if (values.contains(text(option.at("name")))) check(option);
             if (group->contains("allowed-output-formats")) check_output(group->at("allowed-output-formats"));
         }
     }
@@ -716,7 +678,7 @@ int run(int argc, const char* const* argv, Handler handler) {
     try {
         detail::Arguments args(argc, argv);
         args.validate();
-        return handler(Input{args.values, args.operands, args.subcommand});
+        return handler(Input{args.values});
     } catch (const detail::OptionError& e) {
         const auto id = e.id == ErrorId::UnknownOption ? "unknown-option" : "invalid-options";
         detail::Json error = {{"id", id}, {"message", e.what()}};

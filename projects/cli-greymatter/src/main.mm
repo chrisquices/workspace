@@ -6,26 +6,22 @@
 
 namespace gm {
 int run(const cli_contract::Input& input) {
-    if (input.has_notices()) {
-        Resource r("notices");
-        emit({{"type","notices"},{"text",string(reinterpret_cast<const char*>(r.bytes.data()), r.bytes.size())}});
-        return 0;
-    }
-    Options options;
-    if (input.subcommand == "query") {
-        options.only = input.only();
-        query(options, input.operands.front());
+    if (input.operation() == "query") {
+        if (!input.visual() && !input.text() && !input.sound())
+            throw cli_contract::detail::OptionError("Enable at least one of --visual, --text or --sound.");
+        query(input.phrase(), input.visual(), input.text(), input.sound());
         return 0;
     }
     auto levels = std::begin(Options::levels);
-    options.accuracy = int(std::find(levels, std::end(Options::levels), input.accuracy()) - levels);
-    options.stdinMode = input.has_stdin();
-    options.vectorsOnly = input.vectors_only();
-    options.ocr = !input.no_ocr();
-    options.visual = !input.no_visual();
-    options.speech = !input.no_speech();
-    options.sound = !input.no_sound();
-    return extract(options, input.operands);
+    Options options{
+        .accuracy = int(std::find(levels, std::end(Options::levels), input.accuracy()) - levels),
+        .includeText = input.include_text(),
+        .ocr = input.ocr(),
+        .visual = input.visual(),
+        .speech = input.speech(),
+        .sound = input.sound()
+    };
+    return extract(options, input.has_stdin() ? std::nullopt : std::optional(input.input()));
 }
 }
 
