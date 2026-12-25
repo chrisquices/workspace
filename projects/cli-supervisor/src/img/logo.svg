@@ -1,6 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#132239"/>
-  <path d="M32 16v12H16v17M32 28v17M32 28h16v17" fill="none" stroke="#edf7ff" stroke-width="4" stroke-linejoin="round"/>
-  <circle cx="32" cy="15" r="6" fill="#edf7ff"/>
-  <g fill="#49e0b2"><circle cx="16" cy="47" r="5"/><circle cx="32" cy="47" r="5"/><circle cx="48" cy="47" r="5"/></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="4096" height="4096" viewBox="-512 -512 1024 1024">
+<title>Supervisor</title>
+<defs><mask id="gap" maskUnits="userSpaceOnUse" x="-512" y="-512" width="1024" height="1024">
+<rect x="-512" y="-512" width="1024" height="1024" fill="white"/>
+<circle r="148" fill="black"/>
+<path d="M-128 -85L0 0 272 -232" fill="none" stroke="black" stroke-width="84" stroke-linecap="round"/></mask></defs>
+<g fill="#FF343D">
+<rect x="-68" y="-512" width="136" height="136" rx="34"/>
+<rect x="154" y="-452.515279" width="136" height="136" rx="34"/>
+<rect x="316.515279" y="-290" width="136" height="136" rx="34"/>
+<rect x="376" y="-68" width="136" height="136" rx="34"/>
+<rect x="316.515279" y="154" width="136" height="136" rx="34"/>
+<rect x="154" y="316.515279" width="136" height="136" rx="34"/>
+<rect x="-68" y="376" width="136" height="136" rx="34"/>
+<rect x="-290" y="316.515279" width="136" height="136" rx="34"/>
+<rect x="-452.515279" y="154" width="136" height="136" rx="34"/>
+<rect x="-512" y="-68" width="136" height="136" rx="34"/>
+<rect x="-452.515279" y="-290" width="136" height="136" rx="34"/>
+<rect x="-290" y="-452.515279" width="136" height="136" rx="34"/>
+<g mask="url(#gap)">
+<circle r="245"/>
+<path transform="rotate(0)" d="M-78 -216L-56 -290Q-52 -304 -37 -304H37Q52 -304 56 -290L78 -216Z"/>
+<path transform="rotate(45)" d="M-78 -216L-56 -290Q-52 -304 -37 -304H37Q52 -304 56 -290L78 -216Z"/>
+<path transform="rotate(90)" d="M-78 -216L-56 -290Q-52 -304 -37 -304H37Q52 -304 56 -290L78 -216Z"/>
+<path transform="rotate(135)" d="M-78 -216L-56 -290Q-52 -304 -37 -304H37Q52 -304 56 -290L78 -216Z"/>
+<path transform="rotate(180)" d="M-78 -216L-56 -290Q-52 -304 -37 -304H37Q52 -304 56 -290L78 -216Z"/>
+<path transform="rotate(225)" d="M-78 -216L-56 -290Q-52 -304 -37 -304H37Q52 -304 56 -290L78 -216Z"/>
+<path transform="rotate(270)" d="M-78 -216L-56 -290Q-52 -304 -37 -304H37Q52 -304 56 -290L78 -216Z"/>
+<path transform="rotate(315)" d="M-78 -216L-56 -290Q-52 -304 -37 -304H37Q52 -304 56 -290L78 -216Z"/>
+</g>
+<path d="M-128 -85L0 0 272 -232" fill="none" stroke="#FF343D" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+<circle r="61"/></g></svg>
