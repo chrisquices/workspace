@@ -85,7 +85,7 @@ struct Skills {
     };
     std::map<Path, References> references;
 
-    explicit Skills(const Path &workspace);
+    Skills(const Path &target, bool workspaceRoot);
 };
 
 inline bool has(const Entries &entries, const Path &name, fs::file_type type) {

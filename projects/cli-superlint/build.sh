@@ -103,7 +103,7 @@ compile src/helpers/inspect_binary.cpp -fno-rtti &
 binary=$!
 compile src/core/register_cli.cpp &
 rules=$!
-for file in src/core/{behavior,contract,engine}.cpp src/main.mm src/core/skills.cpp src/helpers/*.mm src/helpers/{skill_directories,skill_document,reference_files}.cpp; do
+for file in src/core/{behavior,contract,engine}.cpp src/main.mm src/core/skills.cpp src/helpers/*.mm src/helpers/{skill_directories,skill_document,reference_files,manifest_files,workflow_metadata}.cpp; do
  compile "$file" -fobjc-arc
 done
 wait "$parser"; wait "$binary"; wait "$rules"

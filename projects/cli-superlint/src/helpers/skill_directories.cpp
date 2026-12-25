@@ -18,6 +18,30 @@ struct Inventory {
         return result;
     }
 
+    void naming(const Path &folder, Skills &index, bool root = false) {
+        const auto &items = entries(folder);
+        if (items.size() > 1 && has(items, ".gitkeep", fs::file_type::regular))
+            index.redundantMarkers.push_back(folder / ".gitkeep");
+        if (folder == index.root.parent_path() / "projects")
+            return;
+        auto relative = folder.lexically_relative(index.root.parent_path());
+        bool workflow = !root && *relative.begin() == "workflows";
+        if (workflow && relative.parent_path() == "workflows")
+            index.workflows.emplace(folder, readWorkflow(folder, items));
+        for (const auto &[name, type] : items) {
+            auto path = folder / name;
+            if (workflow)
+                index.workflowEntries.emplace(path, type);
+            if (!root && type == fs::file_type::regular)
+                index.files.push_back(path);
+            if (type != fs::file_type::directory || name == ".git" || name == "vendor" || name == "node_modules")
+                continue;
+            index.directories.push_back(path);
+            if (!root || name == "docs" || name == "workflows" || name == "projects")
+                naming(path, index);
+        }
+    }
+
     void collect(const Path &root, const Path &folder, Documents &files, Entries &tree, DocumentKind kind) {
         for (const auto &[name, type] : entries(folder)) {
             auto path = folder / name;
@@ -30,11 +54,31 @@ struct Inventory {
     }
 };
 
-Skills::Skills(const Path &target) : root(target.parent_path()) {
+Skills::Skills(const Path &target, bool workspaceRoot)
+    : root(workspaceRoot ? target / "skills" : target.parent_path()) {
     Inventory inventory;
+    if (workspaceRoot) {
+        const auto &workspace = target;
+        workspaceEntries = inventory.entries(workspace);
+        inventory.naming(workspace, *this, true);
+        for (auto name : {"composer.json", "composer.lock", "package.json", "package-lock.json"})
+            if (has(workspaceEntries, name, fs::file_type::regular))
+                manifests.emplace(workspace / name, readManifest(workspace / name));
+        for (auto name : {"AGENTS.md", "README.md", "TODO.md"})
+            if (has(workspaceEntries, name, fs::file_type::regular))
+                markdown.emplace(workspace / name, readSkillDocument(workspace / name, DocumentKind::Markdown));
+        if (has(workspaceEntries, "docs", fs::file_type::directory))
+            inventory.collect(workspace / "docs", workspace / "docs", markdown, docsEntries, DocumentKind::Markdown);
+        present = has(workspaceEntries, "skills", fs::file_type::directory);
+        if (present) children = inventory.entries(root);
+        children.erase(".git");
+        return;
+    }
     workspaceEntries = inventory.entries(root.parent_path());
     present = true;
     children.emplace(target.filename(), fs::file_type::directory);
+    directories.push_back(target);
+    inventory.naming(target, *this);
     for (const auto &[name, type] : children) {
         if (type != fs::file_type::directory)
             continue;

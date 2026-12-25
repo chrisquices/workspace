@@ -81,7 +81,7 @@ static void merge(Json &result, const Json &part) {
         result[key] = result[key].get<int>() + part.at(key).get<int>();
 }
 
-void checkSkill(const Path &, Json &);
+void checkDirectory(const Path &, Json &, bool);
 #include "project-rules.hpp"
 #include "tools.mm"
 #include "library.mm"
@@ -98,22 +98,23 @@ static int command(const cli_contract::Input &input) {
     const auto name = path.filename().string();
     const auto parent = path.parent_path();
     const auto collection = parent.filename().string();
-    if (parent.parent_path().filename() != "workspace" || (collection != "projects" && collection != "skills"))
-        return failure("invalid-target","Select one folder directly inside workspace/projects or workspace/skills.",2);
+    const bool workspaceRoot = name == "workspace" && collection != "projects" && collection != "skills";
+    if (!workspaceRoot && (parent.parent_path().filename() != "workspace" || (collection != "projects" && collection != "skills")))
+        return failure("invalid-target","Select the workspace root or one folder directly inside workspace/projects or workspace/skills.",2);
     auto type = name.substr(0,name.find('-'));
     bool skill = collection == "skills";
-    if (!skill && ((type != "app" && type != "cli" && type != "lib") || name.size() <= type.size()+1))
+    if (!workspaceRoot && !skill && ((type != "app" && type != "cli" && type != "lib") || name.size() <= type.size()+1))
         return failure("unsupported-prefix","Unsupported project " + name + ". Expected app-, cli- or lib- followed by a name.",2);
     auto key = collection + "/" + name;
-    if (!targets.contains(key))
+    if (!workspaceRoot && !targets.contains(key))
         return failure("unregistered-target",key + " was not registered at build time. Rebuild Superlint.",2);
 
     Json result{{"path",path.string()},{"groups",Json::array()},{"fixed",Json::array()},
                 {"violations",Json::array()},{"errors",Json::array()},{"warnings",Json::array()},
                 {"skipped",Json::object()},{"passed",0},{"total",0}};
-    if (skill) {
-        result["groups"].push_back("skill");
-        checkSkill(path,result);
+    if (workspaceRoot || skill) {
+        result["groups"].push_back(workspaceRoot ? "workspace" : "skill");
+        checkDirectory(path,result,workspaceRoot);
     } else {
         result["groups"].push_back("project");
         for (auto check : {requireGitignore,requireReadme}) {

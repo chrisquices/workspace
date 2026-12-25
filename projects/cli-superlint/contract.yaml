@@ -1,9 +1,9 @@
 metadata:
   id: urn:cli-superlint:contract
   title: Superlint
-  description: Check one registered project or skill and apply available fixes.
+  description: Check the workspace root, one registered project or one skill and apply available fixes.
   long_description: |-
-    Superlint accepts a single folder directly under workspace/projects or workspace/skills. Rebuild after adding or renaming targets. Supported project prefixes are app-, cli- and lib-.
+    Superlint accepts the workspace root or a single folder directly under workspace/projects or workspace/skills. Root checks cover workspace structure, documentation, manifests and workflows without running project or skill checks. Rebuild after adding or renaming targets. Supported project prefixes are app-, cli- and lib-.
 
     Project checks run first, followed by project type and then target-specific checks. Each group sees the previous group's fixes. Skill checks run only on the selected skill. Only run on trusted targets. Checks may execute project binaries and boot Laravel.
 
@@ -40,6 +40,10 @@ commands:
     command: ./dist/superlint --describe
 
 examples:
+  - title: Check the workspace root from the Superlint project folder
+    command: run
+    arguments:
+      path: ../..
   - title: Check a CLI project
     command: run
     arguments:
@@ -51,5 +55,5 @@ examples:
 
 options:
   - name: path
-    description: Path to one registered project or skill.
+    description: Path to the workspace root, one registered project or one skill.
     type: directory-path

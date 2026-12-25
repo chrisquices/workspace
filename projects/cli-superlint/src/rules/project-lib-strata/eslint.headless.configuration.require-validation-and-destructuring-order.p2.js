@@ -28,11 +28,16 @@ function isDestructuring(statement, name, optionsType) {
     const keys = new Set();
 
     for (const property of declaration.id.properties) {
-        if (property.type !== "Property" || property.computed) return false;
+        if (property.type !== "Property" || property.computed) {
+            return false;
+        }
 
         const key = property.key.name ?? property.key.value;
 
-        if (typeof key !== "string" || keys.has(key) || !optionsType.getProperty(key)) return false;
+        if (typeof key !== "string" || keys.has(key) || !optionsType.getProperty(key)) {
+            return false;
+        }
+
         keys.add(key);
     }
 
@@ -120,7 +125,9 @@ export default {
             const contents = statements.filter(function (statement) { return (statement.range[0] > opening.range[1] && statement.range[0] < closing.range[0]); });
             const services = source.parserServices;
             const parameter = services.esTreeNodeToTSNodeMap.get(node.params[0]);
-            const optionsType = parameter && services.program.getTypeChecker().getTypeAtLocation(parameter);
+            const optionsType = parameter && services.program
+                .getTypeChecker()
+                .getTypeAtLocation(parameter);
             const valid = optionsType && contents.length === 6 && contents.every(function (statement) { return (statement.range[1] < closing.range[0]); })
                 && isCall(contents[0], "validateOptions")
                 && isDestructuring(contents[1], "options", optionsType)

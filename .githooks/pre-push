@@ -9,9 +9,14 @@ import sys
 from tempfile import TemporaryDirectory
 
 
-def ensure_linter(root, source, name):
-    project = Path("projects") / f"cli-{name}"
-    binary = project / "dist" / name
+PROJECT = Path("projects/cli-superlint")
+BINARY = PROJECT / "dist/superlint"
+INPUTS = ("src", "contract.yaml", "build.sh")
+
+
+def ensure_linter(root, source, targets):
+    project = PROJECT
+    binary = BINARY
     folder = root / project
     script = folder / "build.sh"
     built = root / binary
@@ -20,8 +25,9 @@ def ensure_linter(root, source, name):
         if path.is_symlink():
             sys.exit(f"Push blocked. Refusing linked linter path: {path}")
 
-    inputs = [f"{source}:{project}/{item}" for item in ("src", "contract.yaml", "build.sh")]
+    inputs = [f"{source}:{project}/{item}" for item in INPUTS]
     stamp = ":".join(subprocess.check_output(["git", "rev-parse", *inputs], text=True).splitlines())
+    stamp += ":" + json.dumps(targets)
     attribute = "com.workspace.linter-inputs"
     if binary.is_file() and os.access(binary, os.X_OK):
         cached = subprocess.run(
@@ -35,7 +41,7 @@ def ensure_linter(root, source, name):
     created_dist = not built.parent.exists()
     subprocess.run([script], cwd=folder, stdin=subprocess.DEVNULL, check=True)
     if built.parent.is_symlink() or built.is_symlink() or not built.is_file() or not os.access(built, os.X_OK):
-        sys.exit(f"Push blocked. Invalid build output for {name}.")
+        sys.exit(f"Push blocked. Invalid build output for Superlint.")
     subprocess.run(["/usr/bin/xattr", "-w", attribute, stamp, built], check=True)
     binary.parent.mkdir(parents=True, exist_ok=True)
     built.replace(binary)
@@ -50,37 +56,48 @@ def unique_object(pairs):
     return data
 
 
-def lint_report(name, option, folder):
+def lint_report(folder):
     check = subprocess.run(
-        [f"projects/cli-{name}/dist/{name}", option, folder],
+        [BINARY, "--path", folder],
         stdout=subprocess.PIPE, text=True, stdin=subprocess.DEVNULL,
     )
     body = json.loads(check.stdout, object_pairs_hook=unique_object)
     if not isinstance(body, dict) or set(body) != {"result", "error"} or body["error"] is not None:
-        sys.exit(f"Push blocked. Invalid or failed {name} response: {check.stdout}")
+        sys.exit(f"Push blocked. Invalid or failed Superlint response: {check.stdout}")
     result = body["result"]
     fields = ("fixed", "violations", "errors")
     if not isinstance(result, dict) or not all(isinstance(result.get(k), list) for k in fields):
-        sys.exit(f"Push blocked. Invalid {name} report.")
+        sys.exit(f"Push blocked. Invalid Superlint report.")
     if check.returncode or any(result[k] for k in fields):
-        sys.exit(f"Push blocked. Run {name} on {folder.name} locally and commit the fixes.\n{check.stdout}")
+        sys.exit(f"Push blocked. Run Superlint on {folder.name} locally and commit the fixes.\n{check.stdout}")
     return result
 
 
-def lint(root, changed):
-    lint_report("lint-workspace", "--workspace", root)
-    print("Workspace: clean", flush=True)
-
-    for folder in sorted((root / "projects").glob("cli-*")):
-        if folder.name not in changed or not folder.is_dir():
+def targets_in(root):
+    targets = []
+    for group in ("projects", "skills"):
+        directory = root / group
+        if directory.is_symlink():
+            sys.exit(f"Refusing to lint a linked folder: {group}")
+        if not directory.is_dir():
             continue
-        if folder.is_symlink():
-            sys.exit(f"Refusing to lint a linked project: {folder.name}")
-        result = lint_report("lint-cli-project", "--project", folder)
+        for folder in directory.iterdir():
+            if folder.name.startswith("."):
+                continue
+            if folder.is_symlink():
+                sys.exit(f"Refusing to lint a linked target: {folder}")
+            if folder.is_dir():
+                targets.append(str(folder.relative_to(root)))
+    return sorted(targets)
+
+
+def lint(root, targets):
+    for target in [".", *targets]:
+        result = lint_report(root / target)
         if (any(type(result.get(key)) is not int for key in ("passed", "total"))
                 or not 0 <= result["passed"] <= result["total"] or result["total"] == 0):
-            sys.exit(f"Push blocked. Invalid rule counts for {folder.name}.")
-        print(f"{folder.name}: {result['passed']}/{result['total']} passed", flush=True)
+            sys.exit(f"Push blocked. Invalid rule counts for {target}.")
+        print(f"{target}: {result['passed']}/{result['total']} passed", flush=True)
 
 
 def check_push(previous, source):
@@ -90,23 +107,18 @@ def check_push(previous, source):
         env = dict(os.environ, GIT_INDEX_FILE=str(Path(directory) / "index"))
         subprocess.run(["git", "read-tree", source], env=env, check=True)
         subprocess.run(["git", "checkout-index", "--all", f"--prefix={root}/"], env=env, check=True)
-        if (root / "projects").is_symlink():
-            sys.exit("Refusing to lint a linked projects folder.")
-        paths = []
+        targets = targets_in(root)
+        selected = targets
         if previous.strip("0"):
-            paths = subprocess.check_output(
-                ["git", "diff", "--name-only", "-z", "--no-renames", previous, source, "--", "projects/"]
-            ).split(b"\0")
-        linter = b"projects/cli-lint-cli-project/"
-        if not paths or any(p.startswith(linter + b"src/") or p in (
-            linter + b"build.sh", linter + b"contract.yaml"
-        ) for p in paths):
-            changed = {p.name for p in (root / "projects").iterdir()}
-        else:
-            changed = {os.fsdecode(p.split(b"/", 2)[1]) for p in paths if b"/" in p}
-        for name in ("lint-workspace", "lint-cli-project"):
-            ensure_linter(root, source, name)
-        lint(root, changed)
+            paths = subprocess.check_output([
+                "git", "diff", "--name-only", "-z", "--no-renames", previous, source, "--", "projects/", "skills/"
+            ], text=True).split("\0")
+            if not any(path == str(PROJECT / item) or path.startswith(f"{PROJECT}/{item}/")
+                       for path in paths for item in INPUTS):
+                changed = {"/".join(path.split("/", 2)[:2]) for path in paths}
+                selected = [target for target in targets if target in changed]
+        ensure_linter(root, source, targets)
+        lint(root, selected)
 
 
 def main():

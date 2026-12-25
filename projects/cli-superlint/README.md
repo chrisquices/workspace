@@ -9,7 +9,7 @@
 <br />
 
 <p align="center">
-    Check one registered project or skill and apply available fixes.
+    Check the workspace root, one registered project or one skill and apply available fixes.
     <br />
     <br />
     <br />
@@ -31,7 +31,7 @@
 
 ## 1. What is Superlint?
 
-Superlint accepts a single folder directly under workspace/projects or workspace/skills. Rebuild after adding or renaming targets. Supported project prefixes are app-, cli- and lib-.
+Superlint accepts the workspace root or a single folder directly under workspace/projects or workspace/skills. Root checks cover workspace structure, documentation, manifests and workflows without running project or skill checks. Rebuild after adding or renaming targets. Supported project prefixes are app-, cli- and lib-.
 
 Project checks run first, followed by project type and then target-specific checks. Each group sees the previous group's fixes. Skill checks run only on the selected skill. Only run on trusted targets. Checks may execute project binaries and boot Laravel.
 
@@ -96,11 +96,21 @@ Export the machine-readable contract.
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--path` (directory-path) — Path to one registered project or skill.
+- `--path` (directory-path) — Path to the workspace root, one registered project or one skill.
 
 </details>
 
 ### 4.3 Examples
+
+<details>
+<summary><strong>Check the workspace root from the Superlint project folder</strong></summary>
+
+```bash
+./dist/superlint \
+    --path ../..
+```
+
+</details>
 
 <details>
 <summary><strong>Check a CLI project</strong></summary>

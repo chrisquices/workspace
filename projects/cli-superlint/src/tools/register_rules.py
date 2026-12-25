@@ -61,9 +61,15 @@ for names in js.values():
 (bundle / 'eslint/groups.json').write_text(json.dumps(js))
 (work / 'identifiers.hpp').write_text('static const std::map<std::string,std::string> identifiers = {\n' +
     ''.join('{' + quote(k) + ',' + quote(v) + '},\n' for k,v in identifiers.items()) + '};\n')
+# Check only the selected target's documents and paths.
+shared = ("markdown.anchors", "markdown.documents", "structure.placeholders",
+          "structure.files.require-kebab-case", "structure.directories.require-kebab-case")
+for priority, file in native["workspace"]:
+    if file.name.startswith(tuple("native." + key + "." for key in shared)):
+        native["skill"].append((priority, file))
 for group, entries in native.items():
     entries.sort()
-    includes = ''.join(f'#include "{p.relative_to("src")}"\n' for _,p in entries)
+    includes = ''.join(f'#include "{p.relative_to("src")}"\n' for _,p in entries if p.parent.name == group)
     rows = []
     for priority, file in entries:
         source = file.read_text()
@@ -73,12 +79,12 @@ for group, entries in native.items():
             contract = str('.source.contract.' in file.name or '// @requires-contract' in source).lower()
             desc = source.splitlines()[0].split('@description ')[1]
             rows.append(f'{{"{file.name}",{priority},{quote(desc)},{name},{repair},{contract}}},')
-        if group == 'skill':
+        if group in ('skill', 'workspace'):
             name = re.search(r'^void (\w+)\(', source, re.M)[1]
             fix = 'fix_' + name if '// @autofix' in source else 'nullptr'
             rows.append(f'{{"{file.name}",{name},{fix}}},')
     if group == 'project-cli':
         includes += 'namespace cli {const vector<Rule>& rules(){static const vector<Rule> all={\n' + '\n'.join(rows) + '\n};return all;}}\n'
-    if group == 'skill':
-        includes += 'namespace workspace {static const SkillRule checks[]={\n' + '\n'.join(rows) + '\n};}\n'
+    if group in ('skill', 'workspace'):
+        includes += 'namespace workspace {static const DirectoryRule ' + group + 'Checks[]={\n' + '\n'.join(rows) + '\n};}\n'
     (work / (group + '-rules.hpp')).write_text(includes)
