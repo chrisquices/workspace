@@ -1,0 +1,13 @@
+metadata:
+  id: urn:site-christopherqc:contract
+  title: Christopher
+  description: Personal portfolio.
+  long-description: A showcase of my work and experience.
+  is-public-repo: false
+  tech-stack: []
+  screenshots-and-previews: []
+  requirements:
+    run: []
+    build:
+      - Node.js, npm and an internet connection to download the build dependencies.
+  how-to-install: Run `./build.sh` from the project directory and serve `dist/index.html`.
