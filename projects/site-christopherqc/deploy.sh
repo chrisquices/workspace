@@ -1,13 +1,28 @@
 #!/bin/bash
+set -euo pipefail
 
-# Set the branch to deploy
-BRANCH="main"  # Change if needed
+if [[ $# -ne 2 || $1 != --destination || -z $2 ]]; then
+    echo "Usage: $0 --destination <directory or user@host:/path/to/site/>" >&2
+    exit 2
+fi
 
-# Navigate to project directory
-cd /home/forge/christopherqc.com || exit
+destination=$2
+# Remote paths are passed through the SSH shell by macOS rsync.
+remote='^([[:alnum:]_][[:alnum:]_.-]*@)?[[:alnum:]][[:alnum:]_.-]*:/[[:alnum:]_./-]*$'
+if [[ $destination == *:* && ! $destination =~ $remote ]]; then
+    echo "Invalid SSH destination. Use user@host:/path/to/site/." >&2
+    exit 2
+fi
 
-# Pull latest changes from Git
-echo "🔄 Pulling latest changes from $BRANCH..."
-git pull origin $BRANCH
+project=$(cd "$(dirname "$0")" && pwd)
+if ! "$project/build.sh" || [[ ! -s "$project/dist/index.html" ]]; then
+    echo "Build failed. Nothing was uploaded." >&2
+    exit 1
+fi
 
-echo "✅ Deploy complete for christopherqc.com"
+if ! rsync --checksum -e ssh -- "$project/dist/index.html" "${destination%/}/"; then
+    echo "Deployment failed. Could not copy dist/index.html." >&2
+    exit 1
+fi
+
+printf 'Deployed %s/index.html\n' "${destination%/}"
