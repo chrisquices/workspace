@@ -104,7 +104,7 @@ bool invocation(const string &entry, const string &executable) {
         text.erase(0, 2);
     return Path(text.substr(0, text.find_first_of(" \t"))).filename() == executable;
 }
-static Strings splitCommand(const string &command) {
+Strings splitCommand(const string &command) {
     Strings out;
     string word;
     char quote = 0;

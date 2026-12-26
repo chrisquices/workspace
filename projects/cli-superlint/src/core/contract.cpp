@@ -299,14 +299,18 @@ void validateProjectSchema(const Document &doc) {
 void validateSchema(const Document &doc) {
     static const Json schema = parse(resources::schema).data;
     validate(resolve(doc.data), schema, schema, doc, "");
-    optionOrders(doc.data);
+    const auto orders = optionOrders(doc.data);
+    const auto &commands = doc.data.at("commands");
+    Names reserved{"help", "describe"};
+    if (commands.contains("mcp"))
+        reserved.insert("mcp");
     Names shared, operations;
     for (const auto &entry : doc.data.at("options")) {
         if (entry.contains("name")) {
             const auto name = entry.at("name").get<string>();
             if (!operations.empty())
                 throw Invalid("Declare shared options before when-operation groups.");
-            if (!shared.insert(name).second || name == "help" || name == "describe")
+            if (!shared.insert(name).second || reserved.contains(name))
                 throw Invalid("Duplicate or reserved option: --" + name);
             if (name == "operation" && entry.at("type") != "string")
                 throw Invalid("--operation must be a string.");
@@ -318,18 +322,32 @@ void validateSchema(const Document &doc) {
         auto names = shared;
         for (const auto &field : entry.at("options")) {
             const auto name = field.at("name").get<string>();
-            if (!names.insert(name).second || name == "help" || name == "describe" || name == "operation")
+            if (!names.insert(name).second || reserved.contains(name) || name == "operation")
                 throw Invalid("Duplicate or reserved option in " + operation + ": --" + name);
         }
         optionOrders(entry);
     }
     if (shared.contains("operation") != !operations.empty())
         throw Invalid("Declare a shared --operation selector and a when-operation group for each operation.");
+    if (shared.contains("worker")) {
+        const Strings launch{"worker", "idle-timeout-seconds"};
+        for (const auto &order : orders)
+            if (order != launch && ranges::find_first_of(order, launch) != order.end())
+                throw Invalid("Worker mode requires a separate --worker --idle-timeout-seconds form.");
+    }
+    if (commands.contains("mcp")) {
+        const auto run = commands.at("run").at("command").get<string>();
+        auto words = splitCommand(commands.at("mcp").at("command").get<string>());
+        if (words.size() < 2 || words.front() != run || words[1] != "--mcp")
+            throw Invalid("Start commands.mcp.command with " + run + " --mcp.");
+        words.erase(words.begin());
+        validateExample(doc.data, words);
+    }
     if (!doc.data.contains("examples"))
         return;
     for (const auto &sample : doc.data.at("examples")) {
         auto name = sample.at("command").get<string>();
-        if (!doc.data.at("commands").contains(name))
+        if (!commands.contains(name))
             throw Invalid("Unknown example command: " + name);
         if (name != "run")
             continue;
