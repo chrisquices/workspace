@@ -11,7 +11,8 @@ Supervisor::Supervisor(const Launch& input) :
     log.reset(open(logPath.c_str(),O_WRONLY | O_CREAT | O_APPEND | O_EXCL | O_CLOEXEC,0600));
     if (log.value < 0) throw runtime_error("Cannot create the supervisor log.");
     for (auto& [name,tool] : config.tools) if (tool.enabled) probes.push_back(&tool);
-    publish({{"event","starting"},{"transport",input.port ? "http" : "unix"}});
+    if (launch.mcp) mcpControls();
+    publish({{"event","starting"},{"transport",launch.transport()}});
 }
 
 void Supervisor::publish(Json event, bool record) {
@@ -42,7 +43,7 @@ Json Supervisor::status(bool live) const {
         if (!tool.problem.empty()) tools[name]["error"] = tool.problem;
     }
     for (const auto& p : processes) {
-        if (p.probing) continue;
+        if (p.probing || !p.occupied()) continue;
         auto& tool = tools.at(p.tool.name);
         if (p.tool.mode == "session") ++sessions;
         else ++workers;
@@ -163,7 +164,7 @@ Json Supervisor::command(const Json& request) {
     throw Failure("not-found","No matching task for this operation.");
 }
 
-Json Supervisor::submit(const Json& request) {
+Json Supervisor::submit(const Json& request, optional<McpCall> call) {
     if (draining) throw Failure("draining",restart ? "Supervisor is restarting. Submit again after ready." :
                                       "Supervisor is shutting down. Start it again before submitting new tasks.");
     if (!ready) throw Failure("starting","Wait for Supervisor to finish checking the enabled CLIs.");
@@ -186,8 +187,9 @@ Json Supervisor::submit(const Json& request) {
     task.exclusive = tool.exclusive || request.value("exclusive",false);
     require(request.contains("options"),"Supply the CLI flags in options.");
     task.options = request.at("options");
-    task.arguments = tool.arguments(task.options);
-    if (tool.mode == "worker" && config.queue)
+    task.call = std::move(call);
+    if (!task.call) task.arguments = tool.arguments(task.options);
+    if (!task.call && tool.mode == "worker" && config.queue)
         require(Json{{"id",task.id},{"options",task.options}}.dump().size() <= 65536,"Worker requests cannot exceed 64 KiB.");
     task.queuedAt = timestamp();
     auto item = task.info();

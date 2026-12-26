@@ -160,6 +160,18 @@ Print the contract as JSON.
 ./dist/supervisor --describe
 ```
 
+Connect an MCP client to the enabled tools over stdio.
+
+Register Supervisor once in your client. Install each CLI locally and point its YAML entry at its executable. Supervisor reads each enabled CLI's contract and discovers its tools with `tools/list`. The tools keep their original names, arguments and results. Use absolute paths for files. For a folder, repeat the call with `result.next_cursor` in `cursor` to read the next page.
+
+Keep the YAML in a private directory (mode 700). Clients using the same config and user ID share one local queue over a private Unix socket. Jobs continue after a client disconnects. Supervisor exits after the last client leaves, accepted jobs finish and idle workers unload. Reconnect all clients to pick up changes to tools or settings.
+
+Use `supervisor_status` to see availability and task IDs, `supervisor_task` to inspect one task, `supervisor_priority` to change a queued task's priority and `supervisor_cancel` to stop a queued or running task. The MCP interface cannot change settings or shut down the service.
+
+```bash
+./dist/supervisor --mcp --config ./supervisor.yaml --user-id codex
+```
+
 ### 4.2 Parameters
 
 <details>

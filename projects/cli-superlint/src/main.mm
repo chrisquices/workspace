@@ -5,6 +5,7 @@
 #include <sstream>
 #include <fstream>
 #include "contract.hpp"
+#include "core/mcp.hpp"
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <cstdio>
@@ -88,6 +89,12 @@ void checkDirectory(const Path &, Json &, bool);
 #include "project-cli-superlint-rules.hpp"
 
 static int command(const cli_contract::Input &input) {
+    if (input.mcp()) {
+        using cli_contract::mcp::Access;
+        return cli_contract::mcp::serve(input.values, {
+            {"", "", Access::edit},
+        });
+    }
     auto directory = input.path();
     if (directory.starts_with("~/") && getenv("HOME"))
         directory = string(getenv("HOME")) + directory.substr(1);

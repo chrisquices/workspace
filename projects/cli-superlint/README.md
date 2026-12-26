@@ -100,6 +100,16 @@ Export the machine-readable contract.
 ./dist/superlint --describe
 ```
 
+Start the `superlint` MCP tool over stdio.
+
+Pass one supported folder as `path`. Superlint applies available fixes and returns its report, including any remaining violations. Run it only on trusted projects.
+
+Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+
+```bash
+./dist/superlint --mcp
+```
+
 ### 4.2 Parameters
 
 <details>

@@ -66,7 +66,12 @@ struct Launch {
     fs::path config, socket, token;
     string user;
     int port = 0;
+    bool mcp = false;
+    string transport() const { return mcp ? "mcp" : port ? "http" : "unix"; }
 };
+string executable();
+int gateway(Launch launch);
+pid_t spawnBinary(const string& path, vector<string> args, int input, int output, int diagnostics);
 
 struct Tool {
     string name, path, mode, priority;
@@ -76,7 +81,9 @@ struct Tool {
     string problem;
     vector<vector<string>> orders;
     map<string,vector<vector<string>>> operations;
-    void discover(const Json& contract);
+    vector<string> mcpLaunch;
+    Json definitions = Json::array();
+    void discover(const Json& contract, bool mcp, bool queue);
     vector<string> arguments(const Json& options) const;
 };
 
@@ -107,11 +114,18 @@ struct Metrics {
     Json summary() const;
 };
 
+struct McpCall {
+    uint64_t client;
+    Json request, token;
+    string name;
+};
+
 struct Task {
     string id, cli, priority, queuedAt, startedAt;
     bool exclusive = false;
     Json options;
     Json lastOutput;
+    optional<McpCall> call;
     size_t outputs = 0;
     vector<string> arguments;
     Time started{}, activity{};
@@ -129,6 +143,9 @@ struct Process {
     bool probing = false, warm = false, ready = false, exclusive = false;
     Tool& tool;
     optional<Task> task;
+    uint64_t pageClient = 0;
+    string cursor;
+    set<string> listCursors;
 
     explicit Process(Tool& tool) : tool(tool) {}
     Process(const Process&) = delete;
@@ -138,18 +155,27 @@ struct Process {
     void send(const Json& message);
     void flush();
     void assign(Task next);
-    bool reusable() const;
+    bool reusable(const Task& next) const;
+    bool occupied() const;
+    void launchMcp();
+    void callMcp();
 };
 
 struct Client {
     Fd socket;
+    uint64_t number;
+    enum class State { start, initializing, ready } state = State::start;
+    map<Json,string> calls;
+    vector<Json> lists;
     string input, output;
     bool events = false, closing = false;
     Time touched = Clock::now();
-    explicit Client(int fd) : socket(fd) {}
+    Client(int fd, uint64_t number) : socket(fd), number(number) {}
     void enqueue(const string& bytes);
     void push(const Json& event, bool http);
     void flush();
+    void reply(const Json& id, Json result);
+    void reject(const Json& id, int code, const string& message);
 };
 
 class Api {
@@ -157,6 +183,8 @@ class Api {
     fs::path local;
     string bearer, origin;
     int port;
+    bool mcp;
+    uint64_t nextClient = 0;
     list<Client> clients;
     void receive(Client& client, class Supervisor& supervisor);
 public:
@@ -168,6 +196,9 @@ public:
     bool subscribed() const;
     void finish();
     bool pending() const;
+    Client* findClient(uint64_t number);
+    void sendLists(const Json& tools);
+    bool retire(const fs::path& config);
 };
 
 class Supervisor {
@@ -183,6 +214,9 @@ class Supervisor {
     deque<Completion> recent;
     size_t recentBytes = 0;
     deque<Tool*> probes;
+    map<string,Tool*> routes;
+    Json catalog = Json::array();
+    uint64_t nextTask = 0;
     bool ready = false, draining = false, restart = false;
     Time update = Clock::now();
 
@@ -191,18 +225,23 @@ class Supervisor {
     void schedule();
     bool dispatch(Task& task);
     void start(Process& process, Task&& task);
-    void finish(Task& task, string state, int code, string message = {});
+    void finish(Task& task, string state, int code, string message = {}, Json reply = nullptr);
     void line(Process& process, const string& text, bool diagnostic);
     void readOutput(Process& process, bool diagnostic);
     void tick(Process& process, const map<int,short>& events);
     void ended(Process& process, pid_t pid, int status);
     void drain(bool relaunch);
     void recordSubmission(const Task& task);
-    Json submit(const Json& request);
+    Json submit(const Json& request, optional<McpCall> call = nullopt);
     Json status(bool live = false) const;
+    void registerTools(Tool& tool);
+    void mcpOutput(Process& process, const Json& message);
+    void mcpFinish(const Task& task, const string& state, const string& message, Json reply);
+    void mcpControls();
 public:
     explicit Supervisor(const Launch& launch);
     Json command(const Json& request);
+    void mcpRequest(Client& client, const string& line);
     bool run();
 };
 }

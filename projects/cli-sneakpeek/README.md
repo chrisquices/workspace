@@ -107,6 +107,18 @@ Export the machine-readable contract.
 ./dist/sneakpeek --describe
 ```
 
+Start the SneakPeek MCP tools over stdio.
+
+Choose one tool per preview, such as `sneakpeek_static_from_image` or `sneakpeek_animated_from_video`. Pass the corresponding options as JSON, including `input`, `output` and `overwrite-output`. The tool selects the operation.
+
+The worker starts on demand. Set the idle timeout to `0` to release it after every call. The MCP connection stays open.
+
+Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+
+```bash
+./dist/sneakpeek --mcp --idle-timeout-seconds 5
+```
+
 ### 4.2 Parameters
 
 <details>
@@ -117,7 +129,7 @@ Export the machine-readable contract.
 - `--output` (file-path) — Destination path including the filename.
 - `--overwrite-output` (boolean) — Allow replacing an existing output file.
 - `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--idle-timeout-seconds` (integer) — Seconds to wait between tasks. Set to 0 to exit immediately after the first task.
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
 </details>
 

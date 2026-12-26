@@ -137,6 +137,16 @@ Print the CLI contract as JSON.
 ./dist/metamorph --describe
 ```
 
+Start the MetaMorph MCP tools over stdio.
+
+Choose one tool per operation, such as `metamorph_read` or `metamorph_set`. Pass the file options as JSON. Edits still require `output` or `in-place`, plus `if-revision` and `dry-run`. For `metamorph_normalize`, pass one complete raw read response as `record`. The `metamorph_schema` and `metamorph_version` tools take no arguments. Folder reads return `result.files`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
+
+Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+
+```bash
+./dist/metamorph --mcp
+```
+
 ### 4.2 Parameters
 
 <details>

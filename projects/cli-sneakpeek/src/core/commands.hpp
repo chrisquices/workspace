@@ -10,6 +10,8 @@ using Integer = std::int64_t;
 using Dimension = std::variant<Integer, Text>;
 
 struct SneakPeek final : Commands {
+    int run_mcp(const cli_contract::detail::Json& launch) override;
+
     Response run_static_from_image(
         arg_operation<Text>, arg_input<Text>, arg_output<Text>, arg_overwrite_output<bool>,
         arg_width<Dimension>, arg_height<Dimension>, arg_fit<Text>, arg_quality<Integer>) override;

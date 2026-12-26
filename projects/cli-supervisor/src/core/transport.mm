@@ -4,6 +4,7 @@
 #include <arpa/inet.h>
 #include <charconv>
 #include <fcntl.h>
+#include <sys/file.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -140,10 +141,110 @@ void httpRequest(Client& client, Supervisor& supervisor, int port, const string&
     }
     client.input.clear();
 }
+sockaddr_un address(const fs::path& path) {
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    addr.sun_len = sizeof addr;
+    require(path.string().size() < sizeof addr.sun_path,"Unix socket path is too long.");
+    strlcpy(addr.sun_path,path.c_str(),sizeof addr.sun_path);
+    return addr;
+}
+
+Fd localListener(const fs::path& path) {
+    privateDirectory(path.parent_path());
+    auto addr = address(path);
+    struct stat st{};
+    if (!lstat(addr.sun_path,&st)) {
+        require(S_ISSOCK(st.st_mode) && st.st_uid == geteuid(), "The socket path is already in use.");
+        Fd probe(::socket(AF_UNIX,SOCK_STREAM,0));
+        probe.nonblocking();
+        require(connect(probe.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr) < 0 &&
+                errno == ECONNREFUSED && !unlink(addr.sun_path), "Supervisor is already listening.");
+    }
+    Fd listener(::socket(AF_UNIX,SOCK_STREAM,0));
+    require(!::bind(listener.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr),
+            "Cannot bind the Unix socket.");
+    if (listen(listener.value,64)) {
+        unlink(addr.sun_path);
+        throw runtime_error("Cannot listen for connections.");
+    }
+    return listener;
+}
+
+// The start and last-disconnect paths take the same lock. A new client either
+// connects to a live queue or creates the only listener before spawning it.
+Fd connectQueue(const Launch& launch) {
+    Fd lock(open(launch.config.c_str(),O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK));
+    require(lock.value >= 0 && !flock(lock.value,LOCK_EX),"Cannot lock the Supervisor config.");
+    auto addr = address(launch.socket);
+    Fd channel(::socket(AF_UNIX,SOCK_STREAM,0));
+    if (connect(channel.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr)) {
+        require(errno == ENOENT || errno == ECONNREFUSED,"Cannot connect to the MCP queue.");
+        Config checked(readConfig(launch.config),launch.config.parent_path());
+        privateDirectory(checked.logs);
+        auto listener = localListener(launch.socket);
+        try {
+            channel.reset(::socket(AF_UNIX,SOCK_STREAM,0));
+            require(!connect(channel.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr),
+                    "Cannot connect to the new MCP queue.");
+            Fd sink(open("/dev/null",O_WRONLY | O_CLOEXEC));
+            spawnBinary(executable(),{"--mcp","--config",launch.config.string(),"--user-id",launch.user},
+                        listener.value,sink.value,sink.value);
+        } catch (...) {
+            unlink(launch.socket.c_str());
+            throw;
+        }
+    }
+    uid_t uid;
+    gid_t gid;
+    require(!getpeereid(channel.value,&uid,&gid) && uid == geteuid(),"Invalid Supervisor socket owner.");
+    return channel;
+}
+}
+
+int gateway(Launch launch) {
+    launch.mcp = true;
+    const auto dir = fs::canonical(launch.config.parent_path());
+    privateDirectory(dir);
+    const auto key = hash<string>{}(launch.config.filename().string() + '\0' + launch.user);
+    launch.socket = dir / ("mcp-" + to_string(key) + ".sock");
+    sockaddr_un addr{};
+    socklen_t length = sizeof addr;
+    if (!getsockname(STDIN_FILENO,reinterpret_cast<sockaddr*>(&addr),&length) &&
+        addr.sun_family == AF_UNIX && launch.socket == addr.sun_path) {
+        require(!listen(STDIN_FILENO,64),"Invalid MCP listener.");
+        Supervisor(launch).run();
+        return 0;
+    }
+
+    // Each MCP host owns only its stdio connection. Closing it leaves the queue
+    // and other sessions alive in the independently spawned process.
+    auto channel = connectQueue(launch);
+    pollfd sources[] = {{STDIN_FILENO,POLLIN,0},{channel.value,POLLIN,0}};
+    char bytes[32768];
+    while (!stopping) {
+        if (poll(sources,2,500) < 0) {
+            if (errno == EINTR) continue;
+            throw runtime_error("Cannot poll the MCP connection.");
+        }
+        for (const auto& source : sources) {
+            if (!source.revents) continue;
+            auto size = read(source.fd,bytes,sizeof bytes);
+            if (size < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+            if (size <= 0) return source.fd == STDIN_FILENO && !size ? 0 : 1;
+            writeAll(source.fd == STDIN_FILENO ? channel.value : STDOUT_FILENO,string(bytes,size));
+        }
+    }
+    return 0;
 }
 
 Api::Api(const Launch& launch, const string& allowed)
-    : listener(::socket(launch.port ? AF_INET : AF_UNIX,SOCK_STREAM,0)), origin(allowed), port(launch.port) {
+    : origin(allowed), port(launch.port), mcp(launch.mcp) {
+    if (port) listener.reset(::socket(AF_INET,SOCK_STREAM,0));
+    else {
+        listener = mcp ? Fd(STDIN_FILENO) : localListener(launch.socket);
+        local = launch.socket;
+    }
     require(listener.value >= 0, "Cannot open the supervisor listener.");
     listener.nonblocking();
     if (port) {
@@ -157,28 +258,7 @@ Api::Api(const Launch& launch, const string& allowed)
         setsockopt(listener.value,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof yes);
         require(!::bind(listener.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr),
                 "Cannot bind the loopback HTTP port.");
-    } else {
-        privateDirectory(launch.socket.parent_path());
-        sockaddr_un addr{};
-        addr.sun_family = AF_UNIX;
-        addr.sun_len = sizeof addr;
-        require(launch.socket.string().size() < sizeof addr.sun_path,"Unix socket path is too long.");
-        strlcpy(addr.sun_path,launch.socket.c_str(),sizeof addr.sun_path);
-        struct stat st{};
-        if (!lstat(addr.sun_path,&st)) {
-            require(S_ISSOCK(st.st_mode) && st.st_uid == geteuid(), "The socket path is already in use.");
-            Fd probe(::socket(AF_UNIX,SOCK_STREAM,0));
-            probe.nonblocking();
-            require(connect(probe.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr) < 0 &&
-                    errno == ECONNREFUSED && !unlink(addr.sun_path), "Supervisor is already listening.");
-        }
-        require(!::bind(listener.value,reinterpret_cast<sockaddr*>(&addr),sizeof addr),
-                "Cannot bind the Unix socket.");
-        local = launch.socket;
-    }
-    if (listen(listener.value,64)) {
-        if (!local.empty()) unlink(local.c_str());
-        throw runtime_error("Cannot listen for connections.");
+        require(!listen(listener.value,64),"Cannot listen for connections.");
     }
 }
 
@@ -233,7 +313,9 @@ void Api::receive(Client& client, Supervisor& supervisor) {
         size_t end = client.input.find('\n',start);
         if (end == string::npos) break;
         if (end-start > maxBody) { client.socket.reset(); return; }
-        client.push(request(supervisor,client,client.input.substr(start,end-start),false),false);
+        auto line = client.input.substr(start,end-start);
+        if (mcp) supervisor.mcpRequest(client,line);
+        else client.push(request(supervisor,client,line,false),false);
         start = end+1;
         if (client.socket.value < 0) return;
     }
@@ -273,7 +355,7 @@ void Api::handle(const map<int,short>& events, Supervisor& supervisor) {
         gid_t gid;
         if (clients.size() >= 128 || (!port && (getpeereid(fd.value,&uid,&gid) || uid != geteuid()))) continue;
         fd.nonblocking();
-        clients.emplace_back(exchange(fd.value,-1));
+        clients.emplace_back(exchange(fd.value,-1),++nextClient);
     }
 }
 
@@ -291,5 +373,29 @@ void Api::finish() {
 }
 bool Api::pending() const {
     return any_of(clients.begin(),clients.end(),[](const Client& c){ return !c.output.empty(); });
+}
+
+Client* Api::findClient(uint64_t number) {
+    for (auto& c : clients) if (c.number == number && !c.closing) return &c;
+    return nullptr;
+}
+
+void Api::sendLists(const Json& tools) {
+    for (auto& c : clients) {
+        for (const auto& id : c.lists) c.reply(id,{{"tools",tools}});
+        c.lists.clear();
+    }
+}
+
+bool Api::retire(const fs::path& config) {
+    if (!clients.empty()) return false;
+    Fd lock(open(config.c_str(),O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK));
+    if (lock.value >= 0 && flock(lock.value,LOCK_EX | LOCK_NB)) return false;
+    pollfd waiting{listener.value,POLLIN,0};
+    if (poll(&waiting,1,0) != 0) return false;
+    listener.reset();
+    unlink(local.c_str());
+    local.clear();
+    return true;
 }
 }

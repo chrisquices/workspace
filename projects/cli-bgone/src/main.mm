@@ -1,6 +1,7 @@
 #include "io.hpp"
 #include "profile.hpp"
 #include "contract.hpp"
+#include "core/mcp.hpp"
 #include <atomic>
 #include <csignal>
 #include <optional>
@@ -59,6 +60,12 @@ int failure(int fd, int status, const char* id, string_view message) noexcept {
 }
 
 int command(const cli_contract::Input& request) {
+    if (request.mcp()) {
+        using cli_contract::mcp::Access;
+        return cli_contract::mcp::serve(request.values, {
+            {"", "Remove the background from a local image and save a new transparent PNG. Existing files are never replaced.", Access::create},
+        });
+    }
     std::signal(SIGPIPE, SIG_IGN);
     std::signal(SIGXFSZ, SIG_IGN);
     const char* stage = "Starting BGone";

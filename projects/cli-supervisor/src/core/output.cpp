@@ -5,6 +5,10 @@
 namespace supervisor {
 void Supervisor::line(Process& p, const string& line, bool diagnostic) {
     if (diagnostic) p.tail = line.substr(0,2048);
+    if (!p.tool.mcpLaunch.empty()) {
+        if (!diagnostic && p.terminating == Time{}) mcpOutput(p,parse(line));
+        return;
+    }
     if (!p.task || p.terminating != Time{}) return;
     Task& task = *p.task;
     auto progress = [&](int value) {
@@ -82,7 +86,7 @@ void Supervisor::readOutput(Process& p, bool diagnostic) {
         }
         if (diagnostic && buffer.size() > 65536) buffer.erase(0,buffer.size()-65536);
         require(buffer.size() <= 16*1024*1024,"CLI response exceeded 16 MiB.");
-        if (p.probing && !diagnostic) continue;
+        if (p.probing && p.tool.mcpLaunch.empty() && !diagnostic) continue;
         size_t start = 0;
         while (start < buffer.size()) {
             auto end = buffer.find_first_of(diagnostic ? "\r\n" : "\n",start);
@@ -107,8 +111,14 @@ void Supervisor::ended(Process& p, pid_t pid, int status) {
     const int code = crashed ? 128 + WTERMSIG(status) : WEXITSTATUS(status);
     if (p.probing) {
         try {
-            require(!code,p.tail.empty() ? "The CLI failed --describe." : p.tail);
-            p.tool.discover(parse(p.lines));
+            require(!code && p.terminating == Time{},p.tail.empty() ? "The CLI failed discovery." : p.tail);
+            if (p.tool.mcpLaunch.empty()) {
+                p.tool.discover(parse(p.lines),launch.mcp,config.queue);
+                if (launch.mcp) probes.push_front(&p.tool);
+            } else {
+                require(p.ready && p.input.value < 0,"The CLI exited before completing tools/list.");
+                registerTools(p.tool);
+            }
         } catch (const exception& ex) {
             p.tool.problem = ex.what();
             publish({{"event","unavailable"},{"cli",p.tool.name},{"message",p.tool.problem}});
@@ -119,7 +129,7 @@ void Supervisor::ended(Process& p, pid_t pid, int status) {
             if (crashed) {
                 task.reason = "crashed";
                 task.message = "CLI terminated by signal " + to_string(WTERMSIG(status)) + ".";
-            } else if (p.warm) {
+            } else if (p.warm || task.call) {
                 task.reason = "failed";
                 if (task.message.empty()) task.message = p.tail.empty() ? "CLI exited before producing a complete response." : p.tail;
             } else if (code) {
@@ -161,7 +171,7 @@ void Supervisor::tick(Process& p, const map<int,short>& events) {
     }
     if (p.terminating != Time{}) {
         if (elapsed(p.terminating) >= 2000) kill(-p.pid,SIGKILL);
-    } else if (p.probing && elapsed(p.launched) >= 180000) {
+    } else if ((p.probing || (!p.tool.mcpLaunch.empty() && !p.ready)) && elapsed(p.launched) >= 180000) {
         p.tail = "Timed out checking the CLI contract.";
         p.terminate();
     } else if (p.task) {
@@ -173,6 +183,12 @@ void Supervisor::tick(Process& p, const map<int,short>& events) {
             t.reason = "timed_out";
             t.message = timeout ? "Task timeout reached." : "Task idle timeout reached.";
             p.terminate();
+        }
+    } else if (!p.tool.mcpLaunch.empty() && !p.probing && !p.occupied() &&
+               (draining || !p.pageClient || !api.findClient(p.pageClient))) {
+        if (p.input.value >= 0) {
+            p.input.reset();
+            p.terminating = Clock::now();
         }
     }
 }

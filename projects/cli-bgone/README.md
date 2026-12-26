@@ -129,6 +129,16 @@ Print the CLI contract as JSON.
 ./dist/bgone --describe
 ```
 
+Start the `bgone` MCP tool over stdio.
+
+Pass `input`, `output` and `mode` as JSON. Choose a new PNG path. BGone never overwrites a file.
+
+Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+
+```bash
+./dist/bgone --mcp
+```
+
 ### 4.2 Parameters
 
 <details>

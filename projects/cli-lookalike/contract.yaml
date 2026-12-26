@@ -142,6 +142,16 @@ commands:
   describe:
     description: Print the CLI contract as JSON.
     command: ./dist/lookalike --describe
+  mcp:
+    description: |-
+      Start the `lookalike_extract`, `lookalike_compare`, `lookalike_scan` and `lookalike_match` MCP tools over stdio.
+
+      Pass the file or folder options as JSON. The tool selects the operation. Folder extraction returns `result.files`. Scans compare the entire set before paging. Multiple results appear in `result.records`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
+
+      The worker starts on demand. Set the idle timeout to `0` to release it after every call. The MCP connection stays open.
+
+      Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+    command: ./dist/lookalike --mcp --idle-timeout-seconds 5
 
 forms:
   - required-options: [operation]
@@ -187,7 +197,7 @@ options:
     type: integer
     minimum: 0
     maximum: 2147483647
-    description: Seconds to wait between tasks. Set to 0 to exit immediately after the first task.
+    description: Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
   - when-operation: extract
     forms:

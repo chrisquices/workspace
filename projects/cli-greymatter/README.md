@@ -132,6 +132,18 @@ Print the CLI contract as JSON.
 ./dist/greymatter --describe
 ```
 
+Start the `greymatter_extract` and `greymatter_query` MCP tools over stdio.
+
+Pass the options for one file or search phrase as JSON. The tool selects the operation. Multiple results appear in `result.records`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
+
+The worker starts on demand. Set the idle timeout to `0` to release it after every call. The MCP connection stays open.
+
+Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+
+```bash
+./dist/greymatter --mcp --idle-timeout-seconds 5
+```
+
 ### 4.2 Parameters
 
 <details>
@@ -139,7 +151,7 @@ Print the CLI contract as JSON.
 
 - `--operation` (string) — Select extract for files or query for a search phrase.
 - `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--idle-timeout-seconds` (integer) — Seconds to wait between tasks. Set to 0 to exit immediately after the first task.
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
 </details>
 

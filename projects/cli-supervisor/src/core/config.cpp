@@ -199,7 +199,7 @@ Config::Config(Json input, const fs::path& base) : data(std::move(input)) {
     }
 }
 
-void Tool::discover(const Json& contract) {
+void Tool::discover(const Json& contract, bool mcp, bool queue) {
     require(contract.at("metadata").at("id") == "urn:cli-" + name + ":contract",
             "The executable's contract does not match " + name + ".");
     bool worker = false;
@@ -222,7 +222,18 @@ void Tool::discover(const Json& contract) {
     }
     require(!orders.empty() || !operations.empty(), "The CLI has no usable options.");
     require(mode != "worker" || worker, "The CLI does not declare a worker launch form.");
-    available = true;
+    if (!mcp) {
+        available = true;
+        return;
+    }
+    require(contract.at("commands").contains("mcp"), "The CLI does not declare an MCP server.");
+    require(mode != "session", "Interactive sessions cannot serve MCP calls.");
+    require(!fs::equivalent(path,executable()), "Supervisor cannot route to itself.");
+    mcpLaunch = {"--mcp"};
+    if (worker) {
+        mcpLaunch.push_back("--idle-timeout-seconds");
+        mcpLaunch.push_back(to_string(queue && mode == "worker" ? workerIdleTimeout : 0));
+    }
 }
 
 vector<string> Tool::arguments(const Json& options) const {

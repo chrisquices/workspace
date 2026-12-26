@@ -105,6 +105,7 @@ Json Task::info() const {
     Json row{{"id",id},{"cli",cli},{"priority",priority},{"exclusive",exclusive},{"queued_at",queuedAt},
              {"state",startedAt.empty() ? "queued" : (reason.empty() ? "running" : "stopping")},
              {"percent",percent}};
+    if (call) row["tool"] = call->name;
     if (!startedAt.empty()) {
         row["started_at"] = startedAt;
         row["duration_ms"] = elapsed(started);

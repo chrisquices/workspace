@@ -11,10 +11,25 @@ void report(const Json& body) {
 
 static void stop(int) { stopping = 1; }
 
+string executable() {
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr,&size);
+    string binary(size,'\0');
+    if (_NSGetExecutablePath(binary.data(),&size)) throw runtime_error("Cannot locate Supervisor.");
+    return binary.c_str();
+}
+
 static int serve(const cli_contract::Input& input) {
     Launch launch;
     launch.config = fs::absolute(input.config());
     launch.user = input.user_id();
+    if (input.mcp()) {
+        try { return gateway(std::move(launch)); }
+        catch (const exception& ex) {
+            writeAll(STDERR_FILENO,string(ex.what()) + '\n');
+            return 1;
+        }
+    }
     if ((input.transport() == "unix") != input.has_socket()) {
         report(error("invalid-options","Use --socket for unix, or --port and --token-file for http."));
         return 2;
@@ -27,11 +42,8 @@ static int serve(const cli_contract::Input& input) {
 
     if (!Supervisor(launch).run() || stopping) return 0;
     // The supervisor, including its listener, has been destroyed before replacing the process.
-    uint32_t size = 0;
-    _NSGetExecutablePath(nullptr,&size);
-    string binary(size,'\0');
-    if (_NSGetExecutablePath(binary.data(),&size)) throw runtime_error("Cannot locate Supervisor for restart.");
-    vector<string> args{binary.c_str()};
+    auto binary = executable();
+    vector<string> args{binary};
     for (const auto& [name,value] : input.values.items()) {
         args.push_back("--" + name);
         args.push_back(value.is_string() ? value.get<string>() : value.dump());

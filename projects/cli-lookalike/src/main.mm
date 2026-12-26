@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #include "diff.hpp"
 #include "contract.hpp"
+#include "core/mcp.hpp"
 
 namespace look {
 struct Options {
@@ -209,6 +210,16 @@ int main(int argc, char **argv) {
         try {
             std::deque<look::Engine> engines;
             return cli_contract::run(argc, argv, [&](const cli_contract::Input &input) {
+                if (input.mcp()) {
+                    using cli_contract::mcp::Access;
+                    using cli_contract::mcp::Input;
+                    return cli_contract::mcp::serve(input.values, {
+                        {"extract", "Fingerprint a file or folder for duplicate detection.", Access::read, Input::files},
+                        {"compare", "Compare two files or saved fingerprints. Supply against unless input is one catalog containing both fingerprints.", Access::read},
+                        {"scan", "Find groups of duplicates in a folder or catalog. Use progress only with original files.", Access::read, Input::records},
+                        {"match", "Find matches for files or fingerprints against a saved reference catalog.", Access::read, Input::records},
+                    });
+                }
                 return look::execute(input, engines);
             });
         } catch (const std::invalid_argument &e) {

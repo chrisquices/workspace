@@ -1,4 +1,5 @@
 #include "contract.hpp"
+#include "core/mcp.hpp"
 #include "runtime.hpp"
 #include <cmath>
 #include <iomanip>
@@ -318,6 +319,14 @@ static int reply(const Json &body, int status) {
 }
 
 static int command(const cli_contract::Input &request) {
+    if (request.mcp()) {
+        using cli_contract::mcp::Access;
+        return cli_contract::mcp::serve(request.values, {
+            {"", "Enhance, resize, stabilize or interpolate a local video. Set overwrite-output explicitly.", Access::edit},
+            {"version", "Show the installed SuperMotion version.", Access::read},
+            {"self-test", "Verify the local models and license by rendering sample frames.", Access::read},
+        });
+    }
     try {
         std::signal(SIGINT, forwardSignal);
         std::signal(SIGTERM, forwardSignal);

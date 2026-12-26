@@ -29,6 +29,14 @@ commands:
   describe:
     description: Print the contract as JSON.
     command: ./dist/supermotion --describe
+  mcp:
+    description: |-
+      Start the SuperMotion MCP tools over stdio.
+
+      Use `supermotion` with the video options as JSON. Pass `width`, `height` and `fps` as strings and set `overwrite-output` explicitly. The `supermotion_version` and `supermotion_self_test` tools take no arguments.
+
+      Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+    command: ./dist/supermotion --mcp
 
 forms:
   - {required-options: [input, output, overwrite-output, model, width, height, fps, stabilize, noise, grain]}

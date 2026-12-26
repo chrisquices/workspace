@@ -1,5 +1,6 @@
 #include "apple.hpp"
 #include "contract.hpp"
+#include "core/mcp.hpp"
 #include <algorithm>
 #include <csignal>
 
@@ -32,6 +33,14 @@ int main(int argc, char** argv) {
             try {
                 gm::Network network;
                 return cli_contract::run(argc, argv, [&](const cli_contract::Input& input) {
+                    if (input.mcp()) {
+                        using cli_contract::mcp::Access;
+                        using cli_contract::mcp::Input;
+                        return cli_contract::mcp::serve(input.values, {
+                            {"extract", "Extract searchable embeddings from one local file. Use include-text to include the original text.", Access::read, Input::records},
+                            {"query", "Encode an English search phrase for visual, text or sound search. Enable at least one search space.", Access::read},
+                        });
+                    }
                     network.warm = cli_contract::worker::active();
                     return gm::run(input, network);
                 });

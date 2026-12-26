@@ -344,15 +344,27 @@ void validateExample(const Json &doc, const Strings &args) {
     if (!args.empty() && args.front() == "--mcp") {
         if (!doc.at("commands").contains("mcp"))
             throw Invalid("This contract does not declare an MCP command.");
-        if (args.size() != 3 || args[1] != "--idle-timeout-seconds")
-            throw Invalid("Expected --mcp --idle-timeout-seconds <integer>.");
-        for (const auto &field : doc.at("options")) {
-            if (field.value("name", "") != "idle-timeout-seconds" || field.at("type") != "integer")
-                continue;
-            decode(args[2], field);
-            return;
+        map<string, const Json *> fields;
+        for (const auto &field : doc.at("options"))
+            if (field.contains("name"))
+                fields.emplace(field.at("name").get<string>(), &field);
+        Strings required;
+        if (fields.contains("worker")) {
+            if (!fields.contains("idle-timeout-seconds") || fields.at("idle-timeout-seconds")->at("type") != "integer")
+                throw Invalid("MCP requires an integer --idle-timeout-seconds option.");
+            required = {"idle-timeout-seconds"};
+        } else if (fields.contains("config") && fields.contains("user-id")) {
+            required = {"config", "user-id"};
         }
-        throw Invalid("MCP requires an integer --idle-timeout-seconds option.");
+        if (args.size() != 1 + 2 * required.size())
+            throw Invalid(required.empty() ? "Use --mcp alone." : "Supply all required MCP launch options.");
+        for (size_t i = 0; i < required.size(); ++i) {
+            const auto &value = args[2 * i + 2];
+            if (args[2 * i + 1] != "--" + required[i] || value.empty() || value.starts_with("--"))
+                throw Invalid("Expected --" + required[i] + " followed by its value.");
+            decode(value, *fields.at(required[i]));
+        }
+        return;
     }
     if (args.empty() || args.size() % 2)
         throw Invalid("Expected a value for every option.");

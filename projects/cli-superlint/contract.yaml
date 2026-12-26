@@ -49,6 +49,15 @@ commands:
     description: Export the machine-readable contract.
     command: ./dist/superlint --describe
 
+  mcp:
+    description: |-
+      Start the `superlint` MCP tool over stdio.
+
+      Pass one supported folder as `path`. Superlint applies available fixes and returns its report, including any remaining violations. Run it only on trusted projects.
+
+      Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+    command: ./dist/superlint --mcp
+
 examples:
   - title: Check the workspace root from the Superlint project folder
     command: run

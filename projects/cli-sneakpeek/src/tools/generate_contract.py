@@ -91,10 +91,19 @@ class Contract:
                     del branch[name]
         self.mcp = "mcp" in self.document["commands"]
         if self.mcp:
-            if not self.worker or self.groups or len(self.orders[""]) != 2 or "mcp" in self.common:
-                raise ValueError("MCP requires one task form and one worker form.")
-            if self.common["idle-timeout-seconds"]["type"] != "integer":
+            if any("mcp" in fields for fields in [self.common, *self.branches.values()]):
+                raise ValueError("The MCP command reserves --mcp.")
+            if self.worker and self.common["idle-timeout-seconds"]["type"] != "integer":
                 raise ValueError("MCP requires an integer --idle-timeout-seconds.")
+            self.mcp_options = ["idle-timeout-seconds"] if self.worker else []
+            if not self.worker and {"config", "user-id"}.issubset(self.common):
+                self.mcp_options = ["config", "user-id"]
+            words = shlex.split(self.document["commands"]["mcp"]["command"])
+            if (words[:2] != [self.document["commands"]["run"]["command"], "--mcp"] or
+                    words[2::2] != ["--" + name for name in self.mcp_options] or
+                    len(words[3::2]) != len(self.mcp_options) or
+                    any(not word or word.startswith("--") for word in words[3::2])):
+                raise ValueError("Invalid MCP command. Supply the required launch flags in order.")
         self.typed = bool(self.groups) and all(
             self.orders[key] == [list(branch)] for key, branch in self.branches.items()
         ) and (not self.orders.get("") or self.worker)
@@ -161,7 +170,9 @@ def discovery(contract, switch):
                 words.append(f"--{key} {value}")
             lines.append("  " + " ".join(words))
     if contract.mcp:
-        lines.append("  " + commands["run"]["command"] + " --mcp --idle-timeout-seconds <integer>")
+        words = [commands["run"]["command"], "--mcp"]
+        words.extend(f"--{name} <{contract.common[name]['type']}>" for name in contract.mcp_options)
+        lines.append("  " + " ".join(words))
     lines.extend(["", "Options"])
     for flag in GRAMMAR["switches"]:
         lines.append(f"  --{flag}  {commands[flag]['description']}")
@@ -228,7 +239,7 @@ def parser_header(contract, flags):
                                              "max-safe-integer", "unknown-option")}
     grammar["orders"] = contract.orders
     if contract.mcp:
-        grammar["mcp"] = [["idle-timeout-seconds"]]
+        grammar["mcp"] = [contract.mcp_options]
     grammar["flags"] = [GRAMMAR["prefix"] + name for name in flags]
     grammar["switches"] = [GRAMMAR["prefix"] + name for name in GRAMMAR["switches"]]
     grammar["patterns"] = {"file-path": r"^(?![a-zA-Z][a-zA-Z0-9+.-]*://)(?!-$)(?:[^/\u0000]*/)*(?!\.{1,2}$)[^/\u0000]+$",
@@ -303,6 +314,8 @@ def header(contract):
     commands = contract.branches
     flags = sorted(set(contract.common).union(*commands.values()))
     yield from parser_header(contract, flags)
+    if contract.worker or contract.mcp:
+        yield TASK_OPTIONS
     if contract.worker:
         yield WORKER
     yield "namespace cli_contract {"
@@ -356,6 +369,8 @@ def header(contract):
             yield "};"
 
     yield "\nstruct Commands {\n    virtual ~Commands() = default;"
+    if contract.mcp:
+        yield "    virtual int run_mcp(const detail::Json& launch) = 0;"
     for name, fields in commands.items():
         arguments = [argument_type(key, field) for key, field in fields.items()]
         yield f"    virtual Response run_{identifier(name)}(\n        " + ",\n        ".join(arguments) + ") = 0;"
@@ -375,6 +390,11 @@ def header(contract):
         };
         try {
             detail::Arguments args(argc, argv);"""
+    if contract.mcp:
+        yield """            if (args.values.contains("mcp")) {
+                args.validate();
+                return run_mcp(args.values);
+            }"""
     if contract.worker:
         yield """            return worker::serve(args, [&](detail::Arguments& task) {
                 const auto response = dispatch(task);
@@ -616,7 +636,7 @@ public:
             if (flag == prefix || flag.rfind(prefix, 0) != 0)
                 throw OptionError("Expected a named option. Run --help for usage.");
             if (flag == "--mcp" && rules.contains("mcp"))
-                throw OptionError("Use --mcp once, before --idle-timeout-seconds.");
+                throw OptionError("Use --mcp once as the first option.");
             if (contains(rules.at("switches"), flag)) throw OptionError("Use " + flag + " alone.");
             if (!contains(rules.at("flags"), flag)) {
                 auto message = text(rules.at("unknown-option").at("message"));
@@ -633,10 +653,11 @@ public:
 
         const auto operation = values.value("operation", "");
         const auto& orders = rules.at("orders");
-        if (!orders.contains(operation))
+        if (!mcp && !orders.contains(operation))
             throw OptionError(operation.empty() ? "Missing required option --operation." : "Invalid value for --operation.");
         const auto& choices = mcp ? rules.at("mcp") : orders.at(operation);
         if (!contains(choices, names)) {
+            if (mcp && choices.front().empty()) throw OptionError("Use --mcp alone.");
             if (choices.size() == 1) {
                 std::string order = "Required order:";
                 for (const auto& name : choices.front()) order += " " + prefix + text(name);
@@ -718,6 +739,38 @@ inline void Arguments::resolve_bounds() {
 
 }"""
 
+TASK_OPTIONS = r"""namespace cli_contract::detail {
+// Use the contract's flag order even if a JSON encoder sorts its keys.
+inline std::vector<std::string> task_words(const nlohmann::json& options) {
+    using Json = nlohmann::json;
+    if (options.contains("stdin") || options.contains("worker") || options.contains("idle-timeout-seconds"))
+        throw OptionError("Tasks cannot read stdin or start another worker.");
+    if (options.contains("operation") && !options.at("operation").is_string())
+        throw OptionError("Expected a string operation.");
+    static const Json orders = Json::parse(detail::grammar_json).at("orders");
+    const auto operation = options.value("operation", "");
+    if (!orders.contains(operation)) throw OptionError("Missing or invalid operation.");
+    for (const Json& order : orders.at(operation)) {
+        if (order.size() != options.size() || !std::all_of(order.begin(), order.end(),
+                [&](const auto& key) { return options.contains(key.template get<std::string>()); })) continue;
+        std::vector<std::string> words{"worker"};
+        for (const Json& key : order) {
+            const auto& name = key.get_ref<const std::string&>();
+            const Json& value = options.at(name);
+            words.push_back("--" + name);
+            if (!value.is_number() && !value.is_boolean() && !value.is_string())
+                throw OptionError("Expected a scalar value for --" + name + ".");
+            words.push_back(value.is_string() ? value.get<std::string>() : value.dump());
+            if (words.back().find('\0') != std::string::npos)
+                throw OptionError("Option values cannot contain NUL.");
+        }
+        return words;
+    }
+    throw OptionError("Options do not match a single task in --help.");
+}
+}
+"""
+
 WORKER = r"""#include <cerrno>
 #include <chrono>
 #include <climits>
@@ -787,42 +840,19 @@ inline Json request_options(const std::string& line) {
     return std::move(input.at("options"));
 }
 
-// Use the contract's flag order even if a JSON encoder sorts its keys.
 template<class Run>
 int with_options(const Json& options, Run&& run) {
-    if (options.contains("stdin") || options.contains("worker") || options.contains("idle-timeout-seconds"))
-        throw OptionError("Worker tasks cannot read stdin or start another worker.");
-    if (options.contains("operation") && !options.at("operation").is_string())
-        throw OptionError("Expected a string operation.");
-    static const Json orders = Json::parse(detail::grammar_json).at("orders");
-    const auto operation = options.value("operation", "");
-    if (!orders.contains(operation)) throw OptionError("Missing or invalid operation.");
-    for (const Json& order : orders.at(operation)) {
-        if (order.size() != options.size() || !std::all_of(order.begin(), order.end(),
-                [&](const auto& key) { return options.contains(key.template get<std::string>()); })) continue;
-        std::vector<std::string> words{"worker"};
-        for (const Json& key : order) {
-            const auto& name = key.get_ref<const std::string&>();
-            const Json& value = options.at(name);
-            words.push_back("--" + name);
-            if (!value.is_number() && !value.is_boolean() && !value.is_string())
-                throw OptionError("Expected a scalar value for --" + name + ".");
-            words.push_back(value.is_string() ? value.get<std::string>() : value.dump());
-            if (words.back().find('\0') != std::string::npos)
-                throw OptionError("Option values cannot contain NUL.");
-        }
-        std::vector<const char*> pointers;
-        for (const auto& word : words) pointers.push_back(word.c_str());
-        detail::Arguments args(static_cast<int>(pointers.size()), pointers.data());
-        if (Json(args.values) != options) throw OptionError("Use the JSON types declared by the contract.");
-        progress(0);
+    const auto words = detail::task_words(options);
+    std::vector<const char*> pointers;
+    for (const auto& word : words) pointers.push_back(word.c_str());
+    detail::Arguments args(static_cast<int>(pointers.size()), pointers.data());
+    if (Json(args.values) != options) throw OptionError("Use the JSON types declared by the contract.");
+    progress(0);
 #ifdef __OBJC__
-        @autoreleasepool { return run(args); }
+    @autoreleasepool { return run(args); }
 #else
-        return run(args);
+    return run(args);
 #endif
-    }
-    throw OptionError("Options do not match a single task in --help.");
 }
 
 template<class Run>

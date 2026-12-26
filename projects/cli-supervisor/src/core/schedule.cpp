@@ -8,7 +8,8 @@ void Supervisor::probe() {
         auto& p = processes.emplace_back(tool);
         p.probing = true;
         try {
-            p.spawn({"--describe"},false);
+            if (tool.mcpLaunch.empty()) p.spawn({"--describe"},false);
+            else p.launchMcp();
             return;
         } catch (const exception& ex) {
             tool.problem = ex.what();
@@ -17,7 +18,8 @@ void Supervisor::probe() {
         }
     }
     ready = true;
-    publish({{"event","ready"},{"log",logPath},{"transport",launch.port ? "http" : "unix"}});
+    publish({{"event","ready"},{"log",logPath},{"transport",launch.transport()}});
+    if (launch.mcp) api.sendLists(catalog);
 }
 
 void Supervisor::schedule() {
@@ -44,26 +46,29 @@ void Supervisor::schedule() {
 bool Supervisor::dispatch(Task& task) {
     auto& tool = config.tools.at(task.cli);
     Process* reusable = nullptr;
-    int workers = 0, instances = 0;
+    int workers = 0, instances = 0, occupied = 0;
     for (auto& p : processes) {
+        const bool reuse = &p.tool == &tool && p.reusable(task);
+        if (reuse) reusable = &p;
+        if (!p.occupied()) continue;
+        ++occupied;
         if (p.tool.mode != "session") ++workers;
-        if (&p.tool == &tool) {
-            ++instances;
-            if (p.reusable()) reusable = &p;
-        }
-        if (p.exclusive && (&p.tool != &tool || !p.reusable())) return false;
+        if (&p.tool == &tool) ++instances;
+        if (p.exclusive && !reuse) return false;
     }
-    if (task.exclusive && processes.size() > size_t(bool(reusable))) return false;
+    const bool reserved = reusable && reusable->occupied();
+    if (task.exclusive && occupied > int(reserved)) return false;
+    if (!reserved && (instances >= tool.workers || (tool.mode != "session" && workers >= config.limit))) return false;
+    if (!config.queue) recordSubmission(task);
     if (reusable) {
         start(*reusable,std::move(task));
         return true;
     }
-    if (instances >= tool.workers || (tool.mode != "session" && workers >= config.limit)) return false;
-    if (!config.queue) recordSubmission(task);
     auto& p = processes.emplace_back(tool);
     p.warm = config.queue && tool.mode == "worker";
     try {
-        if (p.warm) p.spawn({"--worker","true","--idle-timeout-seconds",to_string(tool.workerIdleTimeout)},true);
+        if (task.call) p.launchMcp();
+        else if (p.warm) p.spawn({"--worker","true","--idle-timeout-seconds",to_string(tool.workerIdleTimeout)},true);
         else p.spawn(task.arguments,tool.mode == "session");
     } catch (const exception& ex) {
         processes.pop_back();
@@ -91,7 +96,7 @@ void Supervisor::start(Process& p, Task&& task) {
     publish(std::move(event));
 }
 
-void Supervisor::finish(Task& task, string state, int code, string message) {
+void Supervisor::finish(Task& task, string state, int code, string message, Json reply) {
     if (state == "succeeded") task.percent = 100;
     auto summary = task.info();
     summary["state"] = state;
@@ -105,6 +110,7 @@ void Supervisor::finish(Task& task, string state, int code, string message) {
     publish(std::move(event));
     if (config.tools.at(task.cli).notify)
         publish({{"event","notification"},{"id",task.id},{"cli",task.cli},{"state",state}});
+    if (task.call) mcpFinish(task,state,message,std::move(reply));
     // The log retains all outputs. Bound the in-memory history even for large vectors.
     size_t bytes = task.lastOutput.dump().size();
     recentBytes += bytes;

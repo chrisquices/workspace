@@ -62,7 +62,12 @@ void Process::spawn(vector<string> args, bool interactive) {
     output.nonblocking();
     diagnostics.nonblocking();
     if (!interactive) input.reset();
-    vector<char*> words{tool.path.data()};
+    pid = spawnBinary(tool.path,std::move(args),in.reader.value,out.writer.value,err.writer.value);
+    launched = Clock::now();
+}
+
+pid_t spawnBinary(const string& path, vector<string> args, int input, int output, int diagnostics) {
+    vector<char*> words{const_cast<char*>(path.c_str())};
     for (auto& arg : args) words.push_back(arg.data());
     words.push_back(nullptr);
 
@@ -81,21 +86,27 @@ void Process::spawn(vector<string> args, bool interactive) {
 
     check(posix_spawnattr_setflags(&attrs, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT));
     check(posix_spawnattr_setpgroup(&attrs,0));
-    check(posix_spawn_file_actions_adddup2(&actions,in.reader.value,STDIN_FILENO));
-    check(posix_spawn_file_actions_adddup2(&actions,out.writer.value,STDOUT_FILENO));
-    check(posix_spawn_file_actions_adddup2(&actions,err.writer.value,STDERR_FILENO));
+    check(posix_spawn_file_actions_adddup2(&actions,input,STDIN_FILENO));
+    check(posix_spawn_file_actions_adddup2(&actions,output,STDOUT_FILENO));
+    check(posix_spawn_file_actions_adddup2(&actions,diagnostics,STDERR_FILENO));
     pid_t child = -1;
-    check(posix_spawn(&child,tool.path.c_str(),&actions,&attrs,words.data(),environ));
-    pid = child;
-    launched = Clock::now();
+    check(posix_spawn(&child,path.c_str(),&actions,&attrs,words.data(),environ));
+    return child;
 }
 
 void Process::terminate() {
     if (pid <= 0 || terminating != Time{}) return;
+    const bool cancel = ready && task && task->call &&
+                        (task->reason == "cancelled" || task->reason == "timed_out");
+    if (cancel) {
+        try {
+            send({{"jsonrpc","2.0"},{"method","notifications/cancelled"},{"params",{{"requestId",task->id}}}});
+        } catch (const Failure&) {}
+    }
     terminating = Clock::now();
     input.reset();
     pending.clear();
-    kill(-pid,SIGTERM);
+    if (!cancel) kill(-pid,SIGTERM);
 }
 
 void Process::send(const Json& message) {
@@ -123,11 +134,23 @@ void Process::assign(Task next) {
     task->metrics.sample(pid, idleSince == Time{});
     idleSince = {};
     tail.clear();
-    if (ready) send({{"id",task->id},{"options",task->options}});
+    if (ready && task->call) callMcp();
+    else if (ready) send({{"id",task->id},{"options",task->options}});
 }
 
-bool Process::reusable() const {
-    return ready && !task && terminating == Time{} && input.value >= 0 &&
-           Clock::now() < idleSince + Seconds(tool.workerIdleTimeout);
+bool Process::occupied() const {
+    // An MCP connection may retain a paged result after its model unloads.
+    return tool.mcpLaunch.empty() || task || probing ||
+           (warm && Clock::now() < idleSince + Seconds(tool.workerIdleTimeout));
+}
+
+bool Process::reusable(const Task& next) const {
+    if (!ready || task || terminating != Time{} || input.value < 0) return false;
+    if (!next.call) return Clock::now() < idleSince + Seconds(tool.workerIdleTimeout);
+    // The native server owns its last page. Reuse it for that client's next
+    // scan instead of leaving an extra process behind for each abandoned page.
+    if (next.options.contains("cursor"))
+        return pageClient == next.call->client && next.options.at("cursor") == cursor;
+    return pageClient ? pageClient == next.call->client : occupied();
 }
 }

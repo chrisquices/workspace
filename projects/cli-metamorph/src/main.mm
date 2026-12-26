@@ -1,4 +1,5 @@
 #include "contract.hpp"
+#include "core/mcp.hpp"
 #include "mm.hpp"
 #include <deque>
 #include <dirent.h>
@@ -261,6 +262,24 @@ int main(int argc, char **argv) {
         for (int sig : {SIGTERM,SIGINT,SIGHUP}) sigaction(sig,&action,nullptr);
         try {
             return cli_contract::run(argc,argv,[](const cli_contract::Input& input) {
+                if (input.mcp()) {
+                    using cli_contract::mcp::Access;
+                    using cli_contract::mcp::Input;
+                    return cli_contract::mcp::serve(input.values, {
+                        {"read", "Inspect metadata for one file or folder. Set raw to include evidence for replay.", Access::read, Input::files},
+                        {"get", "Read one metadata field or resource description.", Access::read},
+                        {"capabilities", "List editable fields, extractable resources and the current file revision.", Access::read},
+                        {"extract", "Save an embedded resource, text or JSON field to a new file.", Access::create},
+                        {"delete", "Remove a field, group or indexed entry. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
+                        {"copy", "Copy one field or all editable metadata from input to destination. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
+                        {"set", "Create or replace a field. Choose value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
+                        {"add", "Append a value to a field. Choose value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
+                        {"update", "Change existing fields using from, or field plus value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
+                        {"normalize", "Normalize one saved raw read result without reopening the file.", Access::read, Input::replay},
+                        {"schema", "Show supported formats, field mappings and limits.", Access::read},
+                        {"version", "Show the build and bundled component versions.", Access::read},
+                    });
+                }
                 if (input.has_version()) emit(response(version())+"\n");
                 else if (input.has_schema()) emit(response(schema())+"\n");
                 else {

@@ -63,6 +63,17 @@ commands:
     description: Export the machine-readable contract.
     command: ./dist/sneakpeek --describe
 
+  mcp:
+    description: |-
+      Start the SneakPeek MCP tools over stdio.
+
+      Choose one tool per preview, such as `sneakpeek_static_from_image` or `sneakpeek_animated_from_video`. Pass the corresponding options as JSON, including `input`, `output` and `overwrite-output`. The tool selects the operation.
+
+      The worker starts on demand. Set the idle timeout to `0` to release it after every call. The MCP connection stays open.
+
+      Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+    command: ./dist/sneakpeek --mcp --idle-timeout-seconds 5
+
 forms:
   - required-options: [operation, input, output, overwrite-output]
   - required-options: [worker, idle-timeout-seconds]
@@ -196,7 +207,7 @@ options:
     type: integer
     minimum: 0
     maximum: 2147483647
-    description: Seconds to wait between tasks. Set to 0 to exit immediately after the first task.
+    description: Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
   - when-operation: "static-from-image"
     input-media-type: "image"

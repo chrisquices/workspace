@@ -36,6 +36,8 @@ bool Supervisor::run() {
         }
         if (stopping && !draining) drain(false);
         api.handle(events,*this);
+        if (launch.mcp && !draining && processes.empty() && waiting.empty() && api.retire(launch.config))
+            drain(false);
         if (stopped == Time{} && elapsed(update) >= 1000 && api.subscribed()) {
             update = Clock::now();
             api.broadcast(response(status(true)));
