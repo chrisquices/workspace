@@ -22,8 +22,10 @@ struct Inventory {
         const auto &items = entries(folder);
         if (items.size() > 1 && has(items, ".gitkeep", fs::file_type::regular))
             index.redundantMarkers.push_back(folder / ".gitkeep");
-        if (folder == index.root.parent_path() / "projects")
+        if (folder == index.root.parent_path() / "projects") {
+            index.projectEntries = items;
             return;
+        }
         auto relative = folder.lexically_relative(index.root.parent_path());
         bool workflow = !root && *relative.begin() == "workflows";
         if (workflow && relative.parent_path() == "workflows")

@@ -330,13 +330,10 @@ static void publish(const Path &path, const optional<string> &original, const st
 }
 void Project::ignore(bool apply) {
     Path path = root / ".gitignore";
-    const bool usesDist = dir("dist") || root.filename().string().starts_with("cli-");
     if (apply && !fs::exists(fs::symlink_status(path))) {
-        publish(path, nullopt, usesDist ? "/dist/\n" : "");
+        publish(path, nullopt, "/dist/\n");
         return;
     }
-    if (!usesDist)
-        return;
     if (!file(".gitignore"))
         return;
     auto s = read(path);

@@ -71,7 +71,7 @@ struct Skills {
     std::map<Path, Entries> agents;
 
     Documents documents, interfaces, markdown;
-    Entries workspaceEntries, docsEntries;
+    Entries workspaceEntries, docsEntries, projectEntries;
     std::map<Path, Manifest> manifests;
     std::vector<Path> directories, files, redundantMarkers;
     Entries workflowEntries;
