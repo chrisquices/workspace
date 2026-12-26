@@ -2,14 +2,15 @@ metadata:
   id: urn:cli-supervisor:contract
   title: Supervisor
   description: Run local CLI jobs and sessions, schedule workers and stream their results.
-  long_description: |-
+  long-description: |-
     Supervisor runs one local service for your applications. Connect over a private Unix socket or authenticated HTTP on this Mac. Jobs continue if the client disconnects. The CLI processes own their models and caches.
-  is_public_repo: true
-  tech_stack:
+  is-public-repo: true
+  tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
     - label: macOS
       image: https://img.shields.io/badge/macOS-111111?style=for-the-badge&logo=apple&logoColor=white
+  screenshots-and-previews: []
   requirements:
     run:
       - Apple silicon with macOS 26 or later.

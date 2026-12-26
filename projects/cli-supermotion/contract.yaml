@@ -2,11 +2,12 @@ metadata:
   id: urn:cli-supermotion:contract
   title: SuperMotion
   description: Enhance, resize and stabilize local videos on Apple silicon.
-  long_description: SuperMotion restores detail and interpolates frames locally. It writes a new MP4, MOV or MKV file and leaves the source intact.
-  is_public_repo: true
-  tech_stack:
+  long-description: SuperMotion restores detail and interpolates frames locally. It writes a new MP4, MOV or MKV file and leaves the source intact.
+  is-public-repo: true
+  tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+  screenshots-and-previews: []
   requirements:
     run:
       - Apple silicon Mac with macOS 15 or later and a valid license for this Mac

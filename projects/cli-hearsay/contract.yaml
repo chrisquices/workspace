@@ -2,9 +2,9 @@ metadata:
   id: urn:cli-hearsay:contract
   title: HearSay
   description: Local speech recognition and playback on Apple silicon.
-  long_description: "HearSay runs offline as a single executable. Start it once and send JSON commands from a terminal or another application. The models stay loaded between turns.\n"
-  is_public_repo: true
-  tech_stack:
+  long-description: "HearSay runs offline as a single executable. Start it once and send JSON commands from a terminal or another application. The models stay loaded between turns.\n"
+  is-public-repo: true
+  tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
     - label: ONNX Runtime
@@ -13,6 +13,7 @@ metadata:
       image: https://img.shields.io/badge/MLX-111111?style=for-the-badge&logo=apple&logoColor=white
     - label: Metal
       image: https://img.shields.io/badge/Metal-111111?style=for-the-badge&logo=apple&logoColor=white
+  screenshots-and-previews: []
   requirements:
     run:
       - Apple silicon Mac running macOS 14 or later

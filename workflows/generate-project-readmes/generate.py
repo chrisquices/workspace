@@ -46,37 +46,25 @@ def flags(options):
     return "\n".join(f"- `--{o['name']}` ({o['type']}) — {o['description']}" for o in options)
 
 
-def render_library(data):
-    meta = data["metadata"]
-    commands = data["commands"]
-    return (f'# {meta["title"]}\n\n{meta["description"]}\n\n'
-            '## Build\n\nRun from the library directory.\n\n'
-            f'```sh\n{commands["install"]["command"]}\n{commands["build"]["command"]}\n```\n\n'
-            f'{meta["long_description"]}\n\n## Usage\n\n{data["usage"].strip()}\n')
-
-
 def render(data):
     meta = data["metadata"]
-    commands = data["commands"]
-    run = commands["run"]
-    samples = data["examples"]
-    if not any(sample["command"] == "run" and sample.get("arguments") for sample in samples):
-        raise ValueError("A concrete run example is required.")
-    for name in ("build", "run", "help", "describe"):
-        if not commands[name]["command"].strip() or not commands[name]["description"].strip():
-            raise ValueError(f"Incomplete command: {name}")
-    for key in ("title", "description", "long_description", "how-to-install"):
+    cli = meta["id"].startswith("urn:cli-")
+    commands = data.get("commands", {})
+    samples = data.get("examples", [])
+    options = data.get("options", [])
+    usage = data.get("usage", "").strip()
+    for key in ("title", "description", "long-description", "how-to-install"):
         if not meta[key].strip():
             raise ValueError(f"Empty metadata.{key}")
     title = escape(meta["title"])
-    header = [f'<h1 align="center">{title}</h1>', '<br />',
-              f'<div align="center">\n    <img src="./src/img/logo.svg" alt="{title}" height="100">\n</div>',
-              '<br />']
+    header = [f'<h1 align="center">{title}</h1>', '<br />']
+    if cli:
+        header.extend([f'<div align="center">\n    <img src="./src/img/logo.svg" alt="{title}" height="100">\n</div>',
+                       '<br />'])
     intro = ['<p align="center">', '    ' + escape(meta["description"])]
-    if not meta["tech_stack"]:
-        raise ValueError("At least one technology badge is required.")
-    intro.extend(['    <br />'] * 3)
-    for badge in meta["tech_stack"]:
+    if meta["tech-stack"]:
+        intro.extend(['    <br />'] * 3)
+    for badge in meta["tech-stack"]:
         intro.append(f'    <img height="32" src="{escape(badge["image"])}" alt="{escape(badge["label"])}" />')
     header.append("\n".join(intro + ["</p>"]))
 
@@ -97,8 +85,8 @@ def render(data):
     introduction = f"What is {title[:1].upper()}{title[1:]}?"
     section(introduction)
     intro_anchor = introduction.lower().rstrip("?").replace(" ", "-")
-    current.append(meta["long_description"])
-    previews = meta.get("screenshots-and-previews", [])
+    current.append(meta["long-description"])
+    previews = meta["screenshots-and-previews"]
     if previews:
         def row(values):
             return "| " + " | ".join(values) + " |"
@@ -107,20 +95,28 @@ def render(data):
                                       row(f'![{p["alt"]}]({p["image"]})' for p in previews)]))
 
     requirements = meta["requirements"]
-    section("Requirements")
+    if requirements["run"] or requirements["build"]:
+        section("Requirements")
     for key, label in (("run", f"Running {title}"), ("build", "Building from source")):
-        if not requirements[key] or not all(item.strip() for item in requirements[key]):
-            raise ValueError(f"Missing {key} requirements.")
+        if not requirements[key]:
+            continue
         subsection(label)
         current.append("\n".join("- " + item for item in requirements[key]))
     section("Installation")
-    current.extend([meta["how-to-install"], code("chmod +x " + run["command"] + "\n" + commands["help"]["command"])])
+    current.append(meta["how-to-install"])
+    if cli and "run" in commands and "help" in commands:
+        current.append(code("chmod +x " + commands["run"]["command"] + "\n" + commands["help"]["command"]))
 
-    section("Usage")
-    subsection("Commands")
+    if usage or commands or options or samples:
+        section("Usage")
+    if usage:
+        current.append(usage)
+    if commands:
+        subsection("Commands")
     for spec in commands.values():
-        current.extend([spec["description"], code(spec["command"])])
-    options = data["options"]
+        if spec.get("description"):
+            current.append(spec["description"])
+        current.append(code(spec["command"]))
     common = [o for o in options if "name" in o]
     groups = [o for o in options if "when-operation" in o]
     if common or groups:
@@ -134,15 +130,17 @@ def render(data):
             label += " → " + ", ".join(group["allowed-output-formats"])
         current.append(details(label, flags(group["options"])) if group["options"]
                        else f"`{label}` takes no additional parameters.")
-    subsection("Examples")
+    if samples:
+        subsection("Examples")
     for sample in samples:
         body = code(format_example(data, sample))
         if sample.get("image"):
             body = f'![{sample["title"]}]({sample["image"]})\n\n' + body
         current.append(details(sample["title"], body))
-    section("Building the Binary")
-    build = commands["build"]
-    current.extend([build["description"], code("\n".join([*meta.get("how-to-build-the-binary", []), build["command"]]))])
+    if cli and "build" in commands:
+        section("Building the Binary")
+        build = commands["build"]
+        current.extend([build["description"], code("\n".join([*meta.get("how-to-build-the-binary", []), build["command"]]))])
     header.extend(['<br />', '<p align="center">\n    ' + ' ·\n    '.join(links) + '\n</p>', '<br />'])
     divider = "\n\n---\n\n"
     return ("\n\n".join(header) + "\n\n" + divider.join("\n\n".join(s) for s in sections)
@@ -156,7 +154,7 @@ def generate(project):
         sys.exit(f"Refusing to follow a symlink in {project}")
     try:
         data = yaml.load(source.read_text(encoding="utf-8"), Loader=ContractLoader)
-        content = (render_library(data) if project.name.startswith("lib-") else render(data)).encode()
+        content = render(data).encode()
     except (OSError, ValueError, TypeError, KeyError, AttributeError, yaml.YAMLError) as error:
         raise SystemExit(f"{source}: {error}") from error
     if target.exists() and target.read_bytes() == content:

@@ -2,7 +2,7 @@ metadata:
   id: urn:cli-metamorph:contract
   title: MetaMorph
   description: Read, edit, copy and extract file metadata offline on your Mac.
-  long_description: |-
+  long-description: |-
     MetaMorph runs offline as a single executable. Use it from Terminal or a script to inspect local files, edit tags, extract album covers or read the settings saved with a generated image. Each file produces one line of JSON.
 
     The same field names work across formats. For example, `music.artist` reads the artist from an MP3, FLAC or M4A file. Run `--operation capabilities` on a file to see which fields you can change and which resources you can extract.
@@ -20,8 +20,8 @@ metadata:
     | PDF, DOCX, XLSX, PPTX, archives, fonts and executables | Document properties and file headers | Read-only |
 
     MetaMorph also reads other formats supported by the bundled ExifTool. It checks file contents even when a file has been renamed. If it cannot identify the format, it still returns available filesystem details. Use `--schema true` for the full format list, field mappings and limits.
-  is_public_repo: true
-  tech_stack:
+  is-public-repo: true
+  tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
     - label: ExifTool
@@ -30,6 +30,7 @@ metadata:
       image: https://img.shields.io/badge/FFprobe-00773B?style=for-the-badge&logo=ffmpeg&logoColor=white
     - label: TagLib
       image: https://img.shields.io/badge/TagLib-644896?style=for-the-badge
+  screenshots-and-previews: []
   requirements:
     run:
       - Apple silicon Mac running macOS 14 or later.

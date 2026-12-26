@@ -2,18 +2,19 @@ metadata:
   id: urn:cli-frametag:contract
   title: FrameTag
   description: Tag local images, animations and videos.
-  long_description: |-
+  long-description: |-
     FrameTag identifies subjects, characters and visual styles in local media. PixAI processes still images. For video and animation, FrameTag samples frames and combines predictions from PixAI and WD. Both models run offline.
 
     In command-line mode, each file produces one JSON line. Success returns `result.tags` and a null `error`. For directory inputs, `result.file` identifies the path. Failure returns a null `result` and an `error` with `id`, `message` and the file path when available. Progress and diagnostics go to standard error. Set `FRAMETAG_DEVICE=cpu` to disable Metal.
-  is_public_repo: true
-  tech_stack:
+  is-public-repo: true
+  tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
     - label: ONNX Runtime
       image: https://img.shields.io/badge/ONNX_Runtime-222222?style=for-the-badge&logo=onnx&logoColor=white
     - label: FFmpeg
       image: https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white
+  screenshots-and-previews: []
   requirements:
     run:
       - Apple silicon Mac running macOS 14 or later.

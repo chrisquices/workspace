@@ -52,9 +52,9 @@ def selected_projects(source):
             raise ValueError(f"{path} must be a regular file.")
         contract = yaml.load(git("show", f"{source}:{path}"), Loader=ContractLoader)
         metadata = contract.get("metadata") if isinstance(contract, dict) else None
-        public = metadata.get("is_public_repo") if isinstance(metadata, dict) else None
+        public = metadata.get("is-public-repo") if isinstance(metadata, dict) else None
         if not isinstance(public, bool):
-            raise ValueError(f"{path}: metadata.is_public_repo must be a boolean.")
+            raise ValueError(f"{path}: metadata.is-public-repo must be a boolean.")
         if not public:
             continue
         name = match.group(1)

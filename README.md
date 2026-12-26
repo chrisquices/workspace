@@ -50,7 +50,7 @@ To enable the [pre-commit hook](.githooks/pre-commit), run `git config core.hook
 
 ## Publish to GitHub
 
-Publication runs one job at a time and skips superseded commits. On every push to `main`, [Publish](.github/workflows/publish.yaml) uses the `WORKSPACE_TOKEN` Actions secret to compare every project with `metadata.is_public_repo: true` in its `contract.yaml` with its public repository’s `main` branch. Matching file trees are skipped regardless of commit history or message. It refreshes the profile when its workflow, configuration or a referenced local logo changes. Manual publishing uses SSH.
+Publication runs one job at a time and skips superseded commits. On every push to `main`, [Publish](.github/workflows/publish.yaml) uses the `WORKSPACE_TOKEN` Actions secret to compare every project with `metadata.is-public-repo: true` in its `contract.yaml` with its public repository’s `main` branch. Matching file trees are skipped regardless of commit history or message. It refreshes the profile when its workflow, configuration or a referenced local logo changes. Manual publishing uses SSH.
 
 - Before pushing to `origin/main`, the [pre-push hook](.githooks/pre-push) always checks the workspace root, then checks changed projects and skills in a temporary copy of the outgoing commit. It rebuilds Superlint when missing, when its build inputs change or when the target list changes. Changes to Superlint’s source, build script or contract trigger a full recheck. Untracked binaries are absent, so binary checks are skipped.
 - Errors, violations or automatic fixes stop the push before publication. Run the relevant linter locally and commit the corrections.

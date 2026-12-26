@@ -2,17 +2,9 @@ metadata:
   id: urn:cli-sneakpeek:contract
   title: SneakPeek
   description: Create one local preview from one file, offline.
-  long_description: Choose a single frame, skim a video on a contact sheet or watch a short loop. SneakPeek also renders document pages, extracts cover art and turns recordings into waveforms or audio clips. All processing stays on your Mac.
-  is_public_repo: true
-  tech_stack:
-    - label: C++
-      image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
-    - label: FFmpeg
-      image: https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white
-    - label: WebP
-      image: https://img.shields.io/badge/WebP-013743?style=for-the-badge&logo=google&logoColor=white
-    - label: Apple silicon
-      image: https://img.shields.io/badge/Apple_Silicon-111111?style=for-the-badge&logo=apple&logoColor=white
+  long-description: Choose a single frame, skim a video on a contact sheet or watch a short loop. SneakPeek also renders document pages, extracts cover art and turns recordings into waveforms or audio clips. All processing stays on your Mac.
+  is-public-repo: true
+  tech-stack: []
   screenshots-and-previews:
     - label: Single frame
       image: .github/previews/lake.webp

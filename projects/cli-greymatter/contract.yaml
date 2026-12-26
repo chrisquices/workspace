@@ -2,7 +2,7 @@ metadata:
   id: urn:cli-greymatter:contract
   title: GreyMatter
   description: Offline visual, text, speech and sound embeddings for Apple silicon.
-  long_description: |-
+  long-description: |-
     GreyMatter turns local files and English search phrases into embeddings. Your application stores the file embeddings once. When someone searches for “a train at night,” GreyMatter converts the phrase into a vector so the application can rank matching images and video frames without reopening the files.
 
     PE-Core L/14 336 handles visuals, E5 Base v2 handles text, and CLAP HTSAT unfused handles sounds and music. Apple Vision reads text in images and scanned pages. Whisper Large v3 Turbo (8-bit) transcribes English speech. GreyMatter embeds both kinds of text with E5.
@@ -11,10 +11,11 @@ metadata:
 
     | Input or output | Format |
     |
-  is_public_repo: true
-  tech_stack:
+  is-public-repo: true
+  tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+  screenshots-and-previews: []
   requirements:
     run:
       - Apple silicon Mac running macOS 14 or later

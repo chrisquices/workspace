@@ -1,8 +1,16 @@
 metadata:
+  id: urn:lib-strata:contract
   title: Strata
   description: Strata provides headless TypeScript engines and Vue components for workspace apps.
-  long_description: The build writes JavaScript, CSS, assets and TypeScript declarations to `dist/`.
-  is_public_repo: false
+  long-description: The build writes JavaScript, CSS, assets and TypeScript declarations to `dist/`.
+  is-public-repo: false
+  tech-stack: []
+  screenshots-and-previews: []
+  requirements:
+    run: []
+    build:
+      - Node.js and npm.
+  how-to-install: Run `npm install` in the library directory, then run `npm run build`.
 
 commands:
   install:

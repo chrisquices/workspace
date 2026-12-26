@@ -31,7 +31,7 @@
 
 ## 1. What is Superlint?
 
-Superlint accepts the workspace root or a single folder directly under workspace/projects or workspace/skills. Root checks cover workspace structure, documentation, manifests and workflows without running project or skill checks. Rebuild after adding or renaming targets. Supported project prefixes are app-, cli- and lib-.
+Superlint accepts the workspace root or a single folder directly under workspace/projects or workspace/skills. Root checks cover workspace structure, documentation, manifests and workflows without running project or skill checks. Rebuild after adding or renaming targets. Supported project prefixes are app-, cli-, lib- and site-.
 
 Project checks run first, followed by project type and then target-specific checks. Each group sees the previous group's fixes. Skill checks run only on the selected skill. Only run on trusted targets. Checks may execute project binaries and boot Laravel.
 

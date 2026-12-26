@@ -2,7 +2,7 @@ metadata:
   id: urn:cli-lookalike:contract
   title: LookAlike
   description: Find duplicate files offline on Apple silicon.
-  long_description: |-
+  long-description: |-
     LookAlike groups copies of the same file, even when someone has changed its name, stripped metadata, resized a picture or converted a recording. It only reports matches. Your application decides which files to keep.
 
     BLAKE3 checks every file. LookAlike also compares decoded content, uses [CopyNCE](https://github.com/eddielyc/CopyNCE) for pictures and video frames, [LAION Neural Audio Fingerprint](https://huggingface.co/laion/neural-audio-fingerprint) for sound, and hashed passages for text. Apple Vision reads scanned PDF pages. The executable includes the models and runs offline.
@@ -11,10 +11,11 @@ metadata:
 
     | Input or output | Format |
     |
-  is_public_repo: true
-  tech_stack:
+  is-public-repo: true
+  tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+  screenshots-and-previews: []
   requirements:
     run:
       - Apple silicon Mac running macOS 14 or later

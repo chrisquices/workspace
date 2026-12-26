@@ -10,13 +10,6 @@
 
 <p align="center">
     Create one local preview from one file, offline.
-    <br />
-    <br />
-    <br />
-    <img height="32" src="https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&amp;logo=cplusplus&amp;logoColor=white" alt="C++" />
-    <img height="32" src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&amp;logo=ffmpeg&amp;logoColor=white" alt="FFmpeg" />
-    <img height="32" src="https://img.shields.io/badge/WebP-013743?style=for-the-badge&amp;logo=google&amp;logoColor=white" alt="WebP" />
-    <img height="32" src="https://img.shields.io/badge/Apple_Silicon-111111?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Apple silicon" />
 </p>
 
 <br />
