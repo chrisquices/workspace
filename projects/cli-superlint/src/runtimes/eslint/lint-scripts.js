@@ -1,10 +1,11 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { ESLint } from "eslint";
 import parser from "@typescript-eslint/parser";
 import html from "@html-eslint/eslint-plugin";
 import vue from "vue-eslint-parser";
 import { clearComponentProjects } from "#eslint/check-component-props.js";
+import { cssParser } from "#eslint/for-each-stylesheet.js";
 import { lintEmbeddedScripts } from "#eslint/lint-embedded-scripts.js";
 
 const project = basename(process.cwd());
@@ -32,6 +33,7 @@ const all = {
     js: {},
     vue: {},
     html: {},
+    css: {},
 };
 
 for (const file of groups[groupName] ?? []) {
@@ -42,6 +44,11 @@ for (const file of groups[groupName] ?? []) {
         || (category === "inertia" && /^(head|links)\./.test(key));
     const scriptGroup = category === "html" ? "html" : "js";
     const group = vueOnly ? "vue" : scriptGroup;
+
+    // Only the shared CSS rules apply across formats. App rules govern Vue tags.
+    const formats = groupName === "project" && category === "vue" && subject === "styles"
+        ? ["css", "html", "vue"]
+        : [group];
     const name = file;
 
     if (Object.hasOwn(rules, name)) {
@@ -55,21 +62,24 @@ for (const file of groups[groupName] ?? []) {
     Object.assign(settings, module.settings);
 
     // Priority zero clears blank lines before layout rules restore required spacing.
-    if (priority !== 0) {
-        all[group]["workspace/" + name] = "error";
-    }
-
-    if (!module.default.meta.fixable) continue;
-
-    if (!passes.has(priority)) {
+    if (module.default.meta.fixable && !passes.has(priority)) {
         passes.set(priority, {
             js: {},
             vue: {},
             html: {},
+            css: {},
         });
     }
 
-    passes.get(priority)[group]["workspace/" + name] = "error";
+    for (const format of formats) {
+        if (priority !== 0) {
+            all[format]["workspace/" + name] = "error";
+        }
+
+        if (module.default.meta.fixable) {
+            passes.get(priority)[format]["workspace/" + name] = "error";
+        }
+    }
 }
 
 const ignored = new Set([
@@ -93,13 +103,14 @@ function* scripts(directory) {
 
         if (entry.isDirectory() && !ignored.has(entry.name) && !ignored.has(path)) {
             yield* scripts(path);
-        } else if (entry.isFile() && /\.(?:[cm]?[jt]s|[jt]sx|vue|html|blade\.php)$/.test(entry.name)) {
+        } else if (entry.isFile() && (/\.(?:[cm]?[jt]s|[jt]sx|vue|html|blade\.php)$/.test(entry.name)
+            || (groupName === "project" && entry.name.endsWith(".css")))) {
             yield path;
         }
     }
 }
 
-function createLinter(enabled, fix) {
+function createLinter(enabled, fix, alpineReferences = []) {
     return new ESLint({
         overrideConfigFile: true,
         fix: fix,
@@ -123,6 +134,13 @@ function createLinter(enabled, fix) {
                 rules: enabled.html,
             },
             {
+                files: ["**/*.css"],
+                languageOptions: {
+                    parser: cssParser,
+                },
+                rules: enabled.css,
+            },
+            {
                 files: ["**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx,vue}"],
                 rules: enabled.js,
                 languageOptions: {
@@ -144,6 +162,9 @@ function createLinter(enabled, fix) {
             },
             {
                 files: ["**/*.{html,blade.php}.inline.js"],
+                settings: {
+                    alpineReferences: alpineReferences,
+                },
                 languageOptions: {
                     sourceType: "script",
                 },
@@ -166,14 +187,28 @@ const fixers = [...passes.keys()]
     .sort(function (a, b) { return (a - b); })
     .map(function (priority) { return (createLinter(passes.get(priority), true)); });
 const check = createLinter(all, false);
-const files = [...scripts(".")];
+
+// The portfolio checks inspect the built page without running source fixers on it.
+const portfolio = groupName === "project-site-christopherqc";
+const files = portfolio
+    ? ["src", "dist"]
+            .filter(function (dir) {
+                return lstatSync(dir, {
+                    throwIfNoEntry: false,
+                })?.isDirectory()
+                && lstatSync(join(dir, "index.html"), {
+                    throwIfNoEntry: false,
+                })?.isFile();
+            })
+            .map(function (dir) { return join(dir, "index.html"); })
+    : [...scripts(".")];
 const report = {
     count: files.length,
     fixed: [],
     findings: [],
 };
 
-async function lint(path, source, fix) {
+async function lint(path, source, fix, checker = check) {
     const options = {
         filePath: path,
     };
@@ -199,7 +234,7 @@ async function lint(path, source, fix) {
         };
     }
 
-    const [result] = await check.lintText(source, options);
+    const [result] = await checker.lintText(source, options);
 
     return {
         source: source,
@@ -214,11 +249,18 @@ async function lintFile(path, original, fix) {
     let source = initial.source;
     const messages = initial.messages;
 
-    if ((blade || path.endsWith(".html")) && !messages.some(function (message) { return (message.fatal); })) {
+    if (!portfolio && (blade || path.endsWith(".html")) && !messages.some(function (message) { return (message.fatal); })) {
+        let pageCheck;
         const embedded = await lintEmbeddedScripts(
             path,
             source,
-            function (name, code, safeToFix) {
+            function (name, code, safeToFix, references) {
+                if (!fix && references.size) {
+                    pageCheck ??= createLinter(all, false, [...references]);
+
+                    return lint(name, code, false, pageCheck);
+                }
+
                 return lint(name, code, fix && safeToFix);
             },
         );
@@ -236,7 +278,7 @@ async function lintFile(path, original, fix) {
 
 const failures = new Map();
 
-if (fixers.length) {
+if (!portfolio && fixers.length) {
     for (const path of files) {
         const original = readFileSync(path, "utf8");
         const { source, messages } = await lintFile(path, original, true);

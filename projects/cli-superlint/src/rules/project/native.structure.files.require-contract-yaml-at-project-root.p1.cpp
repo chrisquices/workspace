@@ -1,4 +1,4 @@
-// @description The project root must contain a file named contract.yaml.
+// @description Require a regular contract.yaml directly inside the project.
 
 #include "project.hpp"
 

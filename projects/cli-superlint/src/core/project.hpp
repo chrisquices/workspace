@@ -50,15 +50,24 @@ struct Match {
 vector<Match> matches(const string &s, const string &pattern, bool firstOnly = false);
 bool contains(const string &s, const string &pattern);
 struct Document {
+    struct Key {
+        string name, replacement;
+        size_t offset;
+        int line;
+    };
     Json data;
     map<string, int> position, keyLines;
     vector<int> comments, folded, properties;
     vector<size_t> foldMarkers;
+    vector<Key> invalidKeys;
+    string keyCollision;
     string text;
     bool bom = false;
     int line(string key) const;
 };
 Document parse(const string &text);
+const Json &projectSchema();
+void validateProjectSchema(const Document &doc);
 bool hasExpressions(const Json &value);
 Json resolve(const Json &doc, const Json &values = Json::object());
 void validateSchema(const Document &doc);
@@ -125,8 +134,8 @@ struct Project {
     const Strings &section(const string &label);
     void standalone(const string &arg);
     void ignore(bool apply);
-    void repair();
-    Json run(const function<void(size_t, const string &)> &progress);
+    void repair(const string &group);
+    Json run(const string &group, const function<void(size_t, size_t, const string &)> &progress = {});
 };
 struct Rule {
     string name;
@@ -135,7 +144,7 @@ struct Rule {
     void (*check)(Project &);
     bool repairable, needsContract;
 };
-const vector<Rule> &rules();
+const vector<Rule> &rules(const string &group);
 inline const Names languages = {".cpp", ".mm", ".hpp", ".metal"};
 inline const Names dataExtensions = {".json", ".yaml", ".yml", ".txt", ".md"};
 inline bool nativeSource(const string &ext) {

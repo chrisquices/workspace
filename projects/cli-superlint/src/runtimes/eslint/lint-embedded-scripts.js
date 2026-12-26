@@ -1,10 +1,41 @@
 import { parseForESLint } from "@html-eslint/parser";
+import parser from "@typescript-eslint/parser";
+import { decodeHTMLAttribute } from "entities";
 
 const rawText = new Set(["textarea", "title", "style", "iframe", "xmp", "noembed", "noscript", "plaintext"]);
 const javascript = /^(?:module|(?:application|text)\/(?:x-)?(?:java|ecma)script|text\/(?:jscript|livescript))$/i;
 
-function* scriptTags(nodes) {
+export function hasMarkupChildren(node) {
+    return node.children && !rawText.has(node.name?.toLowerCase());
+}
+
+function collectAlpineReferences(value, references) {
+    let parsed;
+
+    try {
+        parsed = parser.parseForESLint("(" + decodeHTMLAttribute(value) + "\n)", {
+            sourceType: "script",
+        });
+    } catch {
+        return; // An unparseable expression cannot establish a use.
+    }
+
+    // Only reads unresolved within the expression can refer to a page binding.
+    for (const reference of parsed.scopeManager.globalScope.through) {
+        if (reference.isValueReference && reference.isRead()) {
+            references.add(reference.identifier.name);
+        }
+    }
+}
+
+function* scriptTags(nodes, references) {
     for (const node of nodes) {
+        const data = node.attributes?.find(function (attr) { return (attr.key?.value?.toLowerCase() === "x-data"); });
+
+        if (data?.value?.value) {
+            collectAlpineReferences(data.value.value, references);
+        }
+
         if (node.type === "ScriptTag") {
             const attributes = new Map(node.attributes.map(function (a) { return ([a.key.value.toLowerCase(), a.value?.value]); }));
             const type = attributes
@@ -20,8 +51,8 @@ function* scriptTags(nodes) {
                 node: node,
                 module: type.toLowerCase() === "module",
             };
-        } else if (node.children && !rawText.has(node.name?.toLowerCase())) {
-            yield* scriptTags(node.children);
+        } else if (hasMarkupChildren(node)) {
+            yield* scriptTags(node.children, references);
         }
     }
 }
@@ -52,7 +83,11 @@ export async function lintEmbeddedScripts(path, source, lint) {
     let cursor = 0;
     let lineShift = 0;
 
-    for (const { node, module } of scriptTags(ast.body)) {
+    // A script can precede the markup that uses it. Modules keep their own scope.
+    const references = new Set();
+    const scripts = [...scriptTags(ast.body, references)];
+
+    for (const { node, module } of scripts) {
         const start = node.openEnd.range[1];
         const end = node.close?.range[0];
 
@@ -89,7 +124,7 @@ export async function lintEmbeddedScripts(path, source, lint) {
 
         // Reindenting a multiline string can change its value.
         const literal = lines.length > 1 && (body.includes("`") || /\\\r?\n/.test(body));
-        const result = await lint(path + (module ? ".inline.mjs" : ".inline.js"), input, !dynamic && !literal);
+        const result = await lint(path + (module ? ".inline.mjs" : ".inline.js"), input, !dynamic && !literal, references);
         let replacement = body;
 
         if (!result.fatalErrorCount && result.source !== input) {

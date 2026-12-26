@@ -38,6 +38,7 @@ struct Reader {
         Json value;
         if (node->type == YAML_MAPPING_NODE) {
             value = Json::object();
+            Names normalized;
             for (auto *item = node->data.mapping.pairs.start; item < node->data.mapping.pairs.top; ++item) {
                 auto *k = yaml_document_get_node(&doc, item->key);
                 if (!k || k->type != YAML_SCALAR_NODE)
@@ -45,6 +46,18 @@ struct Reader {
                 string key((char *)k->data.scalar.value, k->data.scalar.length);
                 if (value.contains(key))
                     throw Invalid("Duplicate YAML key: " + key);
+                const string pattern = R"(\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z)";
+                auto replacement = key;
+                if (!contains(key, pattern)) {
+                    replace(replacement.begin(), replacement.end(), '_', '-');
+                    if (!contains(replacement, pattern)) replacement.clear();
+                    const bool quoted = k->data.scalar.style == YAML_SINGLE_QUOTED_SCALAR_STYLE ||
+                                        k->data.scalar.style == YAML_DOUBLE_QUOTED_SCALAR_STYLE;
+                    result.invalidKeys.push_back({key, replacement, k->start_mark.index + quoted,
+                                                  int(k->start_mark.line + 1)});
+                }
+                if (!replacement.empty() && !normalized.insert(replacement).second)
+                    result.keyCollision = replacement;
                 if (key == "$comment")
                     result.properties.push_back(k->start_mark.line + 1);
                 auto location = path + "/" + key;
@@ -108,7 +121,9 @@ struct Reader {
             throw Invalid("Expected a single YAML document.");
         sort(spans.begin(), spans.end());
         sort(result.foldMarkers.begin(), result.foldMarkers.end());
-        size_t marker = 0;
+        sort(result.invalidKeys.begin(), result.invalidKeys.end(),
+             [](auto &a, auto &b) { return a.offset < b.offset; });
+        size_t marker = 0, key = 0;
         size_t span = 0, index = 0;
         int line = 1;
         for (size_t i = 0; i < text.size(); i++) {
@@ -117,6 +132,8 @@ struct Reader {
             // libyaml positions count characters, while edits use byte offsets.
             while (marker < result.foldMarkers.size() && result.foldMarkers[marker] == index)
                 result.foldMarkers[marker++] = i;
+            while (key < result.invalidKeys.size() && result.invalidKeys[key].offset == index)
+                result.invalidKeys[key++].offset = i;
             if (text[i] == '\n')
                 line++;
             if (text[i] == '#' && (!i || isspace((unsigned char)text[i - 1]))) {
@@ -271,6 +288,14 @@ static vector<Strings> optionOrders(const Json &scope) {
     return orders;
 }
 
+const Json &projectSchema() {
+    static const Json schema = parse(resources::projectSchema).data;
+    return schema;
+}
+void validateProjectSchema(const Document &doc) {
+    const auto &schema = projectSchema();
+    validate(doc.data, schema, schema, doc, "");
+}
 void validateSchema(const Document &doc) {
     static const Json schema = parse(resources::schema).data;
     validate(resolve(doc.data), schema, schema, doc, "");

@@ -1,13 +1,13 @@
-// @description Use one space after CSS declaration colons in Vue style blocks.
+// @description Use one space after CSS declaration colons.
 // Edit only PostCSS's property/value boundary. Never reconstruct values or
 // normalize their internal whitespace, strings, functions, or custom tokens.
-import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+import { cssStyleMessages, forEachStylesheet } from "#eslint/for-each-stylesheet.js";
 import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {
         type: "layout",
-        description: "Use one space after CSS declaration colons in Vue style blocks.",
+        description: "Use one space after CSS declaration colons.",
         schema: [],
         fixable: "whitespace",
         messages: {
@@ -21,7 +21,7 @@ export default {
 
         return {
             Program() {
-                forEachVueStyleBlock(
+                forEachStylesheet(
                     context,
                     function ({ root, offset }) {
                         const directives = [];

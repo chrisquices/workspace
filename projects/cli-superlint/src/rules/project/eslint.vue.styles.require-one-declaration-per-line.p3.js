@@ -1,13 +1,13 @@
-// @description Put CSS declarations on separate consecutive lines in Vue style blocks.
+// @description Put CSS declarations on separate consecutive lines.
 // Own declaration boundaries only. Brace layout owns the first block child;
 // existing CSS rule spacing owns boundaries between nested rules and at-rules.
-import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+import { cssStyleMessages, forEachStylesheet } from "#eslint/for-each-stylesheet.js";
 import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {
         type: "layout",
-        description: "Put CSS declarations on separate consecutive lines in Vue style blocks.",
+        description: "Put CSS declarations on separate consecutive lines.",
         schema: [],
         fixable: "whitespace",
         messages: {
@@ -21,10 +21,10 @@ export default {
 
         return {
             Program() {
-                forEachVueStyleBlock(
+                forEachStylesheet(
                     context,
-                    function ({ root, offset }) {
-                        const newline = root.source.input.css.match(/\r\n|\n|\r/u)?.[0] ?? "\n";
+                    function ({ root, offset, indent }) {
+                        const newline = source.text.match(/\r\n|\n|\r/u)?.[0] ?? "\n";
                         const directives = [];
 
                         root.walkComments(function (comment) {
@@ -66,7 +66,7 @@ export default {
                                 loc: source.getLocFromIndex(end),
                                 messageId: "declaration",
 
-                                fix(fixer) { return safe ? fixer.replaceTextRange([start, end], newline + "    ".repeat(depth)) : null; },
+                                fix(fixer) { return safe ? fixer.replaceTextRange([start, end], newline + indent + "    ".repeat(depth)) : null; },
                             });
                         });
                     },

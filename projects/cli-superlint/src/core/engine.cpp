@@ -126,13 +126,17 @@ bool Project::validRoot() const {
 }
 void Project::inventory() {
     files.clear();
+    const bool cli = root.filename().string().starts_with("cli-");
     for (fs::recursive_directory_iterator it(root), end; it != end; ++it) {
         checkCancellation();
         if (files.size() >= 500000)
             throw runtime_error("Project exceeds the 500000 entry scan limit.");
         auto type = it->symlink_status();
         string name = it->path().lexically_relative(root);
-        if (name == ".git" || name == ".github")
+        const auto leaf = it->path().filename();
+        if (name == ".git" || name == ".github" ||
+            (!cli && (leaf == "node_modules" || leaf == "vendor" || leaf == "dist" ||
+                      leaf == "build" || name == "storage" || name == "bootstrap/cache")))
             it.disable_recursion_pending();
         files.push_back({name, fs::is_directory(type), fs::is_regular_file(type), fs::is_symlink(type)});
     }
@@ -207,6 +211,11 @@ int Project::lineAt(const File &file, size_t offset) {
     return 1 + (lower_bound(breaks.begin(), breaks.end(), offset) - breaks.begin());
 }
 void Project::source(const function<void(const File &, const string &)> &fn, bool runtime, bool buildOnly) {
+    const bool cli = root.filename().string().starts_with("cli-");
+    static const Names sourceExtensions = {
+        ".js", ".jsx", ".cjs", ".mjs", ".ts", ".tsx", ".cts", ".mts", ".vue", ".html", ".astro",
+        ".css", ".scss", ".php", ".swift", ".metal", ".py", ".sh", ".bash", ".zsh", ".rb", ".go", ".rs"
+    };
     for (auto &f : files) {
         checkCancellation();
         if (!f.regular)
@@ -217,9 +226,15 @@ void Project::source(const function<void(const File &, const string &)> &fn, boo
             if (!f.path.ends_with(".py") && !f.path.ends_with(".sh") && !f.path.ends_with(".bash") &&
                 !f.path.ends_with(".zsh") && Path(f.path).has_extension())
                 continue;
-        } else if (!f.path.starts_with("src/") || assetPath(f.path) || f.path.ends_with(".md") ||
-                   (runtime && f.path.starts_with("src/tools/")))
-            continue;
+        } else if (cli) {
+            if (!f.path.starts_with("src/") || assetPath(f.path) || f.path.ends_with(".md") ||
+                (runtime && f.path.starts_with("src/tools/")))
+                continue;
+        } else {
+            const auto ext = Path(f.path).extension().string();
+            if (f.path == "deploy.sh" || (!nativeSource(ext) && !sourceExtensions.contains(ext)))
+                continue;
+        }
         auto [it, fresh] = text.try_emplace(f.path);
         if (fresh) {
             try {
@@ -315,6 +330,13 @@ static void publish(const Path &path, const optional<string> &original, const st
 }
 void Project::ignore(bool apply) {
     Path path = root / ".gitignore";
+    const bool usesDist = dir("dist") || root.filename().string().starts_with("cli-");
+    if (apply && !fs::exists(fs::symlink_status(path))) {
+        publish(path, nullopt, usesDist ? "/dist/\n" : "");
+        return;
+    }
+    if (!usesDist)
+        return;
     if (!file(".gitignore"))
         return;
     auto s = read(path);
@@ -365,41 +387,64 @@ static string orderedContract(const Document &doc) {
     string nl = raw.find("\r\n") == string::npos ? "\n" : "\r\n", end = raw.ends_with('\n') ? nl : "";
     if (join(rows, nl) + end != raw)
         return raw;
-    Strings fields(rows.begin() + m + 1, rows.begin() + next);
-    while (!fields.empty() && trim(fields.back()).empty())
-        fields.pop_back();
-    // Move whole field blocks so nested metadata stays attached to its key.
     const auto &meta = data.at("metadata");
-    if (meta.contains("id") && meta.contains("title") && meta.contains("description")) {
-        Strings order{"id", "title", "description"};
-        map<string, size_t> starts;
-        for (const auto &entry : meta.items()) {
-            auto key = entry.key();
-            size_t line = doc.keyLines.at("/metadata/" + key) - 1;
-            if (line <= m || line >= next || !rows[line].starts_with("  " + key + ":"))
-                return raw;
-            starts[key] = line;
-            if (key != "id" && key != "title" && key != "description")
-                order.push_back(key);
+    if (!meta.is_object()) return raw;
+    const auto &schema = projectSchema().at("properties").at("metadata");
+    // Reorder complete YAML blocks, working from the inside out so line numbers stay valid.
+    auto arrange = [&](const Json &fields, const Json &layout, const string &parent, size_t limit) {
+        if (!fields.is_object() || fields.empty()) return;
+        const string indent(parent == "/metadata" ? 2 : 4, ' ');
+        map<string, pair<size_t, size_t>> ranges;
+        size_t endLine = limit;
+        for (auto it = fields.rbegin(); it != fields.rend(); ++it) {
+            const auto &key = it.key();
+            size_t line = doc.keyLines.at(parent + "/" + key) - 1;
+            if (line >= endLine || !rows[line].starts_with(indent + key + ":")) return;
+            ranges[key] = {line, endLine};
+            endLine = line;
         }
         Strings sorted;
-        for (const auto &key : order) {
-            size_t begin = starts.at(key), endLine = m + 1 + fields.size();
-            for (const auto &[other, line] : starts)
-                if (line > begin)
-                    endLine = min(endLine, line);
-            sorted.insert(sorted.end(), rows.begin() + begin, rows.begin() + endLine);
+        for (const auto &item : layout.at("properties").items()) {
+            if (!ranges.contains(item.key())) continue;
+            auto [begin, end] = ranges.at(item.key());
+            sorted.insert(sorted.end(), rows.begin() + begin, rows.begin() + end);
         }
-        fields = move(sorted);
+        if (sorted.size() == limit - endLine)
+            copy(sorted.begin(), sorted.end(), rows.begin() + endLine);
+    };
+    size_t limit = next;
+    while (limit > m + 1 && trim(rows[limit - 1]).empty()) --limit;
+    if (meta.contains("requirements")) {
+        size_t after = limit;
+        auto following = std::next(meta.find("requirements"));
+        if (following != meta.end()) after = doc.keyLines.at("/metadata/" + following.key()) - 1;
+        arrange(meta.at("requirements"), schema.at("properties").at("requirements"), "/metadata/requirements", after);
     }
+    arrange(meta, schema, "/metadata", limit);
+    Strings header(rows.begin() + m, rows.begin() + limit);
     rows.erase(rows.begin() + m, rows.begin() + next);
-    while (!rows.empty() && trim(rows.back()).empty())
-        rows.pop_back();
-    string out = "metadata:" + nl + join(fields, nl) + nl + nl + join(rows, nl) + end;
+    while (!rows.empty() && trim(rows.back()).empty()) rows.pop_back();
+    string out = join(header, nl);
+    if (!rows.empty()) out += nl + nl + join(rows, nl);
+    out += end;
     return nlohmann::json(parse(out).data) == nlohmann::json(data) ? out : raw;
 }
+static bool onlyKeysChanged(const Json &before, const Json &after) {
+    if (before.type() != after.type() || before.size() != after.size()) return false;
+    if (!before.is_structured()) return before == after;
+    auto next = after.begin();
+    for (auto it = before.begin(); it != before.end(); ++it, ++next) {
+        if (before.is_object() && it.key() != next.key()) {
+            auto key = it.key();
+            replace(key.begin(), key.end(), '_', '-');
+            if (key != next.key()) return false;
+        }
+        if (!onlyKeysChanged(*it, *next)) return false;
+    }
+    return true;
+}
 // A literal block is safe only when its parsed value is identical to the folded block.
-static string formatted(const Document &doc) {
+static string formattedValues(const Document &doc) {
     if (doc.foldMarkers.empty())
         return orderedContract(doc);
     auto candidate = doc.text;
@@ -411,14 +456,28 @@ static string formatted(const Document &doc) {
     auto literal = parse(candidate);
     return orderedContract(literal.data == doc.data ? literal : doc);
 }
-void Project::repair() {
-    if (!dir("src") && !fs::exists(fs::symlink_status(root / "src")))
-        fs::create_directory(root / "src");
-    if (fs::is_directory(fs::symlink_status(root / "src")) &&
-        !fs::exists(fs::symlink_status(root / "src/img")))
-        fs::create_directory(root / "src/img");
-    ignore(true);
-    if (file("contract.yaml")) {
+static string formatted(const Document &doc) {
+    if (!doc.keyCollision.empty()) return doc.text;
+    if (doc.invalidKeys.empty()) return formattedValues(doc);
+    string candidate = doc.text;
+    for (const auto &key : doc.invalidKeys) {
+        if (!key.replacement.empty() && candidate.compare(key.offset, key.name.size(), key.name) == 0)
+            candidate.replace(key.offset, key.name.size(), key.replacement);
+    }
+    const auto renamed = parse(candidate);
+    return onlyKeysChanged(doc.data, renamed.data) ? formattedValues(renamed) : doc.text;
+}
+void Project::repair(const string &group) {
+    if (group == "project-cli") {
+        if (!dir("src") && !fs::exists(fs::symlink_status(root / "src")))
+            fs::create_directory(root / "src");
+        if (fs::is_directory(fs::symlink_status(root / "src")) &&
+            !fs::exists(fs::symlink_status(root / "src/img")))
+            fs::create_directory(root / "src/img");
+    }
+    if (group == "project")
+        ignore(true);
+    if (group == "project" && file("contract.yaml")) {
         try {
             auto &d = doc();
             string prefix = d.bom ? "\xef\xbb\xbf" : "";
@@ -433,7 +492,8 @@ void Project::repair() {
     inventory();
 }
 
-Json Project::run(const function<void(size_t, const string &)> &progress) {
+Json Project::run(const string &group, const function<void(size_t, size_t, const string &)> &progress) {
+    const auto &checks = rules(group);
     Json fixed = Json::array(), violations = Json::array(), errors = Json::array(), skipped = Json::object();
     auto skip = [&](string reason) { skipped[reason] = skipped.value(reason, 0) + 1; };
     auto problem = [&](string msg, string path, string hint) {
@@ -464,8 +524,8 @@ Json Project::run(const function<void(size_t, const string &)> &progress) {
     };
     map<string, Json> original;
     const bool hasContract = file("contract.yaml");
-    if (validRoot() && !executable.empty() && root.filename().string().starts_with("cli-")) {
-        for (auto &r : rules())
+    if (validRoot() && !executable.empty()) {
+        for (auto &r : checks)
             if (r.repairable && (hasContract || !r.needsContract)) {
                 try {
                     evaluate(r);
@@ -477,23 +537,23 @@ Json Project::run(const function<void(size_t, const string &)> &progress) {
         rule = nullptr;
         if (!original.empty())
             try {
-                repair();
+                repair(group);
             } catch (const exception &e) {
                 problem(e.what(), ".", "Check write access and retry.");
                 inventory();
             }
     }
-    bool built = fs::exists(fs::symlink_status(root / "dist"));
-    bool inspectable = dir("dist") && file("dist/" + executable) && fs::file_size(binary);
+    bool built = group == "project-cli" && fs::exists(fs::symlink_status(root / "dist"));
+    bool inspectable = built && dir("dist") && file("dist/" + executable) && fs::file_size(binary);
     bool usable = inspectable && fs::file_size(binary) <= maxBinaryBytes && access(binary.c_str(), X_OK) == 0;
     int passed = 0;
     size_t index = 0;
-    for (auto &r : rules()) {
-        progress(index++, r.name);
+    for (auto &r : checks) {
+        if (progress) progress(index++, checks.size(), r.name);
         bool distribution = r.name.starts_with("native.binary.distribution.");
         bool launches = r.name.starts_with("native.behavior.") ||
                         r.name.starts_with("native.binary.distribution.require-standalone-");
-        if (contractError && r.needsContract && r.name.find(".require-contract-to-match-schema.") == string::npos) {
+        if (contractError && r.needsContract && r.name.find(".require-project-contract-to-match-schema.") == string::npos) {
             skip("Invalid contract.yaml");
             continue;
         }
@@ -540,7 +600,7 @@ Json Project::run(const function<void(size_t, const string &)> &progress) {
     for (auto list : {&fixed, &violations, &errors})
         stable_sort(list->begin(), list->end(), location);
     checkCancellation();
-    return {{"project", root.string()}, {"total", rules().size()},  {"passed", passed}, {"skipped", skipped},
+    return {{"project", root.string()}, {"total", checks.size()},  {"passed", passed}, {"skipped", skipped},
             {"fixed", fixed},           {"violations", violations}, {"errors", errors}};
 }
 }

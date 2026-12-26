@@ -48,6 +48,7 @@ tar -xzf "$work/jsonata.tgz" -C "$work" package/jsonata.min.js
     for file; do cat "$file"; echo; done
     echo ')resource";'
  }
+ embed projectSchema src/helpers/project-contract.schema.yaml
  embed schema src/helpers/cli-contract.schema.yaml
  echo "inline constexpr char generatorSha256[] = \"$(shasum -a 256 src/tools/generate_contract.py | cut -d' ' -f1)\";"
  embed expressions "$jsonata/jsonata.min.js" src/tools/resolve-expressions.js

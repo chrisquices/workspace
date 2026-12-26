@@ -3,46 +3,11 @@ $id: urn:cli-standard:contract
 title: CLI contract
 type: object
 additionalProperties: false
-required: [metadata, commands, options]
+required: [commands, options]
 properties:
   metadata:
-    type: object
-    additionalProperties: false
-    required: [id, title, description, is_public_repo]
     properties:
-      id: { type: string, pattern: '^urn:cli-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
-      title: { $ref: '#/$defs/text' }
-      description: { $ref: '#/$defs/text' }
-      long_description: { $ref: '#/$defs/text' }
-      is_public_repo: { type: boolean }
-      tech_stack:
-        type: array
-        minItems: 1
-        items:
-          type: object
-          additionalProperties: false
-          required: [label, image]
-          properties:
-            label: { $ref: '#/$defs/text' }
-            image: { $ref: '#/$defs/text' }
-      screenshots-and-previews:
-        type: array
-        items:
-          type: object
-          additionalProperties: false
-          required: [label, image, alt]
-          properties:
-            label: { $ref: '#/$defs/text' }
-            image: { $ref: '#/$defs/text' }
-            alt: { $ref: '#/$defs/text' }
-      requirements:
-        type: object
-        additionalProperties: false
-        properties:
-          run: { $ref: '#/$defs/bullets' }
-          build: { $ref: '#/$defs/bullets' }
-      how-to-install: { $ref: '#/$defs/text' }
-      how-to-build-the-binary: { $ref: '#/$defs/bullets' }
+      id: { pattern: '^urn:cli-' }
   commands:
     type: object
     required: [build, run]
@@ -79,10 +44,6 @@ properties:
         - $ref: '#/$defs/option'
         - $ref: '#/$defs/option-group'
 $defs:
-  bullets:
-    type: array
-    minItems: 1
-    items: { $ref: '#/$defs/text' }
   text: { type: string, pattern: '\S' }
   name: { type: string, pattern: '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' }
   file-path:

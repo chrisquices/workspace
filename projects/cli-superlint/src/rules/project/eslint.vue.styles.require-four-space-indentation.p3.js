@@ -1,16 +1,16 @@
-// @description Indent CSS in Vue style blocks by four spaces per nesting level.
+// @description Indent CSS by four spaces per nesting level.
 // Indent existing CSS lines by four spaces per enclosing block. Top-level
-// selectors, at-rules, and comments start at column zero. Block contents gain
+// selectors, at-rules, and comments use the stylesheet’s base indentation. Block contents gain
 // one level and closing braces align with their block. Edit only line-leading
 // whitespace at AST node boundaries, preserving values, strings, multiline
 // continuations, comment contents, line endings, and declaration placement.
 
-import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+import { cssStyleMessages, forEachStylesheet } from "#eslint/for-each-stylesheet.js";
 
 export default {
     meta: {
         type: "layout",
-        description: "Indent CSS in Vue style blocks by four spaces per nesting level.",
+        description: "Indent CSS by four spaces per nesting level.",
         fixable: "whitespace",
         schema: [],
         messages: {
@@ -22,14 +22,14 @@ export default {
     create(context) {
         const sourceCode = context.sourceCode;
 
-        function checkIndentation(index, depth) {
+        function checkIndentation(index, depth, indent) {
             const location = sourceCode.getLocFromIndex(index);
             const start = sourceCode.getIndexFromLoc({
                 line: location.line,
                 column: 0,
             });
             const current = sourceCode.text.slice(start, index);
-            const expected = "    ".repeat(depth);
+            const expected = indent + "    ".repeat(depth);
 
             if (!/^[\t\f ]*$/u.test(current) || current === expected) {
                 return;
@@ -45,7 +45,7 @@ export default {
                 },
                 messageId: "indentation",
                 data: {
-                    spaces: depth * 4,
+                    spaces: expected.length,
                 },
 
                 fix(fixer) {
@@ -56,9 +56,9 @@ export default {
 
         return {
             Program() {
-                forEachVueStyleBlock(
+                forEachStylesheet(
                     context,
-                    function ({ root, offset }) {
+                    function ({ root, offset, indent }) {
                         root.walk(function (node) {
                             let depth = 0;
 
@@ -66,13 +66,13 @@ export default {
                                 depth++;
                             }
 
-                            checkIndentation(offset + node.source.start.offset, depth);
+                            checkIndentation(offset + node.source.start.offset, depth, indent);
 
                             if (node.nodes) {
                                 const closing = offset + node.source.end.offset - 1;
 
                                 if (sourceCode.text[closing] === "}") {
-                                    checkIndentation(closing, depth);
+                                    checkIndentation(closing, depth, indent);
                                 }
                             }
                         });

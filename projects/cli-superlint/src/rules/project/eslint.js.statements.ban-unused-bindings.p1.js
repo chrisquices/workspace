@@ -617,6 +617,10 @@ export default {
 
             // collect
             'Program:exit'(programNode) {
+                for (const name of context.settings.alpineReferences ?? []) {
+                    context.sourceCode.markVariableAsUsed(name, programNode);
+                }
+
                 const unusedVars = collectUnusedVariables();
 
                 for (const unusedVar of unusedVars) {

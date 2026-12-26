@@ -1,13 +1,13 @@
-// @description Use spaced opening braces and unpadded multiline CSS blocks in Vue styles.
+// @description Use spaced opening braces and unpadded multiline CSS blocks.
 // PostCSS raws locate real block braces, including nested rules and at-rules.
 // Never scan selector strings or custom-property values for brace characters.
-import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+import { cssStyleMessages, forEachStylesheet } from "#eslint/for-each-stylesheet.js";
 import { isLineDirective } from "#eslint/is-line-directive.js";
 
 export default {
     meta: {
         type: "layout",
-        description: "Use spaced opening braces and unpadded multiline CSS blocks in Vue styles.",
+        description: "Use spaced opening braces and unpadded multiline CSS blocks.",
         schema: [],
         fixable: "whitespace",
         messages: {
@@ -22,10 +22,10 @@ export default {
 
         return {
             Program() {
-                forEachVueStyleBlock(
+                forEachStylesheet(
                     context,
-                    function ({ root, offset }) {
-                        const newline = root.source.input.css.match(/\r\n|\n|\r/u)?.[0] ?? "\n";
+                    function ({ root, offset, indent }) {
+                        const newline = source.text.match(/\r\n|\n|\r/u)?.[0] ?? "\n";
                         const directives = [];
 
                         root.walkComments(function (comment) {
@@ -90,7 +90,7 @@ export default {
 
                             for (let parent = node.parent; parent && parent.type !== "root"; parent = parent.parent) depth++;
 
-                            reportGap([open + 1, offset + first.source.start.offset], newline + "    ".repeat(depth + 1), "body");
+                            reportGap([open + 1, offset + first.source.start.offset], newline + indent + "    ".repeat(depth + 1), "body");
 
                             const last = node.nodes.at(-1);
                             const lastEnd = offset + last.source.end.offset;
@@ -101,7 +101,7 @@ export default {
                                 return;
                             }
 
-                            reportGap([close - after.length, close], newline + "    ".repeat(depth), "body");
+                            reportGap([close - after.length, close], newline + indent + "    ".repeat(depth), "body");
                         });
                     },
                 );

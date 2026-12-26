@@ -1,12 +1,12 @@
-// @description End every CSS declaration in Vue style blocks with a semicolon.
+// @description End every CSS declaration with a semicolon.
 // PostCSS end offsets are exclusive and include an existing semicolon.
 // Add punctuation at that parsed boundary, never inside a value or comment.
-import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+import { cssStyleMessages, forEachStylesheet } from "#eslint/for-each-stylesheet.js";
 
 export default {
     meta: {
         type: "layout",
-        description: "End every CSS declaration in Vue style blocks with a semicolon.",
+        description: "End every CSS declaration with a semicolon.",
         schema: [],
         fixable: "code",
         messages: {
@@ -20,7 +20,7 @@ export default {
 
         return {
             Program() {
-                forEachVueStyleBlock(
+                forEachStylesheet(
                     context,
                     function ({ root, offset }) {
                         root.walkDecls(function (node) {

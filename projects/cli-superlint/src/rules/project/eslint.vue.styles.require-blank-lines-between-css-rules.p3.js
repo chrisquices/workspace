@@ -1,10 +1,10 @@
-// @description Separate sibling CSS rules and at-rules in Vue style blocks with one blank line.
-import { cssStyleMessages, forEachVueStyleBlock } from "#eslint/for-each-vue-style-block.js";
+// @description Separate sibling CSS rules and at-rules with one blank line.
+import { cssStyleMessages, forEachStylesheet } from "#eslint/for-each-stylesheet.js";
 
 export default {
     meta: {
         type: "layout",
-        description: "Separate sibling CSS rules and at-rules in Vue style blocks with one blank line.",
+        description: "Separate sibling CSS rules and at-rules with one blank line.",
         fixable: "whitespace",
         schema: [],
         messages: {
@@ -20,7 +20,7 @@ export default {
             Program() {
                 const newline = sourceCode.text.match(/\r\n|[\n\r\u2028\u2029]/u)?.[0] ?? "\n";
 
-                forEachVueStyleBlock(
+                forEachStylesheet(
                     context,
                     function ({ root, offset }) {
                         root.walk(function (node) {

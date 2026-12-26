@@ -83,7 +83,6 @@ static void merge(Json &result, const Json &part) {
 }
 
 void checkDirectory(const Path &, Json &, bool);
-#include "project-rules.hpp"
 #include "tools.mm"
 #include "library.mm"
 #include "project-cli-superlint-rules.hpp"
@@ -110,8 +109,8 @@ static int command(const cli_contract::Input &input) {
         return failure("invalid-target","Select the workspace root or one folder directly inside workspace/projects or workspace/skills.",2);
     auto type = name.substr(0,name.find('-'));
     bool skill = collection == "skills";
-    if (!workspaceRoot && !skill && ((type != "app" && type != "cli" && type != "lib") || name.size() <= type.size()+1))
-        return failure("unsupported-prefix","Unsupported project " + name + ". Expected app-, cli- or lib- followed by a name.",2);
+    if (!workspaceRoot && !skill && ((type != "app" && type != "cli" && type != "lib" && type != "site") || name.size() <= type.size()+1))
+        return failure("unsupported-prefix","Unsupported project " + name + ". Expected app-, cli-, lib- or site- followed by a name.",2);
     auto key = collection + "/" + name;
     if (!workspaceRoot && !targets.contains(key))
         return failure("unregistered-target",key + " was not registered at build time. Rebuild Superlint.",2);
@@ -123,32 +122,35 @@ static int command(const cli_contract::Input &input) {
         result["groups"].push_back(workspaceRoot ? "workspace" : "skill");
         checkDirectory(path,result,workspaceRoot);
     } else {
-        result["groups"].push_back("project");
-        for (auto check : {requireGitignore,requireReadme}) {
-            result["total"] = result["total"].get<int>() + 1;
-            auto before = result["violations"].size();
-            check(path,result);
-            if (result["violations"].size()==before) result["passed"] = result["passed"].get<int>()+1;
-        }
         bool interactive = isatty(STDOUT_FILENO) && isatty(STDERR_FILENO);
+        auto checkNative = [&](const string &group) {
+            merge(result, Project(path).run(group, [&](size_t index, size_t total, const string &rule) {
+                if (interactive) fprintf(stderr,"\r\033[KChecking %zu/%zu  %s",index+1,total,rule.c_str());
+            }));
+            if (interactive) fprintf(stderr,"\r\033[K");
+        };
+        result["groups"].push_back("project");
+        checkNative("project");
         if (interactive) fprintf(stderr,"Preparing bundled tools...\r");
         checkCancellation();
         Scratch scratch;
         unpack(scratch.path);
         checkTools(path,scratch.path,"project",result);
         result["groups"].push_back("project-"+type);
-        if (type=="cli") {
-            merge(result, Project(path).run([&](size_t index,const string &rule) {
-                if (interactive) fprintf(stderr,"\r\033[KChecking %zu/%zu  %s",index+1,rules().size(),rule.c_str());
-            }));
-            if (interactive) fprintf(stderr,"\r\033[K");
+        if (type=="cli" || type=="site") {
+            checkNative("project-"+type);
             if (name=="cli-superlint") {
                 result["groups"].push_back("project-cli-superlint");
                 checkRuleNames(path,result);
+            } else if (name=="site-christopherqc") {
+                const string group = "project-" + name;
+                result["groups"].push_back(group);
+                checkNative(group);
+                checkTools(path,scratch.path,group,result);
             }
         } else if (type=="lib") {
             checkLibrary(path,result,scratch.path);
-        } else {
+        } else if (type=="app") {
             checkTools(path,scratch.path,"project-app",result);
             if (name=="app-paragon") {
                 result["groups"].push_back("project-app-paragon");

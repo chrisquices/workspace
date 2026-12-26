@@ -67,13 +67,15 @@ shared = ("markdown.anchors", "markdown.documents", "structure.placeholders",
 for priority, file in native["workspace"]:
     if file.name.startswith(tuple("native." + key + "." for key in shared)):
         native["skill"].append((priority, file))
+project_groups = {'project': 'projectRules', 'project-cli': 'cliRules', 'project-site': 'siteRules',
+                  'project-site-christopherqc': 'portfolioRules'}
 for group, entries in native.items():
     entries.sort()
     includes = ''.join(f'#include "{p.relative_to("src")}"\n' for _,p in entries if p.parent.name == group)
     rows = []
     for priority, file in entries:
         source = file.read_text()
-        if group == 'project-cli':
+        if group in project_groups:
             name = file.name.split('.')[3].replace('-', '_')
             repair = str('// @autofix' in source).lower()
             contract = str('.source.contract.' in file.name or '// @requires-contract' in source).lower()
@@ -83,8 +85,8 @@ for group, entries in native.items():
             name = re.search(r'^void (\w+)\(', source, re.M)[1]
             fix = 'fix_' + name if '// @autofix' in source else 'nullptr'
             rows.append(f'{{"{file.name}",{name},{fix}}},')
-    if group == 'project-cli':
-        includes += 'namespace cli {const vector<Rule>& rules(){static const vector<Rule> all={\n' + '\n'.join(rows) + '\n};return all;}}\n'
+    if group in project_groups:
+        includes += 'namespace cli {const vector<Rule> ' + project_groups[group] + '={\n' + '\n'.join(rows) + '\n};}\n'
     if group in ('skill', 'workspace'):
         includes += 'namespace workspace {static const DirectoryRule ' + group + 'Checks[]={\n' + '\n'.join(rows) + '\n};}\n'
     (work / (group + '-rules.hpp')).write_text(includes)

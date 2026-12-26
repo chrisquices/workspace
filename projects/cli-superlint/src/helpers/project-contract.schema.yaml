@@ -1,0 +1,49 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: urn:project:contract
+title: Project contract
+type: object
+required: [metadata]
+properties:
+  metadata:
+    type: object
+    additionalProperties: false
+    required: [id, title, description, long-description, is-public-repo, tech-stack, screenshots-and-previews, requirements, how-to-install]
+    properties:
+      id: { type: string, pattern: '^urn:(app|cli|lib|site)-[a-z][a-z0-9]*(-[a-z0-9]+)*:contract$' }
+      title: { $ref: '#/$defs/text' }
+      description: { $ref: '#/$defs/text' }
+      long-description: { $ref: '#/$defs/text' }
+      is-public-repo: { type: boolean }
+      tech-stack:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [label, image]
+          properties:
+            label: { $ref: '#/$defs/text' }
+            image: { $ref: '#/$defs/text' }
+      screenshots-and-previews:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [label, image, alt]
+          properties:
+            label: { $ref: '#/$defs/text' }
+            image: { $ref: '#/$defs/text' }
+            alt: { $ref: '#/$defs/text' }
+      requirements:
+        type: object
+        additionalProperties: false
+        required: [run, build]
+        properties:
+          run: { $ref: '#/$defs/bullets' }
+          build: { $ref: '#/$defs/bullets' }
+      how-to-install: { $ref: '#/$defs/text' }
+      how-to-build-the-binary: { $ref: '#/$defs/bullets' }
+$defs:
+  bullets:
+    type: array
+    items: { $ref: '#/$defs/text' }
+  text: { type: string, pattern: '\S' }
