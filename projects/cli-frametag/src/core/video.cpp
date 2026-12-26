@@ -88,16 +88,20 @@ Image convert(SwsContext* scaler, AVFormatContext* input, AVStream* stream,
 
 struct SeekFailed {};
 
-Video scan(const std::filesystem::path& file, size_t maxEdge, bool allowSeeks) {
+Video scan(const std::filesystem::path& file, size_t maxEdge, bool allowSeeks, std::stop_token stop) {
     av_log_set_level(AV_LOG_ERROR);
     // Open only the requested file. A playlist cannot open other media or URLs.
     auto path=std::filesystem::absolute(file).string();
     AVIOContext* rawIO=nullptr;
-    check(avio_open(&rawIO,path.c_str(),AVIO_FLAG_READ),"Cannot open the file for video decoding");
+    AVIOInterruptCB interrupt{[](void* token) {
+        return static_cast<int>(static_cast<std::stop_token*>(token)->stop_requested());
+    },&stop};
+    check(avio_open2(&rawIO,path.c_str(),AVIO_FLAG_READ,&interrupt,nullptr),"Cannot open the file for video decoding");
     auto io=own<avio_closep>(rawIO);
     auto* rawInput=avformat_alloc_context();
     if (!rawInput) throw std::bad_alloc();
     rawInput->pb=io.get();
+    rawInput->interrupt_callback=interrupt;
     rawInput->flags|=AVFMT_FLAG_CUSTOM_IO;
     rawInput->io_open=[](AVFormatContext*,AVIOContext**,const char*,int,AVDictionary**){
         return AVERROR(EPERM);
@@ -232,6 +236,7 @@ Video scan(const std::filesystem::path& file, size_t maxEdge, bool allowSeeks) {
         }
     };
     for (;;) {
+        if (stop.stop_requested()) throw std::runtime_error("Cancelled.");
         double before=next;
         int status=av_read_frame(input.get(),packet.get());
         if (status==AVERROR_EOF) break;
@@ -263,13 +268,13 @@ Video scan(const std::filesystem::path& file, size_t maxEdge, bool allowSeeks) {
 }
 }
 
-Video readVideo(const std::filesystem::path& file, size_t maxEdge) {
+Video readVideo(const std::filesystem::path& file, size_t maxEdge, std::stop_token stop) {
     try {
-        return scan(file,maxEdge,true);
+        return scan(file,maxEdge,true,stop);
     } catch (const SeekFailed&) {
         // A failed seek can leave both the demuxer and decoder at an unknown
         // position. Reopen the source and discard the incomplete selection.
-        return scan(file,maxEdge,false);
+        return scan(file,maxEdge,false,stop);
     }
 }
 }

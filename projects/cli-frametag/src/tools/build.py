@@ -44,7 +44,7 @@ def prepare_runtime():
 def compile_host(directory, library, headers, ffmpeg_flags):
     generate(directory)
     objects = []
-    for name in ['main.mm', 'inference.cpp', 'macos.mm', 'projections.mm', 'video.cpp', 'sampling.cpp']:
+    for name in ['main.mm', 'mcp.cpp', 'inference.cpp', 'macos.mm', 'projections.mm', 'video.cpp', 'sampling.cpp']:
         src = ROOT/'src'/name if name == 'main.mm' else ROOT/'src/core'/name
         obj = directory/(src.stem+'.o')
         opts = ['-fobjc-arc'] if src.suffix=='.mm' else []

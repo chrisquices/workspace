@@ -89,6 +89,12 @@ class Contract:
             for branch in self.branches.values():
                 for name in launch:
                     del branch[name]
+        self.mcp = "mcp" in self.document["commands"]
+        if self.mcp:
+            if not self.worker or self.groups or len(self.orders[""]) != 2 or "mcp" in self.common:
+                raise ValueError("MCP requires one task form and one worker form.")
+            if self.common["idle-timeout-seconds"]["type"] != "integer":
+                raise ValueError("MCP requires an integer --idle-timeout-seconds.")
         self.typed = bool(self.groups) and all(
             self.orders[key] == [list(branch)] for key, branch in self.branches.items()
         ) and (not self.orders.get("") or self.worker)
@@ -154,9 +160,13 @@ def discovery(contract, switch):
                 value = operation if key == "operation" else f"<{fields[key]['type']}>"
                 words.append(f"--{key} {value}")
             lines.append("  " + " ".join(words))
+    if contract.mcp:
+        lines.append("  " + commands["run"]["command"] + " --mcp --idle-timeout-seconds <integer>")
     lines.extend(["", "Options"])
     for flag in GRAMMAR["switches"]:
         lines.append(f"  --{flag}  {commands[flag]['description']}")
+    if contract.mcp:
+        lines.append("  --mcp  " + commands["mcp"]["description"].splitlines()[0])
 
     def show(option, indent):
         lines.append(f"{indent}--{option['name']} <{option['type']}>  {option['description']}")
@@ -171,6 +181,8 @@ def discovery(contract, switch):
     for sample in contract.document.get("examples", []):
         if sample["command"] == "run":
             lines.extend(["", format_example(contract.document, sample)])
+    if contract.mcp:
+        lines.extend(["", commands["mcp"]["command"]])
     return "\n".join(lines) + "\n"
 
 
@@ -215,6 +227,8 @@ def parser_header(contract, flags):
     grammar = {key: GRAMMAR[key] for key in ("prefix", "integer", "number", "boolean",
                                              "max-safe-integer", "unknown-option")}
     grammar["orders"] = contract.orders
+    if contract.mcp:
+        grammar["mcp"] = [["idle-timeout-seconds"]]
     grammar["flags"] = [GRAMMAR["prefix"] + name for name in flags]
     grammar["switches"] = [GRAMMAR["prefix"] + name for name in GRAMMAR["switches"]]
     grammar["patterns"] = {"file-path": r"^(?![a-zA-Z][a-zA-Z0-9+.-]*://)(?!-$)(?:[^/\u0000]*/)*(?!\.{1,2}$)[^/\u0000]+$",
@@ -307,6 +321,8 @@ def header(contract):
                     raise ValueError(f"Inconsistent option type for --{key} across forms.")
         yield "struct Input {"
         yield "    const detail::Json& values;"
+        if contract.mcp:
+            yield '    bool mcp() const { return values.contains("mcp"); }'
         for key, field in fields.items():
             method = identifier(key)
             kind = TYPES[field["type"]].replace("std::string_view", "std::string")
@@ -587,7 +603,9 @@ public:
 
     Arguments(int argc, const char* const* argv) {
         Json names = Json::array();
-        for (int i = 1; i < argc; i += 2) {
+        const bool mcp = rules.contains("mcp") && argc > 1 && std::string_view(argv[1]) == "--mcp";
+        if (mcp) values["mcp"] = true;
+        for (int i = mcp ? 2 : 1; i < argc; i += 2) {
             const std::string flag(argv[i]);
             try {
                 (void)Json(flag).dump();
@@ -597,6 +615,8 @@ public:
             }
             if (flag == prefix || flag.rfind(prefix, 0) != 0)
                 throw OptionError("Expected a named option. Run --help for usage.");
+            if (flag == "--mcp" && rules.contains("mcp"))
+                throw OptionError("Use --mcp once, before --idle-timeout-seconds.");
             if (contains(rules.at("switches"), flag)) throw OptionError("Use " + flag + " alone.");
             if (!contains(rules.at("flags"), flag)) {
                 auto message = text(rules.at("unknown-option").at("message"));
@@ -615,7 +635,7 @@ public:
         const auto& orders = rules.at("orders");
         if (!orders.contains(operation))
             throw OptionError(operation.empty() ? "Missing required option --operation." : "Invalid value for --operation.");
-        const auto& choices = orders.at(operation);
+        const auto& choices = mcp ? rules.at("mcp") : orders.at(operation);
         if (!contains(choices, names)) {
             if (choices.size() == 1) {
                 std::string order = "Required order:";
@@ -748,11 +768,9 @@ inline void output(const Json& body) {
     else event("output", {{"data", body.at("result")}});
 }
 
-// Use the contract's flag order even if a JSON encoder sorts its keys.
-template<class Run>
-int execute(const std::string& line, Run& run) {
+inline Json request_options(const std::string& line) {
     std::set<std::string> keys[2];
-    const Json input = Json::parse(line, [&](int depth, Json::parse_event_t type, Json& token) {
+    Json input = Json::parse(line, [&](int depth, Json::parse_event_t type, Json& token) {
         if (depth > 2 || type == Json::parse_event_t::array_start ||
             (type == Json::parse_event_t::key && (depth < 1 || !keys[depth - 1].insert(token.get<std::string>()).second)))
             throw OptionError("Expected one request with unique, scalar options.");
@@ -766,7 +784,12 @@ int execute(const std::string& line, Run& run) {
     task_id = id;
     if (input.size() != 2 || !input.contains("options") || !input.at("options").is_object())
         throw OptionError("Supply only id and options.");
-    const Json& options = input.at("options");
+    return std::move(input.at("options"));
+}
+
+// Use the contract's flag order even if a JSON encoder sorts its keys.
+template<class Run>
+int with_options(const Json& options, Run&& run) {
     if (options.contains("stdin") || options.contains("worker") || options.contains("idle-timeout-seconds"))
         throw OptionError("Worker tasks cannot read stdin or start another worker.");
     if (options.contains("operation") && !options.at("operation").is_string())
@@ -835,7 +858,7 @@ int serve(detail::Arguments& launch, Run run) {
                 last_percent = -1;
                 try {
                     if (oversized) throw OptionError("Worker request exceeds 64 KiB.");
-                    code = execute(line, run);
+                    code = with_options(request_options(line), run);
                 } catch (const OptionError& ex) {
                     error({{"id", "invalid-options"}, {"message", ex.what()}});
                 } catch (const std::invalid_argument& ex) {

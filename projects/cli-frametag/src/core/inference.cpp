@@ -88,7 +88,8 @@ Session::Session(const Model& model, bool gpu)
     : model(model), impl(std::make_unique<Impl>(model,gpu)) {}
 Session::~Session() = default;
 
-Prediction Session::predict(const Image& image) {
+Prediction Session::predict(const Image& image, std::stop_token stop) {
+    if (stop.stop_requested()) throw std::runtime_error("Cancelled.");
     const auto n=static_cast<int64_t>(model.size);
     const std::array<int64_t,4> shape=model.family==Family::WD ?
         std::array<int64_t,4>{1,n,n,3} : std::array<int64_t,4>{1,3,n,n};
@@ -98,7 +99,12 @@ Prediction Session::predict(const Image& image) {
     const int dispatches=impl->ops.dispatches;
     const double gpuSeconds=impl->ops.gpuSeconds;
     const auto ready=Clock::now();
-    auto values=impl->session.Run(Ort::RunOptions{nullptr},&model.input,&input,1,&model.output,1);
+    Ort::RunOptions options;
+    std::stop_callback cancel(stop,[&] {
+        auto& api=Ort::GetApi();
+        if (auto* error=api.RunOptionsSetTerminate(options)) api.ReleaseStatus(error);
+    });
+    auto values=impl->session.Run(options,&model.input,&input,1,&model.output,1);
     Prediction result{};
     result.inferenceSeconds=std::chrono::duration<double>(Clock::now()-ready).count();
     result.dispatches=impl->ops.dispatches-dispatches;

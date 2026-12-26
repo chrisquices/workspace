@@ -34,7 +34,7 @@
 
 FrameTag identifies subjects, characters and visual styles in local media. PixAI processes still images. For video and animation, FrameTag samples frames and combines predictions from PixAI and WD. Both models run offline.
 
-Each file produces one JSON line. Success returns `result.tags` and a null `error`. For directory inputs, `result.file` identifies the path. Failure returns a null `result` and an `error` with `id`, `message` and the file path when available. Progress and diagnostics go to standard error. Use `--categories` to select general, character, copyright, style, meta or rating tags. Set `FRAMETAG_DEVICE=cpu` to disable Metal.
+In command-line mode, each file produces one JSON line. Success returns `result.tags` and a null `error`. For directory inputs, `result.file` identifies the path. Failure returns a null `result` and an `error` with `id`, `message` and the file path when available. Progress and diagnostics go to standard error. Set `FRAMETAG_DEVICE=cpu` to disable Metal.
 
 ---
 
@@ -103,6 +103,18 @@ Print the CLI contract as JSON.
 ./dist/frametag --describe
 ```
 
+Start the `frametag` MCP tool over stdio.
+
+Configure your client with the absolute path to the executable and the arguments below. Models load on demand. The idle timeout unloads them between calls without disconnecting the client. Use `0` to unload after every call.
+
+Pass the same five tagging options as JSON. Each request fits on one line of up to 64 KiB. A single file returns the usual `result.tags` and `error` in both text and structured content.
+
+For a folder, each call returns up to 25 entries in `result.files`. Repeat the call with `result.next_cursor` as `cursor` until it is null. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+
+```bash
+./dist/frametag --mcp --idle-timeout-seconds 5
+```
+
 ### 4.2 Parameters
 
 <details>
@@ -110,11 +122,11 @@ Print the CLI contract as JSON.
 
 - `--input` (string) — Path to one media file or directory.
 - `--threshold` (integer) — Minimum confidence in percent (integer, 0–100).
-- `--categories` (string) — Comma-separated categories or all.
+- `--categories` (string) — Use all or a comma-separated list of general, character, copyright, style, meta and rating.
 - `--recursive` (boolean) — Include subdirectories when scanning folders.
 - `--grouped` (boolean) — Group tags by category instead of returning a flat list.
 - `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--idle-timeout-seconds` (integer) — Seconds to wait between tasks. Set to 0 to exit immediately after the first task.
+- `--idle-timeout-seconds` (integer) — Idle seconds before the worker exits or MCP unloads its models. Set to 0 for immediate release after each task.
 
 </details>
 

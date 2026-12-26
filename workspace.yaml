@@ -17,6 +17,7 @@ projects:
       run: ./projects/cli-frametag/dist/frametag
       help: ./projects/cli-frametag/dist/frametag --help
       describe: ./projects/cli-frametag/dist/frametag --describe
+      mcp: ./projects/cli-frametag/dist/frametag --mcp --idle-timeout-seconds 5
 
   cli-greymatter:
     description: Offline visual, text, speech and sound embeddings for Apple silicon.

@@ -29,7 +29,7 @@ class Session {
 public:
     Session(const Model& model, bool gpu);
     ~Session();
-    Prediction predict(const Image& image);
+    Prediction predict(const Image& image, std::stop_token stop);
     const Model& model;
 private:
     struct Impl;

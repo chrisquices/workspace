@@ -341,6 +341,19 @@ void Project::optionKeys(const Names &keys) {
 void validateExample(const Json &doc, const Strings &args) {
     if (args.size() == 1 && (args[0] == "--help" || args[0] == "--describe"))
         return;
+    if (!args.empty() && args.front() == "--mcp") {
+        if (!doc.at("commands").contains("mcp"))
+            throw Invalid("This contract does not declare an MCP command.");
+        if (args.size() != 3 || args[1] != "--idle-timeout-seconds")
+            throw Invalid("Expected --mcp --idle-timeout-seconds <integer>.");
+        for (const auto &field : doc.at("options")) {
+            if (field.value("name", "") != "idle-timeout-seconds" || field.at("type") != "integer")
+                continue;
+            decode(args[2], field);
+            return;
+        }
+        throw Invalid("MCP requires an integer --idle-timeout-seconds option.");
+    }
     if (args.empty() || args.size() % 2)
         throw Invalid("Expected a value for every option.");
     Json values = Json::object();

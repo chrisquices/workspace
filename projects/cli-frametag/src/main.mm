@@ -1,5 +1,6 @@
 #include "contract.hpp"
 #include "inference.hpp"
+#include "mcp.hpp"
 #include <algorithm>
 #include <array>
 #include <bitset>
@@ -9,6 +10,7 @@
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
+#include <malloc/malloc.h>
 #include <sstream>
 #include <cerrno>
 #include <optional>
@@ -143,16 +145,16 @@ bool naturalLess(const Input& a, const Input& b) {
     return x.empty() && !y.empty();
 }
 
-void collect(const fs::path& dir, bool recursive, std::vector<Input>& inputs) {
+void collect(const fs::path& dir, bool recursive, std::vector<Input>& inputs, std::stop_token stop) {
     std::error_code ec;
     fs::directory_iterator it(dir,ec), end;
-    for (; !ec && it!=end; it.increment(ec)) {
+    for (; !ec && it!=end && !stop.stop_requested(); it.increment(ec)) {
         const auto& path=it->path();
         if (path.filename().native().starts_with("._")) continue;  // AppleDouble metadata
         std::error_code error;
         const auto status=it->symlink_status(error);
         if (error) inputs.push_back({path,error.message()});
-        else if (recursive && fs::is_directory(status)) collect(path,true,inputs);
+        else if (recursive && fs::is_directory(status)) collect(path,true,inputs,stop);
         else if (fs::is_regular_file(status) && mediaFile(path)) inputs.push_back({path,{}});
     }
     if (ec) inputs.push_back({dir,"Cannot list directory: "+ec.message()});
@@ -239,12 +241,22 @@ std::optional<Image> openImage(const fs::path& path) {
 
 struct Sessions {
     std::optional<Session> primary, secondary;
+
+    void unload() {
+        @autoreleasepool {
+            primary.reset();
+            secondary.reset();
+        }
+        // Return unused inference buffers to macOS while the MCP connection stays open.
+        malloc_zone_pressure_relief(nullptr,0);
+    }
 };
 
 class Tagger {
     const Options& args;
     Sessions& sessions;
     const bool directory;
+    mcp::Call* call;
     const bool tty=isatty(STDERR_FILENO);
 
     struct TimedPrediction {
@@ -261,10 +273,11 @@ class Tagger {
                                       " failed"+at+": "+cause);
         };
         try {
+            if (stop.stop_requested()) throw std::runtime_error("Cancelled.");
             auto start=Clock::now();
             if (!session) session.emplace(model,args.gpu);
             auto setup=elapsed(start);
-            auto result=session->predict(image);
+            auto result=session->predict(image,stop);
             return {std::move(result),setup,elapsed(start)};
         } catch (const std::bad_alloc&) {
             throw failure("Insufficient memory for one frame. Close other apps and retry.");
@@ -274,8 +287,15 @@ class Tagger {
     }
 
 public:
-    Tagger(const Options& args, Sessions& sessions, bool directory)
-        : args(args), sessions(sessions), directory(directory) {}
+    const std::stop_token stop;
+    Tagger(const Options& args, Sessions& sessions, bool directory, mcp::Call* call)
+        : args(args), sessions(sessions), directory(directory), call(call),
+          stop(call ? call->stop : std::stop_token{}) {}
+
+    void progress(int percent) const {
+        if (call) call->progress(percent);
+        else cli_contract::worker::progress(percent);
+    }
 
     std::vector<float> infer(const Model& model, const Image& image, size_t index, size_t total,
                              std::optional<double> timestamp=std::nullopt) {
@@ -286,7 +306,7 @@ public:
         std::cerr << (args.gpu?" • Metal + CPU":" • CPU") << " …" << (tty?"\r":"\n");
         auto [result,setup,seconds]=predict(model,image,timestamp);
         if (total > 1 && !directory)
-            cli_contract::worker::progress(int((index+1)*99/total));
+            progress(int((index+1)*99/total));
         if (tty) std::cerr << "\033[2K";
         std::cerr << (index+1)*100/total << "% [" << index+1 << "/" << total << "] "
                   << model.name << " • " << seconds
@@ -300,7 +320,7 @@ public:
     Tags video(const fs::path& path) {
         auto begin=Clock::now();
         std::cerr << "0% Scanning " << path.string() << " for distinct frames …\n";
-        auto clip=readVideo(path,pixai.size);
+        auto clip=readVideo(path,pixai.size,stop);
         if (clip.retried) std::cerr << "Seek failed. Scanned from the beginning.\n";
         if (clip.damaged) std::cerr << "Skipped damaged video packets or frames: " << clip.damaged << '\n';
         std::cerr << "Video " << clip.duration << "s • " << clip.decoded << " decoded, "
@@ -322,15 +342,15 @@ public:
         };
         tag(pixai,clip.primary);
         if (!clip.secondary.empty()) {
-            if (!cli_contract::worker::active()) sessions.primary.reset();
+            if (!call && !cli_contract::worker::active()) sessions.primary.reset();
             tag(wd,clip.secondary);
-            if (!cli_contract::worker::active()) sessions.secondary.reset();
+            if (!call && !cli_contract::worker::active()) sessions.secondary.reset();
         }
         return tags;
     }
 };
 
-void reportError(std::string_view id, std::string_view message, const fs::path* file=nullptr) {
+std::string errorLine(std::string_view id, std::string_view message, const fs::path* file=nullptr) {
     std::ostringstream out;
     out << R"({"result":null,"error":{"id":)";
     writeString(out,id);
@@ -341,30 +361,56 @@ void reportError(std::string_view id, std::string_view message, const fs::path* 
         writeString(out,file->native());
     }
     out << "}}\n";
-    respond(out.str());
+    return out.str();
 }
 
-int run(const cli_contract::Input& request, Sessions& sessions) {
+void page(std::vector<Input>& inputs, mcp::Call& call) {
+    constexpr size_t limit=25;
+    if (!call.cursor.empty()) {
+        auto start=std::lower_bound(inputs.begin(),inputs.end(),Input{call.cursor,{}},naturalLess);
+        if (start==inputs.end() || start->path.native()!=call.cursor)
+            throw std::invalid_argument("Invalid folder cursor. Restart with the first page.");
+        inputs.erase(inputs.begin(),start);
+    }
+    using Json=nlohmann::ordered_json;
+    Json next=nullptr;
+    if (inputs.size()>limit) {
+        next=inputs[limit].path.native();
+        inputs.resize(limit);
+    }
+    call.response={{"result",{{"files",Json::array()},{"next_cursor",next}}},{"error",nullptr}};
+}
+
+int run(const cli_contract::Input& request, Sessions& sessions, mcp::Call* call=nullptr) {
     auto start=Clock::now();
     auto args=options(request);
     std::error_code ec;
     const bool directory=fs::is_directory(args.input,ec);
+    Tagger tagger(args,sessions,directory,call);
     std::vector<Input> inputs;
     if (directory) {
-        collect(args.input,args.recursive,inputs);
+        collect(args.input,args.recursive,inputs,tagger.stop);
+        if (tagger.stop.stop_requested()) return 130;
         if (inputs.empty()) inputs.push_back({args.input,"No supported media files found."});
         std::sort(inputs.begin(),inputs.end(),naturalLess);
+        if (call) page(inputs,*call);
     } else {
+        if (call && !call->cursor.empty()) throw std::invalid_argument("A cursor requires a folder input.");
         inputs.push_back({args.input,{}});
     }
     std::cerr << std::fixed << std::setprecision(3);
-    Tagger tagger(args,sessions,directory);
     size_t failed=0;
+    auto deliver=[&](const std::string& line) {
+        if (!call) return respond(line);
+        auto body=nlohmann::ordered_json::parse(line);
+        if (directory) call->response["result"]["files"].push_back(std::move(body));
+        else call->response=std::move(body);
+    };
     auto emit=[&](const Input& input, const Tags& tags) {
         if (!input.error.empty()) {
             ++failed;
             std::cerr << "frametag: " << input.path.string() << ": " << input.error << '\n';
-            reportError("tagging-failed",input.error,&input.path);
+            deliver(errorLine("tagging-failed",input.error,&input.path));
             return;
         } else {
             std::cerr << input.path.string() << " • " << tags.size() << " tags\n";
@@ -378,9 +424,10 @@ int run(const cli_contract::Input& request, Sessions& sessions) {
         }
         printTags(out,tags,args);
         out << "},\"error\":null}\n";
-        respond(out.str());
+        deliver(out.str());
     };
     for (size_t i=0; i<inputs.size(); ++i) {
+        if (tagger.stop.stop_requested()) return 130;
         auto& input=inputs[i];
         Tags tags;
         if (input.error.empty()) {
@@ -393,8 +440,9 @@ int run(const cli_contract::Input& request, Sessions& sessions) {
                 input.error=e.what();
             }
         }
+        if (tagger.stop.stop_requested()) return 130;
         emit(input,tags);
-        if (directory) cli_contract::worker::progress(int((i+1)*99/inputs.size()));
+        if (directory) tagger.progress(int((i+1)*99/inputs.size()));
     }
     double seconds=elapsed(start);
     const auto succeeded=inputs.size()-failed;
@@ -410,13 +458,20 @@ int main(int argc,char** argv) {
         try {
             Sessions sessions;
             return cli_contract::run(argc,argv,[&](const cli_contract::Input& request) {
+                if (request.mcp()) {
+                    return mcp::serve(request.idle_timeout_seconds(),respond,
+                        [&](const cli_contract::Input& task,mcp::Call& call) {
+                            @autoreleasepool { return run(task,sessions,&call); }
+                        },
+                        [&] { sessions.unload(); });
+                }
                 try { return run(request,sessions); }
                 catch (const std::invalid_argument& ex) {
-                    reportError("invalid-options",ex.what());
+                    respond(errorLine("invalid-options",ex.what()));
                     return 2;
                 }
                 catch (const std::exception& ex) {
-                    reportError("runtime-error",ex.what());
+                    respond(errorLine("runtime-error",ex.what()));
                     return 1;
                 }
             });

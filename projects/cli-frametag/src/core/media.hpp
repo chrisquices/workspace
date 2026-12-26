@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <optional>
 #include <span>
+#include <stop_token>
 #include <string_view>
 #include <vector>
 
@@ -40,6 +41,6 @@ struct Video {
 };
 
 std::optional<Image> readImage(const std::filesystem::path& file);
-Video readVideo(const std::filesystem::path& file, size_t maxEdge);
+Video readVideo(const std::filesystem::path& file, size_t maxEdge, std::stop_token stop);
 Image resize(const Image& original, size_t width, size_t height);
 }
