@@ -31,11 +31,11 @@ public:
 };
 
 enum class Space { Visual, Text, Sound };
-enum class Encoder { VisualQuery, Picture, Language, SoundQuery, Audio };
+enum class Encoder { VisualQuery, Picture, Language, SoundQuery, Audio, Detector, VitPose, DWPose };
 
 struct Options {
     int accuracy;
-    bool includeText, ocr, visual, speech, sound;
+    bool ocr, visual, speech, sound, body;
     static constexpr const char* levels[] = {"low", "medium", "high", "max"};
 };
 
@@ -43,10 +43,8 @@ struct Invalid : std::runtime_error { using std::runtime_error::runtime_error; }
 struct OutputError : std::runtime_error { using std::runtime_error::runtime_error; };
 void emitError(Json error);
 void emit(Json record);
-void embed(Json& record, Space space, Floats values);
 Tokens tokenize(string_view text, Space space, bool passage = false);
-struct Part { string text; Tokens ids; };
-vector<Part> chunks(string_view text);
+vector<Tokens> chunks(string_view text);
 
 class Network {
     struct State;
@@ -62,8 +60,9 @@ public:
     Floats words(Space space, Tokens ids);
     Floats picture(Floats& pixels);
     Floats sound(Floats& features);
+    Floats detect(Floats& pixels);
+    Floats poseHeat(Floats& pixels);
+    std::pair<Floats,Floats> poseRefinement(Floats& pixels);
 };
 
-void query(Network& network, const string& phrase, bool visual, bool text, bool sound);
-int extract(Network& network, const Options& options, const std::optional<string>& path);
 }

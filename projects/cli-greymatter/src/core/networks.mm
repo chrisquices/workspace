@@ -87,11 +87,12 @@ Ort::Env& runtime() {
     static Ort::Env env(ORT_LOGGING_LEVEL_ERROR,"greymatter");
     return env;
 }
-constexpr const char* names[] = {"pequery","picture","language","soundquery","sound"};
+constexpr const char* names[] = {"pequery","picture","language","soundquery","sound","yolox","vitpose","dwpose"};
 }
 
 struct Network::State {
-    Resource data;
+    std::unique_ptr<Resource> weights;
+    Bytes data;
     std::unique_ptr<Vision> vision;
     Resource graph;
     Op ops[4];
@@ -99,11 +100,13 @@ struct Network::State {
     Ort::Session session{nullptr};
     Ort::MemoryInfo cpu = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator,OrtMemTypeDefault);
     explicit State(Encoder k,bool allowGPU)
-        : data(string(names[int(k)])+".data"),
-          vision(k==Encoder::Picture && allowGPU?Vision::create(data.bytes):nullptr),
+        : weights(k==Encoder::Detector || k==Encoder::DWPose ? nullptr :
+                  std::make_unique<Resource>(string(names[int(k)])+".data")),
+          data(weights ? weights->bytes : Bytes{}),
+          vision(k==Encoder::Picture && allowGPU?Vision::create(data):nullptr),
           graph(vision?"accelerated":names[int(k)]),
-          ops{{data.bytes,"Tokens16",true,true},{data.bytes,"Tokens32",true,false},
-              {data.bytes,"Matrix16",false,true},{data.bytes,"Matrix32",false,false}} {
+          ops{{data,"Tokens16",true,true},{data,"Tokens32",true,false},
+              {data,"Matrix16",false,true},{data,"Matrix32",false,false}} {
         Ort::SessionOptions opts;
         for (auto& op:ops) domain.Add(&op);
         if(vision) vision->registerOp(domain);
@@ -133,7 +136,7 @@ Network::~Network()=default;
 void Network::release() { states.clear(); }
 Network::State& Network::load(Encoder kind) {
     if (auto found = states.find(kind); found != states.end()) return *found->second;
-    if (!warm) release();
+    if (!warm && kind!=Encoder::VitPose && kind!=Encoder::DWPose) release();
     @autoreleasepool {
         return *states.emplace(kind, std::make_unique<State>(kind,allowGPU)).first->second;
     }
@@ -182,5 +185,41 @@ Floats Network::sound(Floats& features) {
     auto x=net.tensor(features,{1,1,1001,64});
     const char* key="input_features";
     return net.run(&key,&x,1,"audio_embeds",512);
+}
+Floats Network::detect(Floats& pixels) {
+    auto& net=load(Encoder::Detector);
+    auto x=net.tensor(pixels,{1,3,640,640});
+    const char* key="input";
+    const char* output="dets";
+    auto out=net.session.Run(Ort::RunOptions{nullptr},&key,&x,1,&output,1);
+    auto shape=out[0].GetTensorTypeAndShapeInfo().GetShape();
+    if(shape.size()!=3 || shape[0]!=1 || shape[1]<0 || shape[2]!=5)
+        throw std::runtime_error("Unexpected person detection shape.");
+    if(!shape[1]) return {};
+    auto boxes=out[0].GetTensorData<float>();
+    return {boxes,boxes+shape[1]*5};
+}
+
+Floats Network::poseHeat(Floats& pixels) {
+    auto& net=load(Encoder::VitPose);
+    auto x=net.tensor(pixels,{2,3,256,192});
+    const char* key="input";
+    return net.run(&key,&x,1,"heat",2*17*64*48);
+}
+
+std::pair<Floats,Floats> Network::poseRefinement(Floats& pixels) {
+    auto& net=load(Encoder::DWPose);
+    auto x=net.tensor(pixels,{1,3,384,288});
+    const char* key="input";
+    const char* outputs[]={"simcc_x","simcc_y"};
+    auto out=net.session.Run(Ort::RunOptions{nullptr},&key,&x,1,outputs,2);
+    auto body=[&](int index,int bins) {
+        auto dims=out[index].GetTensorTypeAndShapeInfo().GetShape();
+        if(dims.size()!=3 || dims[0]!=1 || dims[1]<17 || dims[2]!=bins)
+            throw std::runtime_error("Unexpected DWPose shape.");
+        auto values=out[index].GetTensorData<float>();
+        return Floats(values,values+17*bins);
+    };
+    return {body(0,576),body(1,768)};
 }
 }

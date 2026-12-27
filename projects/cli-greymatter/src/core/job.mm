@@ -1,42 +1,26 @@
 #include "apple.hpp"
 #include "job.hpp"
 #include <fstream>
-#include <iostream>
 #include <sys/stat.h>
 
 namespace gm {
 void Job::warn(string_view stage,string_view message) {
-    ++failures;
-    if(failures<=20) emitError({{"id","processing-error"},{"file_id",id},{"stage",stage},{"message",message}});
+    throw Invalid(string(stage)+": "+string(message));
 }
 
 void Job::runStage(const char* stage,const std::function<void()>& action) {
     try { action(); }
-    catch(const OutputError&) { throw; }
+    catch(const Invalid&) { throw; }
     catch(const std::bad_alloc&) { throw; }
     catch(const std::exception& e) { warn(stage,e.what()); }
 }
 
 void Job::record(Space space,Json origin,Floats features) {
-    origin["type"]="embedding";
-    origin["id"]=id;
-    origin["index"]=records;
-    embed(origin,space,std::move(features));
-    auto key=origin.at("source").get<string>();
-    emit(std::move(origin));
-    counts[key]=counts.value(key,0)+1;
-    ++records;
+    data.add(space,origin.at("source").get_ref<const string&>(),std::move(features));
 }
 
 void Job::text(string_view value,Json origin) {
-    if(value.empty()) return;
-    auto pieces=chunks(value);
-    size_t i=0;
-    for(auto& p:pieces) {
-        origin["chunk"]=i++;
-        if(options.includeText) origin["text"]=std::move(p.text);
-        record(Space::Text,origin,network.words(Space::Text,std::move(p.ids)));
-    }
+    for(auto& ids:chunks(value)) record(Space::Text,origin,network.words(Space::Text,std::move(ids)));
 }
 
 // Keep the visual encoder hot between frames. Drain pending OCR and transcript
@@ -66,58 +50,18 @@ void Job::process() {
     if(!st.st_size) throw std::runtime_error("Empty file");
     std::ifstream file(path,std::ios::binary);
     if(!file) throw std::runtime_error("Cannot open input");
+    if(options.body) {
+        if(!imageFile(*this)) throw Invalid("Body indexing requires a supported static image.");
+        flush();
+        return;
+    }
     string head(8192,'\0');
     file.read(head.data(),head.size());
     head.resize(file.gcount());
     if(head.find("%PDF-")<1024) pdf(*this);
     else if(head.starts_with("PK\x03\x04")) archive(*this);
     else if(!imageFile(*this) && !documentFile(*this,head)) mediaFile(*this);
+    flush();
 }
 
-void Job::finish() {
-    runStage("text",[this]{flush();});
-    auto status=failures ? (records?"partial":"error") : (records?"ok":"empty");
-    emit({{"type","complete"},{"id",id},{"status",status},{"records",records},{"counts",counts},
-          {"errors",failures},{"accuracy",Options::levels[options.accuracy]}});
-}
-
-int extract(Network& net,const Options& options,const std::optional<string>& path) {
-    size_t items=0;
-    bool incomplete=false;
-    auto handle=[&](string id,string path) {
-        @autoreleasepool {
-            Job job(options,net,std::move(id),std::move(path));
-            @try {
-                job.runStage("read",[&job]{job.process();});
-            } @catch(NSException* e) {
-                job.warn("read",utf8(e.reason));
-            }
-            job.finish();
-            if(job.failures) incomplete=true;
-            ++items;
-        }
-    };
-    if(path) {
-        handle(*path,*path);
-    } else {
-        string line;
-        while(true) {
-            line.clear();
-            for(int c; (c=std::cin.get())!=EOF && c!='\n';) {
-                if(line.size()>=65536) throw Invalid("Input record exceeds 64 KiB");
-                line.push_back(char(c));
-            }
-            if(std::cin.bad()) throw std::runtime_error("Input stream failed");
-            if(line.empty() && std::cin.eof()) break;
-            auto req=Json::parse(line,nullptr,false);
-            if(!req.is_object() || req.size()!=2 || !req.contains("id") || !req.at("id").is_string() ||
-               req.at("id").get_ref<const string&>().empty() || req.at("id").get_ref<const string&>().size()>512 ||
-               !req.contains("path") || !req.at("path").is_string())
-                throw Invalid("Expected string id and path on input line "+std::to_string(items+1));
-            handle(req.at("id"),req.at("path"));
-        }
-        if(!items) throw Invalid("Expected input on stdin");
-    }
-    return incomplete?3:0;
-}
 }

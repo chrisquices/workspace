@@ -9,11 +9,12 @@
 <br />
 
 <p align="center">
-    Offline visual, text, speech and sound embeddings for Apple silicon.
+    Search local files by meaning and arrange photos by body pose.
     <br />
     <br />
     <br />
     <img height="32" src="https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&amp;logo=cplusplus&amp;logoColor=white" alt="C++" />
+    <img height="32" src="https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&amp;logo=sqlite&amp;logoColor=white" alt="SQLite" />
 </p>
 
 <br />
@@ -30,14 +31,18 @@
 
 ## 1. What is GreyMatter?
 
-GreyMatter turns local files and English search phrases into embeddings. Your application stores the file embeddings once. When someone searches for “a train at night,” GreyMatter converts the phrase into a vector so the application can rank matching images and video frames without reopening the files.
+Index each file once, then search for a phrase like “a train at night” without reopening the originals. GreyMatter keeps the numerical data in a local SQLite database. Your app supplies file IDs and receives matching IDs, scores or positions.
 
-PE-Core L/14 336 handles visuals, E5 Base v2 handles text, and CLAP HTSAT unfused handles sounds and music. Apple Vision reads text in images and scanned pages. Whisper Large v3 Turbo (8-bit) transcribes English speech. GreyMatter embeds both kinds of text with E5.
+PE-Core L/14 336 handles pictures, E5 Base v2 handles text and CLAP HTSAT unfused handles sound. Apple Vision reads text in images and Whisper Small English Q8 transcribes speech. YOLOX-X locates people. ViTPose-H and DWPose estimate 17 body landmarks per person. All seven models are embedded in one offline executable.
 
 **Supported formats**
 
-| Input or output | Format |
-|
+| Input | Content |
+| --- | --- |
+| Upsert | Local static images, audio, video and documents, one regular file per call |
+| Body | Single static image only. Non-image inputs are rejected. |
+| Candidate IDs | A JSON array of unique strings, or the literal `all` |
+| Database | A GreyMatter SQLite file managed by this executable |
 
 ---
 
@@ -46,18 +51,18 @@ PE-Core L/14 336 handles visuals, E5 Base v2 handles text, and CLAP HTSAT unfuse
 ### 2.1 Running GreyMatter
 
 - Apple silicon Mac running macOS 14 or later
-- About 3.33 GB of disk space for the executable
+- About 4.26 GB for the executable, plus space for the index
 
 ### 2.2 Building from source
 
 - Xcode Command Line Tools, Python 3.12 with pip and venv
-- Internet access for initial downloads and at least 15 GB free for a clean build
+- Internet access for the first build and at least 20 GB of free space
 
 ---
 
 ## 3. Installation
 
-Run `./build.sh` from the project folder to create `dist/greymatter`. The executable runs offline. Build inputs are listed in [the manifest](src/models/checksums/inputs.json) and cached under `~/Library/Caches/cli-greymatter`. See [third-party notices](src/tools/NOTICE.txt).
+Run `./build.sh` to create `dist/greymatter`. Move that executable anywhere. The build caches [verified inputs](src/models/checksums/inputs.json) in `~/Library/Caches/cli-greymatter`. See [third-party notices](src/tools/NOTICE.txt).
 
 ```bash
 chmod +x ./dist/greymatter
@@ -70,49 +75,34 @@ chmod +x ./dist/greymatter
 
 ### 4.1 Commands
 
-Build GreyMatter.
+Build and sign GreyMatter.
 
 ```bash
 ./build.sh
 ```
 
-Use `--operation extract` with one local file or a stream of requests. Set `--include-text true` to return the original text alongside text embeddings. OCR and speech transcription can still produce embeddings with `--include-text false`.
+Pass every flag for your operation in the order shown below. Use a stable, nonempty string ID of at most 512 bytes for each file. The database remains independent of the original paths.
 
-Use `--operation query` with an English phrase. Enable any combination of visual, text and sound search. To search for words in documents, images or transcripts, set `--text true`. Supply every switch for the selected operation in the order shown in [Examples](#43-examples).
+- `upsert` creates the database if missing. It replaces the file's entire record only after successful processing. Disabled features are removed. Document text is embedded automatically. No passage text, transcripts or source files are stored. Animated images are rejected even when body indexing is off. An image with no people is a valid result.
+- `delete` deletes the indexed data for one ID and leaves the original file alone.
+- `read` returns database size, file count and counts by feature.
+- `list` returns one record per indexed ID.
+- `search` selects the best cosine similarity per file in each requested space. It applies the threshold before merging rankings. A single space returns cosine similarity. Multiple spaces use reciprocal rank fusion. Higher scores appear first.
+- `sort` orders reliable poses by person count, then by body geometry. People are compared from left to right. Descending order reverses the reliable sequence. Missing or unreliable poses always come last.
 
-**Batch input**
-
-Use `--stdin true` in place of `--input`. Send one UTF-8 JSON object per line, for example `{"id":"82","path":"./lecture.mp4"}`. Each line must contain exactly two strings. The ID must be nonempty and at most 512 bytes. The line limit is 64 KiB. Close stdin after the last record. Direct file paths serve as their own IDs.
+For `search` and `sort`, pass `--ids all` or a path to a JSON file containing IDs such as `["123","456"]`. Missing IDs produce an error before any results. Neither operation opens the original media.
 
 **Output**
 
-Read one JSON object per line. Success puts the record in `result` with `error` set to null. Failure sets `result` to null and supplies `error.id` and `error.message`. File errors also include `file_id` and `stage`. A malformed batch request stops the process. File processing errors allow the batch to continue.
-
-- `query` returns a vector for each selected space and its token count.
-- `embedding` includes the file ID, zero-based index, source and location when available.
-- `complete` ends a file with counts, accuracy and status (`ok`, `empty`, `partial` or `error`).
-
-Decode `embedding` from Base64 as little-endian 16-bit floats. Compare normalized vectors only when their `space` identifiers match. Rank by cosine similarity within each space.
-
-| Kind | Dimensions | Space |
-| --- | ---: | --- |
-| Visual | 1024 | `pe-l14-336-40c36ae8-rgb1` |
-| Text | 768 | `e5-base-v2-f52bf8ec-mean1` |
-| Sound | 512 | `clap-unfused-c28f2883-slaney1` |
-
-**Exit codes** — 0 for success, 1 for runtime failure, 2 for invalid input or usage, 3 for incomplete files.
+Each JSON line contains `result` and `error`. Upsert reports the ID, status and counts. Delete confirms the ID. List returns IDs, search returns IDs and scores, and sort returns IDs and one-based positions. Empty result sets produce no rows.
 
 **Warm worker**
 
-Use `--worker true --idle-timeout-seconds 5` to process one task at a time in the same process. Wait for `ready`, then send one JSON object per line on stdin. The first request has 10 seconds to arrive. After each task, the worker waits the specified number of idle seconds. Set `0` to exit after the first task. Closing stdin ends the worker after pending input.
+Start with `--worker true --idle-timeout-seconds 5`. After `ready`, send one request per line. The task ID is separate from the indexed file ID. Wait for `completed` before sending another request. The first request has ten seconds to arrive. Set the idle timeout to zero for a single task.
 
 ```json
-{"id":"42","options":{"operation":"query","phrase":"a train at night","visual":true,"text":false,"sound":false}}
+{"id":"task-1","options":{"operation":"read","database":"./library.sqlite"}}
 ```
-
-Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB. Worker tasks cannot read another stdin stream.
-
-Read JSON Lines on stdout. Each `result.event` is `ready`, `progress` (percent), `output` (the original result in `data`) or `completed` (exit code in `exit_code`). Errors carry `error.event` set to `error`. Use `task_id` to associate events with the request and wait for `completed` before sending the next one.
 
 **Executable path**
 
@@ -132,13 +122,9 @@ Print the CLI contract as JSON.
 ./dist/greymatter --describe
 ```
 
-Start the `greymatter_extract` and `greymatter_query` MCP tools over stdio.
-
-Pass the options for one file or search phrase as JSON. The tool selects the operation. Multiple results appear in `result.records`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
-
-The worker starts on demand. Set the idle timeout to `0` to release it after every call. The MCP connection stays open.
-
-Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
+Expose upsert, delete, read, list, search and sort over MCP. Only upsert and delete modify the database.
+The worker starts on demand. Each server handles one call at a time and accepts cancellation.
+For more than 25 rows, repeat the call with the returned `next_cursor` as `cursor`.
 
 ```bash
 ./dist/greymatter --mcp --idle-timeout-seconds 5
@@ -149,88 +135,147 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--operation` (string) — Select extract for files or query for a search phrase.
+- `--database` (file-path) — Path to the persistent GreyMatter SQLite database.
+- `--operation` (string) — Select upsert, delete, read, list, search or sort.
 - `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Zero releases it after one task.
 
 </details>
 
 <details>
-<summary><strong>--operation extract</strong></summary>
+<summary><strong>--operation upsert</strong></summary>
 
-- `--input` (file-path) — Path to one local file.
-- `--stdin` (boolean) — Read one JSON object per line with string id and path.
-- `--accuracy` (string) — Select the media sampling level.
-- `--include-text` (boolean) — Return passage text, recognized text and transcripts alongside their embeddings.
-- `--ocr` (boolean) — Recognize and embed text in visual content.
-- `--visual` (boolean) — Generate embeddings for images and video frames.
-- `--speech` (boolean) — Transcribe English speech and embed the transcript.
-- `--sound` (boolean) — Generate embeddings for sounds and music.
+- `--id` (string) — Unique file ID supplied by your application (1 to 512 bytes).
+- `--input` (file-path) — One local regular file.
+- `--accuracy` (string) — Media sampling level.
+- `--ocr` (boolean) — Index recognized text.
+- `--visual` (boolean) — Index pictures and video frames.
+- `--speech` (boolean) — Index transcribed English speech.
+- `--sound` (boolean) — Index sound and music.
+- `--body` (boolean) — Detect body landmarks in a static image.
 
 </details>
 
 <details>
-<summary><strong>--operation query</strong></summary>
+<summary><strong>--operation delete</strong></summary>
 
-- `--phrase` (string) — English phrase to search for.
-- `--visual` (boolean) — Generate a query vector for images and video frames.
-- `--text` (boolean) — Generate a query vector for text, including OCR and speech transcripts.
-- `--sound` (boolean) — Generate a query vector for sounds and music.
+- `--id` (string) — Unique file ID supplied by your application (1 to 512 bytes).
+
+</details>
+
+`--operation read` takes no additional parameters.
+
+`--operation list` takes no additional parameters.
+
+<details>
+<summary><strong>--operation search</strong></summary>
+
+- `--ids` (string) — All indexed IDs using all or a path to a JSON array of unique string IDs.
+- `--phrase` (string) — English search phrase.
+- `--visual` (boolean) — Search pictures and video frames.
+- `--text` (boolean) — Search documents and recognized or transcribed text.
+- `--sound` (boolean) — Search sound and music.
+- `--threshold` (number) — Minimum cosine similarity before combining search results.
+
+</details>
+
+<details>
+<summary><strong>--operation sort</strong></summary>
+
+- `--ids` (string) — All indexed IDs using all or a path to a JSON array of unique string IDs.
+- `--sort-by` (string) — Arrange images by body pose.
+- `--sort-direction` (string) — Use the original or reversed pose sequence.
 
 </details>
 
 ### 4.3 Examples
 
 <details>
-<summary><strong>Create a visual query vector</strong></summary>
+<summary><strong>Index a photo including body landmarks</strong></summary>
 
 ```bash
 ./dist/greymatter \
-    --operation query \
+    --operation upsert \
+    --database ./library.sqlite \
+    --id 123 \
+    --input ./photo.jpg \
+    --accuracy high \
+    --ocr false \
+    --visual true \
+    --speech false \
+    --sound false \
+    --body true
+```
+
+</details>
+
+<details>
+<summary><strong>Search all indexed pictures</strong></summary>
+
+```bash
+./dist/greymatter \
+    --operation search \
+    --database ./library.sqlite \
+    --ids all \
     --phrase 'a train at night' \
     --visual true \
     --text false \
-    --sound false
+    --sound false \
+    --threshold 0.25
 ```
 
 </details>
 
 <details>
-<summary><strong>Extract embeddings and text from a video</strong></summary>
+<summary><strong>Order selected photos by pose</strong></summary>
 
 ```bash
 ./dist/greymatter \
-    --operation extract \
-    --input lecture.mp4 \
-    --accuracy high \
-    --include-text true \
-    --ocr true \
-    --visual true \
-    --speech true \
-    --sound true
+    --operation sort \
+    --database ./library.sqlite \
+    --ids ./ids.json \
+    --sort-by pose \
+    --sort-direction asc
 ```
 
 </details>
 
 <details>
-<summary><strong>Read a batch from standard input</strong></summary>
+<summary><strong>Read library statistics</strong></summary>
 
 ```bash
 ./dist/greymatter \
-    --operation extract \
-    --stdin true \
-    --accuracy medium \
-    --include-text false \
-    --ocr true \
-    --visual true \
-    --speech true \
-    --sound true
+    --operation read \
+    --database ./library.sqlite
 ```
 
 </details>
 
 <details>
-<summary><strong>Start a worker with a five-second idle timeout</strong></summary>
+<summary><strong>List indexed IDs</strong></summary>
+
+```bash
+./dist/greymatter \
+    --operation list \
+    --database ./library.sqlite
+```
+
+</details>
+
+<details>
+<summary><strong>Remove the index entry for one ID</strong></summary>
+
+```bash
+./dist/greymatter \
+    --operation delete \
+    --database ./library.sqlite \
+    --id 123
+```
+
+</details>
+
+<details>
+<summary><strong>Start a warm worker</strong></summary>
 
 ```bash
 ./dist/greymatter \
@@ -244,7 +289,7 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 
 ## 5. Building the Binary
 
-Build GreyMatter.
+Build and sign GreyMatter.
 
 ```bash
 ./build.sh

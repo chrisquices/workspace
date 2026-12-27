@@ -1,4 +1,5 @@
 #include "audio.hpp"
+#import <Metal/Metal.h>
 #include <Accelerate/Accelerate.h>
 #include <whisper.h>
 #include <array>
@@ -97,6 +98,8 @@ SpeechHandle speechModel() {
     whisper_log_set([](ggml_log_level,const char*,void*){},nullptr);
     Resource weights("whisper");
     auto params=whisper_context_default_params();
+    // The bundled Metal backend can be registered even on a headless worker.
+    params.use_gpu=MTLCreateSystemDefaultDevice()!=nil;
     params.flash_attn=true;
     auto load=[&]{
         return whisper_init_from_buffer_with_params(const_cast<uint8_t*>(weights.bytes.data()),
@@ -176,7 +179,7 @@ void transcribe(Job& job,int track) {
             auto first=std::clamp(10LL*whisper_full_get_segment_t0(model.get(),i),0LL,length-1);
             auto last=std::clamp(10LL*whisper_full_get_segment_t1(model.get(),i),first+1,length);
             job.defer(std::move(words),{{"source","speech"},{"track",track},{"start_ms",base+first},
-                                       {"end_ms",base+last},{"transcriber","Whisper-large-v3-turbo-q8_0"}});
+                                       {"end_ms",base+last},{"transcriber","Whisper-small.en-q8_0"}});
         }
         if(job.needsFlush()) {
             if (!job.network.warm) model.reset();

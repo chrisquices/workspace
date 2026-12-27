@@ -266,6 +266,15 @@ void pcm(const string& path,int track,int rate,const Block& consume) {
     while(send(nullptr,0)>0) {}
 }
 
+Image decodeStill(const string& path) {
+    Input input(path);
+    Decoder decoder(input,input.best(AVMEDIA_TYPE_VIDEO));
+    if(!decoder.next()) throw Invalid("Image decoding failed.");
+    auto image=convert(decoder.frame,decoder.stream,2304);
+    if(decoder.next()) throw Invalid("Animated images are unsupported. Supply a static image.");
+    return image;
+}
+
 void mediaFile(Job& job) {
     Input input(job.path);
     int v=input.best(AVMEDIA_TYPE_VIDEO),a=input.best(AVMEDIA_TYPE_AUDIO);

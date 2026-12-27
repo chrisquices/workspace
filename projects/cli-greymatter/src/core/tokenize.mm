@@ -124,14 +124,14 @@ Tokens tokenize(string_view text, Space space, bool passage) {
     }
 }
 
-// E5 passages retain the caller's original text. Prefer sentence boundaries
+// Prefer sentence boundaries
 // and overlap at word boundaries, leaving room for the prefix and separator.
-vector<Part> chunks(string_view text) {
+vector<Tokens> chunks(string_view text) {
     @autoreleasepool {
         auto& v=vocab();
         NSString* s=ns(text);
         NSArray<NSTextCheckingResult*>* matches=[v.words matchesInString:s options:0 range:NSMakeRange(0,s.length)];
-        vector<Part> parts;
+        vector<Tokens> parts;
         const size_t count=matches.count;
         size_t first=0;
         while(first<count) @autoreleasepool {
@@ -151,13 +151,11 @@ vector<Part> chunks(string_view text) {
             }
             if(cursor<count && cut) {cursor=boundary; ids.resize(cut);}
             if(cursor==first) throw std::runtime_error("Cannot split passage");
-            auto start=matches[first].range.location;
-            auto end=NSMaxRange(matches[cursor-1].range);
             ids.push_back(102);
-            parts.push_back({utf8([s substringWithRange:NSMakeRange(start,end-start)]),std::move(ids)});
+            parts.push_back(std::move(ids));
             if(cursor==count) break;
             size_t next=cursor;
-            while(next>first+1 && parts.back().ids.size()-positions[next-first-1]<=41) --next;
+            while(next>first+1 && parts.back().size()-positions[next-first-1]<=41) --next;
             first=next;
         }
         return parts;

@@ -30,12 +30,20 @@ struct Source {
     ~Source(){if(value) CFRelease(value);}
 };
 
-Image frame(CGImageSourceRef source,size_t n) {
+Image frame(CGImageSourceRef source,size_t n,const string* fallbackPath=nullptr) {
     NSDictionary* opts=@{(id)kCGImageSourceCreateThumbnailFromImageAlways:@YES,
                          (id)kCGImageSourceCreateThumbnailWithTransform:@YES,
                          (id)kCGImageSourceThumbnailMaxPixelSize:@2304,
                          (id)kCGImageSourceShouldCacheImmediately:@YES};
     Image image(CGImageSourceCreateThumbnailAtIndex(source,n,(__bridge CFDictionaryRef)opts));
+    // ImageIO can report success without providing pixels in a sandbox.
+    if(fallbackPath) {
+        auto provider=image.value?CGImageGetDataProvider(image.value):nullptr;
+        auto pixels=provider?CGDataProviderCopyData(provider):nullptr;
+        bool readable=pixels && CFDataGetLength(pixels)>0;
+        if(pixels) CFRelease(pixels);
+        if(!readable) return decodeStill(*fallbackPath);
+    }
     if(!image.value || CGImageSourceGetStatusAtIndex(source,n)<0)
         throw std::runtime_error("Image decoding failed");
     return image;
@@ -104,15 +112,6 @@ bool nearlySame(const vector<uint8_t>& a,const vector<uint8_t>& b,int accuracy) 
     return difference<=tolerance[accuracy]*a.size() && changed*1000<=a.size();
 }
 
-double delay(CGImageSourceRef src,size_t index) {
-    NSDictionary* options=CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(src,index,nullptr));
-    for(NSString* key in @[@"{GIF}",@"{PNG}",@"{WebP}",@"{HEICS}"]) {
-        NSDictionary* properties=options[key];
-        NSNumber* n=properties[@"UnclampedDelayTime"]?:properties[@"DelayTime"];
-        if(n.doubleValue>0 && std::isfinite(n.doubleValue)) return std::clamp(n.doubleValue,.001,86400.);
-    }
-    return .1;
-}
 }
 
 Image decodeImage(Bytes bytes) {
@@ -199,36 +198,23 @@ bool imageFile(Job& job) {
     if(!type || [type isEqualToString:@"com.adobe.pdf"]) return false;
     auto count=CGImageSourceGetCount(src.value);
     if(!count) return false;
-    if(!job.options.visual && !job.options.ocr) return true;
-    if(count>500000) throw std::runtime_error("Too many image frames");
-    bool animated=count>1 && ([type hasSuffix:@"gif"] || [type hasSuffix:@"webp"] ||
-                   [type hasSuffix:@"png"] || [type containsString:@"sequence"]);
-    if(!animated) {
-        bool pages=[type hasSuffix:@"tiff"];
-        for(size_t i=0;i<(pages?count:1);++i) @autoreleasepool {
-            auto image=frame(src.value,pages ? i : CGImageSourceGetPrimaryImageIndex(src.value));
-            Json source={{"source","image"}};
-            if(pages) source["page"]=i+1;
-            job.picture(image.value,source);
-        }
-        return true;
-    }
-    vector<double> starts;
-    double total=0;
-    for(size_t i=0;i<count;++i) @autoreleasepool {
-        starts.push_back(total);
-        total+=delay(src.value,i);
-    }
-    size_t budget=std::min(count,sampleBudget(total,job.options.accuracy));
-    size_t last=count;
-    for(size_t i=0;i<budget;++i) @autoreleasepool {
-        double t=total*(i+.5)/budget;
-        size_t index=budget==count?i:size_t(std::upper_bound(starts.begin(),starts.end(),t)-starts.begin()-1);
-        if(index==last) continue;
-        last=index;
-        auto image=frame(src.value,index);
-        job.picture(image.value,{{"source","frame"},{"frame",index},{"start_ms",llround(starts[index]*1000)},
-                                 {"end_ms",llround((index+1<count?starts[index+1]:total)*1000)}},true);
+    const bool avif=[type isEqualToString:@"public.avif"] || [type isEqualToString:@"public.avis"];
+    if(count>1 && (avif || [type hasSuffix:@"gif"] || [type hasSuffix:@"webp"] ||
+                   [type hasSuffix:@"png"] || [type containsString:@"sequence"]))
+        throw Invalid("Animated images are unsupported. Supply a static image.");
+    if(job.options.body && count!=1)
+        throw Invalid("Body indexing requires a single static image.");
+    if(count>500000) throw Invalid("Too many image frames");
+    const bool pages=[type hasSuffix:@"tiff"];
+    const bool useFallback=avif || [type isEqualToString:@"public.heic"] || [type isEqualToString:@"public.heif"];
+    for(size_t i=0;i<(pages?count:1);++i) @autoreleasepool {
+        auto image=frame(src.value,pages ? i : CGImageSourceGetPrimaryImageIndex(src.value),
+                         useFallback?&job.path:nullptr);
+        if(job.options.body) job.data.pose=locatePeople(job.network,image.value);
+        if(!job.options.visual && !job.options.ocr) break;
+        Json source={{"source","image"}};
+        if(pages) source["page"]=i+1;
+        job.picture(image.value,source);
     }
     return true;
 }

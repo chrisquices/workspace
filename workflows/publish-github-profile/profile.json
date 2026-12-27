@@ -125,7 +125,7 @@
     {
       "project": "cli-greymatter",
       "name": "GreyMatter",
-      "description": "Find photos, videos and sounds with a phrase like “a train at night.”",
+      "description": "Find photos, videos and sounds by description. Sort photos by pose.",
       "logoUrl": "projects/cli-greymatter/src/img/logo.svg"
     },
     {

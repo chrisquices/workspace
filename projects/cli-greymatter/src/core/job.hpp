@@ -1,5 +1,5 @@
 #pragma once
-#include "core.hpp"
+#include "index.hpp"
 #include <functional>
 #include <optional>
 #include <unordered_set>
@@ -18,12 +18,9 @@ struct Image {
 struct Job {
     const Options& options;
     Network& network;
-    string id, path;
-    Json counts = Json::object();
-    int failures=0;
-    size_t records=0;
-    explicit Job(const Options& o, Network& n, string i, string p)
-        :options(o),network(n),id(std::move(i)),path(std::move(p)){}
+    string path;
+    Data data;
+    Job(const Options& o, Network& n, const string& p):options(o),network(n),path(p){}
     void process();
     void warn(string_view stage, string_view message);
     void record(Space space, Json origin, Floats features);
@@ -34,7 +31,6 @@ struct Job {
     void picture(CGImageRef image, Json source, bool isTimeline=false, bool recognize=true, bool visual=true);
     void documentImage(CGImageRef image, Json source);
     void runStage(const char* stage,const std::function<void()>& action);
-    void finish();
 private:
     struct Queued {string value; Json origin;};
     vector<Queued> pending;
@@ -46,6 +42,7 @@ private:
 
 size_t sampleBudget(double seconds,int accuracy);
 Image decodeImage(Bytes bytes);
+Image decodeStill(const string& path);
 Image rgbImage(const uint8_t* data,size_t width,size_t height,size_t stride);
 vector<uint8_t> thumbnail(CGImageRef image,size_t side);
 bool imageFile(Job& job);

@@ -47,10 +47,6 @@
     "https://huggingface.co/Xenova/clap-htsat-unfused/resolve/c28f2883575e590e04d3146ff0713c2448d691ba/preprocessor_config.json",
     "9739f58296aa6f9ac18008fd0150fb2649bc554985fbde86d0a4041c882ac753"
   ],
-  "whisper.bin": [
-    "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo-q8_0.bin",
-    "317eb69c11673c9de1e1f0d459b253999804ec71ac4c23c17ecf5fbe24e259a1"
-  ],
   "runtime.tgz": [
     "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.22.0/aarch64-apple-darwin.tgz",
     "00fbfd6f08bac2a4e28c66723af900d58d1b4b1c73efba6290637cd3019883d5"
@@ -86,5 +82,21 @@
   "pkgconf-2.3.0.tar.xz": [
     "https://distfiles.ariadne.space/pkgconf/pkgconf-2.3.0.tar.xz",
     "3a9080ac51d03615e7c1910a0a2a8df08424892b5f13b0628a204d3fcce0ea8b"
+  ],
+  "small.en-q8.bin": [
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.en-q8_0.bin",
+    "67a179f608ea6114bd3fdb9060e762b588a3fb3bd00c4387971be4d177958067"
+  ],
+  "yolox-x.zip": [
+    "https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/yolox_x_8xb8-300e_humanart-a39d44ed.zip",
+    "1c6fccc5cd450eb563b1fe4eba13c9bdf9ea8263b6ae1cb3ada765aa4ebea2c7"
+  ],
+  "vitpose-h.pth": [
+    "https://download.openmmlab.com/mmpose/v1/body_2d_keypoint/topdown_heatmap/human_art/td-hm_ViTPose-huge_8xb64-210e_humanart-256x192-603bb573_20230612.pth",
+    "603bb573a91d29ef41c6ca3335fc172ae0b775e1557f1c43f4c3f95eea7a66cc"
+  ],
+  "dwpose.onnx": [
+    "https://huggingface.co/yzd-v/DWPose/resolve/1a7144101628d69ee7a3768d1ee3a094070dc388/dw-ll_ucoco_384.onnx",
+    "724f4ff2439ed61afb86fb8a1951ec39c6220682803b4a8bd4f598cd913b1843"
   ]
 }

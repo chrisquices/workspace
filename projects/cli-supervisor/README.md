@@ -122,7 +122,7 @@ clis:
 Wait for `ready`. Send a unique string ID and place every CLI flag in `options` with its JSON type. Key order does not matter. A worker's ID and options must fit in 64 KiB. Each task runs one command. Nested workers and additional standard input streams are unavailable.
 
 ```json
-{"operation":"submit","id":"42","cli":"greymatter","priority":"high","options":{"operation":"query","phrase":"train","visual":true,"text":false,"sound":false}}
+{"operation":"submit","id":"42","cli":"greymatter","priority":"high","options":{"operation":"search","database":"/Users/me/library.sqlite","ids":"all","phrase":"train","visual":true,"text":false,"sound":false,"threshold":0.25}}
 ```
 
 - Omit `priority` to use the configured value. Set `exclusive` to `true` to request a solo run. A task cannot override a CLI's configured exclusivity.

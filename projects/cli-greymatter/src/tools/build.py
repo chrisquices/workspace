@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 from dependencies import BUILD, INPUTS, ORT, ROOT, SPEECH, WCPP, ZIP, dependencies, notices
+from body import body_graphs
 from ffmpeg import prepare_ffmpeg
 from graphs import graphs
 from generate_contract import generate
@@ -48,7 +49,7 @@ def compile_host(media_headers, media_flags):
     host = BUILD / "host"
     libs = [ORT/"lib/libonnxruntime.a", SPEECH/"src/libwhisper.a", *sorted((SPEECH/"ggml").rglob("*.a"))]
     frameworks = [arg for framework in FRAMEWORKS for arg in ("-framework", framework)]
-    subprocess.run(["clang++", *FLAGS, *objects, *libs, *media_flags, *frameworks, "-lxml2",
+    subprocess.run(["clang++", *FLAGS, *objects, *libs, *media_flags, *frameworks, "-lxml2", "-lsqlite3",
                     "-Wl,-dead_strip,-headerpad,0x4000,-no_adhoc_codesign", "-o", host], check=True)
     for line in subprocess.check_output(["otool", "-L", host], text=True).splitlines()[1:]:
         if not line.strip().startswith(("/usr/lib/", "/System/Library/")):
@@ -65,14 +66,15 @@ def main():
     host = compile_host(headers, flags)
     resources = graphs(INPUTS, BUILD/"graphs")
     resources.update(metal_graph(BUILD/"graphs"))
-    resources.update(shaders=SRC/"vision.metal", whisper=INPUTS/"whisper.bin", notices=notices(media_notices))
+    resources.update(body_graphs(INPUTS, BUILD/"graphs"))
+    resources.update(shaders=SRC/"vision.metal", whisper=INPUTS/"small.en-q8.bin", notices=notices(media_notices))
     output = ROOT / "dist/greymatter"
     output.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
         binary = Path(tmp)/output.name
         package(host, binary, resources)
-        if binary.stat().st_size > 4_000_000_000:
-            raise ValueError("Signed binary exceeds 4 GB")
+        if binary.stat().st_size > (1 << 32) - 1:
+            raise ValueError("Signed binary exceeds 4,294,967,295 bytes")
         subprocess.run([binary, "--help"], stdout=subprocess.DEVNULL, check=True)
         binary.replace(output)
     print(f"{output} ({output.stat().st_size:,} signed bytes)")
