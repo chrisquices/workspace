@@ -1,0 +1,32 @@
+metadata:
+  id: urn:app-template-extension:contract
+  title: Chrome Extension Template
+  description: Build a Chrome extension with a custom new tab and a native side panel.
+  long-description: Each view has its own Vue page and layout. Both display a shared Strata card with a disabled Get Started button.
+  is-public-repo: false
+  tech-stack: []
+  screenshots-and-previews: []
+  requirements:
+    run:
+      - Chrome 116 or later with Developer mode enabled for extensions.
+    build:
+      - Node.js 24 and npm.
+      - Strata in `../lib-strata/`.
+  how-to-install: |
+    From `projects/app-template-extension/`, build Strata and the extension.
+
+    ```bash
+    npm --prefix ../lib-strata install
+    npm --prefix ../lib-strata run build
+    npm ci
+    npm run build
+    ```
+
+    Open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the extension’s `dist/` folder.
+
+usage: |
+  Open a new tab or click the extension’s toolbar icon to open the side panel.
+
+  Customize the pages in `src/js/pages/` and the shared card in `src/js/components/WelcomeCard.vue`. After editing, run `npm run build` and reload the extension at `chrome://extensions`.
+
+  Run `npm run types:check` to check types. Use `npm run dev` for local development or `npm run preview` to preview the build.

@@ -1,0 +1,9 @@
+@import "../../../lib-strata/ui/css/base.css";
+
+@source "../";
+
+@layer base {
+    body {
+        @apply bg-background text-foreground font-sans antialiased;
+    }
+}

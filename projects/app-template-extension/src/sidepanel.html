@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Side Panel</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import "@css/app.css";
+      import { createApp } from "vue";
+      import SidePanel from "@pages/SidePanel/Index.vue";
+
+      createApp(SidePanel).mount("#app");
+    </script>
+  </body>
+</html>

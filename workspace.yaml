@@ -5,6 +5,9 @@ projects:
   app-blackbox:
     description: Customize the sites you visit, save media and follow accounts from your Chrome new tab.
 
+  app-template-extension:
+    description: Build a Chrome extension with a custom new tab and a native side panel.
+
   cli-bgone:
     description: Remove the background from one still image.
     commands:

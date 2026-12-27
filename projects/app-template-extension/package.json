@@ -1,0 +1,29 @@
+{
+  "name": "app-template-extension",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "imports": {
+    "#manifest.json": "./src/manifest.json"
+  },
+  "scripts": {
+    "dev": "vite src",
+    "build": "vite build src",
+    "preview": "vite preview src",
+    "types:check": "vue-tsc --noEmit -p src"
+  },
+  "dependencies": {
+    "lib-strata": "file:../lib-strata",
+    "vue": "^3.5.17",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.2",
+    "@types/chrome": "^0.3.4",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "tailwindcss": "^4.3.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.0.4",
+    "vue-tsc": "^3.3.12"
+  }
+}
