@@ -1,0 +1,36 @@
+metadata:
+  id: urn:lib-inertia-helper:contract
+  title: Inertia Helper
+  description: Create Vue forms with Inertia and show flash messages and validation errors as toasts.
+  long-description: Forms can manage their own open state and keep the loading indicator visible for a minimum duration.
+  is-public-repo: false
+  tech-stack: []
+  screenshots-and-previews: []
+  requirements:
+    run:
+      - Vue 3, Inertia 3 and lib-strata.
+    build:
+      - Node.js, npm and a built copy of lib-strata in the adjacent project directory.
+  how-to-install: Run `npm install` in the library directory, then run `npm run build`.
+
+commands:
+  install:
+    command: npm install
+  build:
+    command: npm run build
+  watch:
+    command: npm run watch
+
+usage: |
+  Call `useInertiaHelperForm` in Vue setup. Pass initial values to `show` and call `hide` to reset the form and clear errors.
+
+  ```ts
+  import { useInertiaHelperForm } from "lib-inertia-helper";
+
+  const form = useInertiaHelperForm({
+      config: { openable: true, minimumLoading: true },
+      form: { name: "" },
+  });
+
+  form.show({ name: "Alex" });
+  ```
