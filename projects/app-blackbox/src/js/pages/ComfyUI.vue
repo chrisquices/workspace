@@ -23,9 +23,12 @@ import { getVideo, listRuns, migrateComfyHistory, requestRunDeletion } from "@re
 import { prepareRun, processRun } from "@services/comfy-cloud-service";
 import { saveMediaFile } from "@services/media-download-service";
 import { frameAtStep, maxClipFrames, minimumFrames, resolutions } from "@services/minimax-workflow";
+
 // region --- Display settings -----------------------------------------------------------------------------------------
 const displaySettings = reactive(useSiteSettings("comfyui"));
+
 // endregion
+
 // region --- Cloud credentials ----------------------------------------------------------------------------------------
 const credentials = reactive({
     open: false,
@@ -33,19 +36,24 @@ const credentials = reactive({
     apiKey: "",
     error: "",
     request: null as GenerationRequest | null,
+
     show(request: GenerationRequest | null = null) {
         credentials.request = request;
         credentials.apiKey = credentials.savedKey;
         credentials.error = "";
         credentials.open = true;
     },
+
     async save() {
         try {
             const value = credentials.apiKey.trim();
+
             if (credentials.request && !value) return;
+
             await chrome.storage.local.setAccessLevel({
                 accessLevel: "TRUSTED_CONTEXTS",
             });
+
             if (value) {
                 await chrome.storage.local.set({
                     [KEY_COMFY_API]: value,
@@ -53,11 +61,15 @@ const credentials = reactive({
             } else {
                 await chrome.storage.local.remove(KEY_COMFY_API);
             }
+
             localStorage.removeItem(KEY_COMFY_API);
+
             credentials.savedKey = value;
             credentials.open = false;
+
             if (credentials.request) {
                 const { id } = credentials.request;
+
                 credentials.request = null;
                 void generation.start(id);
             }
@@ -66,11 +78,14 @@ const credentials = reactive({
         }
     },
 });
+
 const saveLabel = computed(() => {
     if (!credentials.request) return "Save key";
+
     return credentials.request.id ? "Save and resume" : "Save and generate";
 });
 // endregion
+
 // region --- Generation settings --------------------------------------------------------------------------------------
 const settings = reactive({
     frames: [] as Frame[],
@@ -78,6 +93,7 @@ const settings = reactive({
     quality: 0.6,
     prompt: "",
 });
+
 const clips = computed(() => Math.max(0, settings.frames.length - 1));
 const clipLengths = computed(() => settings.frames
     .slice(1)
@@ -86,35 +102,47 @@ const clipLengths = computed(() => settings.frames
 const ready = computed(() => clips.value > 0 && clipLengths.value.every(function (length) { return (length >= minimumFrames); }));
 const stretched = computed(() => clipLengths.value.some(function (length) { return (length > maxClipFrames); }));
 // endregion
+
 // region --- Generation history ---------------------------------------------------------------------------------------
 const feedback = reactive({
     error: "",
     status: "",
 });
+
 const player = ref<HTMLElement>();
 const videoDownload = reactive(useDownloadAction<string>());
+
 const playback = reactive({
     selected: "",
     url: "",
     version: 0,
     visible: true,
+
     async view(id: string, fromHistory = false) {
         const version = ++playback.version;
+
         try {
             const blob = await getVideo(id);
+
             if (version !== playback.version) return;
+
             if (!videos.value.some(function (run) { return (run.id === id); })) {
                 return;
             }
+
             if (!blob) {
                 throw new Error("The local video is unavailable.");
             }
+
             feedback.error = "";
+
             if (playback.url) {
                 URL.revokeObjectURL(playback.url);
             }
+
             playback.url = URL.createObjectURL(blob);
             playback.selected = id;
+
             if (fromHistory) {
                 player.value?.scrollIntoView({
                     block: "center",
@@ -126,17 +154,23 @@ const playback = reactive({
             }
         }
     },
+
     save() {
         const id = playback.selected;
+
         if (!id) return;
+
         return videoDownload.run(
             id,
             async function () {
                 const blob = await getVideo(id);
+
                 if (!blob?.size) {
                     throw new Error("The saved video file is unavailable.");
                 }
+
                 const url = URL.createObjectURL(blob);
+
                 try {
                     await saveMediaFile(url, `MiniMax-H3-${id}.mp4`);
                 } finally {
@@ -146,41 +180,54 @@ const playback = reactive({
         );
     },
 });
+
 const videoSources = computed(() => [
     {
         src: playback.url,
         type: "video/mp4",
     },
 ]);
+
 onActivated(function () { playback.visible = true; });
 onDeactivated(function () { playback.visible = false; });
+
 const history = reactive({
     runs: [] as HistoryRun[],
     version: 0,
+
     async refresh() {
         const version = ++history.version;
         const runs = await listRuns();
+
         if (version !== history.version) return;
+
         history.runs = runs.filter(function (run) { return (run.status === "deleting" || !run.expiresAt || run.expiresAt > Date.now()); });
+
         if (playback.selected && !videos.value.some(function (run) { return (run.id === playback.selected); })) {
             playback.version++;
+
             URL.revokeObjectURL(playback.url);
+
             playback.url = "";
             playback.selected = "";
         }
     },
+
     async remove(id: string) {
         try {
             await requestRunDeletion(id);
+
             feedback.error = "";
         } catch (failure) {
             feedback.error = failure instanceof Error ? failure.message : "Could not delete this generation.";
         }
     },
+
     changed(changes: Record<string, chrome.storage.StorageChange>, area: string) {
         if (area === "local" && KEY_COMFY_API in changes) {
             credentials.savedKey = changes[KEY_COMFY_API].newValue ?? "";
         }
+
         if (area === "local" && Object
             .keys(changes)
             .some(function (key) { return (key.startsWith(KEY_COMFY_RUN_PREFIX)); })) {
@@ -190,27 +237,36 @@ const history = reactive({
         }
     },
 });
+
 const videos = computed(() => history.runs.filter(function (run) { return (run.status === "complete"); }));
 const unfinished = computed(() => history.runs.filter(function (run) { return (run.status !== "complete"); }));
+
 onMounted(async function () {
     chrome.storage.onChanged.addListener(history.changed);
+
     try {
         await chrome.storage.local.setAccessLevel({
             accessLevel: "TRUSTED_CONTEXTS",
         });
+
         const saved = await chrome.storage.local.get(KEY_COMFY_API);
         const legacyKey = localStorage.getItem(KEY_COMFY_API);
+
         credentials.savedKey = saved[KEY_COMFY_API] ?? legacyKey ?? "";
+
         if (legacyKey) {
             if (!saved[KEY_COMFY_API]) {
                 await chrome.storage.local.set({
                     [KEY_COMFY_API]: legacyKey,
                 });
             }
+
             localStorage.removeItem(KEY_COMFY_API);
         }
+
         await migrateComfyHistory();
         await history.refresh();
+
         if (videos.value.length) {
             await playback.view(videos.value[0].id);
         }
@@ -221,39 +277,53 @@ onMounted(async function () {
 onUnmounted(function () {
     history.version++;
     playback.version++;
+
     chrome.storage.onChanged.removeListener(history.changed);
+
     if (playback.url) URL.revokeObjectURL(playback.url);
 });
+
 // endregion
+
 // region --- Cloud generation -----------------------------------------------------------------------------------------
 const generation = reactive({
     busy: false,
     activeRun: "",
     controller: new AbortController(),
+
     describe(run: HistoryRun) {
         if (generation.activeRun === run.id) {
             return feedback.status;
         }
+
         if (run.error) return run.error;
+
         if (run.status === "deleting") {
             return "Removing cloud assets…";
         }
+
         if (run.clips.some(function (clip) { return clip.submitting; })) {
             return "Check Comfy Cloud for the submitted job.";
         }
+
         return "Resume to finish this video.";
     },
+
     async start(id?: string) {
         if (generation.busy) return;
+
         if (!credentials.savedKey) {
             return credentials.show({
                 id: id,
             });
         }
+
         generation.busy = true;
         feedback.error = "";
         const key = credentials.savedKey;
+
         function progress(message: string) { feedback.status = message; }
+
         try {
             const runId = id ?? await prepareRun({
                 frames: settings.frames.map(function (frame) {
@@ -266,10 +336,13 @@ const generation = reactive({
                 duration: settings.duration,
                 quality: settings.quality,
             }, key, generation.controller.signal, progress);
+
             generation.activeRun = runId;
+
             await history.refresh();
             await processRun(runId, key, generation.controller.signal, progress);
             await history.refresh();
+
             if (!generation.controller.signal.aborted) {
                 await playback.view(runId);
             }
@@ -285,8 +358,10 @@ const generation = reactive({
         }
     },
 });
+
 onUnmounted(function () { generation.controller.abort(); });
 // endregion
+
 </script>
 
 <template>
@@ -326,17 +401,20 @@ onUnmounted(function () { generation.controller.abort(); });
                 <Field orientation="vertical" :data-invalid="false">
                     <FieldContent>
                         <FieldLabel for="comfy-prompt">Prompt</FieldLabel>
+
                         <!-- Prompt -->
                         <Textarea id="comfy-prompt" rows="3" v-model="settings.prompt" placeholder="Describe the motion, camera, and sound between keyframes." />
                     </FieldContent>
                 </Field>
 
                 <div class="grid items-start gap-5 sm:grid-cols-2">
+
                     <!-- Resolution -->
                     <Field orientation="vertical" :data-invalid="false">
                         <FieldContent>
                             <FieldLabel for="comfy-resolution">Resolution</FieldLabel>
                             <div>
+
                                 <!-- Resolution -->
                                 <NativeSelect id="comfy-resolution" v-model="settings.quality">
                                     <NativeSelectOption v-for="[mp, label] in resolutions" :key="mp" :value="mp">{{ label }}p · {{ mp }} MP</NativeSelectOption>
@@ -349,6 +427,7 @@ onUnmounted(function () { generation.controller.abort(); });
                     <Field orientation="vertical" :data-invalid="false">
                         <FieldContent>
                             <FieldLabel id="comfy-duration" for="comfy-duration-thumb">Duration · {{ settings.duration }}s</FieldLabel>
+
                             <!-- Duration -->
                             <Slider class="my-3" :model-value="[settings.duration]" :thumb-attrs="{'id': 'comfy-duration-thumb', 'aria-labelledby': 'comfy-duration', 'aria-valuetext': settings.duration + ' seconds'}" :min="1" :max="30" :step="1" @update:model-value="v => { if (v?.length) {
                                 settings.duration = v[0]
@@ -360,6 +439,7 @@ onUnmounted(function () { generation.controller.abort(); });
                 <p v-if="stretched" class="text-sm text-foreground-muted">Intervals over 14.38s stretch the generated motion and audio to fit. Add an intermediate image for another generation.</p>
                 <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                     <span class="text-sm text-foreground-muted">{{ clips }} cloud {{ clips === 1 ? 'job' : 'jobs' }} · {{ settings.duration }}s video</span>
+
                     <!-- Generate Video -->
                     <Button type="button" variant="primary" size="default" :loading="generation.busy" :disabled="!ready || generation.busy" @click.passive="generation.start()">
                         <Clapperboard />
@@ -379,6 +459,7 @@ onUnmounted(function () { generation.controller.abort(); });
                         ref="downloadErrorTooltip"
                         key="download-error-tooltip"
                         :message="videoDownload.errors.get(playback.selected)">
+
                         <!-- Save MP4 -->
                         <Button type="button" variant="ghost" size="sm" :loading="videoDownload.pending.has(playback.selected)" @click.passive="playback.save">
                             <CircleAlert v-if="videoDownload.errors.has(playback.selected)" aria-hidden="true" />
@@ -389,6 +470,7 @@ onUnmounted(function () { generation.controller.abort(); });
                 </div>
 
                 <span class="sr-only" role="status">{{ videoDownload.errors.get(playback.selected) }}</span>
+
                 <!-- Generated Video -->
                 <VideoPlayer v-if="playback.visible && playback.url" :key="playback.selected" :sources="videoSources" :player-id="'comfy-' + playback.selected" title="MiniMax H3" />
 
@@ -457,10 +539,12 @@ onUnmounted(function () { generation.controller.abort(); });
             </DialogHeader>
 
             <Form id="comfy" class="grid gap-4" @submit.prevent="credentials.save">
+
                 <!-- API Key -->
                 <Field orientation="vertical" :data-invalid="Boolean(credentials.error)">
                     <FieldContent>
                         <FieldLabel for="comfy-api-key">API Key</FieldLabel>
+
                         <!-- API Key -->
                         <Input
                             id="comfy-api-key"
@@ -472,6 +556,7 @@ onUnmounted(function () { generation.controller.abort(); });
                 </Field>
 
                 <p v-if="credentials.error" class="text-sm text-destructive" role="alert">{{ credentials.error }}</p>
+
                 <!-- Save Key -->
                 <Button type="submit" variant="primary" size="default" class="justify-self-end" :disabled="!!credentials.request && !credentials.apiKey.trim()" :aria-label="saveLabel">
                     <span class="sr-only">Save Key</span>

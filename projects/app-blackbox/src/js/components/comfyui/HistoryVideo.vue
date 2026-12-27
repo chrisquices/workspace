@@ -21,30 +21,38 @@ const thumbnail = reactive({
     fallback: "",
     mounted: true,
 });
+
 const referenceDownload = reactive(useDownloadAction<number>());
+
 const references = reactive({
     download(reference: Reference, index: number) {
         return referenceDownload.run(
             index,
             async function () {
                 const url = await getReferenceOriginal(props.run.id, index);
+
                 if (!url) {
                     throw new Error("This reference file is no longer available.");
                 }
+
                 await saveMediaFile(url, reference.name);
             },
         );
     },
 });
+
 onMounted(async function () {
     if (props.run.thumbnail) return;
+
     const blob = await getVideo(props.run.id);
+
     if (thumbnail.mounted && blob) {
         thumbnail.fallback = URL.createObjectURL(blob);
     }
 });
 onUnmounted(function () {
     thumbnail.mounted = false;
+
     if (thumbnail.fallback) {
         URL.revokeObjectURL(thumbnail.fallback);
     }
@@ -53,9 +61,11 @@ onUnmounted(function () {
 
 <template>
     <GridItem as="article" class="self-start overflow-visible">
+
         <!-- Generation Preview and Reference Files -->
         <GridItemContent class="grid aspect-auto content-start gap-2 overflow-visible">
             <div class="relative">
+
                 <!-- Play Video -->
                 <Button type="button" variant="ghost" size="default" class="relative block aspect-square h-auto w-full overflow-hidden rounded-lg border-0 bg-black p-0 text-left" :class="{ 'ring-2 ring-accent/30': selected }" :aria-label="'Play ' + (run.prompt || 'MiniMax H3 video') + ' from ' + new Date(run.created).toLocaleString()" @click.stop="emit('play', run.id)">
                     <span class="sr-only">Play Video</span>
@@ -81,6 +91,7 @@ onUnmounted(function () {
             <!-- Reference Files -->
             <Grid v-if="showReferences && run.references?.length" item-size="3rem" gap="sm" class="flex overflow-x-auto pb-1" role="group" aria-label="Reference files in timeline order">
                 <GridItem v-for="(reference, index) in run.references" :key="index" class="size-12 shrink-0 rounded-md" interactive :loading="referenceDownload.pending.has(index)" :title="referenceDownload.errors.has(index) ? '' : reference.name" :aria-label="'Download reference ' + (index + 1) + ': ' + reference.name" @click.stop="references.download(reference, index)">
+
                     <!-- Reference Thumbnail -->
                     <GridItemContent aspect="square" class="bg-black">
                         <DownloadErrorTooltip

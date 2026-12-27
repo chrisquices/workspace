@@ -23,10 +23,13 @@ const props = defineProps<{
 
 // region --- Display settings -----------------------------------------------------------------------------------------
 const displaySettings = reactive(useSiteSettings("chatgpt"));
+
 // endregion
+
 // region --- Selected Menu --------------------------------------------------------------------------------------------
 const menu = reactive({
     selected: "general",
+
     items: [
         {
             value: "general",
@@ -38,24 +41,30 @@ const menu = reactive({
         },
     ],
 });
+
 // endregion
+
 // region --- Automation Settings --------------------------------------------------------------------------------------
 const preferences = reactive({
     prompt: useStoredSetting({
         key: KEY_CHATGPT_AUTOMATE_PROMPT,
         defaultValue: "",
     }),
+
     autoRestart: useStoredSetting({
         key: KEY_CHATGPT_AUTOMATE_AUTO_RESTART,
         defaultValue: true,
     }),
+
     autoDownload: useStoredSetting({
         key: KEY_CHATGPT_AUTOMATE_AUTO_DOWNLOAD,
         defaultValue: true,
     }),
+
     get settings() {
         return [this.prompt, this.autoRestart, this.autoDownload];
     },
+
     async retry() {
         await Promise.all(preferences.settings
             .filter(function (setting) { return setting.error; })
@@ -63,6 +72,7 @@ const preferences = reactive({
         );
     },
 });
+
 const settingsError = computed(() => preferences.settings.find(function (setting) { return setting.error; })?.error);
 const automation = reactive(useChatgptAutomation(
     function () { return props.activeTab ?? null; },
@@ -73,24 +83,29 @@ const automation = reactive(useChatgptAutomation(
         };
     },
 ));
+
 onMounted(function () { return Promise.all(preferences.settings.map(function (setting) { return setting.get(); })); });
 // endregion
+
 </script>
 
 <template>
     <SidepanelMain>
+
         <!-- ChatGPT -->
         <SidepanelHeader>
             <SidepanelTitle>ChatGPT</SidepanelTitle>
         </SidepanelHeader>
 
         <SidepanelMenu aria-label="ChatGPT menu">
+
             <!-- ChatGPT Menu -->
             <OverflowGroup v-model="menu.selected" :items="menu.items" label="ChatGPT menu" more-label="More ChatGPT menu items" />
         </SidepanelMenu>
 
         <SidepanelContent>
             <SidepanelSection v-if="menu.selected === 'general'">
+
                 <!-- Settings -->
                 <SidepanelSectionHeader>
                     <SidepanelSectionTitle>Settings</SidepanelSectionTitle>
@@ -105,12 +120,14 @@ onMounted(function () { return Promise.all(preferences.settings.map(function (se
             </SidepanelSection>
 
             <SidepanelSection v-show="menu.selected === 'automate'">
+
                 <!-- Automation -->
                 <SidepanelSectionHeader>
                     <SidepanelSectionTitle>Automation</SidepanelSectionTitle>
                 </SidepanelSectionHeader>
 
                 <SidepanelSectionContent>
+
                     <!-- Automation -->
                     <Card>
                         <CardHeader class="sr-only">
@@ -127,6 +144,7 @@ onMounted(function () { return Promise.all(preferences.settings.map(function (se
                             <Field v-show="displaySettings.showPrompt.setting.value" orientation="vertical" :data-invalid="Boolean(preferences.prompt.error)">
                                 <FieldContent>
                                     <FieldLabel for="chatgpt-automate-prompt">Prompt</FieldLabel>
+
                                     <!-- Prompt -->
                                     <Textarea id="chatgpt-automate-prompt" :rows="6" class="min-h-32 resize-y" :model-value="preferences.prompt.value" placeholder="Enter a Prompt…" :disabled="!preferences.prompt.ready" @update:model-value="preferences.prompt.set" />
                                 </FieldContent>
@@ -154,6 +172,7 @@ onMounted(function () { return Promise.all(preferences.settings.map(function (se
 
                             <div v-if="settingsError" class="grid justify-items-start gap-2">
                                 <p class="text-sm text-destructive-foreground" role="alert">{{ settingsError }}</p>
+
                                 <!-- Retry -->
                                 <Button type="button" variant="outline" size="sm" @click.passive="preferences.retry">
                                     <span>Retry</span>
@@ -161,10 +180,10 @@ onMounted(function () { return Promise.all(preferences.settings.map(function (se
                             </div>
 
                             <div class="grid gap-2">
+
                                 <!-- Stop -->
                                 <Button v-if="automation.state.isProcessing" type="button" variant="destructive" size="default" @click.passive="automation.stop">
                                     <span>Stop</span>
-                                    <!-- Stopping Automation -->
                                     <Spinner class="order-first" aria-hidden="true" />
                                 </Button>
 

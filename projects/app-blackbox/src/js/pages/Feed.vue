@@ -11,9 +11,12 @@ import type { FeedAccount, FeedItem, FeedStatus } from "@js/types/feed";
 import { Textarea } from "lib-strata/ui/primitives/textarea";
 import { feedSites } from "@services/feed-service";
 import { listFeedAccounts, listFeedItems } from "@repositories/feed-repository";
+
 // region --- Display settings -----------------------------------------------------------------------------------------
 const displaySettings = reactive(useSiteSettings("feed"));
+
 // endregion
+
 // region --- Feed -----------------------------------------------------------------------------------------------------
 const feed = reactive({
     items: [] as FeedItem[],
@@ -24,12 +27,17 @@ const feed = reactive({
     working: false,
     loadVersion: 0,
     refreshTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+
     async load() {
         const version = ++feed.loadVersion;
+
         try {
             const [records, followed, stored] = await Promise.all([listFeedItems(), listFeedAccounts(), chrome.storage.local.get("blackbox:feed")]);
+
             if (version !== feed.loadVersion) return;
+
             feed.items.forEach(function (item) { return (URL.revokeObjectURL(item.preview)); });
+
             feed.items = records.map(function (item) {
                 return Object.assign({}, item, {
                     preview: URL.createObjectURL(item.thumbnail),
@@ -43,6 +51,7 @@ const feed = reactive({
             feed.loading = false;
         }
     },
+
     async action(type: string, values = {}) {
         feed.working = true;
         feed.error = "";
@@ -50,10 +59,13 @@ const feed = reactive({
             const response = await chrome.runtime.sendMessage(Object.assign({
                 type: `feed:${type}`,
             }, values));
+
             if (!response?.ok) {
                 throw new Error(response?.error || "Blackbox did not respond.");
             }
+
             await feed.load();
+
             return true;
         } catch (failure) {
             feed.error = failure instanceof Error ? failure.message : "This action could not be completed.";
@@ -62,14 +74,18 @@ const feed = reactive({
             feed.working = false;
         }
     },
+
     changed(changes: Record<string, unknown>, area: string) {
         if (area !== "local" || !changes["blackbox:feed"]) {
             return;
         }
+
         clearTimeout(feed.refreshTimer);
+
         feed.refreshTimer = setTimeout(feed.load, 200);
     },
 });
+
 const groups = computed(() => Object
     .entries(feedSites)
     .map(function ([site, label]) {
@@ -89,45 +105,57 @@ const nextCheck = computed(() => feed.state.nextRunAt
             minute: "2-digit",
         })
     : "Within 24 hours");
+
 onMounted(function () {
     void feed.load();
+
     chrome.storage.onChanged.addListener(feed.changed);
 });
 onUnmounted(function () {
     feed.loadVersion++;
+
     clearTimeout(feed.refreshTimer);
     chrome.storage.onChanged.removeListener(feed.changed);
     feed.items.forEach(function (item) { return (URL.revokeObjectURL(item.preview)); });
 });
+
 // endregion
+
 // region --- Accounts -------------------------------------------------------------------------------------------------
 const accountForm = reactive({
     open: false,
     urls: "",
     processing: false,
+
     show() {
         accountForm.open = true;
     },
+
     async submit() {
         if (!this.urls.trim() || this.processing) return;
+
         this.processing = true;
         const urls = this.urls
             .split(/[\s,]+/)
             .filter(Boolean);
+
         if (await feed.action("add", {
             urls: urls,
         })) {
             this.urls = "";
         }
+
         this.processing = false;
     },
 });
 // endregion
+
 </script>
 
 <template>
     <div class="min-h-screen bg-background text-foreground" data-slot="page">
         <div class="mx-auto max-w-7xl px-5 py-8 sm:px-10 sm:py-12">
+
             <!-- Feed Page -->
             <section class="mb-4 flex min-w-0 flex-col gap-4 sm:mb-6 sm:gap-6" data-slot="page-section">
                 <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" data-slot="page-section-heading">
@@ -225,10 +253,12 @@ const accountForm = reactive({
             </DialogHeader>
 
             <Form id="feed-account" class="grid gap-3" @submit.prevent="accountForm.submit()">
+
                 <!-- Account URLs -->
                 <Field orientation="vertical" :data-invalid="Boolean(feed.error)">
                     <FieldContent>
                         <FieldLabel for="feed-account-urls" class="text-sm font-medium">Account URLs</FieldLabel>
+
                         <!-- Account URLs -->
                         <Textarea id="feed-account-urls" rows="3" v-model="accountForm.urls" placeholder="https://www.tiktok.com/@rynkerbelle" :disabled="accountForm.processing" />
                     </FieldContent>

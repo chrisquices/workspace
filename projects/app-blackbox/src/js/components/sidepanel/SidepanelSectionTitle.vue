@@ -9,6 +9,7 @@ const props = defineProps<{
 </script>
 
 <template>
+
     <!-- Section -->
     <Caption
         as="h2"

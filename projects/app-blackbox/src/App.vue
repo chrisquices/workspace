@@ -13,31 +13,40 @@ import Instagram from "@pages/Instagram.vue";
 import Facebook from "@pages/Facebook.vue";
 import Whatsapp from "@pages/Whatsapp.vue";
 import Higgsfield from "@pages/Higgsfield.vue";
+
 const panel = reactive({
     site: null as string | null,
     tab: null as ActiveTab | null,
+
     async sync() {
         const [tab] = await chrome.tabs.query({
             active: true,
             currentWindow: true,
         });
+
         panel.tab = tab ?? null;
         panel.site = resolveSiteFromUrl(tab?.url);
     },
+
     onUpdate(tabId: number, changeInfo: TabChange, tab: ActiveTab) {
         if (tabId !== panel.tab?.id && !tab.active) return;
+
         if (!changeInfo.url && changeInfo.status !== "complete") {
             return;
         }
+
         void panel.sync();
     },
 });
+
 onMounted(function () {
     if (typeof chrome === "undefined" || !chrome.tabs) {
         panel.site = "chatgpt";
         return;
     }
+
     void panel.sync();
+
     chrome.tabs.onActivated.addListener(panel.sync);
     chrome.tabs.onUpdated.addListener(panel.onUpdate);
 });
@@ -45,6 +54,7 @@ onUnmounted(function () {
     if (typeof chrome === "undefined" || !chrome.tabs) {
         return;
     }
+
     chrome.tabs.onActivated.removeListener(panel.sync);
     chrome.tabs.onUpdated.removeListener(panel.onUpdate);
 });

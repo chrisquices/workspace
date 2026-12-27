@@ -2,15 +2,18 @@
 import { reactive, markRaw, onMounted, onUnmounted, defineAsyncComponent } from "vue";
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "lib-strata/ui/primitives/navigation-menu";
 import Feed from "@pages/Feed.vue";
+
 const pages = reactive({
     ComfyUI: markRaw(defineAsyncComponent(function () { return import("@pages/ComfyUI.vue"); })),
     names: ["Feed", "ComfyUI"],
     current: "Feed",
+
     readLocation() {
         pages.current = location.hash === "#comfyui" ? "ComfyUI" : "Feed";
         document.title = "Blackbox · " + pages.current;
     },
 });
+
 pages.readLocation();
 onMounted(function () { window.addEventListener("hashchange", pages.readLocation); });
 onUnmounted(function () { window.removeEventListener("hashchange", pages.readLocation); });
@@ -20,6 +23,7 @@ onUnmounted(function () { window.removeEventListener("hashchange", pages.readLoc
     <header class="border-b border-border bg-background text-foreground">
         <div class="mx-auto flex max-w-7xl items-center gap-6 px-5 py-2 sm:px-10">
             <span class="text-sm font-semibold">Blackbox</span>
+
             <!-- New Tab Navigation -->
             <NavigationMenu aria-label="New tab navigation">
                 <NavigationMenuList>

@@ -11,9 +11,11 @@ const props = defineProps<{
 </script>
 
 <template>
+
     <!-- Settings -->
     <Popover>
         <PopoverTrigger as-child>
+
             <!-- Settings -->
             <Button type="button" variant="outline" size="default">
                 <Settings />

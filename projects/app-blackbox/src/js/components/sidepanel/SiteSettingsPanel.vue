@@ -13,10 +13,13 @@ const props = defineProps<{
 }>();
 
 const displaySettings = reactive(useSiteSettings(props.site));
+
 // endregion
+
 // region --- General menu ---------------------------------------------------------------------------------------------
 const menu = reactive({
     selected: "general",
+
     items: [
         {
             value: "general",
@@ -25,6 +28,7 @@ const menu = reactive({
     ],
 });
 // endregion
+
 </script>
 
 <template>
@@ -34,6 +38,7 @@ const menu = reactive({
         </SidepanelHeader>
 
         <SidepanelMenu :aria-label="title + ' menu'">
+
             <!-- Site Menu -->
             <OverflowGroup v-model="menu.selected" :items="menu.items" :label="title + ' menu'" :more-label="'More ' + title + ' menu items'" />
         </SidepanelMenu>

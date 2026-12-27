@@ -10,6 +10,7 @@ const props = defineProps<{
 }>();
 
 defineEmits<{ download: [event: MouseEvent] }>();
+
 const tooltipTarget = shallowRef<HTMLElement>();
 
 watch(
@@ -23,12 +24,14 @@ watch(
 </script>
 
 <template>
+
     <!-- Download -->
     <DownloadErrorTooltip
         ref="downloadErrorTooltip"
         key="download-error-tooltip"
         :message="state.outcome === 'error' ? state.status : undefined"
         :portal-target="tooltipTarget">
+
         <!-- Download -->
         <Button type="button" variant="primary" size="icon" class="media-download" :loading="state.processing" :title="state.outcome === 'error' ? '' : state.status" :aria-label="state.status" :aria-busy="state.processing" @click.stop.prevent="$emit('download', $event)" @dblclick.stop.prevent @keydown.stop @keyup.stop @pointerdown.stop @pointerup.stop>
             <Check v-if="state.outcome === 'success'" aria-hidden="true" />

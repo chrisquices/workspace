@@ -9,6 +9,7 @@ const props = defineProps<{
 
 <template>
     <TooltipProvider :delay-duration="150" :disable-hoverable-content="true">
+
         <!-- Download Error -->
         <Tooltip :disabled="!props.message">
             <TooltipTrigger as-child>

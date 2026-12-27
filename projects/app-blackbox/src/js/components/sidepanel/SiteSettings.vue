@@ -14,6 +14,7 @@ const preferences = reactive({
         if (row.setting.ready) {
             return row.setting.set(row.setting.value);
         }
+
         return row.setting.get();
     },
 });
@@ -22,6 +23,7 @@ const preferences = reactive({
 <template>
     <div class="grid gap-3">
         <div v-for="row in props.rows" :key="row.key">
+
             <!-- Site Preference -->
             <Field orientation="horizontal" :data-invalid="Boolean(row.setting.error)">
                 <FieldContent>
@@ -34,6 +36,7 @@ const preferences = reactive({
 
             <div v-if="row.setting.error" role="alert">
                 {{ row.setting.error }}
+
                 <!-- Retry -->
                 <Button type="button" variant="ghost" size="sm" @click.passive="preferences.retry(row)">
                     <span>Retry</span>

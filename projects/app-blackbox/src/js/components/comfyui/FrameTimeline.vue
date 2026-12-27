@@ -17,23 +17,30 @@ const layout = reactive({
     markerSpacing: 54,
     laneHeight: 64,
 });
+
 const total = computed(() => props.duration * timelineStepsPerSecond);
+
 // Keep the time axis fixed while dragging. Stack labels only where they would overlap.
 const markers = computed(() => {
     const ends: number[] = [];
+
     return props.frames.map(function (frame, index) {
         const position = frame.step / total.value;
         const left = position * Math.max(layout.size.width, props.frames.length * layout.markerSpacing);
         let lane = ends.findIndex(function (end) { return (end <= left); });
+
         if (lane < 0) lane = ends.length;
+
         ends[lane] = left + layout.markerSpacing;
         const endpoint = index === 0 || index === props.frames.length - 1;
         let role = "Frame " + (index + 1);
+
         if (index === 0) {
             role = "First frame";
         } else if (index === props.frames.length - 1) {
             role = "Last frame";
         }
+
         return {
             frame: frame,
             position: position,
@@ -47,11 +54,14 @@ const markers = computed(() => {
 const lanes = computed(() => 1 + Math.max(0, ...markers.value.map(function (marker) { return (marker.lane); })));
 const drag = reactive({
     grab: undefined as TimelineGrab | undefined,
+
     start(event: PointerEvent, index: number) {
         if (!event.isPrimary || event.button !== 0 || !track.value) {
             return;
         }
+
         track.value.setPointerCapture(event.pointerId);
+
         drag.grab = {
             pointer: event.pointerId,
             x: event.clientX,
@@ -60,23 +70,31 @@ const drag = reactive({
             steps: props.frames.map(function (frame) { return (frame.step); }),
         };
     },
+
     move(event: PointerEvent) {
         if (!drag.grab || drag.grab.pointer !== event.pointerId || !layout.size.width) {
             return;
         }
+
         const { id, index, steps } = drag.grab;
         const current = props.frames.findIndex(function (frame) { return (frame.id === id); });
+
         if (current < 1 || steps.length !== props.frames.length || steps.at(-1) !== total.value) {
             return;
         }
+
         const step = Math.round(steps[index] + (event.clientX - drag.grab.x) / layout.size.width * total.value);
         let destination = index;
+
         while (destination < steps.length - 2 && step >= steps[destination + 1]) destination++;
         while (destination > 1 && step <= steps[destination - 1]) destination--;
         const next = [...steps];
+
         next[destination] = Math.max(adjacentStep(steps[destination - 1], 1), Math.min(step, adjacentStep(steps[destination + 1], -1)));
+
         emit("move", current, destination, next);
     },
+
     keydown(event: KeyboardEvent, index: number) {
         const step = props.frames[index].step;
         const increment = event.shiftKey ? timelineStepsPerSecond : 1;
@@ -88,10 +106,14 @@ const drag = reactive({
             Home: 0,
             End: total.value,
         };
+
         if (!(event.key in keys)) return;
+
         event.preventDefault();
+
         const min = adjacentStep(props.frames[index - 1].step, 1);
         const max = adjacentStep(props.frames[index + 1].step, -1);
+
         emit("retime", index, Math.max(min, Math.min(max, keys[event.key])));
     },
 });

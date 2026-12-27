@@ -5,11 +5,14 @@ import { toast } from "vue-sonner";
 import SiteSettingsPanel from "@components/sidepanel/SiteSettingsPanel.vue";
 import { KEY_PORNHUB_VIEWED_RESET } from "@/config/storage-keys";
 import { settingsRepository } from "@repositories/settings-repository";
+
 // region --- Viewed history -------------------------------------------------------------------------------------------
 const history = reactive({
     clearing: false,
+
     async clear() {
         if (history.clearing) return;
+
         history.clearing = true;
         try {
             await settingsRepository.update(KEY_PORNHUB_VIEWED_RESET, crypto.randomUUID());
@@ -22,6 +25,7 @@ const history = reactive({
     },
 });
 // endregion
+
 </script>
 
 <template>
@@ -30,6 +34,7 @@ const history = reactive({
         key="site-settings-panel"
         site="pornhub"
         title="Pornhub">
+
         <!-- Clear Viewed Videos -->
         <Button type="button" variant="outline" size="default" :disabled="history.clearing" @click.passive="history.clear">
             <span>Clear Viewed Videos</span>

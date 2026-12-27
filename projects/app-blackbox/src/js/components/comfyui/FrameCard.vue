@@ -18,28 +18,38 @@ const popover = reactive({
     open: false,
     hovering: false,
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
+
     show() {
         popover.hovering = true;
+
         clearTimeout(popover.timer);
+
         popover.open = true;
     },
+
     scheduleClose() {
         clearTimeout(popover.timer);
+
         popover.hovering = false;
         popover.timer = setTimeout(function () { popover.open = false; }, 180);
     },
+
     move(destination: number) {
         popover.open = false;
+
         emit("move", destination);
     },
 });
+
 onUnmounted(function () { clearTimeout(popover.timer); });
 </script>
 
 <template>
     <GridItem class="aspect-square self-start">
+
         <!-- Keyframe Preview -->
         <GridItemContent aspect="square">
+
             <!-- Move Keyframe -->
             <Popover v-model:open="popover.open">
                 <PopoverTrigger class="block size-full" :aria-label="'Move ' + props.name" @pointerenter="event => event.pointerType === 'mouse' && popover.show()" @pointerleave="popover.scheduleClose">
@@ -48,6 +58,7 @@ onUnmounted(function () { clearTimeout(popover.timer); });
 
                 <PopoverContent side="bottom" class="grid w-44 gap-1" @open-auto-focus="event => { if (popover.hovering) event.preventDefault() }" @pointerenter="popover.show" @pointerleave="popover.scheduleClose">
                     <template v-if="role === 'Intermediate frame' && count > 3">
+
                         <!-- Move Earlier -->
                         <Button type="button" variant="ghost" size="sm" class="justify-start" :disabled="index === 1" @click.stop="popover.move(index - 1)">
                             <span>Move Earlier</span>
@@ -79,6 +90,7 @@ onUnmounted(function () { clearTimeout(popover.timer); });
 
         <!-- Frame Role -->
         <GridItemLabel variant="overlay">{{ role }}</GridItemLabel>
+
         <!-- Remove Frame -->
         <GridItemAction>
             <GridItemActionRemove :aria-label="'Remove ' + props.name" @click.stop="emit('remove')" />
