@@ -1,6 +1,7 @@
 #include "supervisor.hpp"
 #include <yaml.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <sys/stat.h>
 #include <regex>
 
@@ -54,7 +55,7 @@ string privateFile(const fs::path& path, bool secret) {
 }
 
 void privateDirectory(const fs::path& path) {
-    fs::create_directories(path);
+    require(fs::is_directory(path), "Directory does not exist: " + path.string());
     struct stat st{};
     require(!lstat(path.c_str(), &st) && S_ISDIR(st.st_mode) && st.st_uid == geteuid() && !(st.st_mode & 0077),
             "Use a private directory owned by this user (mode 700): " + path.string());
@@ -142,7 +143,7 @@ Json readConfig(const fs::path& path) {
     return value;
 }
 
-void saveConfig(const fs::path& path, const Json& config) {
+void saveConfig(const fs::path& path, const Json& config, bool createOnly) {
     auto body = yaml(config);
     require(body.size() <= 1024 * 1024, "Configuration exceeds 1 MiB.");
     auto name = path.string() + ".XXXXXX";
@@ -150,11 +151,42 @@ void saveConfig(const fs::path& path, const Json& config) {
     require(out.value >= 0, "Cannot prepare new configuration.");
     try {
         writeAll(out.value, body);
-        require(!fsync(out.value) && !rename(name.c_str(), path.c_str()), "Cannot save configuration.");
+        require(!fsync(out.value), "Cannot flush configuration.");
+        if (renamex_np(name.c_str(), path.c_str(), createOnly ? RENAME_EXCL : 0)) {
+            // Another first launch may already have published a complete file.
+            if (!createOnly || errno != EEXIST) throw runtime_error("Cannot save configuration.");
+            unlink(name.c_str());
+        }
     } catch (...) {
         unlink(name.c_str());
         throw;
     }
+}
+
+fs::path configPath(const fs::path& input) {
+    const auto directory = fs::absolute(input);
+    if (fs::is_regular_file(fs::symlink_status(directory))) return directory;
+    privateDirectory(directory);
+    const auto path = directory / "supervisor.yaml";
+    if (fs::exists(fs::symlink_status(path))) return path;
+
+    const auto bin = fs::canonical(executable()).parent_path();
+    const bool workspace = bin.filename() == "dist" && bin.parent_path().filename() == "cli-supervisor";
+    Json tools = Json::object();
+    for (const string name : {"bgone", "frametag", "greymatter", "hearsay", "lookalike",
+                              "metamorph", "sneakpeek", "superlint", "supermotion"}) {
+        const auto file = workspace ? bin.parent_path().parent_path() / ("cli-" + name) / "dist" / name : bin / name;
+        const bool worker = name == "frametag" || name == "greymatter" || name == "lookalike" || name == "sneakpeek";
+        tools[name] = {
+            {"path", file.string()}, {"mode", worker ? "worker" : name == "hearsay" ? "session" : "job"},
+            {"enabled", fs::is_regular_file(fs::symlink_status(file)) && access(file.c_str(), X_OK) == 0},
+            {"workers", 1}, {"priority", "medium"}, {"exclusive", name == "bgone" || name == "supermotion"},
+            {"notify", false}, {"timeout", 0}, {"idle_timeout", 0}
+        };
+        if (worker) tools[name]["worker_idle_timeout_seconds"] = 5;
+    }
+    saveConfig(path, {{"queue", true}, {"max_workers", 2}, {"log_directory", "."}, {"clis", tools}}, true);
+    return path;
 }
 
 int priorityRank(const string& name) {

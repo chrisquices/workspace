@@ -95,7 +95,7 @@ projects:
       run: ./projects/cli-supervisor/dist/supervisor
       help: ./projects/cli-supervisor/dist/supervisor --help
       describe: ./projects/cli-supervisor/dist/supervisor --describe
-      mcp: ./projects/cli-supervisor/dist/supervisor --mcp --config ./supervisor.yaml --user-id codex
+      mcp: ./projects/cli-supervisor/dist/supervisor --mcp --config ./private --user-id codex
 
   lib-inertia-helper:
     description: Create Vue forms with Inertia and show flash messages and validation errors as toasts.

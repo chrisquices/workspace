@@ -40,7 +40,7 @@ Supervisor runs one local service for your applications. Connect over a private 
 ### 2.1 Running Supervisor
 
 - Apple silicon with macOS 26 or later.
-- A trusted local YAML file and executable paths for the CLIs you enable.
+- An existing private directory owned by your account (mode 700) and trusted CLI executables.
 
 ### 2.2 Building from source
 
@@ -74,12 +74,14 @@ Select one transport at startup. Start on Unix for a native Mac app, or on HTTP 
 
 **Settings**
 
-Keep `supervisor.yaml`, logs and credentials in your application's private data directory outside the source checkout. These examples use a `dist` folder beside `supervisor.yaml` containing the standalone binaries. You can instead set each `path` to an absolute executable path.
+Pass an existing private directory to `--config`. Supervisor creates `supervisor.yaml` there on first launch. It loads an existing file without overwriting it and reports invalid settings. You can also pass an existing YAML file directly. All directories for configuration, logs, sockets and tokens must exist before launch.
+
+The initial configuration uses two workers overall, one per CLI, five seconds of worker idle time and exclusive runs for BGone and SuperMotion. It enables installed tools from sibling CLI projects in the workspace or from beside the standalone executable. Logs go in the configuration directory. Edit the YAML to change paths and settings. The example below shows two entries using relative paths.
 
 ```yaml
 queue: true
 max_workers: 2
-log_directory: ./private/logs
+log_directory: .
 clis:
   greymatter:
     path: ./dist/greymatter
@@ -169,7 +171,7 @@ Keep the YAML in a private directory (mode 700). Clients using the same config a
 Use `supervisor_status` to see availability and task IDs, `supervisor_task` to inspect one task, `supervisor_priority` to change a queued task's priority and `supervisor_cancel` to stop a queued or running task. The MCP interface cannot change settings or shut down the service.
 
 ```bash
-./dist/supervisor --mcp --config ./supervisor.yaml --user-id codex
+./dist/supervisor --mcp --config ./private --user-id codex
 ```
 
 ### 4.2 Parameters
@@ -177,7 +179,7 @@ Use `supervisor_status` to see availability and task IDs, `supervisor_task` to i
 <details>
 <summary><strong>Parameters</strong></summary>
 
-- `--config` (file-path) — YAML file with queue settings and CLI definitions.
+- `--config` (directory-path) — Existing private directory for supervisor.yaml or an existing YAML file.
 - `--user-id` (string) — Application identifier included in events and logs.
 - `--transport` (string) — Select unix or http.
 - `--socket` (file-path) — Unix socket path in a private directory.
@@ -193,7 +195,7 @@ Use `supervisor_status` to see availability and task IDs, `supervisor_task` to i
 
 ```bash
 ./dist/supervisor \
-    --config ./supervisor.yaml \
+    --config ./private \
     --user-id paragon \
     --transport unix \
     --socket ./private/supervisor.sock
@@ -206,7 +208,7 @@ Use `supervisor_status` to see availability and task IDs, `supervisor_task` to i
 
 ```bash
 ./dist/supervisor \
-    --config ./supervisor.yaml \
+    --config ./private \
     --user-id paragon \
     --transport http \
     --port 8787 \

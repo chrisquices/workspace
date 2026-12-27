@@ -96,8 +96,9 @@ struct Config {
     map<string, Tool> tools;
     Config(Json data, const fs::path& base);
 };
+fs::path configPath(const fs::path& input);
 Json readConfig(const fs::path& path);
-void saveConfig(const fs::path& path, const Json& config);
+void saveConfig(const fs::path& path, const Json& config, bool createOnly = false);
 int priorityRank(const string& priority);
 
 struct Usage {

@@ -21,10 +21,12 @@ string executable() {
 
 static int serve(const cli_contract::Input& input) {
     Launch launch;
-    launch.config = fs::absolute(input.config());
     launch.user = input.user_id();
     if (input.mcp()) {
-        try { return gateway(std::move(launch)); }
+        try {
+            launch.config = configPath(input.config());
+            return gateway(std::move(launch));
+        }
         catch (const exception& ex) {
             writeAll(STDERR_FILENO,string(ex.what()) + '\n');
             return 1;
@@ -34,6 +36,7 @@ static int serve(const cli_contract::Input& input) {
         report(error("invalid-options","Use --socket for unix, or --port and --token-file for http."));
         return 2;
     }
+    launch.config = configPath(input.config());
     if (input.has_socket()) launch.socket = fs::absolute(input.socket());
     else {
         launch.port = int(input.port());
