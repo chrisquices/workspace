@@ -5,11 +5,13 @@ import Feed from "@pages/Feed.vue";
 
 const pages = reactive({
     ComfyUI: markRaw(defineAsyncComponent(function () { return import("@pages/ComfyUI.vue"); })),
-    names: ["Feed", "ComfyUI"],
+    TriPlayer: markRaw(defineAsyncComponent(function () { return import("@pages/TriPlayer.vue"); })),
+    AudioToVideo: markRaw(defineAsyncComponent(function () { return import("@pages/AudioToVideo.vue"); })),
+    names: ["Feed", "ComfyUI", "triplayer", "audio-to-video"],
     current: "Feed",
 
     readLocation() {
-        pages.current = location.hash === "#comfyui" ? "ComfyUI" : "Feed";
+        pages.current = pages.names.find(function (name) { return "#" + name.toLowerCase() === location.hash; }) ?? "Feed";
         document.title = "Blackbox · " + pages.current;
     },
 });
@@ -21,7 +23,7 @@ onUnmounted(function () { window.removeEventListener("hashchange", pages.readLoc
 
 <template>
     <header class="border-b border-border bg-background text-foreground">
-        <div class="mx-auto flex max-w-7xl items-center gap-6 px-5 py-2 sm:px-10">
+        <div class="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-5 py-2 sm:px-10">
             <span class="text-sm font-semibold">Blackbox</span>
 
             <!-- New Tab Navigation -->
@@ -37,6 +39,14 @@ onUnmounted(function () { window.removeEventListener("hashchange", pages.readLoc
 
     <KeepAlive>
         <pages.ComfyUI v-if="pages.current === 'ComfyUI'" />
+    </KeepAlive>
+
+    <KeepAlive>
+        <pages.AudioToVideo v-if="pages.current === 'audio-to-video'" />
+    </KeepAlive>
+
+    <KeepAlive>
+        <pages.TriPlayer v-if="pages.current === 'triplayer'" />
     </KeepAlive>
 
     <Feed

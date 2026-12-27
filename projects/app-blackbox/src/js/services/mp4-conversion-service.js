@@ -7,7 +7,7 @@ import { fps, modelLength } from "@services/minimax-workflow.js";
 
 let conversions = Promise.resolve();
 
-async function encode(files, args, message) {
+async function encode(files, args, message, videoOptions) {
     const ffmpeg = new FFmpeg();
 
     try {
@@ -25,14 +25,7 @@ async function encode(files, args, message) {
         const result = await ffmpeg.exec([
             "-xerror",
             ...args,
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "18",
-            "-pix_fmt",
-            "yuv420p",
+            ...videoOptions,
             "-c:a",
             "aac",
             "-b:a",
@@ -58,8 +51,8 @@ async function encode(files, args, message) {
     }
 }
 
-function queueEncoding(files, args, message) {
-    const conversion = conversions.then(function () { return (encode(files, args, message)); });
+function queueEncoding(files, args, message, videoOptions = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"]) {
+    const conversion = conversions.then(function () { return (encode(files, args, message, videoOptions)); });
 
     conversions = conversion.catch(function () {});
 
@@ -129,4 +122,15 @@ export async function assembleWorkflowVideo(blobs, clips) {
     args.push("-filter_complex", filters.join(";"), "-map", "[video]", "-map", "[audio]", "-threads", "1");
 
     return queueEncoding(files, args, "Could not assemble the generated clips. Resume to retry the saved outputs.");
+}
+
+export function replaceVideoAudio(video, source) {
+    const inputs = [new File([video], "target"), new File([source], "source")];
+    const args = [
+        "-i", "/input/target", "-i", "/input/source",
+        "-map", "0:V:0", "-map", "1:a:0",
+        "-af", "asetpts=PTS-STARTPTS,apad", "-shortest",
+    ];
+
+    return queueEncoding(inputs, args, "Check that the source has audio and the video is MP4-compatible.", ["-c:v", "copy"]);
 }
