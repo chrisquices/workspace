@@ -40,7 +40,7 @@ commands:
 
       **Input and saved fingerprints**
 
-      Use `--input` for one file or folder. Folders are scanned recursively. LookAlike skips `.DS_Store`. To stream original files, replace the input paths with `--stdin true`, send one UTF-8 JSON object per line, such as `{"id":"42","path":"photo.jpg"}`, then close the stream. IDs must be nonempty and at most 8192 bytes. Each line is limited to 32 MB.
+      Use `--input` for one file or folder. Folders are scanned recursively. LookAlike skips `.DS_Store`.
 
       For `--fingerprints true` and reference catalogs, keep the complete successful JSON lines from `extract`, including the outer `result` and `error` fields. Resolve failed files before using a catalog. Saved fingerprints never reopen originals. Regenerate incompatible records from their source files.
 
@@ -131,7 +131,7 @@ commands:
       {"id":"42","options":{"operation":"extract","input":"photo.jpg","parallel":1}}
       ```
 
-      Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB. Worker tasks cannot read another stdin stream.
+      Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB.
 
       Read JSON Lines on stdout. Each `result.event` is `ready`, `progress` (percent), `output` (the original result in `data`) or `completed` (exit code in `exit_code`). Errors carry `error.event` set to `error`. Use `task_id` to associate events with the request and wait for `completed` before sending the next one.
 
@@ -177,9 +177,6 @@ examples:
   - title: Scan a saved fingerprint catalog
     command: run
     arguments: {operation: scan, input: library.jsonl, fingerprints: true, parallel: 1, threshold: 90, progress: false}
-  - title: Extract fingerprints from standard input
-    command: run
-    arguments: {operation: extract, stdin: true, parallel: 1}
   - title: Start a worker with a five-second idle timeout
     command: run
     check-session: true
@@ -201,45 +198,31 @@ options:
     description: Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
   - when-operation: extract
-    forms:
-      - required-options: [input, parallel]
-      - required-options: [stdin, parallel]
     options:
       - {name: input, type: string, description: Path to one file or directory.}
-      - &stdin {name: stdin, type: boolean, allowed-values: [true], description: Read JSON Lines from standard input instead of paths.}
       - &parallel {name: parallel, type: integer, minimum: 1, maximum: 8, description: "Process 1 to 8 files at once, subject to available memory."}
 
   - when-operation: compare
     forms:
       - required-options: [input, against, fingerprints, parallel]
       - required-options: [input, fingerprints, parallel]
-      - required-options: [stdin, fingerprints, parallel]
     options:
       - {name: input, type: file-path, description: First file or saved fingerprint catalog.}
       - {name: against, type: file-path, description: Second file or single-record catalog.}
-      - *stdin
       - &fingerprints {name: fingerprints, type: boolean, description: Read saved fingerprint records instead of original files.}
       - *parallel
 
   - when-operation: scan
-    forms:
-      - required-options: [input, fingerprints, parallel, threshold, progress]
-      - required-options: [stdin, fingerprints, parallel, threshold, progress]
     options:
       - &source {name: input, type: string, description: "Path to one file, directory or saved fingerprint catalog."}
-      - *stdin
       - *fingerprints
       - *parallel
       - &threshold {name: threshold, type: number, minimum: 0, maximum: 100, description: Minimum score from 0 to 100 for a group or match.}
       - {name: progress, type: boolean, description: Include ordered progress rows when scanning original files.}
 
   - when-operation: match
-    forms:
-      - required-options: [input, fingerprints, parallel, threshold, against]
-      - required-options: [stdin, fingerprints, parallel, threshold, against]
     options:
       - *source
-      - *stdin
       - *fingerprints
       - *parallel
       - *threshold

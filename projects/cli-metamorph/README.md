@@ -91,7 +91,7 @@ Start with `--operation`. Supply flags in the order shown by `--help`. Use `--sc
 
 | Operation | Behavior |
 | --- | --- |
-| `read` | Read one file or folder with `--input`. Use `--stdin true` for JSON Lines such as `{"path":"photo.jpg","id":"1"}`. |
+| `read` | Read one file or folder with `--input`. |
 | `get` | Read one value or resource description with `--field`. |
 | `capabilities` | List available operations, restrictions and the current revision. |
 | `extract` | Save a resource, UTF-8 text or structured JSON to a new file. |
@@ -100,7 +100,7 @@ Start with `--operation`. Supply flags in the order shown by `--help`. Use `--sc
 | `set` | Create or replace a supported field. |
 | `add` | Append a value and return its assigned path. Duplicates are allowed. |
 | `update` | Change an existing field or provide a sparse JSON object with `--from`. |
-| `normalize` | Read saved `--raw true` output from standard input without reopening the files. |
+| `normalize` | Use `--input` to read a JSON Lines file of saved `--raw true` results without reopening the originals. |
 
 For set, add and update, choose `--value TEXT`, `--json JSON` or `--file PATH --type ROLE`. Use `--type auto` for non-artwork files.
 
@@ -139,7 +139,7 @@ Print the CLI contract as JSON.
 
 Start the MetaMorph MCP tools over stdio.
 
-Choose one tool per operation, such as `metamorph_read` or `metamorph_set`. Pass the file options as JSON. Edits still require `output` or `in-place`, plus `if-revision` and `dry-run`. For `metamorph_normalize`, pass one complete raw read response as `record`. The `metamorph_schema` and `metamorph_version` tools take no arguments. Folder reads return `result.files`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
+Choose one tool per operation, such as `metamorph_read` or `metamorph_set`. Pass the file options as JSON. Edits still require `output` or `in-place`, plus `if-revision` and `dry-run`. For `metamorph_normalize`, pass the path to saved raw JSON Lines as `input`. Results appear in `result.records`. The `metamorph_schema` and `metamorph_version` tools take no arguments. Folder reads return `result.files`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
 
 Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
 
@@ -162,7 +162,6 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>--operation read</strong></summary>
 
 - `--input` (string) — Path to one file or directory.
-- `--stdin` (boolean) — Read one JSON path request per line until EOF.
 - `--parallel` (integer) — Process 1 to 8 reads concurrently, returning results in order.
 - `--raw` (boolean) — Return unmerged extraction evidence.
 - `--recursive` (boolean) — Descend into subdirectories.
@@ -267,7 +266,12 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 
 </details>
 
-`--operation normalize` takes no additional parameters.
+<details>
+<summary><strong>--operation normalize</strong></summary>
+
+- `--input` (file-path) — JSON Lines file containing saved raw read results.
+
+</details>
 
 ### 4.3 Examples
 
@@ -354,11 +358,12 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 </details>
 
 <details>
-<summary><strong>Normalize raw JSON Lines supplied on standard input</strong></summary>
+<summary><strong>Normalize saved raw JSON Lines</strong></summary>
 
 ```bash
 ./dist/metamorph \
-    --operation normalize
+    --operation normalize \
+    --input ./raw.jsonl
 ```
 
 </details>

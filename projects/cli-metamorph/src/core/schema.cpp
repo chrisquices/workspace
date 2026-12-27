@@ -122,7 +122,7 @@ J schema() {
     s["commands"]=contract.at("commands");
     s["forms"]=contract.at("forms");
     s["options"]=contract.at("options");
-    s["limits"]={{"request_bytes",requestLimit},{"raw_request_bytes",lineLimit},{"result_bytes",lineLimit},
+    s["limits"]={{"raw_request_bytes",lineLimit},{"result_bytes",lineLimit},
         {"helper_stdout_bytes",helperLimit},{"helper_stderr_bytes",65536},{"text_bytes",textLimit},
         {"aggregate_text_bytes",totalTextLimit},{"artwork_bytes",pictureLimit},{"artwork_pixels",40000000},
         {"artwork_axis",16384},{"id_bytes",256},{"workers",{{"minimum",1},{"maximum",maxWorkers},{"default",1}}},
@@ -135,8 +135,7 @@ J schema() {
     J text={{"type","string"}}, nonempty={{"type","string"},{"minLength",1}};
     J obj={{"type","object"}}, array={{"type","array"}};
     J id={{"type","string"},{"minLength",1},{"maxLength",256},{"maxUtf8Bytes",256}};
-    J path={{"type","string"},{"minLength",1},{"pattern","^[^\\u0000]+$"}};
-    s["input"]=objectSchema({{"id",id},{"path",path}},{"path"},false);
+    s["input"]={{"type","string"},{"minLength",1},{"pattern","^[^\\u0000]+$"}};
     s["changes"]=J{{"type","object"},{"minProperties",1},{"description","Literal object keys. Arrays replace complete existing values."}};
     auto file=objectSchema({{"name",text},{"size_bytes",{{"type","integer"},{"minimum",0}}}},{"name","size_bytes"});
     auto raw=objectSchema({{"file",file},{"exiftool",{{"type","array"},{"items",objectSchema(

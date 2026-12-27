@@ -28,7 +28,7 @@ using J = nlohmann::json;
 using Row = std::pair<J, int>;
 
 constexpr size_t MiB = 1 << 20;
-constexpr size_t requestLimit = MiB, lineLimit = 32 * MiB, helperLimit = 24 * MiB;
+constexpr size_t lineLimit = 32 * MiB, helperLimit = 24 * MiB;
 constexpr size_t textLimit = 8 * MiB, totalTextLimit = 16 * MiB, pictureLimit = 16 * MiB;
 constexpr size_t depthLimit = 128, pathLimit = 64, graphNodes = 20000, graphEdges = 100000;
 constexpr size_t directoryDepth = 64, directoryLimit = 100000;
@@ -88,7 +88,7 @@ struct Options {
     optional<string> json, value;
     string field;
     int parallel = 1;
-    bool raw = false, recursive = false, stdinMode = false, dryRun = false;
+    bool raw = false, recursive = false, dryRun = false;
     bool mutation() const { return oneOf(op, {"add","set","update","delete","copy"}); }
 };
 struct Fd {
@@ -159,7 +159,7 @@ struct Evidence {
 };
 Evidence capture(Runtime &runtime, const Input &file, bool verify = false);
 Row replay(const J &record);
-Row inspect(Runtime &runtime, const Options &options, const string &path, const string &id = {});
+Row inspect(Runtime &runtime, const Options &options, const string &path);
 
 struct Rule {
     string field, type;

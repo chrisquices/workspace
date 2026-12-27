@@ -85,7 +85,7 @@ For a single invocation, start with `--operation`. Supply every option for the s
 
 **Input and saved fingerprints**
 
-Use `--input` for one file or folder. Folders are scanned recursively. LookAlike skips `.DS_Store`. To stream original files, replace the input paths with `--stdin true`, send one UTF-8 JSON object per line, such as `{"id":"42","path":"photo.jpg"}`, then close the stream. IDs must be nonempty and at most 8192 bytes. Each line is limited to 32 MB.
+Use `--input` for one file or folder. Folders are scanned recursively. LookAlike skips `.DS_Store`.
 
 For `--fingerprints true` and reference catalogs, keep the complete successful JSON lines from `extract`, including the outer `result` and `error` fields. Resolve failed files before using a catalog. Saved fingerprints never reopen originals. Regenerate incompatible records from their source files.
 
@@ -176,7 +176,7 @@ Use `--worker true --idle-timeout-seconds 5` to process one task at a time in th
 {"id":"42","options":{"operation":"extract","input":"photo.jpg","parallel":1}}
 ```
 
-Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB. Worker tasks cannot read another stdin stream.
+Use a nonempty string `id` (up to 512 bytes) and put all task flags in `options`, without the leading dashes. Keys can be sent in any order. Each line is limited to 64 KiB.
 
 Read JSON Lines on stdout. Each `result.event` is `ready`, `progress` (percent), `output` (the original result in `data`) or `completed` (exit code in `exit_code`). Errors carry `error.event` set to `error`. Use `task_id` to associate events with the request and wait for `completed` before sending the next one.
 
@@ -225,7 +225,6 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>--operation extract</strong></summary>
 
 - `--input` (string) — Path to one file or directory.
-- `--stdin` (boolean) — Read JSON Lines from standard input instead of paths.
 - `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
 
 </details>
@@ -235,7 +234,6 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 
 - `--input` (file-path) — First file or saved fingerprint catalog.
 - `--against` (file-path) — Second file or single-record catalog.
-- `--stdin` (boolean) — Read JSON Lines from standard input instead of paths.
 - `--fingerprints` (boolean) — Read saved fingerprint records instead of original files.
 - `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
 
@@ -245,7 +243,6 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>--operation scan</strong></summary>
 
 - `--input` (string) — Path to one file, directory or saved fingerprint catalog.
-- `--stdin` (boolean) — Read JSON Lines from standard input instead of paths.
 - `--fingerprints` (boolean) — Read saved fingerprint records instead of original files.
 - `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
 - `--threshold` (number) — Minimum score from 0 to 100 for a group or match.
@@ -257,7 +254,6 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>--operation match</strong></summary>
 
 - `--input` (string) — Path to one file, directory or saved fingerprint catalog.
-- `--stdin` (boolean) — Read JSON Lines from standard input instead of paths.
 - `--fingerprints` (boolean) — Read saved fingerprint records instead of original files.
 - `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
 - `--threshold` (number) — Minimum score from 0 to 100 for a group or match.
@@ -347,18 +343,6 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
     --parallel 1 \
     --threshold 90 \
     --progress false
-```
-
-</details>
-
-<details>
-<summary><strong>Extract fingerprints from standard input</strong></summary>
-
-```bash
-./dist/lookalike \
-    --operation extract \
-    --stdin true \
-    --parallel 1
 ```
 
 </details>

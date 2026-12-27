@@ -6,7 +6,7 @@
 namespace look {
 struct Options {
     string mode, input, against;
-    bool saved = false, stdinInput = false, progress = false;
+    bool saved = false, progress = false;
     double threshold = 80;
     unsigned parallel = 1;
 };
@@ -58,18 +58,7 @@ static int run(const Options &opt, deque<Engine> &engines) {
     vector<Record> data, catalog;
     if (opt.mode == "match")
         readCatalog(opt.against, catalog);
-    if (opt.stdinInput) {
-        lines(cin, [&](const Json &j) {
-            if (opt.saved)
-                data.push_back(Record::parse(j));
-            else {
-                string id = j.at("id"), path = j.at("path");
-                if (id.empty() || id.size() > 8192 || path.empty() || path.find('\0') != string::npos)
-                    throw runtime_error("Invalid file ID or path");
-                jobs.push_back({id, path});
-            }
-        });
-    } else if (opt.saved) {
+    if (opt.saved) {
         readCatalog(opt.input, data);
         if (opt.mode == "compare" && !opt.against.empty()) {
             if (data.size() != 1)
@@ -190,14 +179,13 @@ static int run(const Options &opt, deque<Engine> &engines) {
 static int execute(const cli_contract::Input &input, deque<Engine> &engines) {
     Options opt;
     opt.mode = input.operation();
-    if (input.has_input()) opt.input = input.input();
-    opt.stdinInput = input.has_stdin();
+    opt.input = input.input();
     opt.parallel = input.parallel();
     if (input.has_against()) opt.against = input.against();
     if (input.has_threshold()) opt.threshold = input.threshold();
     if (input.has_fingerprints()) opt.saved = input.fingerprints();
     if (input.has_progress()) opt.progress = input.progress();
-    if (opt.mode == "compare" && !opt.saved && !opt.stdinInput && !input.has_against())
+    if (opt.mode == "compare" && !opt.saved && !input.has_against())
         throw cli_contract::detail::OptionError("Comparing original files requires --input and --against.");
     if (opt.progress && opt.saved)
         throw invalid_argument("--progress requires scan with original files.");

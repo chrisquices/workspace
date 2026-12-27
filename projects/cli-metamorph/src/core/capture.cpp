@@ -285,9 +285,8 @@ Row replay(const J &line) {
     }
 }
 
-Row inspect(Runtime &runtime, const Options &o, const string &path, const string &id) {
+Row inspect(Runtime &runtime, const Options &o, const string &path) {
     J record=envelope(o.op,path);
-    if (!id.empty()) record["id"]=id;
     try {
         Input file(path);
         if (o.mutation()) {
@@ -296,7 +295,6 @@ Row inspect(Runtime &runtime, const Options &o, const string &path, const string
             if (!o.revision.empty() && o.revision!=revision(file.st)) writeError("stale_revision");
         }
         auto evidence=capture(runtime,file,o.mutation());
-        if (!id.empty()) evidence.record["id"]=id;
         evidence.record["operation"]=o.op;
         if (o.raw) {
             int status=str(evidence.record,"status")=="ok" ? 0 : 5;

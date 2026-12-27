@@ -6,7 +6,6 @@
 #include <fcntl.h>
 #include <future>
 #include <iostream>
-#include <poll.h>
 #include <thread>
 
 namespace mm {
@@ -14,13 +13,11 @@ namespace {
 Options options(const cli_contract::Input& input) {
     Options o;
     o.op=input.operation();
-    if (o.op=="normalize") return o;
-    if (input.has_input()) o.input=input.input();
+    o.input=input.input();
     if (o.op=="read") {
         o.parallel=static_cast<int>(input.parallel());
         o.raw=input.raw();
-        o.stdinMode=input.has_stdin();
-        if (!o.stdinMode) o.recursive=input.recursive();
+        o.recursive=input.recursive();
         return o;
     }
     if (o.op=="copy") o.destination=input.destination();
@@ -76,7 +73,7 @@ struct Batch {
     int status=0;
     bool directory=false;
     explicit Batch(const Options &options):o(options) {}
-    ~Batch(){stopped=true;}
+    ~Batch(){if (!queue.empty()) stopped=true;}
 
     void next() {
         auto result=queue.front().get();
@@ -135,62 +132,38 @@ struct Batch {
         submit([this,path=std::move(path)]{return inspect(runtime,o,path);});
     }
 
-    void line(string s,bool oversized) {
-        submit([this,s=std::move(s),oversized]{
-            J row=envelope("read","");
-            try {
-                if (oversized) limit();
-                J req=parse(s);
-                if (o.op=="normalize") return replay(req);
-                if (!req.is_object()) invalid();
-                auto id=str(req,"id");
-                if (req.contains("id") && (id.empty() || id.size()>256)) invalid();
-                if (!id.empty()) row["id"]=id;
-                auto path=str(req,"path");
-                localPath(path);
-                row["path"]=path;
-                if (req.size()!=(id.empty()?1u:2u)) invalid();
-                return inspect(runtime,o,path,id);
-            } catch (const Error &e) {return failure(std::move(row),e);}
+    void normalizeLine(string s,bool oversized) {
+        submit([s=std::move(s),oversized]{
+            if (oversized) limit("normalize");
+            return replay(parse(s));
         });
     }
 
-    void stdinLines() {
-        const size_t cap=o.stdinMode?requestLimit:lineLimit;
+    void normalizeFile() {
+        Input file(o.input);
         bool oversized=false;
         string current;
         char buffer[32768];
         while (true) {
             checkCancel();
-            // A producer may wait for its first response before sending
-            // another line. Drain a completed prefix even below capacity.
-            if (!queue.empty()) {
-                if (queue.front().wait_for(std::chrono::seconds(0))==std::future_status::ready) {
-                    next();
-                    continue;
-                }
-                pollfd in{STDIN_FILENO,POLLIN,0};
-                int available=poll(&in,1,10);
-                if (available==0 || (available<0 && errno==EINTR)) continue;
-                if (available<0) throw OutputFailure{false};
-            }
-            ssize_t n=read(0,buffer,sizeof(buffer));
+            ssize_t n=read(file.fd,buffer,sizeof(buffer));
             if (n<0 && errno==EINTR) continue;
-            if (n<0) throw OutputFailure{false};
+            if (n<0) throw Error{3,"read_failed","normalize","Cannot read saved raw results."};
             if (!n) break;
             string_view bytes(buffer,n);
             while (!bytes.empty()) {
                 auto lf=bytes.find('\n');
                 auto part=bytes.substr(0,lf);
-                if (!oversized && part.size()<=cap-current.size()) current.append(part);
+                if (!oversized && part.size()<=lineLimit-current.size()) current.append(part);
                 else oversized=true;
                 if (lf==bytes.npos) break;
-                line(std::move(current),oversized);
+                normalizeLine(std::move(current),oversized);
                 current.clear();oversized=false;
                 bytes.remove_prefix(lf+1);
             }
         }
-        if (!current.empty() || oversized) line(std::move(current),oversized);
+        if (!current.empty() || oversized) normalizeLine(std::move(current),oversized);
+        file.check();
     }
 
     void subtree(const string &path,size_t depth) {
@@ -230,7 +203,7 @@ struct Batch {
     }
 
     int run() {
-        if (o.stdinMode || o.op=="normalize") stdinLines();
+        if (o.op=="normalize") normalizeFile();
         else if (o.op!="read") input(o.op=="copy"?o.destination:o.input);
         else {
             const auto &path=o.input;
@@ -246,7 +219,7 @@ struct Batch {
         if (interrupted) return 130;
         if (!status) return 0;
         if (o.op=="normalize") return count==1 && status==4?4:5;
-        return (o.stdinMode || directory)?5:status;
+        return directory?5:status;
     }
 };
 }
@@ -275,7 +248,7 @@ int main(int argc, char **argv) {
                         {"set", "Create or replace a field. Choose value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
                         {"add", "Append a value to a field. Choose value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
                         {"update", "Change existing fields using from, or field plus value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
-                        {"normalize", "Normalize one saved raw read result without reopening the file.", Access::read, Input::replay},
+                        {"normalize", "Normalize saved raw JSON Lines without reopening the original files.", Access::read, Input::records},
                         {"schema", "Show supported formats, field mappings and limits.", Access::read},
                         {"version", "Show the build and bundled component versions.", Access::read},
                     });
