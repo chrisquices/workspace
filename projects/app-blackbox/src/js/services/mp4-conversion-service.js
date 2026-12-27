@@ -127,9 +127,17 @@ export async function assembleWorkflowVideo(blobs, clips) {
 export function replaceVideoAudio(video, source) {
     const inputs = [new File([video], "target"), new File([source], "source")];
     const args = [
-        "-i", "/input/target", "-i", "/input/source",
-        "-map", "0:V:0", "-map", "1:a:0",
-        "-af", "asetpts=PTS-STARTPTS,apad", "-shortest",
+        "-i",
+        "/input/target",
+        "-i",
+        "/input/source",
+        "-map",
+        "0:V:0",
+        "-map",
+        "1:a:0",
+        "-af",
+        "asetpts=PTS-STARTPTS,apad",
+        "-shortest",
     ];
 
     return queueEncoding(inputs, args, "Check that the source has audio and the video is MP4-compatible.", ["-c:v", "copy"]);
