@@ -73,6 +73,7 @@ for (const file of [...(groups[groupName] ?? []), ...appFixes]) {
     Object.assign(settings, module.settings);
 
     const stages = appFix && priority !== 0 ? appPasses : passes;
+
     if (fixable && !stages.has(priority)) {
         stages.set(priority, {
             js: {},
