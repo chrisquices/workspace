@@ -29,6 +29,7 @@ if (project.startsWith("app-")) {
 
 const rules = {};
 const passes = new Map();
+const appPasses = new Map();
 const all = {
     js: {},
     vue: {},
@@ -36,7 +37,14 @@ const all = {
     css: {},
 };
 
-for (const file of groups[groupName] ?? []) {
+// Format app files in one write. Run their cleanup before shared formatting,
+// then their remaining fixes. Each group still checks its own rules.
+const appFixes = groupName === "project" && project.startsWith("app-")
+    ? new Set(groups["project-app"])
+    : new Set();
+
+for (const file of [...(groups[groupName] ?? []), ...appFixes]) {
+    const appFix = appFixes.has(file);
     const [, category, subject, action, suffix] = file.split(".");
     const key = subject + "." + action;
     const priority = Number(suffix.slice(1));
@@ -46,7 +54,7 @@ for (const file of groups[groupName] ?? []) {
     const group = vueOnly ? "vue" : scriptGroup;
 
     // Only the shared CSS rules apply across formats. App rules govern Vue tags.
-    const formats = groupName === "project" && category === "vue" && subject === "styles"
+    const formats = !appFix && groupName === "project" && category === "vue" && subject === "styles"
         ? ["css", "html", "vue"]
         : [group];
     const name = file;
@@ -56,14 +64,17 @@ for (const file of groups[groupName] ?? []) {
     }
 
     const module = await import("./" + file);
+    const fixable = groupName !== "project-app" && module.default.meta.fixable;
+
+    if (appFix && !fixable) continue;
 
     rules[name] = module.default;
 
     Object.assign(settings, module.settings);
 
-    // Priority zero clears blank lines before layout rules restore required spacing.
-    if (module.default.meta.fixable && !passes.has(priority)) {
-        passes.set(priority, {
+    const stages = appFix && priority !== 0 ? appPasses : passes;
+    if (fixable && !stages.has(priority)) {
+        stages.set(priority, {
             js: {},
             vue: {},
             html: {},
@@ -72,12 +83,12 @@ for (const file of groups[groupName] ?? []) {
     }
 
     for (const format of formats) {
-        if (priority !== 0) {
+        if (!appFix && priority !== 0) {
             all[format]["workspace/" + name] = "error";
         }
 
-        if (module.default.meta.fixable) {
-            passes.get(priority)[format]["workspace/" + name] = "error";
+        if (fixable) {
+            stages.get(priority)[format]["workspace/" + name] = "error";
         }
     }
 }
@@ -183,9 +194,11 @@ function createLinter(enabled, fix, alpineReferences = []) {
     });
 }
 
-const fixers = [...passes.keys()]
-    .sort(function (a, b) { return (a - b); })
-    .map(function (priority) { return (createLinter(passes.get(priority), true)); });
+const fixers = [passes, appPasses].flatMap(function (stages) {
+    return [...stages.keys()]
+        .sort(function (a, b) { return (a - b); })
+        .map(function (priority) { return (createLinter(stages.get(priority), true)); });
+});
 const check = createLinter(all, false);
 
 // The portfolio checks inspect the built page without running source fixers on it.
