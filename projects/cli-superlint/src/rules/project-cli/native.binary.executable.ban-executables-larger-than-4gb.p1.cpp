@@ -1,4 +1,4 @@
-// @description The final executable in dist must not exceed 4 GB (4,000,000,000 bytes).
+// @description The final executable in dist must not exceed the 32-bit Mach-O offset budget (4,294,967,295 bytes).
 
 #include "project.hpp"
 

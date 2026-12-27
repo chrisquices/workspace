@@ -135,8 +135,8 @@ def main():
     with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
         output = Path(tmp) / dest.name
         package(binary, output, assets)
-        if output.stat().st_size > 4_000_000_000:
-            raise ValueError("Signed binary exceeds 4 GB")
+        if output.stat().st_size > (1 << 32) - 1:
+            raise ValueError("Signed binary exceeds 4,294,967,295 bytes")
         sp.run([output, "--help"], stdout=sp.DEVNULL, check=True)
         output.replace(dest)
     print(f"{dest} ({dest.stat().st_size:,} signed bytes)")

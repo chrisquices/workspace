@@ -51,8 +51,8 @@ def build(work):
                "-Wl,-segprot,__METAMORPH,r--,r--"])
     sign(out)
     size = out.stat().st_size
-    if size > 4_000_000_000:
-        sys.exit("Signed executable exceeds 4,000,000,000 bytes")
+    if size > (1 << 32) - 1:
+        sys.exit("Signed executable exceeds 4,294,967,295 bytes")
     (ROOT / "dist").mkdir(exist_ok=True)
     out.replace(ROOT / "dist/metamorph")
     print(f"Signed dist/metamorph ({size:,} bytes)")

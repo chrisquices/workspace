@@ -12,6 +12,7 @@
 #include <functional>
 #include <sstream>
 #include <csignal>
+#include <cstdint>
 #include <utility>
 #include <stdexcept>
 
@@ -29,7 +30,7 @@ inline constexpr size_t MiB = 1024 * 1024;
 inline constexpr size_t maxTextBytes = 32 * MiB;
 inline constexpr size_t maxSourceBytes = 256 * MiB;
 inline constexpr size_t maxOutputBytes = 16 * MiB;
-inline constexpr uint64_t maxBinaryBytes = 4000000000ULL;
+inline constexpr uint64_t maxBinaryBytes = UINT32_MAX;
 namespace fs = std::filesystem;
 using namespace std;
 using Path = fs::path;

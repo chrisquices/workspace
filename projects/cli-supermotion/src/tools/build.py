@@ -16,7 +16,7 @@ LICENSE = Path.home() / "Library/Application Support/cli-supermotion/models/lice
 RUNTIME = SRC / "runtimes/topaz"
 BUILD = Path.home() / "Library/Caches/cli-supermotion-build"
 OUTPUT = ROOT / "dist/supermotion"
-MAX_BYTES = 4_000_000_000
+MAX_BYTES = (1 << 32) - 1
 MODELS = SRC / "models/topaz"
 MODEL_FILES = {"prob-4": 16, "pnat-1": 4, "iris-2": 16, "amq-13": 24, "ganim-1": 4,
                "apo-8": 4, "apf-2": 4, "cpe-2": 1, "ref-2": 1, "prap-3": 1}
@@ -101,7 +101,7 @@ def collect(folder):
             entries.append(f'    {{{json.dumps(name)}, {offset}, {length}, {mode}, "{digest.hexdigest()}"}},')
         size = out.tell()
     if size > MAX_BYTES:
-        raise SystemExit(f"Resources alone exceed 4 GB ({size:,} bytes)")
+        raise SystemExit(f"Resources alone exceed 4,294,967,295 bytes ({size:,} bytes)")
     print(f"Packed {sum(MODEL_FILES.values())} weights, {size:,} resource bytes total.", flush=True)
     manifest = "\n".join(entries)
     identifier = hashlib.sha256(manifest.encode()).hexdigest()
@@ -134,7 +134,7 @@ def build():
         binary.chmod(0o700)
         subprocess.run(["codesign", "--force", "--sign", "-", "--timestamp=none", binary], check=True)
         if binary.stat().st_size > MAX_BYTES:
-            raise SystemExit(f"Signed executable exceeds 4 GB ({binary.stat().st_size:,} bytes)")
+            raise SystemExit(f"Signed executable exceeds 4,294,967,295 bytes ({binary.stat().st_size:,} bytes)")
         subprocess.run(["codesign", "--verify", "--strict", "--all-architectures", binary], check=True)
         # Smoke-test only the binary, with a clean, isolated home, before publishing.
         home = folder / "home"

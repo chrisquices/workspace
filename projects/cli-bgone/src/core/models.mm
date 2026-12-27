@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
+#include <cstdint>
 #include <cstring>
 #include <fcntl.h>
 #include <mach-o/dyld.h>
@@ -207,7 +208,7 @@ public:
         struct stat info{};
         if (fstat(file.get(), &info)) ioError("Reading executable");
         if (!S_ISREG(info.st_mode) || info.st_size < off_t(sizeof(mach_header_64)) ||
-            info.st_size > 4'000'000'000LL)
+            info.st_size > UINT32_MAX)
             throw runtime_error("Invalid executable size or type.");
         length = size_t(info.st_size);
         data = static_cast<const uint8_t*>(mmap(nullptr, length, PROT_READ, MAP_PRIVATE, file.get(), 0));

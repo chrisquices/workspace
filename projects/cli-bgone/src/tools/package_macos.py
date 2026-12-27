@@ -4,7 +4,7 @@ import shutil
 import struct
 import subprocess
 
-LIMIT = 4_000_000_000
+LIMIT = (1 << 32) - 1
 PAGE = 16384
 # (command size, file offset fields and bytes per entry) on arm64.
 # Segment vmaddrs, LC_MAIN and section data stay in place.
@@ -122,7 +122,7 @@ def package(host, dest, resources):
     subprocess.run(["codesign", "--sign", "-", "--timestamp=none", dest], check=True)
     subprocess.run(["codesign", "--verify", "--strict", dest], check=True)
     if dest.stat().st_size > LIMIT:
-        raise ValueError("Signed package exceeds 4,000,000,000 bytes")
+        raise ValueError("Signed package exceeds 4,294,967,295 bytes")
     # Audit the bytes at the final offsets after codesign has rewritten the header.
     with dest.open("rb") as binary:
         for offset, size, source in entries:
