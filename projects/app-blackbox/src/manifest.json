@@ -1,0 +1,132 @@
+{
+  "manifest_version": 3,
+  "name": "Blackbox",
+  "short_name": "Blackbox",
+  "description": "Blackbox Chrome extension.",
+  "version": "0.1.0",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
+  "permissions": [
+    "alarms",
+    "storage",
+    "sidePanel",
+    "unlimitedStorage",
+    "clipboardWrite",
+    "scripting",
+    "downloads",
+    "offscreen",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "https://*.pornhub.com/*",
+    "https://cloud.comfy.org/*",
+    "https://storage.googleapis.com/*",
+    "https://chatgpt.com/*",
+    "https://higgsfield.ai/*",
+    "https://web.whatsapp.com/*",
+    "https://*.tiktok.com/*",
+    "https://*.x.com/*",
+    "https://*.twitter.com/*",
+    "https://*.instagram.com/*",
+    "https://*.facebook.com/*",
+    "https://*.cdninstagram.com/*",
+    "https://*.fbcdn.net/*",
+    "https://*.tiktokcdn.com/*",
+    "https://*.tiktokcdn-us.com/*",
+    "https://*.tiktokcdn-eu.com/*",
+    "https://*.byteoversea.com/*",
+    "https://*.ibytedtos.com/*",
+    "https://www.youtube.com/*",
+    "https://youtube.com/*",
+    "https://*.googlevideo.com/*"
+  ],
+  "action": {
+    "default_title": "Blackbox"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.pornhub.com/*"],
+      "js": ["pornhub-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.youtube.com/*", "https://youtube.com/*"],
+      "js": ["youtube-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["whatsapp-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["whatsapp-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*.facebook.com/*"],
+      "js": ["facebook-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://*.facebook.com/*"],
+      "js": ["facebook-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*.tiktok.com/*"],
+      "js": ["tiktok-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://*.tiktok.com/*"],
+      "js": ["tiktok-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*.x.com/*", "https://*.twitter.com/*"],
+      "js": ["x-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://*.x.com/*", "https://*.twitter.com/*"],
+      "js": ["x-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://*.instagram.com/*"],
+      "js": ["instagram-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://*.instagram.com/*"],
+      "js": ["instagram-content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "toggle-sidepanel": {
+      "description": "Toggle Blackbox side panel",
+      "suggested_key": {
+        "mac": "Command+Shift+Period"
+      }
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}

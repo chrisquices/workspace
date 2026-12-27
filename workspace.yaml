@@ -2,6 +2,9 @@
 
 # Projects
 projects:
+  app-blackbox:
+    description: Customize the sites you visit, save media and follow accounts from your Chrome new tab.
+
   cli-bgone:
     description: Remove the background from one still image.
     commands:
