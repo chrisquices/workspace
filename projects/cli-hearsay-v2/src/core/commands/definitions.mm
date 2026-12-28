@@ -118,10 +118,16 @@ bool browser(const string& group) {
            group=="safari" || group=="firefox" || group=="arc";
 }
 const App* namedApp(const string& name) {
-    for (const auto& app : apps)
-        if (normalize(app.name)==name || std::find(app.aliases.begin(),app.aliases.end(),name)!=app.aliases.end())
-            return &app;
-    return nullptr;
+    static const auto byName=[] {
+        std::map<string,const App*> names;
+        for (const auto& app:apps) {
+            names.emplace(normalize(app.name),&app);
+            for (const auto& alias:app.aliases) names.emplace(alias,&app);
+        }
+        return names;
+    }();
+    auto found=byName.find(name);
+    return found==byName.end() ? nullptr : found->second;
 }
 
 string appGroup(const string& bundle) {

@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <fstream>
-#include <numeric>
+#include <Accelerate/Accelerate.h>
 #include <sstream>
 #include <unordered_map>
 
@@ -163,10 +163,34 @@ public:
     WordPiece tokenizer;
     Encoder encoder;
     std::span<const float> index;
+    std::unordered_map<string,size_t> catalogRows;
+    struct Recent { Tokens tokens; Embedding embedding; };
+    std::deque<Recent> recent;
+
+    // Reuse only BGE vectors. App focus, arguments, and candidate ranking
+    // are resolved again for every request, including repeated commands.
+    std::span<const float> lookup(const string& query, const Tokens& tokens, Json& diagnostics) {
+        if (auto it=catalogRows.find(query); it!=catalogRows.end()) {
+            if (!diagnostics.is_null()) diagnostics["embedding_source"]="catalog";
+            return index.subspan(it->second*width,width);
+        }
+        for (const auto& entry:recent) {
+            if (entry.tokens==tokens) {
+                if (!diagnostics.is_null()) diagnostics["embedding_source"]="recent";
+                return entry.embedding;
+            }
+        }
+        if (!diagnostics.is_null()) diagnostics["embedding_source"]="inference";
+        recent.push_front({tokens,encoder.embed(tokens)});
+        if (recent.size()>32) recent.pop_back();
+        return recent.front().embedding;
+    }
 
     explicit Impl(const Assets& assets) : tokenizer(assets.vocab), encoder(assets.bge) {
         size_t count=0;
-        for (const auto& def:definitions()) count+=def.phrases.size();
+        for (const auto& def:definitions())
+            for (const auto& phrase:def.phrases)
+                catalogRows.emplace(normalize(phrase),count++);
         if (count*sizeof(Embedding)!=assets.phrases.size() ||
             reinterpret_cast<uintptr_t>(assets.phrases.data())%alignof(float))
             throw std::runtime_error("Invalid phrase index");
@@ -190,7 +214,7 @@ void Semantic::select(Match& match,const string& query,const vector<size_t>& can
         if (diagnostics) match.diagnostics["rejected"]="command too long";
         return;
     }
-    auto embedding=s.encoder.embed(tokens);
+    auto embedding=s.lookup(query,tokens,match.diagnostics);
     auto encoded=diagnostics ? now() : 0;
 
     // Search the entire index, including bindings unavailable in this app.
@@ -211,7 +235,8 @@ void Semantic::select(Match& match,const string& query,const vector<size_t>& can
         for (const auto& phrase:defs[index].phrases) {
             auto row=rows.first<width>();
             rows=rows.subspan(width);
-            auto score=std::inner_product(row.begin(),row.end(),embedding.begin(),0.f);
+            float score;
+            vDSP_dotpr(row.data(),1,embedding.data(),1,&score,width);
             if (score>best.cosine) { best.cosine=score; best.phrase=&phrase; }
         }
         nearest=std::max(nearest,best.cosine);

@@ -104,7 +104,7 @@ def command_index(folder, index_inputs):
         indexer = folder / "precompute"
         link(indexer, index_inputs,
              ["-Wl,-dead_strip", "-L", MLX / "lib", "-lmlx", "-Wl,-rpath," + str(MLX / "lib")],
-             ["Foundation"])
+             ["Foundation", "Accelerate"])
         context = subprocess.check_output([indexer, BGE / "model.bin", BGE / "vocab.txt",
                                            folder / "phrases"], text=True)
         stamp.unlink(missing_ok=True)
