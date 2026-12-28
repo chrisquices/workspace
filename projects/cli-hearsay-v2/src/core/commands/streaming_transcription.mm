@@ -55,7 +55,6 @@ Zipformer::Zipformer(const Assets& assets) {
 }
 
 std::string Zipformer::decode(Stream& stream, std::span<const float> samples, bool final) const {
-    double started = now();
     if (!stream.handle) stream.handle.reset(SherpaOnnxCreateOnlineStream(recognizer.get()));
     auto handle = stream.handle.get();
     if (!handle) throw std::runtime_error("Cannot start the command recognizer");
@@ -75,7 +74,6 @@ std::string Zipformer::decode(Stream& stream, std::span<const float> samples, bo
     std::string text(result->text);
     for (char& c : text) c = char(std::tolower(static_cast<unsigned char>(c)));
     stream.samples += samples.size();
-    stream.seconds += now() - started;
     return text;
 }
 

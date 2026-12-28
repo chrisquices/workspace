@@ -56,9 +56,6 @@ struct Assets {
 
 using Run = int (*)(const std::string&, const Assets&, double startedAt, void (*releaseFiles)());
 
-}  // namespace hearsay
-
-namespace hearsay {
 
 using std::string;
 using std::vector;
@@ -84,7 +81,7 @@ struct Definition {
 struct Match {
     std::optional<Action> action;
     string normalized, example;
-    Json diagnostics = Json::object();
+    Json diagnostics;
 };
 
 const vector<Definition>& definitions();
@@ -93,6 +90,7 @@ string appGroup(const string& bundle);
 string appBundle(const string& name);
 string browserName(const string& bundle);
 struct App { string group, bundle, name; vector<string> aliases; };
+extern const vector<App> apps;
 extern const std::map<string,string> sites;
 bool browser(const string& group);
 const App* namedApp(const string& name);
@@ -110,10 +108,7 @@ public:
     static void buildIndex(Bytes bge, Bytes vocab, const string& destination);
 };
 Match matchCommand(const string& text, const string& bundle, Semantic& semantic,
-                   bool (*installed)(const string&));
-}  // namespace hearsay
-
-namespace hearsay {
+                   bool (*installed)(const string&), bool diagnostics);
 
 struct Focus {
     int pid = 0;
@@ -122,23 +117,18 @@ struct Focus {
 };
 Focus frontmost();
 bool appInstalled(const string& name);
-void requireAccessibility();
-void insertText(const string& text, const Focus& expected);
 
 // One controller per session, confined to the main dispatch queue.
 class Desktop {
     struct State;
     std::unique_ptr<State> state;
 public:
-    explicit Desktop(std::function<void(Json)> report);
+    Desktop(const Options& options, std::function<void(Json)> report);
     ~Desktop();
     void execute(Action action, Focus focus, int64_t turn);
     void cancel();
     Json status() const;
 };
-} // namespace hearsay
-
-namespace hearsay {
 
 // Only the inference queue touches the decoder. Each utterance has its
 // own beam, even if the next one begins while a final result is pending.
@@ -165,9 +155,6 @@ private:
         recognizer{nullptr, SherpaOnnxDestroyOnlineRecognizer};
 };
 
-} // namespace hearsay
-
-namespace hearsay {
 class Detector {
 public:
     using Frame = std::array<float, 512>;

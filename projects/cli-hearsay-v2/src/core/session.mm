@@ -111,9 +111,8 @@ class Session {
     string partial;
     uint64_t onsetGeneration=0;
 
-    Desktop desktop{[this](Json data) {
+    Desktop desktop{options,[this](Json data) {
         if (data.contains("error")) return errorEvent(data.at("error").get<string>(),data.value("turn",Turn{}));
-        if (!options.diagnostics) data.erase("execution_ms");
         emit(std::move(data));
     }};
 
@@ -123,7 +122,6 @@ class Session {
         if (input) dispatch_source_cancel(input);
         stop(false);
         inference.submit(^{
-            stream={};
             decoder.reset();
             detector.reset();
             semantic.reset();
@@ -197,14 +195,13 @@ class Session {
             transcript["recognized"]=bool(match.action);
             emit(std::move(transcript));
         }
-        if (current && !options.commands) return;
         Json event{{"event",match.action?"command_matched":"command_unrecognized"},{"text",text}};
         if (current) event["turn"]=current;
         if (match.action) {
             event.update(match.action->describe());
             event["method"]="semantic";
         }
-        if (options.diagnostics) {
+        if (options.diagnostics && !match.diagnostics.is_null()) {
             event["matching_ms"]=matchingSeconds*1000;
             event["normalized"]=match.normalized;
             event["diagnostics"]=match.diagnostics;
@@ -213,9 +210,7 @@ class Session {
         emit(event);
         if (!execute || !match.action) return;
         const Action& action=*match.action;
-        if (action.kind==Kind::Stop) {
-            ++commandGeneration;
-        }
+        if (action.kind==Kind::Stop) ++commandGeneration;
         Json startedEvent{{"event","command_started"},{"command",action.id}};
         if (current) startedEvent["turn"]=current;
         emit(startedEvent);
@@ -232,11 +227,12 @@ class Session {
     void recognize(string text, bool execute, Turn current=0, Json transcript=Json::object()) {
         const auto focus=frontmost();
         auto ticket=commandGeneration;
+        bool diagnostics=options.diagnostics;
         inference.submit(^{
             try {
-                double began=now();
-                auto match=matchCommand(text,focus.bundle,*semantic,appInstalled);
-                double seconds=now()-began;
+                double began=diagnostics ? now() : 0;
+                auto match=matchCommand(text,focus.bundle,*semantic,appInstalled,diagnostics);
+                double seconds=diagnostics ? now()-began : 0;
                 dispatch_async(dispatch_get_main_queue(),^{
                     if (!execute || (!quitting && options.commands && ticket==commandGeneration))
                         completeMatch(match,text,focus,execute,current,seconds,transcript);
@@ -297,31 +293,27 @@ class Session {
 
     void listen() {
         auto generation=microphoneGeneration;
-        auto began=now();
+        auto began=options.diagnostics ? now() : 0;
         inference.submit(^{
-            @autoreleasepool {
-                try {
-                    if (!detector) detector=std::make_unique<Detector>(assets.silero);
-                    if (!decoder) decoder=std::make_unique<Zipformer>(assets);
-                    detector->reset();
-                    stream={};
-                    dispatch_async(dispatch_get_main_queue(),^{
-                        if (generation!=microphoneGeneration) return;
-                        requesting=false;
-                        try {
-                            audio.open();
-                            listening=true;
-                            Json event{{"event","listening"},{"echo_cancellation",audio.echoCancellation()}};
-                            if (options.diagnostics) event["mic_input_start_ms"]=(now()-began)*1000;
-                            emit(std::move(event));
-                        } catch (const std::exception& e) { audioFailure(e.what()); }
-                    });
-                } catch (const std::exception& e) {
-                    string reason=e.what();
-                    dispatch_async(dispatch_get_main_queue(),^{
-                        if (generation==microphoneGeneration) audioFailure(reason);
-                    });
-                }
+            try {
+                if (!detector) detector=std::make_unique<Detector>(assets.silero);
+                if (!decoder) decoder=std::make_unique<Zipformer>(assets);
+                dispatch_async(dispatch_get_main_queue(),^{
+                    if (generation!=microphoneGeneration) return;
+                    requesting=false;
+                    try {
+                        audio.open();
+                        listening=true;
+                        Json event{{"event","listening"},{"echo_cancellation",audio.echoCancellation()}};
+                        if (began && options.diagnostics) event["mic_input_start_ms"]=(now()-began)*1000;
+                        emit(std::move(event));
+                    } catch (const std::exception& e) { audioFailure(e.what()); }
+                });
+            } catch (const std::exception& e) {
+                string reason=e.what();
+                dispatch_async(dispatch_get_main_queue(),^{
+                    if (generation==microphoneGeneration) audioFailure(reason);
+                });
             }
         });
     }
@@ -352,6 +344,7 @@ class Session {
         audio.close();
         inference.submit(^{
             stream={};
+            partial.clear();
             if (detector) detector->reset();
         });
         if (notify) state("idle");
@@ -366,58 +359,58 @@ class Session {
         if (!listening) return;
         auto generation=microphoneGeneration;
         auto ticket=commandGeneration;
+        bool diagnostics=options.diagnostics;
         int threshold=options.silenceMs;
         inference.submit(^{
-            @autoreleasepool {
-                try {
-                    auto signal=detector->process(frame,threshold);
-                    if (signal==Detector::Action::started) {
-                        ++turn;
-                        onsetGeneration=ticket;
-                        partial.clear();
-                        stream={};
-                    }
-                    bool final=signal==Detector::Action::ended;
-                    if (!detector->recording() && !final) return;
-                    auto current=turn;
-                    if (signal!=Detector::Action::none) {
-                        dispatch_async(dispatch_get_main_queue(),^{
-                            if (generation==microphoneGeneration)
-                                emit({{"event",final?"speech_ended":"speech_started"},{"turn",current}});
-                        });
-                    }
-                    size_t chunk=stream.samples ? Zipformer::stride : Zipformer::firstChunk;
-                    if (!final && detector->buffered()<chunk) return;
-                    auto samples=detector->takeAudio();
-                    double began=now();
-                    auto text=decoder->decode(stream,samples,final);
-                    double elapsed=(now()-began)*1000;
-                    if (!final && (text.empty() || text==partial)) return;
-                    partial=text;
-                    double total=stream.seconds*1000;
-                    size_t duration=stream.samples/16;
-                    auto original=onsetGeneration;
+            try {
+                auto signal=detector->process(frame,threshold);
+                if (signal==Detector::Action::started) {
+                    ++turn;
+                    onsetGeneration=ticket;
+                    partial.clear();
+                    stream={};
+                }
+                bool final=signal==Detector::Action::ended;
+                if (!detector->recording() && !final) return;
+                auto current=turn;
+                if (signal!=Detector::Action::none) {
                     dispatch_async(dispatch_get_main_queue(),^{
-                        if (generation!=microphoneGeneration) return;
-                        Json event{{"event",final?"transcript_final":"transcript_partial"},
-                                   {"turn",current},{"text",text}};
-                        if (options.diagnostics) {
-                            event["transcriber"]="zipformer";
-                            event["transcription_ms"]=elapsed;
-                            event["zipformer_ms"]=total;
-                            event["audio_ms"]=duration;
-                        }
-                        if (final && options.commands && original==commandGeneration && !text.empty()) {
-                            try { recognize(text,true,current,event); }
-                            catch (const std::exception& e) { errorEvent(e.what(),current); }
-                        } else emit(std::move(event));
-                    });
-                } catch (const std::exception& e) {
-                    string reason=e.what();
-                    dispatch_async(dispatch_get_main_queue(),^{
-                        if (generation==microphoneGeneration) audioFailure(reason);
+                        if (generation==microphoneGeneration)
+                            emit({{"event",final?"speech_ended":"speech_started"},{"turn",current}});
                     });
                 }
+                size_t chunk=stream.samples ? Zipformer::stride : Zipformer::firstChunk;
+                if (!final && detector->buffered()<chunk) return;
+                auto samples=detector->takeAudio();
+                double began=diagnostics ? now() : 0;
+                auto text=decoder->decode(stream,samples,final);
+                double seconds=diagnostics ? now()-began : 0;
+                stream.seconds+=seconds;
+                if (!final && (text.empty() || text==partial)) return;
+                partial=text;
+                double total=stream.seconds*1000;
+                size_t duration=stream.samples/16;
+                auto original=onsetGeneration;
+                dispatch_async(dispatch_get_main_queue(),^{
+                    if (generation!=microphoneGeneration) return;
+                    Json event{{"event",final?"transcript_final":"transcript_partial"},
+                               {"turn",current},{"text",text}};
+                    if (diagnostics && options.diagnostics) {
+                        event["transcriber"]="zipformer";
+                        event["transcription_ms"]=seconds*1000;
+                        event["zipformer_ms"]=total;
+                        event["audio_ms"]=duration;
+                    }
+                    if (final && options.commands && original==commandGeneration && !text.empty()) {
+                        try { recognize(text,true,current,event); }
+                        catch (const std::exception& e) { errorEvent(e.what(),current); }
+                    } else emit(std::move(event));
+                });
+            } catch (const std::exception& e) {
+                string reason=e.what();
+                dispatch_async(dispatch_get_main_queue(),^{
+                    if (generation==microphoneGeneration) audioFailure(reason);
+                });
             }
         });
     }

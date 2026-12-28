@@ -10,14 +10,22 @@ namespace mx = mlx::core;
 // MLX Audio Silero v6, 16 kHz branch. Each step consumes 512 new samples
 // and the preceding 64, then produces one probability and one recurrent state.
 class Detector::Silero {
-    std::map<string,mx::array> weights;
+    using Weights = std::map<string,mx::array>;
+    struct Convolution {
+        mx::array kernel, bias;
+        int stride;
+        Convolution(const Weights& w, const string& name, int step)
+            : kernel(w.at(name+".weight")), bias(w.at(name+".bias")), stride(step) {}
+    };
+    mx::array stft, inputWeights, recurrentWeights, bias;
+    std::array<Convolution,4> layers;
+    Convolution output;
     std::array<float,64> context{};
     mx::array hidden = mx::zeros({1,128});
     mx::array cell = mx::zeros({1,128});
 
-    const mx::array& weight(const string& key) const { return weights.at("vad_16k." + key); }
-public:
-    explicit Silero(Bytes data) {
+    static Weights load(Bytes data) {
+        Weights weights;
         uint64_t length;
         if (data.size()<sizeof(length)) throw std::runtime_error("Missing Silero header");
         std::memcpy(&length,data.data(),sizeof(length));
@@ -40,6 +48,20 @@ public:
             weights.try_emplace(name,reinterpret_cast<const float*>(data.data()+offsets[0]),
                                 mx::Shape(shape.begin(),shape.end()),mx::float32);
         }
+        return weights;
+    }
+
+    explicit Silero(const Weights& w)
+        : stft(w.at("vad_16k.stft_conv.weight")),
+          inputWeights(mx::transpose(w.at("vad_16k.lstm.Wx"))),
+          recurrentWeights(mx::transpose(w.at("vad_16k.lstm.Wh"))),
+          bias(w.at("vad_16k.lstm.bias")),
+          layers{{{w,"vad_16k.conv1",1}, {w,"vad_16k.conv2",2},
+                  {w,"vad_16k.conv3",2}, {w,"vad_16k.conv4",1}}},
+          output(w,"vad_16k.final_conv",1) {}
+
+public:
+    explicit Silero(Bytes data) : Silero(load(data)) {
         score(Frame{});
         reset();
     }
@@ -55,20 +77,18 @@ public:
         std::copy_n(frame.rbegin()+1,64,window.begin()+576);
         std::copy_n(frame.end()-64,64,context.begin());
         auto input=mx::array(window.data(),{1,640,1},mx::float32);
-        auto parts=mx::split(mx::conv1d(input,weight("stft_conv.weight"),128),2,2);
+        auto parts=mx::split(mx::conv1d(input,stft,128),2,2);
         auto x=mx::sqrt(mx::square(parts[0])+mx::square(parts[1]));
-        for (int i=1;i<=4;++i) {
-            auto key="conv"+std::to_string(i);
-            int stride=i==2 || i==3 ? 2 : 1;
-            x=mx::maximum(mx::conv1d(x,weight(key+".weight"),stride,1)+weight(key+".bias"),mx::array(0.f));
-        }
-        auto gates=mx::matmul(mx::reshape(x,{1,128}),mx::transpose(weight("lstm.Wx")))
-                  +mx::matmul(hidden,mx::transpose(weight("lstm.Wh")))+weight("lstm.bias");
+        const mx::array zero(0.f);
+        for (const auto& layer:layers)
+            x=mx::maximum(mx::conv1d(x,layer.kernel,layer.stride,1)+layer.bias,zero);
+        auto gates=mx::matmul(mx::reshape(x,{1,128}),inputWeights)
+                  +mx::matmul(hidden,recurrentWeights)+bias;
         auto g=mx::split(gates,4,1);
         cell=mx::sigmoid(g[1])*cell+mx::sigmoid(g[0])*mx::tanh(g[2]);
         hidden=mx::sigmoid(g[3])*mx::tanh(cell);
-        auto logits=mx::conv1d(mx::reshape(mx::maximum(hidden,mx::array(0.f)),{1,1,128}),
-                               weight("final_conv.weight"))+weight("final_conv.bias");
+        auto logits=mx::conv1d(mx::reshape(mx::maximum(hidden,zero),{1,1,128}),
+                               output.kernel)+output.bias;
         auto probability=mx::sigmoid(logits);
         mx::eval(probability,hidden,cell);
         return probability.item<float>();

@@ -103,7 +103,7 @@ string chord(const string& request) {
 
 // App bindings are resolved before inference. More specific bindings replace
 // a general binding with the same ID, without changing the language model.
-vector<size_t> bindings(const string& app) {
+vector<size_t> buildBindings(const string& app) {
     static const std::set<string> common{
         "control","applications","windows","desktops","system","files","screenshots","websites",
         "clipboard","keyboard","navigation","mouse","media","editing","search","scrolling"
@@ -135,6 +135,17 @@ vector<size_t> bindings(const string& app) {
     if (!app.empty()) include(app);
     std::reverse(result.begin(),result.end());
     return result;
+}
+
+const vector<size_t>& bindings(const string& group) {
+    static const auto byGroup=[] {
+        std::map<string,vector<size_t>> table;
+        table.emplace("",buildBindings(""));
+        for (const auto& app:apps)
+            if (!table.contains(app.group)) table.emplace(app.group,buildBindings(app.group));
+        return table;
+    }();
+    return byGroup.at(group);
 }
 
 // These fields supply concrete values only. They never return an Action.
@@ -460,8 +471,9 @@ std::optional<Action> commandBinding(const string& id,const string& bundle) {
 }
 
 Match matchCommand(const string& text,const string& bundle,Semantic& semantic,
-                   bool (*installed)(const string&)) {
+                   bool (*installed)(const string&),bool diagnostics) {
     Match match;
+    if (diagnostics) match.diagnostics=Json::object();
     const string raw=strip(text);
     match.normalized=normalize(raw);
     if (match.normalized.empty()) return match;
@@ -482,7 +494,7 @@ Match matchCommand(const string& text,const string& bundle,Semantic& semantic,
     semantic.select(match,args.query.empty()?match.normalized:args.query,candidates);
     if (!match.action) return match;
     auto reject=[&](const char* reason) {
-        match.diagnostics["rejected"]=reason;
+        if (diagnostics) match.diagnostics["rejected"]=reason;
         match.action.reset();
     };
     auto& action=*match.action;

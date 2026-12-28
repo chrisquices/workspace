@@ -228,7 +228,7 @@ Focus frontmost() {
     auto app=NSWorkspace.sharedWorkspace.frontmostApplication;
     return {app.processIdentifier,utf8(app.bundleIdentifier)};
 }
-void requireAccessibility() {
+static void requireAccessibility() {
     if (AXIsProcessTrusted()) return;
     static bool asked=false;
     if (!asked) {
@@ -237,7 +237,7 @@ void requireAccessibility() {
     }
     throw runtime_error("Enable Accessibility for the process launching HearSay in System Settings, then retry.");
 }
-void insertText(const string& text,const Focus& expected) {
+static void insertText(const string& text,const Focus& expected) {
     if (text.empty()) return;
     requireAccessibility();
     if (expected.pid<=0 || frontmost()!=expected) throw runtime_error("Focus changed before text insertion.");
@@ -288,7 +288,8 @@ struct Desktop::State {
     dispatch_source_t timer=nullptr;
     uint64_t generation=0;
     int repetitions=0;
-    explicit State(std::function<void(Json)> f):report(std::move(f)) {}
+    const Options& options;
+    State(const Options& config, std::function<void(Json)> f):report(std::move(f)), options(config) {}
 
     void event(const char* name,const Action& action,int64_t turn,Json extra=Json::object()) {
         extra["event"]=name;
@@ -297,7 +298,9 @@ struct Desktop::State {
         report(std::move(extra));
     }
     void finished(const Action& action,int64_t turn,double start) {
-        event("command_finished",action,turn,{{"execution_ms",(now()-start)*1000}});
+        Json extra=Json::object();
+        if (options.diagnostics && start) extra["execution_ms"]=(now()-start)*1000;
+        event("command_finished",action,turn,std::move(extra));
     }
     void clear() {
         ++generation;
@@ -512,7 +515,7 @@ struct Desktop::State {
         event("command_progress",*active,activeTurn,status());
     }
     void execute(Action act,Focus focus,int64_t turn) {
-        auto start=now();
+        auto start=options.diagnostics ? now() : 0;
         if (act.kind==Kind::Stop || act.kind==Kind::Pause || act.kind==Kind::Resume ||
             act.kind==Kind::Speed || act.kind==Kind::Reverse || act.kind==Kind::Extend) {
             control(act);
@@ -567,7 +570,8 @@ struct Desktop::State {
         finished(act,turn,start);
     }
 };
-Desktop::Desktop(std::function<void(Json)> report):state(std::make_unique<State>(std::move(report))) {}
+Desktop::Desktop(const Options& options,std::function<void(Json)> report)
+    : state(std::make_unique<State>(options,std::move(report))) {}
 Desktop::~Desktop()=default;
 void Desktop::execute(Action action,Focus focus,int64_t turn) { state->execute(std::move(action),focus,turn); }
 void Desktop::cancel() { state->cancel(); }
