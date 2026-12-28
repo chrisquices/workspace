@@ -94,6 +94,8 @@ class Session {
     Options options;
     Assets assets;
     double started;
+    double runtimeLoaded;
+    double microphoneOpenMs=0;
     void (*releaseFiles)();
     InferenceWorker inference;
     dispatch_source_t input = nullptr, interruptSignal = nullptr, terminateSignal = nullptr;
@@ -179,7 +181,12 @@ class Session {
             data["commands-decoder"]=Zipformer::method;
             data["commands-beam-width"]=Zipformer::paths;
         }
-        if (name=="ready" && options.diagnostics) data["startup_ms"]=(now()-started)*1000;
+        if (name=="ready" && options.diagnostics) {
+            auto ready=now();
+            data["startup_ms"]=(ready-started)*1000;
+            data["runtime_load_ms"]=(runtimeLoaded-started)*1000;
+            data["session_init_ms"]=(ready-runtimeLoaded)*1000;
+        }
         emit(std::move(data));
     }
 
@@ -296,18 +303,25 @@ class Session {
         auto began=options.diagnostics ? now() : 0;
         inference.submit(^{
             try {
+                double vadStart=began ? now() : 0;
                 if (!detector) detector=std::make_unique<Detector>(assets.silero);
+                double zipStart=began ? now() : 0;
                 if (!decoder) decoder=std::make_unique<Zipformer>(assets);
+                double loaded=began ? now() : 0;
+                // The main queue finishes opening the input before this block
+                // can run. A failed or cancelled open invalidates the generation.
                 dispatch_async(dispatch_get_main_queue(),^{
                     if (generation!=microphoneGeneration) return;
                     requesting=false;
-                    try {
-                        audio.open();
-                        listening=true;
-                        Json event{{"event","listening"},{"echo_cancellation",audio.echoCancellation()}};
-                        if (began && options.diagnostics) event["mic_input_start_ms"]=(now()-began)*1000;
-                        emit(std::move(event));
-                    } catch (const std::exception& e) { audioFailure(e.what()); }
+                    listening=true;
+                    Json event{{"event","listening"},{"echo_cancellation",audio.echoCancellation()}};
+                    if (began && options.diagnostics) {
+                        event["mic_input_start_ms"]=(now()-began)*1000;
+                        event["mic_input_open_ms"]=microphoneOpenMs;
+                        event["silero_init_ms"]=(zipStart-vadStart)*1000;
+                        event["zipformer_init_ms"]=(loaded-zipStart)*1000;
+                    }
+                    emit(std::move(event));
                 });
             } catch (const std::exception& e) {
                 string reason=e.what();
@@ -316,6 +330,10 @@ class Session {
                 });
             }
         });
+        try {
+            audio.open();
+            if (began) microphoneOpenMs=(now()-began)*1000;
+        } catch (const std::exception& e) { audioFailure(e.what()); }
     }
 
     void start() {
@@ -425,7 +443,7 @@ class Session {
 
 public:
     Session(const Options& config, Assets data, double time, void (*release)())
-        : options(config), assets(data), started(time), releaseFiles(release) {}
+        : options(config), assets(data), started(time), runtimeLoaded(config.diagnostics ? now() : 0), releaseFiles(release) {}
 
     void launch() {
         interruptSignal = onSignal(SIGINT);
