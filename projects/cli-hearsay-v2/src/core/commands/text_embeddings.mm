@@ -149,10 +149,15 @@ void Semantic::buildIndex(Bytes bge, Bytes vocab, const string& destination) {
     WordPiece tokenizer(vocab);
     std::ofstream out(destination,std::ios::binary);
     out.exceptions(std::ios::failbit | std::ios::badbit);
+    // App-specific bindings share phrases. Preserve the original row order
+    // so runtime lookups still align with every definition.
+    std::map<Tokens,Embedding> embeddings;
     for (const auto& def:definitions()) {
         if (def.phrases.empty()) throw std::runtime_error("No examples for "+def.action.id);
         for (const auto& example:def.phrases) {
-            auto embedding=encoder.embed(tokenizer.encode(normalize(example)));
+            auto [row,inserted]=embeddings.try_emplace(tokenizer.encode(normalize(example)));
+            if (inserted) row->second=encoder.embed(row->first);
+            const auto& embedding=row->second;
             out.write(reinterpret_cast<const char*>(embedding.data()),sizeof(embedding));
         }
     }
@@ -163,16 +168,22 @@ public:
     WordPiece tokenizer;
     Encoder encoder;
     std::span<const float> index;
-    std::unordered_map<string,size_t> catalogRows;
+    // Logistic regression on normalized BGE vectors. The final float is the bias.
+    std::array<float,width+1> classifier;
+    struct Phrase {
+        std::optional<size_t> row;
+        vector<size_t> bindings;
+    };
+    std::unordered_map<string,Phrase> catalogRows;
     struct Recent { Tokens tokens; Embedding embedding; };
     std::deque<Recent> recent;
 
     // Reuse only BGE vectors. App focus, arguments, and candidate ranking
     // are resolved again for every request, including repeated commands.
     std::span<const float> lookup(const string& query, const Tokens& tokens, Json& diagnostics) {
-        if (auto it=catalogRows.find(query); it!=catalogRows.end()) {
+        if (auto it=catalogRows.find(query); it!=catalogRows.end() && it->second.row) {
             if (!diagnostics.is_null()) diagnostics["embedding_source"]="catalog";
-            return index.subspan(it->second*width,width);
+            return index.subspan(*it->second.row*width,width);
         }
         for (const auto& entry:recent) {
             if (entry.tokens==tokens) {
@@ -187,10 +198,23 @@ public:
     }
 
     explicit Impl(const Assets& assets) : tokenizer(assets.vocab), encoder(assets.bge) {
+        if (assets.classifier.size()!=sizeof(classifier))
+            throw std::runtime_error("Invalid command classifier size");
+        std::memcpy(classifier.data(),assets.classifier.data(),sizeof(classifier));
+        if (!std::all_of(classifier.begin(),classifier.end(),[](float x){return std::isfinite(x);}))
+            throw std::runtime_error("Invalid command classifier weights");
         size_t count=0;
-        for (const auto& def:definitions())
-            for (const auto& phrase:def.phrases)
-                catalogRows.emplace(normalize(phrase),count++);
+        const auto& defs=definitions();
+        for (size_t i=0;i<defs.size();++i) {
+            for (const auto& phrase:defs[i].phrases) {
+                auto& entry=catalogRows[normalize(phrase)];
+                if (!entry.row) entry.row=count;
+                ++count;
+                entry.bindings.push_back(i);
+            }
+            for (const auto& alias:defs[i].exactOnly)
+                catalogRows[normalize(alias)].bindings.push_back(i);
+        }
         if (count*sizeof(Embedding)!=assets.phrases.size() ||
             reinterpret_cast<uintptr_t>(assets.phrases.data())%alignof(float))
             throw std::runtime_error("Invalid phrase index");
@@ -208,6 +232,20 @@ void Semantic::select(Match& match,const string& query,const vector<size_t>& can
     if (candidates.empty() || query.empty()) return;
     auto& s=*impl;
     bool diagnostics=!match.diagnostics.is_null();
+    // Use the whole utterance, before argument extraction replaces words with slots.
+    // Candidate order gives the focused app precedence over general shortcuts.
+    if (auto it=s.catalogRows.find(match.normalized);it!=s.catalogRows.end()) {
+        const auto& bindings=it->second.bindings;
+        for (size_t i:candidates) {
+            if (std::find(bindings.begin(),bindings.end(),i)==bindings.end()) continue;
+            match.action=definitions()[i].action;
+            match.example=match.normalized;
+            match.exact=true;
+            return;
+        }
+        if (diagnostics) match.diagnostics["rejected"]="phrase unavailable here";
+        return;
+    }
     auto start=diagnostics ? now() : 0;
     auto tokens=s.tokenizer.encode(query);
     if (tokens.size()>256) {
@@ -215,7 +253,18 @@ void Semantic::select(Match& match,const string& query,const vector<size_t>& can
         return;
     }
     auto embedding=s.lookup(query,tokens,match.diagnostics);
-    auto encoded=diagnostics ? now() : 0;
+    float logit;
+    vDSP_dotpr(embedding.data(),1,s.classifier.data(),1,&logit,width);
+    logit+=s.classifier.back();
+    if (diagnostics) {
+        match.diagnostics["query"]=query;
+        match.diagnostics["embedding_ms"]=(now()-start)*1000;
+        match.diagnostics["command_logit"]=logit;
+    }
+    if (!(logit>=0)) {
+        if (diagnostics) match.diagnostics["rejected"]="not a command";
+        return;
+    }
 
     // Search the entire index, including bindings unavailable in this app.
     // If a different app owns the nearest intent, don't silently substitute
@@ -262,8 +311,6 @@ void Semantic::select(Match& match,const string& query,const vector<size_t>& can
     if (diagnostics) {
         const double margin=top.size()>1 ? best.cosine-top[1].cosine : best.cosine;
         auto& info=match.diagnostics;
-        info["query"]=query;
-        info["embedding_ms"]=(encoded-start)*1000;
         info["nearest"]=action.id;
         info["cosine"]=best.cosine;
         info["margin"]=margin;
@@ -276,6 +323,10 @@ void Semantic::select(Match& match,const string& query,const vector<size_t>& can
     if (best.cosine<.82f || nearest>best.cosine+.001f) {
         if (diagnostics) match.diagnostics["rejected"]=best.cosine<.82f
             ? "weak embedding" : "nearest action unavailable here";
+        return;
+    }
+    if (!defs[best.index].semantic) {
+        if (diagnostics) match.diagnostics["rejected"]="exact phrase required";
         return;
     }
     match.action=action;

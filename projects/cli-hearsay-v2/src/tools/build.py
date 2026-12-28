@@ -153,6 +153,7 @@ def build():
             "bge": BGE / "model.bin",
             "vocab": BGE / "vocab.txt",
             "phrases": CACHE / "phrases",
+            "classifier": BGE / "command-classifier.bin",
             "zip.encoder": ZIP / "encoder.onnx",
             "zip.decoder": ZIP / "decoder.onnx",
             "zip.joiner": ZIP / "joiner.onnx",

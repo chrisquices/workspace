@@ -98,6 +98,7 @@ string chord(const string& request) {
             out+=key;
         }
     }
+    if (out=="cmd+ctrl+q" || out=="ctrl+cmd+q") return {};
     return out;
 }
 
@@ -149,7 +150,6 @@ const vector<size_t>& bindings(const string& group) {
 }
 
 // These fields supply concrete values only. They never return an Action.
-// Select the intent with the models even for a one-word or verbatim request.
 struct Arguments {
     string query, target, url, keys, text, engine;
     const App* named=nullptr;
@@ -265,7 +265,7 @@ void entities(const string& raw,Arguments& args) {
         if (!siteOnly) {
             if (auto app=namedApp(name)) {
                 args.named=app;
-                args.bareChrome=(q=="chrome" || q=="chrome chrome");
+                args.bareChrome=(q=="chrome" || q=="open chrome" || q=="chrome chrome");
                 if (args.bareChrome) q.clear();
                 else q.resize(i);
                 q+=normalize(app->name);
@@ -477,9 +477,49 @@ Match matchCommand(const string& text,const string& bundle,Semantic& semantic,
     const string raw=strip(text);
     match.normalized=normalize(raw);
     if (match.normalized.empty()) return match;
+    if (match.normalized=="quit") {
+        if (diagnostics) match.diagnostics["rejected"]="say quit current or name an app";
+        return match;
+    }
     Arguments args;
     args.query=match.normalized;
-    bool valid=extract(raw,args);
+    auto reject=[&](const char* reason) {
+        if (diagnostics) match.diagnostics["rejected"]=reason;
+        match.action.reset();
+    };
+    if (!extract(raw,args)) {
+        reject("incompatible command arguments");
+        return match;
+    }
+    // Reject only conditions independent of the selected action here.
+    // Literal text and search payloads may legitimately contain these words.
+    auto tokens=args.text.empty() ? words(match.normalized) : vector<string>{};
+    auto has=[&](std::initializer_list<std::string_view> values) {
+        return std::any_of(tokens.begin(),tokens.end(),[&](const auto& word){return among(word,values);});
+    };
+    if (args.text.empty()) {
+        // Keep removed power commands from falling through to a similar action such as Sleep.
+        if (has({"lock","restart","restarted","reboot","shutdown"}) ||
+            match.normalized.find("shut down")!=string::npos || match.normalized.find("power off")!=string::npos ||
+            (match.normalized.find("turn off")!=string::npos && has({"mac","macbook","computer"}))) {
+            reject("unsupported system action");
+            return match;
+        }
+        // Relevance alone cannot distinguish questions about an action
+        // from requests, or authorize a larger scope than the user named.
+        if (among(tokens.front(),{"i","we","they","you","he","she","is","are","was","does","did",
+                                  "want","should","would","could","can","what","why","where","when","which","who"}) ||
+            match.normalized.starts_with("do i ") || match.normalized.starts_with("next time ") ||
+            has({"not","dont","never","no","cannot","cant","wont","wouldnt","shouldnt","how","if","unless",
+                 "instead","except","then","already","later","tomorrow","yesterday","but"})) {
+            reject("not a direct request");
+            return match;
+        }
+        if (has({"faster","fast","quickly"}) && has({"slower","slow","slowly"})) {
+            reject("conflicting speeds");
+            return match;
+        }
+    }
     auto scope=args.destination ? args.destination->group : appGroup(bundle);
     auto candidates=bindings(scope);
     // Only allow the named app or website as a destination. Other intents
@@ -493,26 +533,8 @@ Match matchCommand(const string& text,const string& bundle,Semantic& semantic,
     });
     semantic.select(match,args.query.empty()?match.normalized:args.query,candidates);
     if (!match.action) return match;
-    auto reject=[&](const char* reason) {
-        if (diagnostics) match.diagnostics["rejected"]=reason;
-        match.action.reset();
-    };
     auto& action=*match.action;
     if (args.text.empty()) {
-        // Relevance alone cannot distinguish questions about an action
-        // from requests, or authorize a larger scope than the user named.
-        auto tokens=words(match.normalized);
-        auto has=[&](std::initializer_list<std::string_view> values) {
-            return std::any_of(tokens.begin(),tokens.end(),[&](const auto& word){return among(word,values);});
-        };
-        if (among(tokens.front(),{"i","we","they","you","he","she","is","are","was","does","did",
-                                  "want","should","would","could","can","what","why","where","when","which","who"}) ||
-            match.normalized.starts_with("do i ") || match.normalized.starts_with("next time ") ||
-            has({"not","dont","never","no","cannot","cant","wont","wouldnt","shouldnt","how","if","unless",
-                 "instead","except","then","already","later","tomorrow","yesterday","but"})) {
-            reject("not a direct request");
-            return match;
-        }
         auto example=words(normalize(match.example));
         for (string modifier:{"and","or","without"}) {
             if (std::count(tokens.begin(),tokens.end(),modifier)>std::count(example.begin(),example.end(),modifier)) {
@@ -532,12 +554,8 @@ Match matchCommand(const string& text,const string& bundle,Semantic& semantic,
             reject("incompatible tab scope");
             return match;
         }
-        if (has({"faster","fast","quickly"}) && has({"slower","slow","slowly"})) {
-            reject("conflicting speeds");
-            return match;
-        }
     }
-    if (!valid || !applyArguments(action,args,installed)) reject("incompatible command arguments");
+    if (!applyArguments(action,args,installed)) reject("incompatible command arguments");
     return match;
 }
 } // namespace hearsay

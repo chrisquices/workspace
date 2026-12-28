@@ -50,7 +50,7 @@ struct Options {
 using Bytes = std::span<const std::byte>;
 
 struct Assets {
-    Bytes silero, bge, vocab, phrases;
+    Bytes silero, bge, vocab, phrases, classifier;
     Bytes zipEncoder, zipDecoder, zipJoiner, zipTokens, zipHints;
 };
 
@@ -77,10 +77,13 @@ struct Action {
 struct Definition {
     Action action;
     vector<string> phrases;
+    bool semantic=true;
+    vector<string> exactOnly;
 };
 struct Match {
     std::optional<Action> action;
     string normalized, example;
+    bool exact=false;
     Json diagnostics;
 };
 

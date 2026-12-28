@@ -206,7 +206,7 @@ class Session {
         if (current) event["turn"]=current;
         if (match.action) {
             event.update(match.action->describe());
-            event["method"]="semantic";
+            event["method"]=match.exact?"exact":"semantic";
         }
         if (options.diagnostics && !match.diagnostics.is_null()) {
             event["matching_ms"]=matchingSeconds*1000;

@@ -330,7 +330,7 @@ struct Desktop::State {
     void remember(const Action& act,Focus focus) {
         // Only operations with a useful repeat or inverse participate in history.
         if (act.kind==Kind::QuitApp || act.kind==Kind::Menu || act.kind==Kind::Type ||
-            act.kind==Kind::Window || act.id=="app.quit" || act.id=="system.lock" ||
+            act.kind==Kind::Window || act.id=="app.quit" ||
             act.id=="finder.trash" || act.kind==Kind::Click) {
             last.reset();
             return;
@@ -416,8 +416,20 @@ struct Desktop::State {
             case Kind::Shortcut: shortcut(act.value); break;
             case Kind::Menu: menuAction(focus.pid,act.value); break;
             case Kind::Click: click(act.value); break;
-            case Kind::Window: press(attribute(focusedWindow(focus.pid),
-                act.value=="zoom"?kAXZoomButtonAttribute:kAXCloseButtonAttribute)); break;
+            case Kind::Window: {
+                id window=focusedWindow(focus.pid);
+                if (act.value=="close" || act.value=="zoom") {
+                    press(attribute(window,act.value=="zoom"?kAXZoomButtonAttribute:kAXCloseButtonAttribute));
+                    break;
+                }
+                if (act.value!="fullscreen" && act.value!="exitFullscreen")
+                    throw runtime_error("Unsupported window action");
+                auto element=(__bridge AXUIElementRef)window;
+                auto desired=act.value=="fullscreen" ? kCFBooleanTrue : kCFBooleanFalse;
+                if (AXUIElementSetAttributeValue(element,CFSTR("AXFullScreen"),desired)!=kAXErrorSuccess)
+                    throw runtime_error("Cannot set fullscreen for this window");
+                break;
+            }
             case Kind::Media: media(act.value); break;
             case Kind::Type: insertText(act.value,focus); break;
             case Kind::Scroll: {

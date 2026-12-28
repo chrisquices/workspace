@@ -33,7 +33,7 @@
 
 ## 1. What is HearSay V2?
 
-HearSay V2 transcribes speech locally with streaming Zipformer and detects speech with Silero. BGE matches commands against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
+HearSay V2 transcribes speech locally with streaming Zipformer and detects speech with Silero. Whole phrases match the active app’s bindings first. For other wording, a classifier checks the BGE embedding for command intent before matching against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
 
 ---
 
@@ -115,7 +115,7 @@ Print the CLI contract as JSON.
 ./dist/hearsay-v2 \
     --enable-commands true \
     --enable-diagnostics true \
-    --commands-silence-ms 256
+    --commands-silence-ms 192
 ```
 
 </details>
