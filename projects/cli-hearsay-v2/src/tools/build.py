@@ -1,17 +1,20 @@
 """Build a self-contained arm64 Mach-O with the checkpoints in signed LC_NOTE data."""
 from concurrent.futures import ThreadPoolExecutor
+import fcntl
+import hashlib
 import json
 from pathlib import Path
 import platform
 import subprocess
 import tempfile
 
-from download_dependencies import BUILD, MLX, ROOT, SHERPA, dependencies
+from download_dependencies import BUILD, MLX, ROOT, SHERPA, dependencies, digest
 from package_executable import package
 import sentencepiece
 from generate_contract import generate
 
 SRC = ROOT / "src"
+CACHE = BUILD / "compiled"
 MODELS = SRC / "models"
 BGE = MODELS / "bge-base-en-v1.5-fp16"
 ZIP = MODELS / "zipformer-streaming-en-2023-06-21-int8"
@@ -37,25 +40,43 @@ def link(target, inputs, flags, frameworks):
             raise ValueError(f"Unexpected runtime dependency {name}")
 
 
+def fingerprint(*parts):
+    return hashlib.sha256(json.dumps(parts, default=str).encode()).hexdigest()
+
+
 def compile_sources(folder):
     generate(folder)
+    includes = ["-I", SRC / "core", "-isystem", BUILD / "packages/nlohmann_json/include"]
+    headers = sorted(SRC.rglob("*.hpp"))
+    common = fingerprint(CXX, includes, subprocess.check_output(["clang++", "--version"]),
+                         subprocess.check_output(["xcrun", "--show-sdk-path"]),
+                         [(p, digest(p)) for p in headers], digest(Path(__file__)),
+                         digest(SRC / "tools/download_dependencies.py"), digest(ROOT / "build.sh"))
+
     def compile_one(source):
-        obj = folder / (source.stem + ".o")
-        subprocess.run([*CXX, "-I", folder, "-I", SRC / "core", "-isystem", BUILD / "packages/nlohmann_json/include", "-c", source, "-o", obj], check=True)
+        obj = CACHE / source.relative_to(SRC).with_suffix(".o")
+        stamp = obj.with_suffix(".sha256")
+        key = fingerprint(common, digest(source),
+                          digest(folder / "contract.hpp") if source == SRC / "main.mm" else None)
+        if not obj.is_file() or not stamp.is_file() or stamp.read_text() != key:
+            print("Compiling", source.relative_to(SRC), flush=True)
+            obj.parent.mkdir(parents=True, exist_ok=True)
+            temp = obj.with_suffix(".tmp")
+            subprocess.run([*CXX, *includes, "-I", folder, "-c", source, "-o", temp], check=True)
+            stamp.unlink(missing_ok=True)
+            temp.replace(obj)
+            stamp.write_text(key)
         return obj
 
     sources = [SRC / "main.mm", *sorted((SRC / "core").rglob("*.mm"))]
     with ThreadPoolExecutor(max_workers=4) as pool:
         objects = list(pool.map(compile_one, sources))
-    indexer = folder / "precompute"
-    index_sources = [folder / name for name in ("definitions.o", "matching.o", "text_embeddings.o")]
-    link(indexer, [compile_one(SRC / "tools/precompute_command_embeddings.mm"), *index_sources],
-         ["-Wl,-dead_strip", "-L", MLX / "lib", "-lmlx", "-Wl,-rpath," + str(MLX / "lib")],
-         ["Foundation"])
-    context = subprocess.check_output([indexer, BGE / "model.bin", BGE / "vocab.txt",
-                                       folder / "phrases"], text=True)
+    index_inputs = [compile_one(SRC / "tools/precompute_command_embeddings.mm"),
+                    *(CACHE / "core/commands" / name for name in
+                      ("definitions.o", "matching.o", "text_embeddings.o"))]
+    context = command_index(folder, index_inputs)
     host = folder / "host"
-    main = folder / "main.o"
+    main = CACHE / "main.o"
     objects.remove(main)
     link(host, [main], ["-Wl,-sectcreate,__TEXT,__info_plist," + str(SRC / "tools/Info.plist"),
                        "-Wl,-dead_strip,-headerpad,0x4000,-no_adhoc_codesign"],
@@ -69,7 +90,30 @@ def compile_sources(folder):
          ["Foundation", "AVFoundation", "AVFAudio", "AudioToolbox", "CoreML",
           "Accelerate", "CoreFoundation", "CoreVideo", "Metal", "MetalPerformanceShaders",
           "AppKit", "ApplicationServices", "CoreAudio", "IOKit", "Carbon"])
-    return host, engine, json.loads(context)
+    return host, engine, context
+
+
+def command_index(folder, index_inputs):
+    stamp = CACHE / "index.sha256"
+    key = fingerprint([digest(p) for p in index_inputs], digest(BGE / "model.bin"),
+                      digest(BGE / "vocab.txt"), digest(MLX / "lib/libmlx.dylib"),
+                      digest(MLX / "lib/mlx.metallib"))
+    if not (stamp.is_file() and stamp.read_text() == key and
+            (CACHE / "phrases").is_file() and (CACHE / "hints.json").is_file()):
+        print("Generating command embeddings", flush=True)
+        indexer = folder / "precompute"
+        link(indexer, index_inputs,
+             ["-Wl,-dead_strip", "-L", MLX / "lib", "-lmlx", "-Wl,-rpath," + str(MLX / "lib")],
+             ["Foundation"])
+        context = subprocess.check_output([indexer, BGE / "model.bin", BGE / "vocab.txt",
+                                           folder / "phrases"], text=True)
+        stamp.unlink(missing_ok=True)
+        (folder / "phrases").replace(CACHE / "phrases")
+        (CACHE / "hints.json").write_text(context)
+        stamp.write_text(key)
+    else:
+        print("Reusing command embeddings", flush=True)
+    return json.loads((CACHE / "hints.json").read_text())
 
 
 def prepare_hints(directory, context):
@@ -93,7 +137,7 @@ def build():
     dependencies()
     output = ROOT / "dist/hearsay-v2"
     output.parent.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
+    with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
         folder = Path(tmp)
         print("Compiling native host and command engine", flush=True)
         host, engine, context = compile_sources(folder)
@@ -108,7 +152,7 @@ def build():
             "silero": MODELS / "silero-vad-v6-fp32/model.safetensors",
             "bge": BGE / "model.bin",
             "vocab": BGE / "vocab.txt",
-            "phrases": folder / "phrases",
+            "phrases": CACHE / "phrases",
             "zip.encoder": ZIP / "encoder.onnx",
             "zip.decoder": ZIP / "decoder.onnx",
             "zip.joiner": ZIP / "joiner.onnx",
@@ -121,4 +165,7 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with (CACHE / "build.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        build()
