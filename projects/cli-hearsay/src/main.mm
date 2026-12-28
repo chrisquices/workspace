@@ -1,13 +1,10 @@
 #import <Foundation/Foundation.h>
-#import <AudioToolbox/AudioToolbox.h>
 #import <Metal/Metal.h>
 #include "hearsay.hpp"
 #include <algorithm>
 #include "contract.hpp"
-#include <cmath>
 #include <dlfcn.h>
 #include <fcntl.h>
-#include <filesystem>
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
 #include <stdexcept>
@@ -18,87 +15,6 @@
 using namespace hearsay;
 using std::string;
 using std::runtime_error;
-
-static void checkAudio(OSStatus code) {
-    if (code != noErr) throw runtime_error("Cannot decode the reference voice (Core Audio " +
-                                           std::to_string(code) + ")");
-}
-
-static std::vector<float> decodeReference(NSURL *url, bool mp3, int rate) {
-    ExtAudioFileRef file = nullptr;
-    checkAudio(ExtAudioFileOpenURL((__bridge CFURLRef)url, &file));
-    struct Close { ExtAudioFileRef f; ~Close() { ExtAudioFileDispose(f); } } close{file};
-    AudioFileID id = nullptr;
-    UInt32 size = sizeof(id);
-    checkAudio(ExtAudioFileGetProperty(file, kExtAudioFileProperty_AudioFile, &size, &id));
-    AudioFileTypeID format = 0;
-    size = sizeof(format);
-    checkAudio(AudioFileGetProperty(id, kAudioFilePropertyFileFormat, &size, &format));
-    if (format != (mp3 ? kAudioFileMP3Type : kAudioFileWAVEType))
-        throw runtime_error("Reference file contents must match the MP3 or WAV extension");
-    AudioStreamBasicDescription pcm{};
-    pcm.mSampleRate = rate;
-    pcm.mFormatID = kAudioFormatLinearPCM;
-    pcm.mFormatFlags = kAudioFormatFlagsNativeFloatPacked;
-    pcm.mBytesPerPacket = pcm.mBytesPerFrame = sizeof(float);
-    pcm.mFramesPerPacket = pcm.mChannelsPerFrame = 1;
-    pcm.mBitsPerChannel = 32;
-    checkAudio(ExtAudioFileSetProperty(file, kExtAudioFileProperty_ClientDataFormat, sizeof(pcm), &pcm));
-    // Bound decoder work even for an hour-long file passed as a voice sample.
-    std::vector<float> audio(60 * rate);
-    size_t offset = 0;
-    while (offset < audio.size()) {
-        UInt32 count = UInt32(std::min<size_t>(8192, audio.size() - offset));
-        AudioBufferList buffers{1, {{1, UInt32(count * sizeof(float)), audio.data() + offset}}};
-        checkAudio(ExtAudioFileRead(file, &count, &buffers));
-        if (!count) break;
-        offset += count;
-    }
-    audio.resize(offset);
-    if (offset < size_t(rate / 4)) throw runtime_error("Reference voice is too short to encode");
-    float peak = 0;
-    for (float sample : audio) {
-        if (!std::isfinite(sample)) throw runtime_error("Invalid reference audio samples");
-        peak = std::max(peak, std::abs(sample));
-    }
-    if (peak < 1e-5f) throw runtime_error("Reference voice contains silence only");
-    return audio;
-}
-
-static Options optionsFor(const cli_contract::Input& input) {
-    Options options;
-    options.language = input.language();
-    options.silenceMs = static_cast<int>(input.silence_ms());
-    options.temperature = static_cast<float>(input.temperature());
-    options.interrupt = input.interrupt();
-    if (input.has_save_audio()) options.saveAudio = input.save_audio();
-    if (input.has_reference_voice()) {
-        const string path = input.reference_voice();
-        NSString *name = [NSString stringWithUTF8String:path.c_str()];
-        NSString *ext = name.pathExtension.lowercaseString;
-        bool mp3 = [ext isEqualToString:@"mp3"];
-        if (!mp3 && ![ext isEqualToString:@"wav"])
-            throw runtime_error("--reference-voice accepts only .mp3 and .wav");
-        NSURL *url = [NSURL fileURLWithPath:name.stringByExpandingTildeInPath];
-        struct stat st{};
-        if (stat(url.fileSystemRepresentation, &st) || !S_ISREG(st.st_mode))
-            throw runtime_error("Reference voice must be a readable file");
-        options.reference = decodeReference(url, mp3, 24000);
-        options.reference16 = decodeReference(url, mp3, 16000);
-    }
-    if (!options.saveAudio.empty()) {
-        NSString *name = [NSString stringWithUTF8String:options.saveAudio.c_str()];
-        if (!name || ![name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length)
-            throw runtime_error("--save-audio expects a directory path");
-        std::filesystem::path folder(name.stringByExpandingTildeInPath.fileSystemRepresentation);
-        std::error_code ec;
-        std::filesystem::create_directories(folder, ec);
-        if (ec || access(folder.c_str(), W_OK | X_OK))
-            throw runtime_error("--save-audio requires a writable directory: " + options.saveAudio);
-        options.saveAudio = std::filesystem::canonical(folder).string();
-    }
-    return options;
-}
 
 static Bytes mapImage() {
     uint32_t length = 0;
@@ -132,8 +48,8 @@ static Bytes asset(std::string_view name) {
     throw runtime_error("Missing embedded resource " + string(name));
 }
 
-// dyld and Metal require filesystem paths. Only these three signed-in
-// runtime assets are materialized. Model data stays mapped in the binary.
+// dyld and Metal require filesystem paths. The engine stages the command
+// models separately, only while opening a Zipformer recognizer.
 static string directory;
 static void releaseFiles() {
     if (directory.empty()) return;
@@ -172,13 +88,15 @@ static Run loadRuntime() {
 
 static int startSession(const cli_contract::Input& input) {
     double started = now();
-    auto options = optionsFor(input);
+
     if (!MTLCreateSystemDefaultDevice())
         throw runtime_error("HearSay requires access to a Metal device.");
     writeResponse({{"event", "loading"}});
     auto run = loadRuntime();
-    Assets assets{asset("index"), asset("weights"), asset("silero")};
-    return run(options, assets, started, releaseFiles);
+    Assets assets{asset("index"), asset("weights"), asset("silero"), asset("bge"), asset("ranker"),
+                  asset("vocab"), asset("phrases"), asset("zip.encoder"), asset("zip.decoder"),
+                  asset("zip.joiner"), asset("zip.tokens"), asset("zip.hints")};
+    return run(input.values.dump(), assets, started, releaseFiles);
 }
 
 int main(int argc, char **argv) {

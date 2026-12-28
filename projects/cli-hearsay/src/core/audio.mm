@@ -132,7 +132,7 @@ void AudioIO::configure(bool microphone, bool enableProcessing) {
         usingBlock:^(NSNotification *) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (graph == current && !engine.running)
-                    failed("Audio device changed. Send start to reopen the microphone.");
+                    failed("Audio device changed. Send mic-input-start to reopen the microphone.");
             });
         }];
 }

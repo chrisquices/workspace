@@ -6,13 +6,14 @@ import struct
 from pathlib import Path
 
 import numpy as np
+import sentencepiece
 
 
 def tensors(path):
     with path.open("rb") as f:
         size, = struct.unpack("<Q", f.read(8))
         manifest = json.loads(f.read(size))
-    dtypes = {"F16": "<f2", "BF16": "<u2", "U32": "<u4", "F32": "<f4"}
+    dtypes = {"I64": "<i8", "F16": "<f2", "BF16": "<u2", "U32": "<u4", "F32": "<f4"}
     for key, spec in manifest.items():
         if key == "__metadata__":
             continue
@@ -77,7 +78,23 @@ def codec(directory):
         yield name, data
 
 
-def tokenizers(inputs, index):
+def whisper_context(text, words, letters):
+    # Whisper's byte-pair token IDs are also its merge ranks. Encode once
+    # during packaging, leaving at least half the 448 positions for speech.
+    ids = []
+    for piece in re.findall(r" ?\w+| ?[^\w\s]+|\s+", text):
+        parts = [letters[b] for b in piece.encode()]
+        while len(parts) > 1:
+            rank, pos = min((words.get(a + b, len(words)), i)
+                            for i, (a, b) in enumerate(zip(parts, parts[1:])))
+            if rank == len(words):
+                break
+            parts[pos:pos+2] = [parts[pos] + parts[pos+1]]
+        ids.extend(words[part] for part in parts)
+    return ids[-223:]
+
+
+def tokenizers(inputs, index, context):
     # Both vocabularies use GPT-2's reversible byte-to-Unicode mapping.
     visible = list(range(33, 127)) + list(range(161, 173)) + list(range(174, 256))
     extra = [n for n in range(256) if n not in visible]
@@ -94,13 +111,13 @@ def tokenizers(inputs, index):
         merges.append([vocab[a], vocab[b], vocab[a+b]])
     yield "bpe", np.array(merges, dtype="<u4")
     words = json.loads((inputs / "whisper/vocab.json").read_bytes())
+    index["command_context"] = whisper_context(context, words, letters)
     decoded = [""] * len(words)
     for word, i in words.items():
         raw = bytes(inverse[c] for c in word)
         decoded[i] = base64.b64encode(raw).decode()
     index["tokens"] = decoded
     config = json.loads((inputs / "whisper/generation_config.json").read_bytes())
-    index["languages"] = {s[2:-2]: n for s, n in config["lang_to_id"].items()}
     index["suppress"] = config["suppress_tokens"]
 
 
@@ -118,13 +135,27 @@ def filters(sample_rate, fft):
     yield f"hann.{fft}", np.hanning(fft + 1)[:-1].astype("<f4")
 
 
-def prepare(inputs: Path, directory: Path):
+def prepare(inputs: Path, directory: Path, context: dict):
+    # Sherpa accepts pre-tokenized hints. The two English releases share
+    # the same 500 pieces. Verify this before binding model-specific IDs.
+    tokenizer = sentencepiece.SentencePieceProcessor(model_file=str(inputs / "zipformer-bpe/bpe.model"))
+    tokens = (inputs / "zipformer/tokens.txt").read_text().splitlines()
+    for i in range(tokenizer.get_piece_size()):
+        if tokens[i] != f"{tokenizer.id_to_piece(i)} {i}":
+            raise ValueError("Zipformer model and tokenizer do not match")
+    with (directory / "zip.hints").open("w") as hints:
+        for phrase in context["zipformer"]:
+            pieces = tokenizer.encode(phrase.upper(), out_type=str)
+            if not pieces or any(tokenizer.piece_to_id(p) == tokenizer.unk_id() for p in pieces):
+                raise ValueError(f"Unsupported Zipformer hint: {phrase}")
+            print(*pieces, file=hints)
+
     index = {"weights": {}}
     groups = [
         qwen(inputs / "qwen"),
         codec(inputs / "qwen"),
         (("whisper." + k, v) for k, v in tensors(inputs / "whisper/model.safetensors")),
-        filters(16000, 400), filters(24000, 1024), tokenizers(inputs, index),
+        filters(16000, 400), filters(24000, 1024), tokenizers(inputs, index, context["whisper"]),
     ]
     with (directory / "weights.tmp").open("wb") as out:
         for group in groups:
@@ -138,3 +169,21 @@ def prepare(inputs: Path, directory: Path):
         out.truncate((out.tell() + 16383) & ~16383)
     (directory / "weights.tmp").replace(directory / "weights")
     (directory / "index").write_text(json.dumps(index, separators=(",", ":")))
+
+def prepare_bge(inputs: Path, destination: Path):
+    # MLX can wrap the signed pages directly. Keep all matrix starts page-aligned.
+    index = {}
+    with destination.open("wb") as out:
+        out.seek(16384)
+        for name, tensor in tensors(inputs / "bge/model.safetensors"):
+            if name.endswith("position_ids") or name.startswith("pooler."):
+                continue
+            out.seek((out.tell() + 16383) & ~16383)
+            index[name] = [out.tell(), tensor.shape]
+            out.write(np.ascontiguousarray(tensor, dtype="<f2").data)
+        out.truncate((out.tell()+16383) & ~16383)
+        header = json.dumps(index, separators=(",", ":")).encode()
+        if len(header) >= 16384:
+            raise ValueError("BGE index exceeds header")
+        out.seek(0)
+        out.write(header)

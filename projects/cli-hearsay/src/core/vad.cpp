@@ -88,10 +88,10 @@ void Detector::interrupted() {
     held = voiced = 0;
 }
 
-Detector::Action Detector::process(Frame frame, bool allowSpeech) {
+Detector::Action Detector::process(Frame frame) {
     bool playback = !upcoming.empty() || tail > 0;
     if (upcoming.empty() && tail > 0 && --tail == 0) recent.clear();
-    if (!active && (!allowSpeech || (playback && matches(frame)))) {
+    if (!active && playback && matches(frame)) {
         previous = frame;
         frame.fill(0);
     } else previous = frame;
@@ -106,8 +106,11 @@ Detector::Action Detector::process(Frame frame, bool allowSpeech) {
         return Action::ended;
     }
 
+    // Retain the original eight frames of pre-roll in addition to the
+    // four 32 ms frames needed to confirm speech.
+    constexpr int onset = 4;
     history.push_back(frame);
-    if (history.size() > 10) history.pop_front();
+    if (history.size() > 8 + onset) history.pop_front();
     float level = frameLevel(frame);
     if (!playback && p < 0.2f) noise += 0.04f * (std::min(level, 0.004f) - noise);
     bool guarding = playback && !held;
@@ -118,12 +121,12 @@ Detector::Action Detector::process(Frame frame, bool allowSpeech) {
     // Confirm continued speech in the quiet after pausing the speakers.
     if (held) {
         ++held;
-        if (held < 4 || voiced < 2) {
+        if (voiced < onset) {
             if (held < 8) return Action::none;
             held = voiced = 0;
             return Action::resume;
         }
-    } else if (voiced < 2) {
+    } else if (voiced < (guarding ? 2 : onset)) {
         return Action::none;
     } else if (guarding) {
         voiced = 0;
@@ -135,6 +138,14 @@ Detector::Action Detector::process(Frame frame, bool allowSpeech) {
     audio.clear();
     for (auto& part : history) audio.insert(audio.end(), part.begin(), part.end());
     history.clear();
+    // Silero's 512-sample frames and Whisper's 160-sample hops don't
+    // align. Normalize only a quiet leading edge, preserving consonants
+    // and never waiting for additional microphone frames.
+    constexpr size_t lead = 16000 / 5;
+    auto first = std::find_if(audio.begin(), audio.end(), [](float x) { return std::abs(x) >= .001f; });
+    size_t padding = size_t(first - audio.begin());
+    if (padding > lead) audio.erase(audio.begin(), first - lead);
+    else if (padding >= frame.size()) audio.insert(audio.begin(), lead - padding, 0.f);
     return Action::started;
 }
 
@@ -143,7 +154,7 @@ bool Detector::containsSpeech(std::span<const float> samples) {
         Frame frame{};
         const auto count = std::min(frame.size(), samples.size());
         std::copy_n(samples.begin(), count, frame.begin());
-        process(frame, true);
+        process(frame);
         samples = samples.subspan(count);
     }
     const bool detected = active;
@@ -151,7 +162,7 @@ bool Detector::containsSpeech(std::span<const float> samples) {
     return detected;
 }
 
-std::vector<float> Detector::preview(size_t committed) {
+std::vector<float> Detector::preview(size_t committed, size_t streamed) {
     // Whisper no longer revises this prefix. Preserve its duration, then copy
     // only the remaining window for the asynchronous transcription pass.
     if (committed) {
@@ -159,7 +170,9 @@ std::vector<float> Detector::preview(size_t committed) {
         audio.erase(audio.begin(), audio.begin() + committed);
         discarded += committed;
     }
-    return audio;
+    // Retain the whole utterance for Whisper if Zipformer misses a command.
+    if (streamed > audio.size()) throw std::logic_error("Invalid command stream offset");
+    return {audio.begin() + streamed, audio.end()};
 }
 
 std::vector<float> Detector::takeAudio() {

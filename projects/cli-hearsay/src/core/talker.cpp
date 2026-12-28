@@ -72,8 +72,7 @@ Tensor Model::prompt(const vector<int>& text, Tensor& textPad) const {
     t = linear(silu(linear(t, "talker.text_projection.linear_fc1")), "talker.text_projection.linear_fc2");
     t = mx::expand_dims(t, 0);
     textPad = range(t, 1, 4, 5);
-    vector<int> prefix = codecLanguage == -1 ? vector<int>{2155, 2156, 2157}
-                                              : vector<int>{2154, 2156, codecLanguage, 2157};
+    vector<int> prefix{2154, 2156, 2050, 2157};  // English
     prefix.insert(prefix.end(), {2148, 2149});
     auto c = mx::expand_dims(mx::take(weight(codeTable(0)), indices(prefix), 0), 0);
     int prefixSize = c.shape(1) - 2;
@@ -98,6 +97,7 @@ static Tensor sample(Tensor logits, float temperature) {
 
 void Model::synthesize(const vector<int>& text, const Cancel& cancel, const AudioSink& emit,
                        int maxFrames, bool warmup) const {
+    const float temperature = options.temperature.value();
     Cache talker(28);
     Decoder decoder = primer;
     Tensor pad(0);
@@ -128,14 +128,14 @@ void Model::synthesize(const vector<int>& text, const Cancel& cancel, const Audi
             auto chosen = mx::take(logits, ids, 0);
             // Unconditioned speech can loop on quiet acoustic codes after
             // the last word. Keep a lighter penalty for intentional repeats.
-            float penalty = speaker || options.temperature == 0 ? 1.5f : 1.25f;
+            float penalty = speaker || temperature == 0 ? 1.5f : 1.25f;
             auto adjusted = mx::where(chosen < 0, chosen * penalty, chosen / penalty);
             logits = mx::put_along_axis(logits, ids, adjusted, 0);
         }
         // Only the ordinary acoustic tokens and EOS (2150) are valid.
         auto allowed = range(logits, 0, 0, 2048);
         if (!warmup && frame > 0) allowed = mx::concatenate({allowed, range(logits, 0, 2150, 2151)}, 0);
-        auto first = sample(allowed, options.temperature);
+        auto first = sample(allowed, temperature);
         // Keep EOS in bounds for the speculative predictor step. Waiting
         // until all groups are computed avoids sixteen GPU syncs per frame.
         auto id = mx::minimum(first, Tensor(uint32_t(2047)));
@@ -146,7 +146,7 @@ void Model::synthesize(const vector<int>& text, const Cancel& cancel, const Audi
         for (int j = 0; j < 15; ++j) {
             auto h = last(transformer(input, "talker.code_predictor.model", predictor));
             auto scores = linear(h, "talker.code_predictor.lm_head." + std::to_string(j));
-            auto token = sample(mx::reshape(scores, {-1}), options.temperature);
+            auto token = sample(mx::reshape(scores, {-1}), temperature);
             codes.push_back(token);
             input = mx::reshape(mx::take(weight(codeTable(j + 1)), token, 0), {1, 1, -1});
             embedding = embedding + input;

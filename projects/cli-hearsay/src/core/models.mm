@@ -21,6 +21,8 @@ Model::Model(const Assets& assets, const Options& options) : options(options) {
             {"<u4", mx::uint32}, {"<f2", mx::float16}, {"<f4", mx::float32}
         };
         for (NSString *key in weights) {
+            if (!options.speech && ![key hasPrefix:@"whisper."] &&
+                ![key isEqualToString:@"mel.400"] && ![key isEqualToString:@"hann.400"]) continue;
             NSArray *entry = weights[key];
             auto type = types.at([entry[0] UTF8String]);
             size_t offset = [entry[1] unsignedLongLongValue];
@@ -42,11 +44,9 @@ Model::Model(const Assets& assets, const Options& options) : options(options) {
             NSData *data = [[NSData alloc] initWithBase64EncodedString:token options:0];
             whisperWords.emplace_back((const char*)data.bytes, data.length);
         }
+        for (NSNumber *n in info[@"command_context"]) commandContext.push_back(n.intValue);
         for (NSNumber *n in info[@"suppress"]) suppress.push_back(n.intValue);
-        if (options.language != "auto") {
-            codecLanguage = languageID(options.language);
-            whisperLanguage = [info[@"languages"][@(options.language.c_str())] intValue];
-        }
+        if (!options.speech) return;
         for (int i = 0; i < 256; ++i) bytes[i] = [info[@"bytes"][i] intValue];
         const auto& table = weight("bpe");
         auto data = table.data<uint32_t>();

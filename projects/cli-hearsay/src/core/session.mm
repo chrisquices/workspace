@@ -1,6 +1,10 @@
 #include "audio.hpp"
 #include "models.hpp"
 #include "mp3.hpp"
+#include "dictation.hpp"
+#include "zipformer.hpp"
+#include <mach/mach.h>
+#include <set>
 #include <csignal>
 #include <semaphore>
 #include <stdexcept>
@@ -12,6 +16,24 @@ namespace hearsay {
 using Token = std::shared_ptr<Cancel>;
 using std::runtime_error;
 using Turn = int64_t;
+
+struct CommandModels {
+    Semantic semantic;
+    Zipformer zipformer;
+    explicit CommandModels(const Assets& assets) : semantic(assets), zipformer(assets) {}
+};
+
+struct Transcription {
+    Transcript whisper;
+    Zipformer::Stream stream;
+};
+
+struct Decoded {
+    string text;
+    std::optional<Match> match;
+    double matchingSeconds = 0, streamSeconds = 0;
+    bool fromZipformer = false;
+};
 
 static NSNumber *millis(double started) { return @(llround((now() - started) * 1000)); }
 
@@ -41,6 +63,7 @@ struct Reply {
     using Slots = std::counting_semaphore<>;
     std::shared_ptr<Slots> slots = std::make_shared<Slots>(32);
     std::shared_ptr<MP3> mp3;
+    string saveDirectory;
     double requested, generationSeconds = 0;
     size_t frames = 0, jobs = 0;
     bool finished = false, speaking = false;
@@ -48,7 +71,8 @@ struct Reply {
 };
 
 // Session state, commands, voice detection and playback callbacks all run
-// on the main queue. Only the serial model queue calls Whisper and Qwen.
+// on the main queue. Only the serial model queue runs speech recognition,
+// semantic ranking and synthesis.
 class Session {
     Options options;
     Assets assets;
@@ -61,9 +85,22 @@ class Session {
     std::unique_ptr<Model> model;
     std::unique_ptr<Detector> detector;
     AudioIO audio;
+    Dictation dictation;
+    dispatch_source_t timeoutTimer=nullptr;
+    std::unique_ptr<CommandModels> commandModels;
+    bool wantDictation=false, configuring=false, turnDictation=false;
+    uint64_t commandGeneration=1, dictationGeneration=0, turnMode=0, turnCommands=0;
+    Turn dictationTurn=0;
+    Focus turnFocus;
+    Token lifetime=std::make_shared<Cancel>();
+    Desktop desktop{[this](Json data) {
+        if (data.contains("error")) return errorEvent(data.at("error").get<string>(),data.value("turn",Turn{}));
+        if (!options.diagnostics) data.erase("execution_ms");
+        emit(std::move(data));
+    }};
     std::unique_ptr<Reply> reply;
     Token session = std::make_shared<Cancel>(), preview;
-    std::shared_ptr<Transcript> transcription;
+    std::shared_ptr<Transcription> transcription;
     bool listening = false, closed = true, quitting = false, requesting = false;
     bool skippingLine = false;
     string line, lastPreview;
@@ -73,9 +110,12 @@ class Session {
     void shutdown(int code) {
         if (quitting) return;
         quitting = true;
+        lifetime->requested=true;
+        cancelActions();
         if (input) dispatch_source_cancel(input);
         stop(false);
         dispatch_async(inference, ^{
+            commandModels.reset();
             model.reset();
             // Let already completed turns publish their paths before shutdown.
             if (saves) dispatch_sync(saves, ^{});
@@ -114,62 +154,269 @@ class Session {
         }
     }
 
+    void emit(Json event) const {
+        if (options.diagnostics) {
+            task_vm_info_data_t info{};
+            mach_msg_type_number_t size=TASK_VM_INFO_COUNT;
+            if (task_info(mach_task_self(),TASK_VM_INFO,(task_info_t)&info,&size)==KERN_SUCCESS)
+                event["physical_bytes"]=info.phys_footprint;
+        }
+        writeResponse(std::move(event));
+    }
+
+    void state(const string& name) {
+        auto data=options.describe();
+        data.update(desktop.status());
+        data["event"]=name;
+        data["listening"]=listening;
+        data["dictating"]=dictation.active;
+        data["speaking"]=reply && reply->speaking;
+        data["configuring"]=configuring;
+        if (options.diagnostics && options.commands) {
+            data["commands-decoder"]=Zipformer::method;
+            data["commands-beam-width"]=Zipformer::paths;
+        }
+        if (name=="ready" && options.diagnostics) data["startup_ms"]=(now()-started)*1000;
+        emit(std::move(data));
+    }
+
+    void interrupt() {
+        if (reply) {
+            cancelReply(true);
+            if (!listening) audio.close();
+        } else {
+            if (!detector->recording()) closed=true;
+            sendEvent(@"interrupted",turn);
+        }
+    }
+
+    void cancelActions() {
+        ++commandGeneration;
+        desktop.cancel();
+    }
+
+    void endDictation(const string& reason) {
+        wantDictation=false;
+        if (!dictation.active) {
+            if (reason=="requested") {
+                ++dictationGeneration; // Invalidate a pending spoken activation.
+                emit({{"event","dictation_stopped"},{"reason",reason}});
+            }
+            return;
+        }
+        ++dictationGeneration;
+        dictationTurn=0;
+        dictation={};
+        if (timeoutTimer) dispatch_source_cancel(timeoutTimer);
+        timeoutTimer=nullptr;
+        emit({{"event","dictation_stopped"},{"reason",reason}});
+    }
+
+    void armTimeout() {
+        if (!dictation.active || !timeoutTimer) return;
+        if (!dictation.quietSince) {
+            dispatch_source_set_timer(timeoutTimer,DISPATCH_TIME_FOREVER,DISPATCH_TIME_FOREVER,0);
+            return;
+        }
+        double seconds=std::max(0.,options.timeout.value()-(now()-dictation.quietSince));
+        dispatch_source_set_timer(timeoutTimer,dispatch_time(DISPATCH_TIME_NOW,int64_t(seconds*NSEC_PER_SEC)),
+                                  DISPATCH_TIME_FOREVER,NSEC_PER_MSEC*10);
+    }
+
+    void enterDictation() {
+        if (!options.dictation) throw runtime_error("Dictation is disabled.");
+        if (dictation.active) return;
+        requireAccessibility();
+        if (!listening) {
+            wantDictation=true;
+            try { start(); }
+            catch (...) { wantDictation=false; throw; }
+            return;
+        }
+        wantDictation=false;
+        cancelActions();
+        if (reply) interrupt();
+        dictation.active=true;
+        dictation.quietSince=now();
+        auto ticket=++dictationGeneration;
+        timeoutTimer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());
+        dispatch_source_set_event_handler(timeoutTimer,^{
+            if (ticket==dictationGeneration && dictation.quietSince && !detector->recording())
+                endDictation("silence");
+        });
+        armTimeout();
+        dispatch_resume(timeoutTimer);
+        sendEvent(@"dictation_started");
+    }
+
+    void applyOptions(const Options& next) {
+        if (!next.dictation && options.dictation) endDictation("disabled");
+        options=next;
+        armTimeout();
+        configuring=false;
+        state("configured");
+    }
+
+    void configure(const Json& fields) {
+        if (configuring) throw runtime_error("Wait for the configured event.");
+        Options next(fields,&options);
+        bool speechChanged=next.speech!=options.speech || (next.speech && next.voice!=options.voice);
+        if (!speechChanged && next.commands==options.commands && next.temperature==options.temperature)
+            return applyOptions(next);
+        configuring=true;
+        if (reply && speechChanged) interrupt();
+        if (options.commands && !next.commands) cancelActions();
+        auto old=options;
+        auto token=lifetime;
+        dispatch_async(inference,^{
+            @autoreleasepool {
+                try {
+                    token->check();
+                    std::unique_ptr<CommandModels> fresh;
+                    if (next.commands && !old.commands) fresh=std::make_unique<CommandModels>(assets);
+                    if (speechChanged) {
+                        auto ready=std::make_unique<Model>(assets,next);
+                        ready->warmup(assets,*token);
+                        model=std::move(ready);
+                    } else if (next.speech) model->setTemperature(next.temperature.value());
+                    if (old.commands!=next.commands) commandModels=std::move(fresh);
+                    if (!next.speech || !next.commands) mx::clear_cache();
+                    dispatch_async(dispatch_get_main_queue(),^{
+                        if (!quitting) applyOptions(next);
+                    });
+                } catch (const Cancel::Cancelled&) {
+                } catch (const std::exception& e) {
+                    string reason=e.what();
+                    dispatch_async(dispatch_get_main_queue(),^{
+                        configuring=false;
+                        if (!quitting) errorEvent(reason);
+                    });
+                }
+            }
+        });
+    }
+
+    void completeMatch(const Match& match,const string& text,Focus focus,bool execute,Turn current,
+                       double matchingSeconds,Json transcript) {
+        if (!transcript.empty()) {
+            transcript["recognized"]=bool(match.action);
+            emit(std::move(transcript));
+        }
+        if (current && !options.commands) return;
+        Json event{{"event",match.action?"command_matched":"command_unrecognized"},{"text",text}};
+        if (current) event["turn"]=current;
+        if (match.action) {
+            event.update(match.action->describe());
+            event["method"]="semantic";
+        }
+        if (options.diagnostics) {
+            event["matching_ms"]=matchingSeconds*1000;
+            event["normalized"]=match.normalized;
+            event["diagnostics"]=match.diagnostics;
+            event["application"]=focus.bundle;
+        }
+        emit(event);
+        if (!execute || !match.action) return;
+        const Action& action=*match.action;
+        if (action.kind==Kind::Stop) {
+            ++commandGeneration;
+            if (reply && action.value.empty()) interrupt();
+        }
+        Json startedEvent{{"event","command_started"},{"command",action.id}};
+        if (current) startedEvent["turn"]=current;
+        emit(startedEvent);
+        try {
+            desktop.execute(action,focus,current);
+        } catch (const std::exception& e) {
+            startedEvent["event"]="command_cancelled";
+            startedEvent["reason"]=e.what();
+            emit(startedEvent);
+            errorEvent(e.what(),current);
+        }
+    }
+
+    void recognizeCommand(string text,bool execute) {
+        if (!options.commands || configuring || dictation.active)
+            throw runtime_error("Enable commands and leave dictation before matching.");
+        const auto focus=frontmost();
+        // Matching shares the serial model queue with transcription. Stopping
+        // invalidates pending actions but a read-only match can finish on EOF.
+        auto ticket=commandGeneration;
+        auto token=session;
+        dispatch_async(inference,^{
+            if (execute && token->requested) return;
+            try {
+                if (!commandModels) throw runtime_error("Command models unavailable.");
+                auto began=now();
+                auto match=matchCommand(text,focus.bundle,commandModels->semantic,appInstalled);
+                auto seconds=now()-began;
+                dispatch_async(dispatch_get_main_queue(),^{
+                    if (!execute || (!token->requested && ticket==commandGeneration && !quitting))
+                        completeMatch(match,text,focus,execute,0,seconds,Json::object());
+                });
+            } catch (const std::exception& e) {
+                string reason=e.what();
+                dispatch_async(dispatch_get_main_queue(),^{
+                    if (!execute || (!token->requested && ticket==commandGeneration)) errorEvent(reason);
+                });
+            }
+        });
+    }
+
     void command() {
         @autoreleasepool {
-            auto data = [NSData dataWithBytes:line.data() length:line.size()];
-            NSDictionary *obj = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-            if (![obj isKindOfClass:NSDictionary.class] || ![obj[@"op"] isKindOfClass:NSString.class]) {
-                errorEvent("Expected a JSON object with a string op");
-                return;
-            }
-            NSString *op = obj[@"op"];
-            bool speech = [op isEqualToString:@"speak"];
-            bool finish = [op isEqualToString:@"finish"];
-            Turn id = 0;
+            Turn id=0;
             try {
-                for (NSString *key in obj) {
-                    if ([key isEqualToString:@"op"] || ((speech || finish) && [key isEqualToString:@"turn"]) ||
-                        (speech && [key isEqualToString:@"text"])) continue;
-                    throw runtime_error("Unexpected field for this operation");
+                std::set<string> seen;
+                auto obj=Json::parse(line,[&](int depth,Json::parse_event_t event,Json& item) {
+                    if (depth>1 || (event==Json::parse_event_t::key && !seen.insert(item.get<string>()).second))
+                        throw runtime_error("Expected unique, flat JSON fields.");
+                    return true;
+                });
+                if (!obj.is_object() || !obj.contains("op") || !obj.at("op").is_string())
+                    throw runtime_error("Expected a JSON object with a string op");
+                const auto op=obj.at("op").get<string>();
+                obj.erase("op");
+                if (op=="configure") return configure(obj);
+                bool speech=op=="speech-speak",finish=op=="speech-finish";
+                bool command=op=="commands-match" || op=="commands-execute";
+                for (auto& [key,value]:obj.items()) {
+                    if ((speech || finish) && key=="turn") {
+                        if (!value.is_number_integer() || value<1 || value>9007199254740991LL)
+                            throw runtime_error("turn must be a positive integer");
+                        id=value.get<Turn>();
+                    } else if (!(key=="text" && (speech || command)))
+                        throw runtime_error("Unexpected field for "+op+": "+key);
                 }
-                if (NSNumber *number = obj[@"turn"]) {
-                    if (![number isKindOfClass:NSNumber.class] ||
-                        CFGetTypeID((__bridge CFTypeRef)number) == CFBooleanGetTypeID() ||
-                        number.doubleValue < 1 || number.doubleValue > 9007199254740991.0 ||
-                        number.longLongValue != number.doubleValue)
-                        throw runtime_error("turn must be a positive integer");
-                    id = number.longLongValue;
-                }
-                if ([op isEqualToString:@"start"]) start();
-                else if ([op isEqualToString:@"stop"]) stop(true);
-                else if ([op isEqualToString:@"quit"]) shutdown(0);
-                else if ([op isEqualToString:@"interrupt"]) {
-                    if (reply) {
-                        cancelReply(true);
-                        if (!listening) audio.close();
-                    }
-                    else {
-                        if (!detector->recording()) closed = true;
-                        sendEvent(@"interrupted", turn);
-                    }
-                } else if (speech) {
-                    if (![obj[@"text"] isKindOfClass:NSString.class])
-                        throw runtime_error("speak requires nonempty text");
-                    NSString *value = [obj[@"text"] stringByTrimmingCharactersInSet:
-                                       NSCharacterSet.whitespaceAndNewlineCharacterSet];
-                    size_t bytes = [value lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
-                    if (bytes == 0 || bytes > 8192 || !value.UTF8String || strlen(value.UTF8String) != bytes)
-                        throw runtime_error("speak expects 1 to 8192 bytes of UTF-8 text without NUL");
-                    speak(id, string(value.UTF8String, bytes));
-                } else if (finish) {
-                    if (!id) throw runtime_error("finish requires a turn");
-                    if (!reply || reply->turn != id || reply->finished)
+                if (speech || command) {
+                    if (!obj.contains("text") || !obj.at("text").is_string()) throw runtime_error(op+" expects text");
+                    auto text=trim(obj.at("text").get<string>());
+                    if (text.empty() || text.size()>8192 || text.find('\0')!=string::npos)
+                        throw runtime_error(op+" expects 1 to 8192 bytes of UTF-8 text without NUL");
+                    if (command) recognizeCommand(text,op=="commands-execute");
+                    else speak(id,text);
+                } else if (op=="mic-input-start") start();
+                else if (op=="mic-input-stop") stop(true);
+                else if (op=="dictation-start") enterDictation();
+                else if (op=="dictation-stop") endDictation("requested");
+                else if (op=="commands-list") {
+                    auto list=commandCatalog();
+                    list["event"]="commands_list";
+                    emit(std::move(list));
+                } else if (op=="commands-cancel") {
+                    cancelActions();
+                    sendEvent(@"commands_cancelled");
+                } else if (op=="speech-interrupt") interrupt();
+                else if (finish) {
+                    if (!id || !reply || reply->turn!=id || reply->finished)
                         throw runtime_error("No matching open reply to finish");
-                    reply->finished = true;
+                    reply->finished=true;
                     checkPlayback();
-                } else throw runtime_error("Unknown operation");
+                } else if (op=="status") state("status");
+                else if (op=="quit") shutdown(0);
+                else throw runtime_error("Unknown operation: "+op);
             } catch (const std::exception& e) {
-                errorEvent(e.what(), id);
+                errorEvent(e.what(),id);
             }
         }
     }
@@ -180,6 +427,7 @@ class Session {
             audio.open(true);
             detector->reset();
             listening = true;
+            if (wantDictation) enterDictation();
             sendEvent(@"listening", 0, @{@"echo_cancellation":@(audio.echoCancellation())});
         } catch (const std::exception& e) {
             audioFailure(e.what());
@@ -204,12 +452,13 @@ class Session {
                 if (token->requested) return;
                 requesting = false;
                 if (allowed) listen();
-                else errorEvent("Microphone access denied. Check Privacy & Security in System Settings.");
+                else { wantDictation=false; errorEvent("Microphone access denied. Check Privacy & Security in System Settings."); }
             });
         }];
     }
 
     void stop(bool notify) {
+        endDictation("microphone stopped");
         requesting = listening = false;
         session->requested = true;
         if (preview) preview->requested = true;
@@ -243,10 +492,10 @@ class Session {
     void checkPlayback() {
         if (!reply || !reply->finished || reply->jobs || !audio.drained()) return;
         auto current = reply->turn;
-        auto metrics = @{
+        NSDictionary *metrics = options.diagnostics ? @{
             @"audio_ms":@(reply->frames / 24), @"generation_ms":@(llround(reply->generationSeconds * 1000)),
             @"elapsed_ms":millis(reply->requested)
-        };
+        } : @{};
         if (reply->mp3) saveReply(current, reply->mp3, metrics);
         else sendEvent(@"playback_finished", current, metrics);
         closed = true;
@@ -256,11 +505,12 @@ class Session {
 
     void saveReply(Turn current, std::shared_ptr<MP3> mp3, NSDictionary *metrics) {
         // Finalize after the last audio block. The next turn needn't wait for disk I/O.
+        auto directory=reply->saveDirectory;
         dispatch_async(saves, ^{
             NSMutableDictionary *fields = [metrics mutableCopy];
             string problem;
             try {
-                auto path = mp3->save(options.saveAudio);
+                auto path = mp3->save(directory);
                 fields[@"audio_path"] = @(path.c_str());
             } catch (const std::exception& e) {
                 problem = e.what();
@@ -280,7 +530,7 @@ class Session {
             reply->frames += part->size();
             if (!reply->speaking) {
                 reply->speaking = true;
-                sendEvent(@"speaking", reply->turn, @{@"first_audio_ms":millis(reply->requested)});
+                sendEvent(@"speaking", reply->turn, options.diagnostics ? @{@"first_audio_ms":millis(reply->requested)} : nil);
             }
             if (auto mp3 = reply->mp3) {
                 dispatch_async(saves, ^{
@@ -291,6 +541,8 @@ class Session {
     }
 
     void speak(Turn id, string text) {
+        if (!options.speech || configuring) throw runtime_error("Wait for speech to be enabled.");
+        if (dictation.active) throw runtime_error("Speech is paused during dictation.");
         if (requesting || detector->recording()) throw runtime_error("Wait for microphone setup or speech_ended");
         if (id && (id < turn || (id == turn && closed))) throw runtime_error("Stale or closed turn");
         if (reply && (!id || id != reply->turn || reply->finished))
@@ -302,7 +554,10 @@ class Session {
             else if (closed) ++turn;
             closed = false;
             reply = std::make_unique<Reply>(turn, began);
-            if (saves) reply->mp3 = std::make_shared<MP3>();
+            if (!options.saveAudio.empty()) {
+                reply->saveDirectory = options.saveAudio;
+                reply->mp3 = std::make_shared<MP3>();
+            }
             reply->finished = !id;
         }
         if (reply->jobs >= 64) throw runtime_error("Too many queued phrases");
@@ -332,7 +587,7 @@ class Session {
                         if (token->requested) return;
                         --reply->jobs;
                         reply->generationSeconds += elapsed;
-                        sendEvent(@"generation_finished", current, @{@"generation_ms":@(llround(elapsed * 1000))});
+                        sendEvent(@"generation_finished", current, options.diagnostics ? @{@"generation_ms":@(llround(elapsed * 1000))} : nil);
                         checkPlayback();
                     });
                 } catch (const Cancel::Cancelled&) {
@@ -350,14 +605,71 @@ class Session {
         });
     }
 
+    void transcriptResult(const Decoded& result,bool final,Turn current,size_t audioMs,double duration,
+                          double queued,uint64_t mode,uint64_t commands,bool wasDictating,Focus focus) {
+        if (mode!=dictationGeneration) return;
+        const auto& text=result.text;
+        if (!final && (text.empty() || text==lastPreview)) return;
+        if (!final) lastPreview=text;
+        Json event{{"event",final?"transcript_final":"transcript_partial"},{"turn",current},{"text",text}};
+        if (options.diagnostics) {
+            event["transcriber"]=result.fromZipformer ? "zipformer" : "whisper";
+            if (result.streamSeconds>0) event["zipformer_ms"]=std::llround(result.streamSeconds*1000);
+            event["audio_ms"]=audioMs;
+            event["transcription_ms"]=std::llround(duration*1000);
+            event["elapsed_ms"]=std::llround((now()-queued)*1000);
+        }
+        if (final && options.dictation && (wasDictating ? Dictation::phrase(text,"exit dictation")
+                                                        : Dictation::phrase(text,"enter dictation"))) {
+            event["recognized"]=true;
+            emit(event);
+            if (wasDictating) endDictation("phrase");
+            else enterDictation();
+            return;
+        }
+        if (wasDictating) {
+            if (final) event["recognized"]=false;
+            emit(event);
+            // Inference is serial, but the next utterance can start before
+            // the previous final arrives. Reset the written prefix only here.
+            if (dictationTurn!=current) {
+                dictation.begin(focus);
+                dictationTurn=current;
+            }
+            auto delta=dictation.update(text,final);
+            if (!delta.empty()) {
+                insertText(delta,focus);
+                emit({{"event","dictation_updated"},{"turn",current},{"text",delta},{"final",final}});
+            }
+        } else if (result.match && commands==commandGeneration && options.commands &&
+                   !configuring && !dictation.active) {
+            completeMatch(*result.match,text,focus,true,current,result.matchingSeconds,std::move(event));
+        } else {
+            if (final) event["recognized"]=false;
+            emit(event);
+        }
+    }
+
     void transcribe(bool final) {
+        auto mode=turnMode;
+        auto commands=turnCommands;
+        auto focus=turnFocus;
+        bool wasDictating=turnDictation;
         auto token = final ? session : (preview = std::make_shared<Cancel>());
         auto progress = transcription;
-        auto audioMs = detector->sampleCount() / 16;
+        const auto count = detector->sampleCount();
+        const auto audioMs = count / 16;
+        const bool command = commands && !wasDictating && commands==commandGeneration;
+        // For long speech, keep Whisper's rolling window and prefix retirement.
+        const bool stream = command && count <= 30 * 16000;
+        if (!final) nextPreview = count + (stream ? Zipformer::stride : (wasDictating ? 8000 : 19200));
+        if (command && final) focus=frontmost();
+        const bool canEnter = options.dictation;
         // Preview jobs never overlap. A final pass can follow a cancelled
         // preview, so leave its progress untouched until the queue catches up.
         auto samples = std::make_shared<Audio>(final ? detector->takeAudio() :
-            detector->preview(std::exchange(progress->samples, 0)));
+            detector->preview(std::exchange(progress->whisper.samples, 0),
+                              stream ? progress->stream.samples : 0));
         if (final) transcription.reset();
         auto current = turn;
         double queued = now();
@@ -365,11 +677,46 @@ class Session {
             @autoreleasepool {
                 if (token->requested) return;
                 double begin = now();
-                string text, problem;
-                try { text = model->transcribe(*samples, *token, *progress); }
+                Decoded result;
+                string problem;
+                try {
+                    auto matchFinal=[&] {
+                        if (!final || !command || !commandModels || result.text.empty() ||
+                            (canEnter && Dictation::phrase(result.text,"enter dictation"))) return;
+                        auto started=now();
+                        result.match=matchCommand(result.text,focus.bundle,commandModels->semantic,appInstalled);
+                        result.matchingSeconds+=now()-started;
+                        token->check();
+                    };
+                    if (stream && commandModels) {
+                        // The serial queue may just have finished a cancelled preview.
+                        // Its frames are already in the beam. Feed only the remaining tail.
+                        auto chunk=std::span<const float>(*samples);
+                        if (final) {
+                            if (progress->stream.samples>chunk.size()) throw runtime_error("Invalid final command offset");
+                            chunk=chunk.subspan(progress->stream.samples);
+                        }
+                        result.text=commandModels->zipformer.decode(progress->stream,chunk,final);
+                        result.streamSeconds=progress->stream.seconds;
+                        result.fromZipformer=true;
+                        token->check();
+                        matchFinal();
+                        // Zipformer is uncased. Let Whisper recover original text
+                        // for literal payloads and retry uncertain recognition.
+                        if (final && !(canEnter && Dictation::phrase(result.text,"enter dictation"))) {
+                            result.fromZipformer=result.match && result.match->action &&
+                                result.match->action->kind!=Kind::Type && result.match->action->kind!=Kind::Search;
+                        }
+                    }
+                    if (!result.fromZipformer) {
+                        result.match.reset();
+                        result.text=model->transcribe(*samples,*token,progress->whisper,final && command);
+                        matchFinal();
+                    }
+                }
                 catch (const Cancel::Cancelled&) { return; }
                 catch (const std::exception& e) { problem = e.what(); }
-                double duration = now() - begin;
+                double duration = now() - begin - result.matchingSeconds;
                 dispatch_async(dispatch_get_main_queue(), ^{
                     if (token->requested) return;
                     if (!final) preview.reset();
@@ -377,19 +724,19 @@ class Session {
                         errorEvent(problem, current);
                         return;
                     }
-                    if (!final && (text.empty() || text == lastPreview)) return;
-                    if (!final) lastPreview = text;
-                    sendEvent(final ? @"transcript_final" : @"transcript_partial", current, @{
-                        @"text":@(text.c_str()), @"transcription_ms":@(llround(duration * 1000)),
-                        @"elapsed_ms":millis(queued), @"audio_ms":@(audioMs)
-                    });
+                    try {
+                        transcriptResult(result,final,current,audioMs,duration,queued,mode,commands,wasDictating,focus);
+                    } catch (const std::exception& e) {
+                        if (wasDictating) endDictation("insertion failed");
+                        errorEvent(e.what(),current);
+                    }
                 });
             }
         });
     }
 
     void microphone(Detector::Frame data) {
-        auto decision = detector->process(data, options.interrupt || !reply);
+        auto decision = detector->process(data);
         switch (decision) {
             case Detector::Action::hold: audio.hold(true); break;
             case Detector::Action::resume: audio.hold(false); break;
@@ -398,23 +745,33 @@ class Session {
                 else audio.hold(false);
                 ++turn;
                 closed = false;
-                transcription = std::make_shared<Transcript>();
+                turnMode=dictationGeneration;
+                // Don't execute speech recorded while commands were off, or
+                // queued before commands-cancel invalidated that utterance.
+                turnCommands=options.commands && !configuring ? commandGeneration : 0;
+                turnDictation=dictation.active;
+                // Use the mode at speech onset for the entire utterance.
+                detector->setSilence(turnCommands && !turnDictation ? options.commandSilenceMs.value() : options.silenceMs);
+                turnFocus=turnDictation ? frontmost() : Focus{};
+                if (turnDictation) {
+                    dictation.quietSince=0;
+                    armTimeout();
+                }
+                transcription = std::make_shared<Transcription>();
                 lastPreview.clear();
-                nextPreview = 16000;
+                nextPreview = turnDictation ? 8000 : (turnCommands ? Zipformer::firstChunk : 16000);
                 sendEvent(@"speech_started", turn);
                 break;
             case Detector::Action::ended:
                 if (preview) preview->requested = true;
                 preview.reset();
+                if (dictation.active) { dictation.quietSince=now(); armTimeout(); }
                 sendEvent(@"speech_ended", turn);
                 transcribe(true);
                 break;
             case Detector::Action::none: break;
         }
-        if (detector->recording() && !preview && detector->sampleCount() >= nextPreview) {
-            nextPreview = detector->sampleCount() + 19200;
-            transcribe(false);
-        }
+        if (detector->recording() && !preview && detector->sampleCount() >= nextPreview) transcribe(false);
     }
 
     dispatch_source_t onSignal(int number) {
@@ -430,11 +787,9 @@ public:
         : options(config), assets(data), started(time), releaseFiles(release) {}
 
     void launch() {
-        if (!options.saveAudio.empty()) {
-            saves = dispatch_queue_create("hearsay.mp3",
-                dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL_WITH_AUTORELEASE_POOL,
-                                                        QOS_CLASS_UTILITY, 0));
-        }
+        saves = dispatch_queue_create("hearsay.mp3",
+            dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL_WITH_AUTORELEASE_POOL,
+                                                    QOS_CLASS_UTILITY, 0));
         interruptSignal = onSignal(SIGINT);
         terminateSignal = onSignal(SIGTERM);
         audio.frame = [this](Detector::Frame frame) { microphone(frame); };
@@ -445,23 +800,17 @@ public:
             checkPlayback();
         };
         detector = std::make_unique<Detector>(assets.silero, options.silenceMs);
-        if (!options.reference16.empty() && !detector->containsSpeech(options.reference16)) {
-            errorEvent("No speech detected in the reference voice");
-            return shutdown(1);
-        }
-        auto token = session;
+        auto token=lifetime;
         dispatch_async(inference, ^{
             @autoreleasepool {
                 try {
                     model = std::make_unique<Model>(assets, options);
-                    model->warmup(*token);
+                    model->warmup(assets,*token);
+                    if (options.commands) commandModels=std::make_unique<CommandModels>(assets);
                     releaseFiles();
                     dispatch_async(dispatch_get_main_queue(), ^{
                         if (quitting) return;
-                        sendEvent(@"ready", 0, @{@"startup_ms":millis(started),
-                              @"language":@(options.language.c_str()), @"temperature":@(options.temperature),
-                              @"silence_ms":@(options.silenceMs), @"interrupt":@(options.interrupt),
-                              @"voice":options.reference.empty() ? @"default" : @"reference"});
+                        state("ready");
                         input = dispatch_source_create(DISPATCH_SOURCE_TYPE_READ, STDIN_FILENO, 0,
                                                        dispatch_get_main_queue());
                         dispatch_source_set_event_handler(input, ^{ readInput(); });
@@ -482,11 +831,16 @@ public:
 
 }  // namespace hearsay
 
-extern "C" int hearsay_run(const hearsay::Options& options, const hearsay::Assets& assets,
+extern "C" int hearsay_run(const std::string& fields, const hearsay::Assets& assets,
                            double started, void (*releaseFiles)()) {
-    // dispatch_main owns the process from here. All asynchronous callbacks
-    // share the session until the model queue drains and shutdown exits.
-    auto session = new hearsay::Session(options, assets, started, releaseFiles);
+    auto session = new hearsay::Session(hearsay::Options(hearsay::Json::parse(fields)), assets, started, releaseFiles);
     session->launch();
-    dispatch_main();
+    // NSWorkspace refreshes focus on the main run loop. Its default mode
+    // also services our dispatch queue until Session::shutdown exits.
+    while (true) {
+        @autoreleasepool {
+            if (![NSRunLoop.mainRunLoop runMode:NSDefaultRunLoopMode beforeDate:NSDate.distantFuture])
+                throw std::runtime_error("HearSay main run loop stopped unexpectedly");
+        }
+    }
 }

@@ -22,7 +22,6 @@ using AudioSink = std::function<void(Audio&&)>;
 struct Transcript {
     string committed;
     size_t samples = 0;
-    bool detectLanguage = false;
 };
 
 // Only the inference thread touches MLX. Audio I/O and the speech detector
@@ -43,17 +42,18 @@ using Cache = vector<KV>;
 class Model {
 public:
     Model(const Assets& assets, const Options& options);
-    void warmup(const Cancel& cancel);
-    string transcribe(std::span<const float> audio, const Cancel& cancel, Transcript& progress) const;
+    void warmup(const Assets& assets, const Cancel& cancel);
+    void setTemperature(float value) { options.temperature = value; }
+    string transcribe(std::span<const float> audio, const Cancel& cancel, Transcript& progress,
+                      bool command) const;
     void speak(const string& text, const Cancel& cancel, const AudioSink& emit) const;
 
 private:
-    const Options& options;
+    Options options;
     std::unordered_map<string, Tensor> tensors;
     vector<string> whisperWords;
+    vector<int> commandContext;
     vector<int> suppress;
-    int whisperLanguage = -1;
-    int codecLanguage = -1;
     struct Merge { int rank, token; };
     std::unordered_map<uint64_t, Merge> merges;
     std::array<int, 256> bytes;
@@ -65,7 +65,7 @@ private:
     Tensor bias(Tensor x, const string& path) const;
     Tensor norm(const Tensor& x, const string& path, float eps = 1e-5f) const;
     Tensor mels(std::span<const float> audio, bool whisper) const;
-    string recognize(std::span<const float> audio, const Cancel& cancel, bool detect) const;
+    string recognize(std::span<const float> audio, const Cancel& cancel, bool shortCommand) const;
     Tensor whisperBlock(Tensor x, const string& path, KV* self = nullptr,
                         KV* cross = nullptr, const Tensor* context = nullptr) const;
 
@@ -75,6 +75,8 @@ private:
     Tensor prompt(const vector<int>& text, Tensor& textPad) const;
     void synthesize(const vector<int>& text, const Cancel& cancel,
                     const AudioSink& emit, int maxFrames, bool warmup) const;
+    void prepareVoice(const Assets& assets, const Cancel& cancel);
+    void prepareSpeaker(const Audio& samples, const Cancel& cancel);
     Tensor speakerVector(std::span<const float> audio) const;
     Tensor encodeVoice(std::span<const float> audio) const;
     struct Decoder {

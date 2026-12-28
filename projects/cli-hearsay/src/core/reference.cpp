@@ -107,29 +107,28 @@ Tensor Model::encodeVoice(std::span<const float> audio) const {
     return mx::stack(codes, 2);
 }
 
-void Model::warmup(const Cancel& cancel) {
-    if (options.reference.empty()) {
-        recognize(Audio(16000), cancel, false);
-    } else {
-        Transcript progress{.detectLanguage = true};
-        auto transcript = transcribe(options.reference16, cancel, progress);
-        if (transcript.empty()) throw std::runtime_error("No words detected in the reference voice");
-        referenceText = tokenize(transcript);
-        speaker = speakerVector(options.reference);
-        auto codes = encodeVoice(options.reference);
-        referenceEmbeddings = embedCodes(codes);
-        mx::eval(*speaker, *referenceEmbeddings, codes);
-        cancel.check();
-        // Discard the primer audio. Start each phrase from this same
-        // decoder state, avoiding another pass over the reference.
-        auto tail = range(codes, 1, std::max(0, codes.shape(1) - 25), codes.shape(1));
-        mx::eval(decode(tail, primer));
-        vector<Tensor> retained;
-        for (auto& [_, t] : primer.history) retained.push_back(t);
-        mx::eval(retained);
-    }
+void Model::prepareSpeaker(const Audio& samples, const Cancel& cancel) {
+    speaker = speakerVector(samples);
+    auto codes = encodeVoice(samples);
+    referenceEmbeddings = embedCodes(codes);
+    mx::eval(*speaker, *referenceEmbeddings, codes);
     cancel.check();
-    synthesize(tokenize("Hello."), cancel, [](Audio&&) {}, 2, true);
+    // Discard the primer audio. Start each phrase from this same
+    // decoder state, avoiding another pass over the reference.
+    auto tail = range(codes, 1, std::max(0, codes.shape(1) - 25), codes.shape(1));
+    mx::eval(decode(tail, primer));
+    vector<Tensor> retained;
+    for (auto& [_, t] : primer.history) retained.push_back(t);
+    mx::eval(retained);
+}
+
+void Model::warmup(const Assets& assets, const Cancel& cancel) {
+    if (!options.speech || options.voice.empty()) recognize(Audio(16000), cancel, false);
+    if (options.speech) {
+        prepareVoice(assets, cancel);
+        cancel.check();
+        synthesize(tokenize("Hello."), cancel, [](Audio&&) {}, 2, true);
+    }
     mx::clear_cache();
 }
 

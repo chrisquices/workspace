@@ -15,14 +15,15 @@ public:
     Detector(Bytes model, int silenceMs);
     ~Detector();
     void reset();
-    Action process(Frame frame, bool allowSpeech);
+    void setSilence(int ms) { silenceSamples = int64_t(ms) * 16; }
+    Action process(Frame frame);
     bool containsSpeech(std::span<const float> samples);
     void queued(std::span<const float> samples);
     void played();
     void interrupted();
     bool recording() const { return active; }
     size_t sampleCount() const { return discarded + audio.size(); }
-    std::vector<float> preview(size_t committed);
+    std::vector<float> preview(size_t committed, size_t streamed);
     std::vector<float> takeAudio();
 
 private:
@@ -33,7 +34,7 @@ private:
     std::vector<float> audio;
     size_t discarded = 0;
     Frame previous{};
-    const int64_t silenceSamples;
+    int64_t silenceSamples;
     int64_t quiet = 0;
     int voiced = 0, held = 0, tail = 0;
     float noise = 0.0005f;

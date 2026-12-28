@@ -1,4 +1,5 @@
 #include "models.hpp"
+#include <algorithm>
 #include <cmath>
 
 namespace hearsay {
@@ -22,7 +23,7 @@ Tensor Model::whisperBlock(Tensor x, const string& path, KV* self, KV* cross,
     return x + linear(gelu(linear(norm(x, path + ".mlp_ln"), path + ".mlp1")), path + ".mlp2");
 }
 
-string Model::recognize(std::span<const float> audio, const Cancel& cancel, bool detect) const {
+string Model::recognize(std::span<const float> audio, const Cancel& cancel, bool shortCommand) const {
     cancel.check();
     auto x = mels(audio, true);
     for (int i : {1, 2}) {
@@ -56,16 +57,19 @@ string Model::recognize(std::span<const float> audio, const Cancel& cancel, bool
         auto last = norm(range(h, 1, h.shape(1) - 1, h.shape(1)), "whisper.decoder.ln");
         return mx::reshape(linear(last, embedding), {-1});
     };
-    // Predict language from the start token only. The cached prefix can
-    // then be reused for the transcription task without re-encoding audio.
-    vector<int> prefix{50258};
-    int language = whisperLanguage;
-    if (language < 0 || detect) {
-        auto logits = decode(prefix);
-        language = 50259 + int(mx::argmax(range(logits, 0, 50259, 50359)).item<uint32_t>());
-        prefix.clear();
+    // Previous text supplies vocabulary without forcing any output tokens.
+    // Score no-speech at SOT, then reuse the cache for the English prefix.
+    vector<int> start;
+    if (shortCommand) {
+        start.push_back(50362); // <|startofprev|>
+        start.insert(start.end(),commandContext.begin(),commandContext.end());
     }
-    prefix.insert(prefix.end(), {language, 50360, 50364});
+    start.push_back(50258); // <|startoftranscript|>
+    auto initialScores = decode(start);
+    auto probabilities = mx::softmax(mx::astype(initialScores, mx::float32), 0);
+    float silence = range(probabilities, 0, 50363, 50364).item<float>();
+    if (silence > 0.90f) return {};
+    vector<int> prefix{50259, 50360, 50364};
     constexpr int eos = 50257;
     vector<float> mask(eos + 1);
     for (int token : suppress) if (token < eos) mask[token] = -INFINITY;
@@ -73,15 +77,22 @@ string Model::recognize(std::span<const float> audio, const Cancel& cancel, bool
     mask[220] = mask[eos] = -INFINITY;
     auto initial = mx::astype(Tensor(mask.data(), {eos + 1}), mx::float16);
     string result;
-    int limit = std::min(444, 24 + int(audio.size() / 1000));
+    int available = weight("whisper.decoder.positional_embedding").shape(0) - int(start.size()+prefix.size());
+    int limit = std::min(available, 24 + int(audio.size() / 1000));
     vector<int> history;
+    vector<Tensor> confidence;
     for (int i = 0; i < limit; ++i) {
         cancel.check();
         auto scores = range(decode(prefix), 0, 0, eos + 1);
-        auto token = int(mx::argmax(scores + (i ? subsequent : initial)).item<uint32_t>());
+        auto allowed = mx::astype(scores + (i ? subsequent : initial), mx::float32);
+        auto best = mx::argmax(allowed);
+        auto logP = mx::take(allowed, best, 0) - mx::logsumexp(allowed);
+        mx::eval(best, logP);
+        auto token = int(best.item<uint32_t>());
         if (token == eos) break;
         // Stop repetitive decoding on a mostly silent tail.
         history.push_back(token);
+        confidence.push_back(logP);
         bool loop = false;
         for (int width = 1; width <= 10 && size_t(width * 5) <= history.size(); ++width) {
             auto end = history.end();
@@ -94,10 +105,23 @@ string Model::recognize(std::span<const float> audio, const Cancel& cancel, bool
         result += whisperWords.at(token);
         prefix.assign(1, token);
     }
+    if (confidence.empty()) return {};
+    auto mean = mx::mean(mx::stack(confidence)).item<float>();
+    if (!std::isfinite(mean) || mean < -1.5f || (silence > 0.6f && mean < -1.f)) return {};
     return trim(result);
 }
 
-string Model::transcribe(std::span<const float> audio, const Cancel& cancel, Transcript& progress) const {
+string Model::transcribe(std::span<const float> audio, const Cancel& cancel, Transcript& progress,
+                         bool command) const {
+    // Whisper must choose a first token even on silent input. Skip flat
+    // microphone windows before log-mel normalization amplifies the floor.
+    const bool shortCommand = command && !progress.samples && progress.committed.empty() && audio.size() <= 3 * 16000;
+    auto decodeWindow = [&](std::span<const float> window) {
+        cancel.check();
+        auto [lo, hi] = std::minmax_element(window.begin(), window.end());
+        if (lo == window.end() || *hi - *lo < 1e-5f) return string{};
+        return recognize(window, cancel, shortCommand);
+    };
     // Commit complete windows at a quiet interval. Only the most recent
     // window needs to be revised as the speaker continues or ends a turn.
     audio = audio.subspan(progress.samples);
@@ -112,12 +136,12 @@ string Model::transcribe(std::span<const float> audio, const Cancel& cancel, Tra
                 minimum = energy;
             }
         }
-        auto segment = recognize(audio.first(boundary), cancel, progress.detectLanguage);
+        auto segment = decodeWindow(audio.first(boundary));
         if (!segment.empty()) progress.committed += segment + " ";
         progress.samples += boundary;
         audio = audio.subspan(boundary);
     }
-    return trim(progress.committed + recognize(audio, cancel, progress.detectLanguage));
+    return trim(progress.committed + decodeWindow(audio));
 }
 
 }  // namespace hearsay

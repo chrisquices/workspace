@@ -11,12 +11,17 @@ BUILD = Path.home() / "Library/Caches/cli-hearsay"
 DEPS = BUILD / "deps"
 INPUTS = BUILD / "inputs"
 MLX = DEPS / "mlx"
-ORT = DEPS / "onnxruntime"
+ORT = DEPS / "onnxruntime-osx-arm64-1.28.2"
+SHERPA = DEPS / "sherpa-onnx-v2.0.4-osx-arm64-static-no-tts-lib"
 LAME = DEPS / "lame-3.100"
 
 REVISIONS = {
-    "qwen": "Qwen3-TTS-12Hz-0.6B-Base-bf16/resolve/1eccf1cb2519b5a4e8a95b5f0544f3303568164f",
-    "whisper": "whisper-large-v3-turbo-asr-8bit/resolve/f0fca477e0a885ef4a61088d6cbbc8fc25e53268",
+    "bge": "BAAI/bge-base-en-v1.5/resolve/a5beb1e3e68b9ab74eb54cfd186867f64f240e1a",
+    "ranker": "Xenova/ms-marco-MiniLM-L-12-v2/resolve/42a4a787e30451cf9dbd09080c2a5b8dde332c1e",
+    "qwen": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16/resolve/1eccf1cb2519b5a4e8a95b5f0544f3303568164f",
+    "whisper": "mlx-community/whisper-large-v3-turbo-asr-8bit/resolve/f0fca477e0a885ef4a61088d6cbbc8fc25e53268",
+    "zipformer": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-21/resolve/9a65b6ea94c311ca770c2bf895b30f456a22d703",
+    "zipformer-bpe": "csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26/resolve/672fbf1b30579d6585301139bb363f42a0ad4a24",
 }
 
 
@@ -45,7 +50,7 @@ def models():
     for line in (ROOT / "src/models/checksums/models.sha256").read_text().splitlines():
         checksum, name = line.split()
         model, path = name.split("/", 1)
-        url = f"https://huggingface.co/mlx-community/{REVISIONS[model]}/{path}"
+        url = f"https://huggingface.co/{REVISIONS[model]}/{path}"
         download(url, INPUTS / name, checksum)
     silero = INPUTS / "silero.onnx"
     license_file = INPUTS / "silero-license.txt"
@@ -75,6 +80,23 @@ def mp3_encoder():
                    check=True, stdout=subprocess.DEVNULL)
 
 
+def command_decoder():
+    # Sherpa's static distribution includes ONNX Runtime. Link that same
+    # copy for Silero and MiniLM, with the matching Microsoft headers.
+    archive = DEPS / (SHERPA.name + ".tar.bz2")
+    download(f"https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/{archive.name}",
+             archive, "c59422852f4af8d8efbc797785b9e0c0b09c973b2fc01020b375f33b08e71d2c")
+    subprocess.run(["tar", "-xjf", archive, "-C", DEPS], check=True)
+    download("https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.4/sherpa-onnx/c-api/c-api.h",
+             SHERPA / "include/sherpa-onnx/c-api.h",
+             "584fab7e0a2e5efc2655fcf181f5949bf2fb506fbec0994c042cdf57b3ed277b")
+    headers = DEPS / (ORT.name + ".tgz")
+    download(f"https://github.com/microsoft/onnxruntime/releases/download/v1.28.2/{headers.name}",
+             headers, "c4fceacfc53765d0869dc9180c31ec91054d149017a99d1e80ffe28dc79596de")
+    subprocess.run(["tar", "-xzf", headers, "-C", DEPS, f"{ORT.name}/include",
+                    f"{ORT.name}/LICENSE", f"{ORT.name}/ThirdPartyNotices.txt"], check=True)
+
+
 def dependencies():
     # Only the C++ headers, Metal shaders and native library are used from
     # this distribution. The product does not import or require Python.
@@ -87,25 +109,12 @@ def dependencies():
                 z.extract(path, DEPS)
         (MLX / "LICENSE").write_bytes(z.read(next(p for p in z.namelist() if p.endswith("/LICENSE"))))
 
-    archive = DEPS / "runtime.tgz"
-    download("https://cdn.pyke.io/0/pyke:ort-rs/ms@1.22.0/aarch64-apple-darwin.tgz", archive,
-             "00fbfd6f08bac2a4e28c66723af900d58d1b4b1c73efba6290637cd3019883d5")
-    subprocess.run(["tar", "-xzf", archive, "-C", DEPS, "onnxruntime/lib/libonnxruntime.a"], check=True)
-    headers = DEPS / "ort.zip"
-    download("https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.22.0/"
-             "microsoft.ml.onnxruntime.1.22.0.nupkg", headers,
-             "d571e63a2329baacb713f441e65ad75284de354db6e1ac435fe4bebbb417986a")
-    (ORT / "include").mkdir(exist_ok=True)
-    with ZipFile(headers) as z:
-        (ORT / "notices").write_bytes(z.read("LICENSE") + b"\n" + z.read("ThirdPartyNotices.txt"))
-        for path in z.namelist():
-            if path.startswith("build/native/include/") and path.endswith(".h"):
-                (ORT / "include" / Path(path).name).write_bytes(z.read(path))
+    command_decoder()
     models()
     mp3_encoder()
     with (BUILD / "notices").open("wb") as out:
         for section in (ROOT / "src/tools/NOTICE.txt", LAME / "COPYING", MLX / "LICENSE",
-                        INPUTS / "silero-license.txt", ORT / "notices"):
+                        INPUTS / "silero-license.txt", ORT / "LICENSE", ORT / "ThirdPartyNotices.txt"):
             with section.open("rb") as f:
                 shutil.copyfileobj(f, out)
             out.write(b"\n\n")

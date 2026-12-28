@@ -38,7 +38,7 @@ projects:
       mcp: ./projects/cli-greymatter/dist/greymatter --mcp --idle-timeout-seconds 5
 
   cli-hearsay:
-    description: Local speech recognition and playback on Apple silicon.
+    description: Local English dictation, Mac commands and optional speech synthesis.
     commands:
       build: ./projects/cli-hearsay/build.sh
       run: ./projects/cli-hearsay/dist/hearsay
