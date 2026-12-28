@@ -383,7 +383,7 @@ class Session {
                 if (!final && detector->buffered()<chunk) return;
                 auto samples=detector->takeAudio();
                 double began=diagnostics ? now() : 0;
-                auto text=decoder->decode(stream,samples,final);
+                auto text=decoder->decode(stream,samples,final,threshold);
                 double seconds=diagnostics ? now()-began : 0;
                 stream.seconds+=seconds;
                 if (!final && (text.empty() || text==partial)) return;

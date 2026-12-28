@@ -54,7 +54,7 @@ Zipformer::Zipformer(const Assets& assets) {
     if (!recognizer) throw std::runtime_error("Cannot load the Zipformer command recognizer");
 }
 
-std::string Zipformer::decode(Stream& stream, std::span<const float> samples, bool final) const {
+std::string Zipformer::decode(Stream& stream, std::span<const float> samples, bool final, int silenceMs) const {
     if (!stream.handle) stream.handle.reset(SherpaOnnxCreateOnlineStream(recognizer.get()));
     auto handle = stream.handle.get();
     if (!handle) throw std::runtime_error("Cannot start the command recognizer");
@@ -63,7 +63,10 @@ std::string Zipformer::decode(Stream& stream, std::span<const float> samples, bo
     if (final) {
         // Supply the tail context immediately. No extra microphone wait.
         static constexpr std::array<float, 480 * 16> silence{};
-        SherpaOnnxOnlineStreamAcceptWaveform(handle, 16000, silence.data(), silence.size());
+        // One decoder stride suffices after eight quiet frames. Keep the
+        // extra right context when the caller ends speech sooner.
+        int tailMs = silenceMs >= 256 ? 320 : 480;
+        SherpaOnnxOnlineStreamAcceptWaveform(handle, 16000, silence.data(), tailMs * 16);
         SherpaOnnxOnlineStreamInputFinished(handle);
     }
     while (SherpaOnnxIsOnlineStreamReady(recognizer.get(), handle))

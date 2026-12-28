@@ -95,9 +95,15 @@ public:
     }
 };
 
-Detector::Detector(Bytes model) : vad(std::make_unique<Silero>(model)) {}
+// These small 32 ms frames are faster on CPU. Restore BGE's GPU stream
+// before leaving each detector call on the shared inference thread.
+Detector::Detector(Bytes model) {
+    mx::StreamContext cpu(mx::Device::cpu);
+    vad=std::make_unique<Silero>(model);
+}
 Detector::~Detector()=default;
 void Detector::reset() {
+    mx::StreamContext cpu(mx::Device::cpu);
     vad->reset();
     history.clear();
     audio.clear();
@@ -107,6 +113,7 @@ void Detector::reset() {
 }
 
 Detector::Action Detector::process(const Frame& frame,int silenceMs) {
+    mx::StreamContext cpu(mx::Device::cpu);
     float p=vad->score(frame);
     if (active) {
         audio.insert(audio.end(),frame.begin(),frame.end());

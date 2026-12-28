@@ -15,6 +15,8 @@ struct AudioIO::Capture {
     explicit Capture(AudioIO& parent) : owner(parent) {}
     AVAudioEngine *engine = nil;
     AVAudioConverter *converter = nil;
+    AVAudioPCMBuffer *pcm = nil;
+    AVAudioPCMBuffer *buffer = nil;
     id observer = nil;
     dispatch_source_t source = nullptr;
     bool processing = false;
@@ -53,7 +55,8 @@ void AudioIO::Capture::capture(Ring& ring) {
     if (end == start) return;
     auto input = converter.inputFormat;
     auto count = AVAudioFrameCount(end - start);
-    auto pcm = [[AVAudioPCMBuffer alloc] initWithPCMFormat:input frameCapacity:count];
+    if (pcm.frameCapacity < count)
+        pcm = [[AVAudioPCMBuffer alloc] initWithPCMFormat:input frameCapacity:count];
     if (!pcm) throw runtime_error("Cannot allocate microphone buffer");
     pcm.frameLength = count;
     float *out = pcm.floatChannelData[0];
@@ -63,8 +66,10 @@ void AudioIO::Capture::capture(Ring& ring) {
     ring.consumed.store(end, std::memory_order_release);
 
     auto size = AVAudioFrameCount(std::ceil(count * 16000. / input.sampleRate)) + 64;
-    auto buffer = [[AVAudioPCMBuffer alloc] initWithPCMFormat:converter.outputFormat frameCapacity:size];
+    if (buffer.frameCapacity < size)
+        buffer = [[AVAudioPCMBuffer alloc] initWithPCMFormat:converter.outputFormat frameCapacity:size];
     if (!buffer) throw runtime_error("Cannot allocate converted audio buffer");
+    buffer.frameLength = 0;
     __block bool used = false;
     NSError *error = nil;
     auto status = [converter convertToBuffer:buffer error:&error
@@ -176,6 +181,8 @@ void AudioIO::Capture::close() {
     source = nullptr;
     engine = nil;
     converter = nil;
+    pcm = nil;
+    buffer = nil;
     processing = false;
     filled = 0;
 }

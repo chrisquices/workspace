@@ -148,7 +148,7 @@ public:
     };
 
     explicit Zipformer(const Assets& assets);
-    std::string decode(Stream& stream, std::span<const float> samples, bool final) const;
+    std::string decode(Stream& stream, std::span<const float> samples, bool final, int silenceMs) const;
 
 private:
     std::unique_ptr<const SherpaOnnxOnlineRecognizer, decltype(&SherpaOnnxDestroyOnlineRecognizer)>
