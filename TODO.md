@@ -2,6 +2,8 @@
 
 ## Other tasks
 
+- [ ] Standardize macOS CLI implementations on `.mm`. Update Superlint to ban `.cpp`, allow pure C++ in `.mm`, and retire redundant `.cpp` checks. Rename existing CLI `.cpp` files and update build references. Keep `.hpp` for headers and `.metal` for shaders.
+
 - [x] Apply the app linter’s five ESLint rule checks to cli-lint-lib-project at build time. Check dotted filenames, ban- or require- prefixes, numeric priorities, declared message IDs and nonempty descriptions.
 
 - [ ] Paragon Spaces #12 — When no collection is selected, search all collections and folders in the current space, excluding Trash. Show matching items in the grid and restore the existing empty state when the search is cleared.
