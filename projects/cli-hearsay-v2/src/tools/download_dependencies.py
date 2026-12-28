@@ -1,0 +1,54 @@
+"""Fetch and verify the exact native runtime, headers."""
+import hashlib
+from pathlib import Path
+import subprocess
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[2]
+BUILD = Path.home() / "Library/Caches/cli-hearsay-v2"
+DEPS = BUILD / "deps"
+MLX = DEPS / "mlx"
+SHERPA = DEPS / "sherpa-onnx-v2.0.4-osx-arm64-static-no-tts-lib"
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for part in iter(lambda: f.read(4 << 20), b""):
+            h.update(part)
+    return h.hexdigest()
+
+
+def download(url, dest, checksum):
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.is_file() and digest(dest) == checksum:
+        return
+    print("Downloading", dest.relative_to(BUILD), flush=True)
+    tmp = dest.with_name(dest.name + ".part")
+    subprocess.run(["curl", "-fLsS", "--retry", "3", "--proto", "=https",
+                    "--proto-redir", "=https", "-o", tmp, url], check=True)
+    if digest(tmp) != checksum:
+        raise ValueError(f"Incorrect SHA-256 for {dest}")
+    tmp.replace(dest)
+
+
+def command_decoder():
+    archive = DEPS / (SHERPA.name + ".tar.bz2")
+    download(f"https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/{archive.name}",
+             archive, "c59422852f4af8d8efbc797785b9e0c0b09c973b2fc01020b375f33b08e71d2c")
+    subprocess.run(["tar", "-xjf", archive, "-C", DEPS], check=True)
+    download("https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.4/sherpa-onnx/c-api/c-api.h",
+             SHERPA / "include/sherpa-onnx/c-api.h",
+             "584fab7e0a2e5efc2655fcf181f5949bf2fb506fbec0994c042cdf57b3ed277b")
+
+def dependencies():
+    # Only the C++ headers, Metal shaders and native library are used from
+    # this distribution. The product does not import or require Python.
+    wheel = DEPS / "mlx.whl"
+    download("https://files.pythonhosted.org/packages/82/9f/de0f97f5f59cef6335c5a22ce9f262da0f1743f70e7ab080286f5fb3bdee/mlx_metal-0.32.5-py3-none-macosx_14_0_arm64.whl",
+             wheel, "c662c3543b9c5da2cbe121269cdf099d14447a48dac2d4d3e96965df3629c787")
+    with ZipFile(wheel) as z:
+        for path in z.namelist():
+            if path.startswith("mlx/include/") or path in ("mlx/lib/libmlx.dylib", "mlx/lib/mlx.metallib"):
+                z.extract(path, DEPS)
+        (MLX / "LICENSE").write_bytes(z.read(next(p for p in z.namelist() if p.endswith("/LICENSE"))))
+
+    command_decoder()

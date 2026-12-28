@@ -1,0 +1,67 @@
+metadata:
+  id: urn:cli-hearsay-v2:contract
+  title: HearSay V2
+  description: Offline English voice and text commands for macOS.
+  long-description: |-
+    HearSay V2 transcribes speech locally with streaming Zipformer and detects speech with Silero. BGE matches commands against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
+  is-public-repo: false
+  tech-stack:
+    - label: C++
+      image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
+    - label: ONNX Runtime
+      image: https://img.shields.io/badge/ONNX_Runtime-005CED?style=for-the-badge&logo=onnx&logoColor=white
+    - label: MLX
+      image: https://img.shields.io/badge/MLX-111111?style=for-the-badge&logo=apple&logoColor=white
+    - label: Metal
+      image: https://img.shields.io/badge/Metal-111111?style=for-the-badge&logo=apple&logoColor=white
+  screenshots-and-previews: []
+  requirements:
+    run:
+      - Apple silicon Mac running macOS 14 or later
+      - Microphone access for listening and Accessibility for keyboard control
+    build:
+      - Xcode Command Line Tools, Python 3.11 or later and internet access for first-time dependencies
+  how-to-install: Run ./build.sh in the project directory.
+
+commands:
+  build:
+    description: Build HearSay V2.
+    command: ./build.sh
+  run:
+    description: |-
+      Supply all three flags in order. Wait for ready, then send one JSON object per line. Keep stdin open while waiting for results.
+
+      - `{"op":"mic-input-start"}` loads the microphone models on first use and listens. `{"op":"mic-input-stop"}` stops listening and keeps them warm.
+      - `{"op":"commands-list"}` lists phrases and bindings. `{"op":"commands-test-without-execution","text":"new tab"}` matches without acting. `{"op":"commands-execute","text":"new tab"}` runs the match in the focused application.
+      - `{"op":"commands-cancel"}` cancels active actions. Say “again”, “undo that” or “stop” for supported commands.
+      - `{"op":"configure","enable-commands":false}` switches to transcription only. Supply any subset of the three launch options without leading dashes to change settings.
+      - `{"op":"status"}` returns state. `{"op":"quit"}` ends the session.
+    command: ./dist/hearsay-v2
+  help:
+    description: Show usage and exit.
+    command: ./dist/hearsay-v2 --help
+  describe:
+    description: Print the CLI contract as JSON.
+    command: ./dist/hearsay-v2 --describe
+
+examples:
+  - title: Listen for commands after microphone activation
+    command: run
+    check-session: true
+    arguments:
+      enable-commands: true
+      enable-diagnostics: true
+      commands-silence-ms: 256
+
+options:
+  - name: enable-commands
+    description: Match and execute commands. False keeps microphone transcription only.
+    type: boolean
+  - name: enable-diagnostics
+    description: Include timing, memory and matching details in events.
+    type: boolean
+  - name: commands-silence-ms
+    description: Silence in milliseconds to end a turn, checked every 32 ms.
+    type: integer
+    minimum: 1
+    maximum: 2147483647
