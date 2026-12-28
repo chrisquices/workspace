@@ -79,7 +79,7 @@ Build LookAlike.
 For a single invocation, start with `--operation`. Supply every option for the selected operation in the order shown in [Examples](#43-examples).
 
 - `--operation extract` produces one fingerprint per file. Redirect standard output to a JSON Lines catalog.
-- `--operation compare` compares two files with `--input` and `--against`. For saved fingerprints, supply two single-record catalogs or one two-record catalog with `--input`.
+- `--operation compare` compares two files with `--input` and `--against`. Use `--single-catalog false` for two files or two single-record catalogs. With `--fingerprints true --parallel 1 --single-catalog true`, supply one two-record catalog and omit `--against`.
 - `--operation scan` groups related files. Each input ID must be unique. Set `--progress true` only for original files.
 - `--operation match` compares incoming files or saved fingerprints against the catalog specified by `--against`.
 
@@ -198,6 +198,20 @@ Print the CLI contract as JSON.
 ./dist/lookalike --describe
 ```
 
+Start a persistent JSON Lines worker with an explicit idle timeout.
+
+```bash
+./dist/lookalike --worker true --idle-timeout-seconds 5
+```
+
+<details>
+<summary><strong>worker parameters</strong></summary>
+
+- `--worker` (boolean) — Start a persistent JSON Lines worker.
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
+
+</details>
+
 Start the `lookalike_extract`, `lookalike_compare`, `lookalike_scan` and `lookalike_match` MCP tools over stdio.
 
 Pass the file or folder options as JSON. The tool selects the operation. Folder extraction returns `result.files`. Scans compare the entire set before paging. Multiple results appear in `result.records`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
@@ -210,14 +224,19 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 ./dist/lookalike --mcp --idle-timeout-seconds 5
 ```
 
+<details>
+<summary><strong>mcp parameters</strong></summary>
+
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
+
+</details>
+
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Parameters</strong></summary>
+<summary><strong>Shared parameters</strong></summary>
 
 - `--operation` (string) — Choose extract, compare, scan or match.
-- `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
 </details>
 
@@ -233,9 +252,11 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>--operation compare</strong></summary>
 
 - `--input` (file-path) — First file or saved fingerprint catalog.
-- `--against` (file-path) — Second file or single-record catalog.
 - `--fingerprints` (boolean) — Read saved fingerprint records instead of original files.
 - `--parallel` (integer) — Process 1 to 8 files at once, subject to available memory.
+- `--single-catalog` (boolean) — Read both fingerprints from one two-record catalog. Requires fingerprints to be true.
+- When `--single-catalog false`, also supply
+  - `--against` (file-path) — Second file or single-record catalog.
 
 </details>
 
@@ -282,9 +303,10 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 ./dist/lookalike \
     --operation compare \
     --input original.jpg \
-    --against edited.png \
     --fingerprints false \
-    --parallel 1
+    --parallel 1 \
+    --single-catalog false \
+    --against edited.png
 ```
 
 </details>
@@ -297,7 +319,8 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
     --operation compare \
     --input pair.jsonl \
     --fingerprints true \
-    --parallel 1
+    --parallel 1 \
+    --single-catalog true
 ```
 
 </details>
@@ -351,9 +374,7 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>Start a worker with a five-second idle timeout</strong></summary>
 
 ```bash
-./dist/lookalike \
-    --worker true \
-    --idle-timeout-seconds 5
+./dist/lookalike --worker true --idle-timeout-seconds 5
 ```
 
 </details>

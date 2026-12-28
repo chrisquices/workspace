@@ -122,6 +122,20 @@ Print the CLI contract as JSON.
 ./dist/greymatter --describe
 ```
 
+Start a persistent JSON Lines worker with an explicit idle timeout.
+
+```bash
+./dist/greymatter --worker true --idle-timeout-seconds 5
+```
+
+<details>
+<summary><strong>worker parameters</strong></summary>
+
+- `--worker` (boolean) — Start a persistent JSON Lines worker.
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Zero releases it after one task.
+
+</details>
+
 Expose upsert, delete, read, list, search and sort over MCP. Only upsert and delete modify the database.
 The worker starts on demand. Each server handles one call at a time and accepts cancellation.
 For more than 25 rows, repeat the call with the returned `next_cursor` as `cursor`.
@@ -130,15 +144,20 @@ For more than 25 rows, repeat the call with the returned `next_cursor` as `curso
 ./dist/greymatter --mcp --idle-timeout-seconds 5
 ```
 
+<details>
+<summary><strong>mcp parameters</strong></summary>
+
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Zero releases it after one task.
+
+</details>
+
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Parameters</strong></summary>
+<summary><strong>Shared parameters</strong></summary>
 
-- `--database` (file-path) — Path to the persistent GreyMatter SQLite database.
 - `--operation` (string) — Select upsert, delete, read, list, search or sort.
-- `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Zero releases it after one task.
+- `--database` (file-path) — Path to the persistent GreyMatter SQLite database.
 
 </details>
 
@@ -278,9 +297,7 @@ For more than 25 rows, repeat the call with the returned `next_cursor` as `curso
 <summary><strong>Start a warm worker</strong></summary>
 
 ```bash
-./dist/greymatter \
-    --worker true \
-    --idle-timeout-seconds 5
+./dist/greymatter --worker true --idle-timeout-seconds 5
 ```
 
 </details>

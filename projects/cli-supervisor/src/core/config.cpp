@@ -1,3 +1,4 @@
+#include "contract.hpp"
 #include "supervisor.hpp"
 #include <yaml.h>
 #include <fcntl.h>
@@ -115,18 +116,6 @@ bool boolean(const Json& data, const string& key) {
     return data.at(key).get<bool>();
 }
 
-vector<vector<string>> forms(const Json& group) {
-    vector<vector<string>> choices;
-    if (group.contains("forms")) {
-        for (const auto& form : group.at("forms"))
-            choices.push_back(form.at("required-options").get<vector<string>>());
-    } else {
-        choices.emplace_back();
-        for (const auto& field : group.at("options"))
-            if (field.contains("name")) choices.back().push_back(text(field,"name"));
-    }
-    return choices;
-}
 }
 
 Json readConfig(const fs::path& path) {
@@ -231,29 +220,20 @@ Config::Config(Json input, const fs::path& base) : data(std::move(input)) {
     }
 }
 
-void Tool::discover(const Json& contract, bool mcp, bool queue) {
-    require(contract.at("metadata").at("id") == "urn:cli-" + name + ":contract",
+void Tool::discover(const Json& description, bool mcp, bool queue) {
+    require(description.at("metadata").at("id") == "urn:cli-" + name + ":contract",
             "The executable's contract does not match " + name + ".");
-    bool worker = false;
-    for (const auto& common : forms(contract)) {
-        if (find(common.begin(), common.end(), "worker") != common.end()) {
-            worker = common == vector<string>{"worker","idle-timeout-seconds"};
-            continue;
-        }
-        if (find(common.begin(), common.end(), "operation") == common.end()) {
-            orders.push_back(common);
-            continue;
-        }
-        for (const auto& group : contract.at("options")) {
-            if (!group.contains("when-operation")) continue;
-            for (auto order : forms(group)) {
-                order.insert(order.begin(), common.begin(), common.end());
-                operations[text(group,"when-operation")].push_back(std::move(order));
-            }
-        }
+    const auto& commands = description.at("commands");
+    const auto& options = description.at("options");
+    require(options.is_array() && !options.empty(), "The CLI has no usable options.");
+    const bool worker = commands.contains("worker");
+    if (worker) {
+        const auto& launch = commands.at("worker").at("options");
+        require(launch.size() == 2 && text(launch.at(0),"name") == "worker" &&
+                text(launch.at(1),"name") == "idle-timeout-seconds", "Invalid worker launch options.");
     }
-    require(!orders.empty() || !operations.empty(), "The CLI has no usable options.");
-    require(mode != "worker" || worker, "The CLI does not declare a worker launch form.");
+    require(mode != "worker" || worker, "The CLI does not declare a worker command.");
+    contract = {{"commands",commands},{"options",options}};
     if (!mcp) {
         available = true;
         return;
@@ -269,27 +249,10 @@ void Tool::discover(const Json& contract, bool mcp, bool queue) {
 }
 
 vector<string> Tool::arguments(const Json& options) const {
-    require(options.is_object() && !options.contains("stdin"), "Supply one task using named options.");
-    auto choices = &orders;
-    if (options.contains("operation")) {
-        auto group = operations.find(text(options,"operation"));
-        require(group != operations.end(), "Unsupported operation for " + name + ".");
-        choices = &group->second;
+    try {
+        return cli_contract::detail::task_arguments(contract, options);
+    } catch (const cli_contract::detail::OptionError& error) {
+        throw Failure("invalid-options",error.what());
     }
-    for (const auto& order : *choices) {
-        if (order.size() != options.size() || !all_of(order.begin(), order.end(),
-                [&](const string& key) { return options.contains(key); })) continue;
-        vector<string> args;
-        for (const auto& key : order) {
-            const auto& value = options.at(key);
-            require(value.is_number() || value.is_string() || value.is_boolean(), "Invalid value for --" + key);
-            auto token = value.is_string() ? text(options, key) : value.dump();
-            require(!token.starts_with("--"), "Expected a value for --" + key);
-            args.push_back("--" + key);
-            args.push_back(std::move(token));
-        }
-        return args;
-    }
-    throw Failure("invalid-options","Options do not match a task form declared by " + name + ".");
 }
 }

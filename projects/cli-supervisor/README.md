@@ -174,15 +174,35 @@ Use `supervisor_status` to see availability and task IDs, `supervisor_task` to i
 ./dist/supervisor --mcp --config ./private --user-id codex
 ```
 
+<details>
+<summary><strong>mcp parameters</strong></summary>
+
+- `--config` (directory-path) — Existing private directory for supervisor.yaml or an existing YAML file.
+- `--user-id` (string) — Application identifier included in events and logs.
+
+</details>
+
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Parameters</strong></summary>
+<summary><strong>Shared parameters</strong></summary>
 
 - `--config` (directory-path) — Existing private directory for supervisor.yaml or an existing YAML file.
 - `--user-id` (string) — Application identifier included in events and logs.
 - `--transport` (string) — Select unix or http.
+
+</details>
+
+<details>
+<summary><strong>--transport unix</strong></summary>
+
 - `--socket` (file-path) — Unix socket path in a private directory.
+
+</details>
+
+<details>
+<summary><strong>--transport http</strong></summary>
+
 - `--port` (integer) — HTTP port on 127.0.0.1.
 - `--token-file` (file-path) — Private file with the HTTP bearer token.
 

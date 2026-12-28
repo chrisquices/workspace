@@ -25,7 +25,7 @@ Options options(const cli_contract::Input& input) {
     if (input.has_value()) o.value=input.value();
     if (input.has_output()) o.output=input.output();
     if (o.mutation()) {
-        if (o.output.empty() && !(input.has_in_place() && input.in_place()))
+        if (o.output.empty() && !input.in_place())
             throw cli_contract::detail::OptionError("Choose an output or explicitly allow an in-place edit.");
         o.dryRun=input.dry_run();
         if (input.if_revision()!="any") o.revision=input.if_revision();
@@ -243,11 +243,11 @@ int main(int argc, char **argv) {
                         {"get", "Read one metadata field or resource description.", Access::read},
                         {"capabilities", "List editable fields, extractable resources and the current file revision.", Access::read},
                         {"extract", "Save an embedded resource, text or JSON field to a new file.", Access::create},
-                        {"delete", "Remove a field, group or indexed entry. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
-                        {"copy", "Copy one field or all editable metadata from input to destination. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
-                        {"set", "Create or replace a field. Choose value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
-                        {"add", "Append a value to a field. Choose value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
-                        {"update", "Change existing fields using from, or field plus value, json or file with type. Choose output or in-place, and supply if-revision and dry-run.", Access::edit},
+                        {"delete", "Remove a field, group or indexed entry. Supply in-place, if-revision and dry-run. Supply output only for in-place false.", Access::edit},
+                        {"copy", "Set copy-all to true to copy all editable metadata, or false to copy one named field. Supply in-place, if-revision and dry-run. Supply output only for in-place false.", Access::edit},
+                        {"set", "Create or replace a field. Set value-source to text, json or file and supply the corresponding field and value. Supply in-place, if-revision and dry-run. Supply output only for in-place false.", Access::edit},
+                        {"add", "Append a value to a field. Set value-source to text, json or file and supply the corresponding field and value. Supply in-place, if-revision and dry-run. Supply output only for in-place false.", Access::edit},
+                        {"update", "Choose value-source from for a JSON file, or text, json or file to change a field. Supply in-place, if-revision and dry-run. Supply output only for in-place false.", Access::edit},
                         {"normalize", "Normalize saved raw JSON Lines without reopening the original files.", Access::read, Input::records},
                         {"schema", "Show supported formats, field mappings and limits.", Access::read},
                         {"version", "Show the build and bundled component versions.", Access::read},

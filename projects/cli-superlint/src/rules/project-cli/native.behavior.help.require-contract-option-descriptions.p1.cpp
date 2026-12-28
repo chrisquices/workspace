@@ -19,12 +19,8 @@ void require_contract_option_descriptions(Project &p) {
     for (auto name : {"help", "describe"})
         if (document.at("commands").contains(name))
             check(string("--") + name, document.at("commands").at(name));
-    for (const auto &item : document.at("options")) {
-        if (item.contains("name"))
-            check("--" + item.at("name").get<string>(), item);
-        else
-            for (const auto &field : item.at("options"))
-                check("--" + field.at("name").get<string>(), field);
-    }
+    visitOptions(document, [&](const Json &field, const string &) {
+        check("--" + field.at("name").get<string>(), field);
+    });
 }
 }

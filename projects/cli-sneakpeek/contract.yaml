@@ -55,6 +55,20 @@ commands:
     description: Export the machine-readable contract.
     command: ./dist/sneakpeek --describe
 
+  worker:
+    description: Start a persistent JSON Lines worker with an explicit idle timeout.
+    command: ./dist/sneakpeek --worker true --idle-timeout-seconds 5
+    options:
+      - name: worker
+        type: boolean
+        allowed-values: [true]
+        description: Start a persistent JSON Lines worker.
+      - &idle-timeout
+        name: idle-timeout-seconds
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+        description: Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
   mcp:
     description: |-
       Start the SneakPeek MCP tools over stdio.
@@ -65,10 +79,7 @@ commands:
 
       Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
     command: ./dist/sneakpeek --mcp --idle-timeout-seconds 5
-
-forms:
-  - required-options: [operation, input, output, overwrite-output]
-  - required-options: [worker, idle-timeout-seconds]
+    options: [*idle-timeout]
 
 examples:
   - title: Create a thumbnail up to 640 pixels wide
@@ -170,9 +181,8 @@ examples:
       cut-count: 1
       cut-duration: 10
   - title: Start a worker with a five-second idle timeout
-    command: run
+    command: worker
     check-session: true
-    arguments: {worker: true, idle-timeout-seconds: 5}
 
 options:
   - name: "operation"
@@ -190,16 +200,6 @@ options:
   - name: "overwrite-output"
     description: "Allow replacing an existing output file."
     type: "boolean"
-
-  - name: worker
-    type: boolean
-    allowed-values: [true]
-    description: Start a persistent JSON Lines worker.
-  - name: idle-timeout-seconds
-    type: integer
-    minimum: 0
-    maximum: 2147483647
-    description: Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
   - when-operation: "static-from-image"
     input-media-type: "image"

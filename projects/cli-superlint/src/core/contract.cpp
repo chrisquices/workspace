@@ -161,7 +161,7 @@ void validate(const Json &value, const Json &schema, const Json &root, const Doc
     }
     if (schema.contains("oneOf")) {
         auto &branches = schema["oneOf"];
-        validate(value, branches[value.contains("when-operation") ? 1 : 0], root, doc, path);
+        validate(value, branches[value.contains("when-operation") ? 1 : value.contains("options") ? 2 : 0], root, doc, path);
         return;
     }
     if (schema.contains("type") && schema["type"].is_array()) {
@@ -194,9 +194,19 @@ void validate(const Json &value, const Json &schema, const Json &root, const Doc
     }
     if (value.is_object()) {
         require(value.size() >= schema.value("minProperties", 0u), "Missing properties");
+        require(value.size() <= schema.value("maxProperties", UINT_MAX), "Too many properties");
         for (auto &key : schema.value("required", Strings{}))
             require(value.contains(key), "Missing " + key);
         for (auto &[key, child] : value.items()) {
+            if (schema.contains("patternProperties")) {
+                bool matched = false;
+                for (const auto &[pattern, rule] : schema["patternProperties"].items()) {
+                    if (!contains(key, pattern)) continue;
+                    validate(child, rule, root, doc, path + "/" + key);
+                    matched = true;
+                }
+                if (matched) continue;
+            }
             if (schema.contains("propertyNames"))
                 validate(key, schema["propertyNames"], root, doc, path);
             if (schema.contains("properties") && schema["properties"].contains(key))
@@ -253,8 +263,13 @@ Document parse(const string &text) {
     document.bom = bom;
     return document;
 }
-Strings exampleArguments(const Json &sample) {
+Strings exampleArguments(const Json &doc, const Json &sample) {
     Strings args;
+    const auto name = sample.at("command").get<string>();
+    if (name != "run") {
+        args = splitCommand(doc.at("commands").at(name).at("command").get<string>());
+        if (!args.empty()) args.erase(args.begin());
+    }
     if (!sample.contains("arguments"))
         return args;
     for (const auto &[name, value] : sample.at("arguments").items()) {
@@ -262,30 +277,6 @@ Strings exampleArguments(const Json &sample) {
         args.push_back(value.is_string() ? value.get<string>() : value.dump());
     }
     return args;
-}
-
-static vector<Strings> optionOrders(const Json &scope) {
-    Strings names;
-    for (const auto &field : scope.at("options"))
-        if (field.contains("name"))
-            names.push_back(field.at("name").get<string>());
-    if (!scope.contains("forms"))
-        return {names};
-    vector<Strings> orders;
-    Names used;
-    for (const auto &form : scope.at("forms")) {
-        auto order = form.at("required-options").get<Strings>();
-        for (const auto &name : order) {
-            if (find(names.begin(), names.end(), name) == names.end())
-                throw Invalid("Unknown option in command form: " + name);
-            used.insert(name);
-        }
-        orders.push_back(move(order));
-    }
-    for (const auto &name : names)
-        if (!used.contains(name))
-            throw Invalid("No command form requires --" + name);
-    return orders;
 }
 
 const Json &projectSchema() {
@@ -296,67 +287,112 @@ void validateProjectSchema(const Document &doc) {
     const auto &schema = projectSchema();
     validate(doc.data, schema, schema, doc, "");
 }
+// A name may recur in mutually exclusive branches of one selector only.
+using Fields = map<string, const Json *>;
+static Names validateEntries(const Json &entries, Fields shared, const Names &reserved) {
+    map<string, string> owners;
+    set<pair<string, string>> conditions;
+    for (const auto &entry : entries) {
+        if (entry.contains("name")) {
+            auto name = entry.at("name").get<string>();
+            if (!conditions.empty())
+                throw Invalid("Declare required options before conditional groups.");
+            if (reserved.contains(name) || !shared.emplace(name, &entry).second)
+                throw Invalid("Duplicate or reserved option: --" + name);
+            owners.emplace(name, "");
+            continue;
+        }
+        for (const auto &[key, value] : entry.items()) {
+            if (!key.starts_with("when-")) continue;
+            const auto selector = key.substr(5);
+            if (!shared.contains(selector) || !conditions.emplace(selector, value.dump()).second)
+                throw Invalid("Missing selector or duplicate condition: " + key);
+            const auto &field = *shared.at(selector);
+            bool valid = field.at("type") == "boolean" && value.is_boolean();
+            if (field.at("type") == "string" && value.is_string()) {
+                valid = selector == "operation" ||
+                        (field.contains("allowed-values") && ranges::find(field.at("allowed-values"), value) != field.at("allowed-values").end());
+            }
+            if (!valid) throw Invalid("Invalid value or selector for " + key);
+            for (const auto &name : validateEntries(entry.at("options"), shared, reserved)) {
+                if (!owners.emplace(name, selector).second && owners.at(name) != selector)
+                    throw Invalid("Overlapping conditions for --" + name);
+            }
+        }
+    }
+    Names names;
+    for (const auto &[name, owner] : owners) names.insert(name);
+    return names;
+}
+
+void visitOptions(const Json &doc, const function<void(const Json &, const string &)> &visit) {
+    auto walk = [&](auto &self, const Json &fields, const string &prefix) -> void {
+        for (const auto &[i, field] : fields.items()) {
+            auto path = prefix + "/" + i;
+            if (field.contains("name")) visit(field, path);
+            else if (field.contains("options")) self(self, field.at("options"), path + "/options");
+        }
+    };
+    if (doc.contains("options")) walk(walk, doc.at("options"), "/options");
+    if (doc.contains("commands"))
+        for (const auto &[name, command] : doc.at("commands").items())
+            if (command.contains("options")) walk(walk, command.at("options"), "/commands/" + name + "/options");
+}
+
 void validateSchema(const Document &doc) {
     static const Json schema = parse(resources::schema).data;
     validate(resolve(doc.data), schema, schema, doc, "");
-    const auto orders = optionOrders(doc.data);
     const auto &commands = doc.data.at("commands");
-    Names reserved{"help", "describe"};
-    if (commands.contains("mcp"))
-        reserved.insert("mcp");
-    Names shared, operations;
-    for (const auto &entry : doc.data.at("options")) {
-        if (entry.contains("name")) {
-            const auto name = entry.at("name").get<string>();
-            if (!operations.empty())
-                throw Invalid("Declare shared options before when-operation groups.");
-            if (!shared.insert(name).second || reserved.contains(name))
-                throw Invalid("Duplicate or reserved option: --" + name);
-            if (name == "operation" && entry.at("type") != "string")
-                throw Invalid("--operation must be a string.");
+    const auto run = commands.at("run").at("command").get<string>();
+    Names reserved{"help", "describe", "mcp"};
+    for (const auto &[name, command] : commands.items()) {
+        if (name == "build" || name == "run" || name == "help" || name == "describe") {
+            if (command.contains("options")) throw Invalid("Unexpected options for " + name);
             continue;
         }
-        const auto operation = entry.at("when-operation").get<string>();
-        if (!operations.insert(operation).second)
-            throw Invalid("Duplicate operation: " + operation);
-        auto names = shared;
-        for (const auto &field : entry.at("options")) {
-            const auto name = field.at("name").get<string>();
-            if (!names.insert(name).second || reserved.contains(name) || name == "operation")
-                throw Invalid("Duplicate or reserved option in " + operation + ": --" + name);
+        auto words = splitCommand(command.at("command").get<string>());
+        if (words.size() < 2 || words.front() != run || words[1] != "--" + name)
+            throw Invalid("Start commands." + name + ".command with " + run + " --" + name + ".");
+        if (command.contains("options")) validateEntries(command.at("options"), {}, {"help", "describe", "mcp"});
+        if (name != "mcp") {
+            reserved.insert(name);
+            if (!command.contains("options")) throw Invalid("Missing launch options for " + name);
+            const auto &first = command.at("options").front();
+            if (first.at("name") != name || first.at("type") != "boolean" ||
+                !first.contains("allowed-values") || first.at("allowed-values") != Json::array({true}))
+                throw Invalid("Start " + name + " with its own boolean flag set to true.");
         }
-        optionOrders(entry);
-    }
-    if (shared.contains("operation") != !operations.empty())
-        throw Invalid("Declare a shared --operation selector and a when-operation group for each operation.");
-    if (shared.contains("worker")) {
-        const Strings launch{"worker", "idle-timeout-seconds"};
-        for (const auto &order : orders)
-            if (order != launch && ranges::find_first_of(order, launch) != order.end())
-                throw Invalid("Worker mode requires a separate --worker --idle-timeout-seconds form.");
-    }
-    if (commands.contains("mcp")) {
-        const auto run = commands.at("run").at("command").get<string>();
-        auto words = splitCommand(commands.at("mcp").at("command").get<string>());
-        if (words.size() < 2 || words.front() != run || words[1] != "--mcp")
-            throw Invalid("Start commands.mcp.command with " + run + " --mcp.");
         words.erase(words.begin());
         validateExample(doc.data, words);
     }
-    if (!doc.data.contains("examples"))
-        return;
+    if (commands.contains("worker")) {
+        const auto &launch = commands.at("worker").at("options");
+        if (launch.size() != 2 || launch[1].at("name") != "idle-timeout-seconds" || launch[1].at("type") != "integer")
+            throw Invalid("Workers require --worker true and --idle-timeout-seconds.");
+        if (commands.contains("mcp") && (!commands.at("mcp").contains("options") ||
+            commands.at("mcp").at("options") != Json::array({launch[1]})))
+            throw Invalid("Worker and MCP idle timeout declarations must agree.");
+    }
+    const auto &entries = doc.data.at("options");
+    const auto names = validateEntries(entries, {}, reserved);
+    const bool operations = ranges::any_of(entries, [](const Json &entry) { return entry.contains("when-operation"); });
+    if (names.contains("operation") != operations)
+        throw Invalid("Declare --operation with its when-operation groups.");
+    if (!doc.data.contains("examples")) return;
     for (const auto &sample : doc.data.at("examples")) {
         auto name = sample.at("command").get<string>();
-        if (!commands.contains(name))
-            throw Invalid("Unknown example command: " + name);
-        if (name != "run")
+        if (!commands.contains(name)) throw Invalid("Unknown example command: " + name);
+        if (name != "run") {
+            if (sample.contains("arguments")) throw Invalid("Extra arguments for command: " + name);
             continue;
-        auto args = exampleArguments(sample);
-        if (args.empty() || args.front() == "--help" || args.front() == "--describe")
+        }
+        auto args = exampleArguments(doc.data, sample);
+        if (args.empty() || commands.contains(args.front().substr(2)))
             throw Invalid("Supply a concrete run example.");
         validateExample(doc.data, args);
     }
 }
+
 void Project::optionKeys(const Names &keys) {
     auto &d = doc();
     auto inspect = [&](const Json &item, string path) {
@@ -370,102 +406,60 @@ void Project::optionKeys(const Names &keys) {
                          ".",
                      "contract.yaml", d.line(path + "/" + key));
     };
-    if (!d.data.contains("options"))
-        return;
-    for (auto &[i, item] : d.data["options"].items()) {
-        string path = "/options/" + i;
-        if (item.contains("name"))
-            inspect(item, path);
-        else if (item.contains("options"))
-            for (auto &[j, sub] : item["options"].items())
-                inspect(sub, path + "/options/" + j);
-    }
+    visitOptions(d.data, inspect);
 }
 void validateExample(const Json &doc, const Strings &args) {
-    if (args.size() == 1 && (args[0] == "--help" || args[0] == "--describe"))
-        return;
-    if (!args.empty() && args.front() == "--mcp") {
-        if (!doc.at("commands").contains("mcp"))
-            throw Invalid("This contract does not declare an MCP command.");
-        map<string, const Json *> fields;
-        for (const auto &field : doc.at("options"))
-            if (field.contains("name"))
-                fields.emplace(field.at("name").get<string>(), &field);
-        Strings required;
-        if (fields.contains("worker")) {
-            if (!fields.contains("idle-timeout-seconds") || fields.at("idle-timeout-seconds")->at("type") != "integer")
-                throw Invalid("MCP requires an integer --idle-timeout-seconds option.");
-            required = {"idle-timeout-seconds"};
-        } else if (fields.contains("config") && fields.contains("user-id")) {
-            required = {"config", "user-id"};
-        }
-        if (args.size() != 1 + 2 * required.size())
-            throw Invalid(required.empty() ? "Use --mcp alone." : "Supply all required MCP launch options.");
-        for (size_t i = 0; i < required.size(); ++i) {
-            const auto &value = args[2 * i + 2];
-            if (args[2 * i + 1] != "--" + required[i] || value.empty() || value.starts_with("--"))
-                throw Invalid("Expected --" + required[i] + " followed by its value.");
-            decode(value, *fields.at(required[i]));
-        }
+    if (args.size() == 1 && (args[0] == "--help" || args[0] == "--describe")) return;
+    if (args.empty() || !args.front().starts_with("--"))
+        throw Invalid("Expected a named option.");
+    const auto first = args.front().substr(2);
+    const auto &commands = doc.at("commands");
+    const bool mcp = first == "mcp";
+    const bool launch = commands.contains(first) && (mcp || commands.at(first).contains("options"));
+    if (mcp && !launch) throw Invalid("This contract does not declare an MCP command.");
+    if (launch && !commands.at(first).contains("options")) {
+        if (args.size() != 1) throw Invalid("Use --mcp alone.");
         return;
     }
-    if (args.empty() || args.size() % 2)
-        throw Invalid("Expected a value for every option.");
+    const bool dynamic = !launch && hasExpressions(doc);
     Json values = Json::object();
-    Strings supplied;
-    for (size_t i = 0; i < args.size(); i += 2) {
-        if (!args[i].starts_with("--") || args[i].size() == 2 || args[i + 1].empty() ||
-            args[i + 1].starts_with("--"))
-            throw Invalid("Expected a named option followed by its value.");
-        string name = args[i].substr(2);
-        if (values.contains(name))
-            throw Invalid("Duplicate option " + args[i]);
-        supplied.push_back(name);
-        values[name] = args[i + 1];
-    }
-    const string operation = values.value("operation", "");
-    const bool dynamic = hasExpressions(doc);
-    for (int pass = 0; pass < (dynamic ? 2 : 1); pass++) {
+    for (int pass = 0; pass < (dynamic ? 2 : 1); ++pass) {
         Json resolved;
-        if (dynamic)
-            resolved = resolve(doc, pass ? values : Json::object());
+        if (dynamic) resolved = resolve(doc, values);
         const Json &spec = dynamic ? resolved : doc;
-        const Json *group = nullptr;
-        map<string, const Json *> fields;
-        for (const auto &entry : spec.at("options")) {
-            if (entry.contains("name")) {
-                fields.emplace(entry.at("name").get<string>(), &entry);
-            } else if (entry.at("when-operation") == operation) {
-                group = &entry;
-                for (const auto &field : entry.at("options"))
-                    fields.emplace(field.at("name").get<string>(), &field);
+        values.clear();
+        size_t i = mcp ? 1 : 0;
+        const Json *operation = nullptr;
+        auto read = [&](auto &self, const Json &entries) -> void {
+            for (const auto &entry : entries) {
+                if (entry.contains("name")) {
+                    const auto name = entry.at("name").get<string>();
+                    if (i + 1 >= args.size() || args[i] != "--" + name || args[i+1].empty() ||
+                        args[i+1].starts_with("--") || values.contains(name))
+                        throw Invalid("Expected --" + name + " followed by its value in contract order.");
+                    values[name] = decode(args[i+1], entry);
+                    i += 2;
+                    continue;
+                }
+                for (const auto &[key, value] : entry.items()) {
+                    if (!key.starts_with("when-")) continue;
+                    const auto selector = key.substr(5);
+                    if (values.contains(selector) && values.at(selector) == value) {
+                        if (selector == "operation") operation = &entry;
+                        self(self, entry.at("options"));
+                    }
+                }
             }
-        }
-        if (!operation.empty() && !group)
-            throw Invalid("Unknown operation: " + operation);
-        const auto alternatives = group ? optionOrders(*group) : vector<Strings>{{}};
-        bool matched = false;
-        for (const auto &common : optionOrders(spec)) {
-            if (common.size() > supplied.size() || !equal(common.begin(), common.end(), supplied.begin()))
-                continue;
-            const Strings rest(supplied.begin() + common.size(), supplied.end());
-            if (find(alternatives.begin(), alternatives.end(), rest) != alternatives.end()) {
-                matched = true;
-                break;
-            }
-        }
-        if (!matched)
-            throw Invalid("Example options do not match the required order for this command.");
-        for (size_t i = 0; i < supplied.size(); ++i)
-            values[supplied[i]] = decode(args[i * 2 + 1], *fields.at(supplied[i]));
-        if (group && group->contains("allowed-output-formats")) {
-            const auto formats = group->at("allowed-output-formats").get<Strings>();
+        };
+        read(read, (launch ? commands.at(first) : spec).at("options"));
+        if (values.contains("operation") && !operation) throw Invalid("Unknown operation.");
+        if (i < args.size()) throw Invalid("Unexpected or inactive option: " + args[i]);
+        if (operation && operation->contains("allowed-output-formats")) {
+            const auto formats = operation->at("allowed-output-formats").get<Strings>();
             string ext = Path(values.value("output", "")).extension();
-            if (ext.starts_with('.'))
-                ext.erase(0, 1);
+            if (ext.starts_with('.')) ext.erase(0, 1);
             transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-            if (find(formats.begin(), formats.end(), ext) == formats.end())
-                throw Invalid("Invalid output format.");
+            if (find(formats.begin(), formats.end(), ext) == formats.end()) throw Invalid("Invalid output format.");
         }
     }
 }

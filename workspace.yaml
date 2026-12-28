@@ -24,6 +24,7 @@ projects:
       run: ./projects/cli-frametag/dist/frametag
       help: ./projects/cli-frametag/dist/frametag --help
       describe: ./projects/cli-frametag/dist/frametag --describe
+      worker: ./projects/cli-frametag/dist/frametag --worker true --idle-timeout-seconds 5
       mcp: ./projects/cli-frametag/dist/frametag --mcp --idle-timeout-seconds 5
 
   cli-greymatter:
@@ -33,6 +34,7 @@ projects:
       run: ./projects/cli-greymatter/dist/greymatter
       help: ./projects/cli-greymatter/dist/greymatter --help
       describe: ./projects/cli-greymatter/dist/greymatter --describe
+      worker: ./projects/cli-greymatter/dist/greymatter --worker true --idle-timeout-seconds 5
       mcp: ./projects/cli-greymatter/dist/greymatter --mcp --idle-timeout-seconds 5
 
   cli-hearsay:
@@ -50,6 +52,7 @@ projects:
       run: ./projects/cli-lookalike/dist/lookalike
       help: ./projects/cli-lookalike/dist/lookalike --help
       describe: ./projects/cli-lookalike/dist/lookalike --describe
+      worker: ./projects/cli-lookalike/dist/lookalike --worker true --idle-timeout-seconds 5
       mcp: ./projects/cli-lookalike/dist/lookalike --mcp --idle-timeout-seconds 5
 
   cli-metamorph:
@@ -59,6 +62,8 @@ projects:
       run: ./projects/cli-metamorph/dist/metamorph
       help: ./projects/cli-metamorph/dist/metamorph --help
       describe: ./projects/cli-metamorph/dist/metamorph --describe
+      version: ./projects/cli-metamorph/dist/metamorph --version true
+      schema: ./projects/cli-metamorph/dist/metamorph --schema true
       mcp: ./projects/cli-metamorph/dist/metamorph --mcp
 
   cli-sneakpeek:
@@ -68,6 +73,7 @@ projects:
       run: ./projects/cli-sneakpeek/dist/sneakpeek
       help: ./projects/cli-sneakpeek/dist/sneakpeek --help
       describe: ./projects/cli-sneakpeek/dist/sneakpeek --describe
+      worker: ./projects/cli-sneakpeek/dist/sneakpeek --worker true --idle-timeout-seconds 5
       mcp: ./projects/cli-sneakpeek/dist/sneakpeek --mcp --idle-timeout-seconds 5
 
   cli-superlint:
@@ -86,6 +92,8 @@ projects:
       run: ./projects/cli-supermotion/dist/supermotion
       help: ./projects/cli-supermotion/dist/supermotion --help
       describe: ./projects/cli-supermotion/dist/supermotion --describe
+      version: ./projects/cli-supermotion/dist/supermotion --version true
+      self-test: ./projects/cli-supermotion/dist/supermotion --self-test true
       mcp: ./projects/cli-supermotion/dist/supermotion --mcp
 
   cli-supervisor:

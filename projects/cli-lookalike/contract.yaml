@@ -34,7 +34,7 @@ commands:
       For a single invocation, start with `--operation`. Supply every option for the selected operation in the order shown in [Examples](#43-examples).
 
       - `--operation extract` produces one fingerprint per file. Redirect standard output to a JSON Lines catalog.
-      - `--operation compare` compares two files with `--input` and `--against`. For saved fingerprints, supply two single-record catalogs or one two-record catalog with `--input`.
+      - `--operation compare` compares two files with `--input` and `--against`. Use `--single-catalog false` for two files or two single-record catalogs. With `--fingerprints true --parallel 1 --single-catalog true`, supply one two-record catalog and omit `--against`.
       - `--operation scan` groups related files. Each input ID must be unique. Set `--progress true` only for original files.
       - `--operation match` compares incoming files or saved fingerprints against the catalog specified by `--against`.
 
@@ -143,6 +143,20 @@ commands:
   describe:
     description: Print the CLI contract as JSON.
     command: ./dist/lookalike --describe
+  worker:
+    description: Start a persistent JSON Lines worker with an explicit idle timeout.
+    command: ./dist/lookalike --worker true --idle-timeout-seconds 5
+    options:
+      - name: worker
+        type: boolean
+        allowed-values: [true]
+        description: Start a persistent JSON Lines worker.
+      - &idle-timeout
+        name: idle-timeout-seconds
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+        description: Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
   mcp:
     description: |-
       Start the `lookalike_extract`, `lookalike_compare`, `lookalike_scan` and `lookalike_match` MCP tools over stdio.
@@ -153,10 +167,7 @@ commands:
 
       Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
     command: ./dist/lookalike --mcp --idle-timeout-seconds 5
-
-forms:
-  - required-options: [operation]
-  - required-options: [worker, idle-timeout-seconds]
+    options: [*idle-timeout]
 
 examples:
   - title: Extract fingerprints from a folder
@@ -164,10 +175,10 @@ examples:
     arguments: {operation: extract, input: ./photos, parallel: 4}
   - title: Compare two files
     command: run
-    arguments: {operation: compare, input: original.jpg, against: edited.png, fingerprints: false, parallel: 1}
+    arguments: {operation: compare, input: original.jpg, fingerprints: false, parallel: 1, single-catalog: false, against: edited.png}
   - title: Compare two saved fingerprints from one catalog
     command: run
-    arguments: {operation: compare, input: pair.jsonl, fingerprints: true, parallel: 1}
+    arguments: {operation: compare, input: pair.jsonl, fingerprints: true, parallel: 1, single-catalog: true}
   - title: Scan a folder for duplicates
     command: run
     arguments: {operation: scan, input: ./photos, fingerprints: false, parallel: 4, threshold: 85, progress: true}
@@ -178,24 +189,13 @@ examples:
     command: run
     arguments: {operation: scan, input: library.jsonl, fingerprints: true, parallel: 1, threshold: 90, progress: false}
   - title: Start a worker with a five-second idle timeout
-    command: run
+    command: worker
     check-session: true
-    arguments: {worker: true, idle-timeout-seconds: 5}
 
 options:
   - name: operation
     type: string
     description: Choose extract, compare, scan or match.
-
-  - name: worker
-    type: boolean
-    allowed-values: [true]
-    description: Start a persistent JSON Lines worker.
-  - name: idle-timeout-seconds
-    type: integer
-    minimum: 0
-    maximum: 2147483647
-    description: Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
   - when-operation: extract
     options:
@@ -203,14 +203,14 @@ options:
       - &parallel {name: parallel, type: integer, minimum: 1, maximum: 8, description: "Process 1 to 8 files at once, subject to available memory."}
 
   - when-operation: compare
-    forms:
-      - required-options: [input, against, fingerprints, parallel]
-      - required-options: [input, fingerprints, parallel]
     options:
       - {name: input, type: file-path, description: First file or saved fingerprint catalog.}
-      - {name: against, type: file-path, description: Second file or single-record catalog.}
       - &fingerprints {name: fingerprints, type: boolean, description: Read saved fingerprint records instead of original files.}
       - *parallel
+      - {name: single-catalog, type: boolean, description: Read both fingerprints from one two-record catalog. Requires fingerprints to be true.}
+      - when-single-catalog: false
+        options:
+          - {name: against, type: file-path, description: Second file or single-record catalog.}
 
   - when-operation: scan
     options:

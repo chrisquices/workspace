@@ -100,6 +100,20 @@ Export the machine-readable contract.
 ./dist/sneakpeek --describe
 ```
 
+Start a persistent JSON Lines worker with an explicit idle timeout.
+
+```bash
+./dist/sneakpeek --worker true --idle-timeout-seconds 5
+```
+
+<details>
+<summary><strong>worker parameters</strong></summary>
+
+- `--worker` (boolean) — Start a persistent JSON Lines worker.
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
+
+</details>
+
 Start the SneakPeek MCP tools over stdio.
 
 Choose one tool per preview, such as `sneakpeek_static_from_image` or `sneakpeek_animated_from_video`. Pass the corresponding options as JSON, including `input`, `output` and `overwrite-output`. The tool selects the operation.
@@ -112,17 +126,22 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 ./dist/sneakpeek --mcp --idle-timeout-seconds 5
 ```
 
+<details>
+<summary><strong>mcp parameters</strong></summary>
+
+- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
+
+</details>
+
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Parameters</strong></summary>
+<summary><strong>Shared parameters</strong></summary>
 
 - `--operation` (string) — Select the preview operation.
 - `--input` (file-path) — Path to the source file.
 - `--output` (file-path) — Destination path including the filename.
 - `--overwrite-output` (boolean) — Allow replacing an existing output file.
-- `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--idle-timeout-seconds` (integer) — Seconds to keep the worker alive between tasks. Set to 0 to release it after each task.
 
 </details>
 
@@ -396,9 +415,7 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>Start a worker with a five-second idle timeout</strong></summary>
 
 ```bash
-./dist/sneakpeek \
-    --worker true \
-    --idle-timeout-seconds 5
+./dist/sneakpeek --worker true --idle-timeout-seconds 5
 ```
 
 </details>

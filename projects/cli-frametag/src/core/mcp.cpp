@@ -19,14 +19,10 @@ Json toolDefinition() {
     const auto contract=Json::parse(cli_contract::describe);
     const auto& metadata=contract.at("metadata");
     const auto command=contract.at("commands").at("run").at("command").get<std::string>();
-    Json required, properties=Json::object();
-    for (const auto& form:contract.at("forms")) {
-        const auto& names=form.at("required-options");
-        if (std::find(names.begin(),names.end(),"worker")==names.end()) required=names;
-    }
+    Json required=Json::array(), properties=Json::object();
     for (const auto& field:contract.at("options")) {
         const auto name=field.at("name").get<std::string>();
-        if (std::find(required.begin(),required.end(),name)==required.end()) continue;
+        required.push_back(name);
         auto& property=properties[name];
         for (auto key:{"type","description","minimum","maximum"})
             if (field.contains(key)) property[key]=field.at(key);

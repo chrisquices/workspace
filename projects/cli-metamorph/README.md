@@ -102,9 +102,9 @@ Start with `--operation`. Supply flags in the order shown by `--help`. Use `--sc
 | `update` | Change an existing field or provide a sparse JSON object with `--from`. |
 | `normalize` | Use `--input` to read a JSON Lines file of saved `--raw true` results without reopening the originals. |
 
-For set, add and update, choose `--value TEXT`, `--json JSON` or `--file PATH --type ROLE`. Use `--type auto` for non-artwork files.
+For set, add and update, choose `--value-source text`, `json` or `file`. Supply the field and its matching `--value`, `--json` or `--file` and `--type` after the edit flags. Use `--type auto` for non-artwork files. Update also accepts `--value-source from` with `--from` for a sparse JSON file. Copy requires `--copy-all true` for all metadata or `--copy-all false` followed by `--field` after the edit flags.
 
-Every edit ends with `--output PATH` or `--in-place true`, then `--if-revision TOKEN` and `--dry-run true` or `--dry-run false`. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
+Every edit requires `--in-place true` or `false`, `--if-revision TOKEN` and `--dry-run true` or `false`. With `--in-place false`, supply `--output PATH` last. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
 
 Each file produces one JSON line. Check `result.status` and `result.warnings` for partial results. Read normalized fields under `result.data`. On failure, `result` is null. Inspect `error.id`, `error.message` and the failed file under `error.record`. If the receipt is missing or reports `commit_uncertain`, reread the file before retrying.
 
@@ -137,9 +137,35 @@ Print the CLI contract as JSON.
 ./dist/metamorph --describe
 ```
 
+Show build and bundled component versions.
+
+```bash
+./dist/metamorph --version true
+```
+
+<details>
+<summary><strong>version parameters</strong></summary>
+
+- `--version` (boolean) — Show build and bundled component versions.
+
+</details>
+
+Print machine-readable schemas, coverage and limits.
+
+```bash
+./dist/metamorph --schema true
+```
+
+<details>
+<summary><strong>schema parameters</strong></summary>
+
+- `--schema` (boolean) — Print machine-readable schemas, coverage and limits.
+
+</details>
+
 Start the MetaMorph MCP tools over stdio.
 
-Choose one tool per operation, such as `metamorph_read` or `metamorph_set`. Pass the file options as JSON. Edits still require `output` or `in-place`, plus `if-revision` and `dry-run`. For `metamorph_normalize`, pass the path to saved raw JSON Lines as `input`. Results appear in `result.records`. The `metamorph_schema` and `metamorph_version` tools take no arguments. Folder reads return `result.files`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
+Choose one tool per operation. Pass the same options as JSON, including `in-place`, `if-revision` and `dry-run` for edits. Supply `output` only when `in-place` is false. For `metamorph_normalize`, pass the path to saved raw JSON Lines as `input`. Results appear in `result.records`. The `metamorph_schema` and `metamorph_version` tools take no arguments. Folder reads return `result.files`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
 
 Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
 
@@ -150,11 +176,9 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Parameters</strong></summary>
+<summary><strong>Shared parameters</strong></summary>
 
 - `--operation` (string) — Choose a metadata operation.
-- `--version` (boolean) — Show build and bundled component versions.
-- `--schema` (boolean) — Print machine-readable schemas, coverage and limits.
 
 </details>
 
@@ -197,10 +221,11 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 
 - `--input` (file-path) — Path to the source file.
 - `--field` (string) — Metadata field path relative to the data object.
-- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
-- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--in-place` (boolean) — Replace the target file when true. Supply output last when false.
 - `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
 - `--dry-run` (boolean) — Validate and preview an edit without writing media.
+- When `--in-place false`, also supply
+  - `--output` (file-path) — Path for a new file. Existing files are never overwritten.
 
 </details>
 
@@ -209,11 +234,14 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 
 - `--input` (file-path) — Path to the source file.
 - `--destination` (file-path) — Existing file that receives the metadata.
-- `--field` (string) — Metadata field path relative to the data object.
-- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
-- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--copy-all` (boolean) — Copy all editable metadata when true. Supply field when false.
+- `--in-place` (boolean) — Replace the target file when true. Supply output last when false.
 - `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
 - `--dry-run` (boolean) — Validate and preview an edit without writing media.
+- When `--copy-all false`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+- When `--in-place false`, also supply
+  - `--output` (file-path) — Path for a new file. Existing files are never overwritten.
 
 </details>
 
@@ -221,15 +249,22 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>--operation set</strong></summary>
 
 - `--input` (file-path) — Path to the source file.
-- `--field` (string) — Metadata field path relative to the data object.
-- `--value` (string) — Plain text value for the field.
-- `--json` (string) — Use one typed JSON value instead of a plain value.
-- `--file` (file-path) — Supply local artwork or workflow bytes.
-- `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
-- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
-- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--value-source` (string) — Choose the type of field value to supply.
+- `--in-place` (boolean) — Replace the target file when true. Supply output last when false.
 - `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
 - `--dry-run` (boolean) — Validate and preview an edit without writing media.
+- When `--value-source text`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--value` (string) — Plain text value for the field.
+- When `--value-source json`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--json` (string) — A typed JSON value for the field.
+- When `--value-source file`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--file` (file-path) — Supply local artwork or workflow bytes.
+  - `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
+- When `--in-place false`, also supply
+  - `--output` (file-path) — Path for a new file. Existing files are never overwritten.
 
 </details>
 
@@ -237,15 +272,22 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>--operation add</strong></summary>
 
 - `--input` (file-path) — Path to the source file.
-- `--field` (string) — Metadata field path relative to the data object.
-- `--value` (string) — Plain text value for the field.
-- `--json` (string) — Use one typed JSON value instead of a plain value.
-- `--file` (file-path) — Supply local artwork or workflow bytes.
-- `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
-- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
-- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--value-source` (string) — Choose the type of field value to supply.
+- `--in-place` (boolean) — Replace the target file when true. Supply output last when false.
 - `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
 - `--dry-run` (boolean) — Validate and preview an edit without writing media.
+- When `--value-source text`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--value` (string) — Plain text value for the field.
+- When `--value-source json`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--json` (string) — A typed JSON value for the field.
+- When `--value-source file`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--file` (file-path) — Supply local artwork or workflow bytes.
+  - `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
+- When `--in-place false`, also supply
+  - `--output` (file-path) — Path for a new file. Existing files are never overwritten.
 
 </details>
 
@@ -253,16 +295,24 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 <summary><strong>--operation update</strong></summary>
 
 - `--input` (file-path) — Path to the source file.
-- `--from` (file-path) — Path to a sparse JSON object containing existing fields to update.
-- `--field` (string) — Metadata field path relative to the data object.
-- `--value` (string) — Plain text value for the field.
-- `--json` (string) — Use one typed JSON value instead of a plain value.
-- `--file` (file-path) — Supply local artwork or workflow bytes.
-- `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
-- `--output` (file-path) — Path for a new file. Existing files are never overwritten.
-- `--in-place` (boolean) — Explicitly allow the edit to replace the target file.
+- `--value-source` (string) — Choose a field value or a sparse JSON file.
+- `--in-place` (boolean) — Replace the target file when true. Supply output last when false.
 - `--if-revision` (string) — Supply the expected target revision or any to skip the revision check.
 - `--dry-run` (boolean) — Validate and preview an edit without writing media.
+- When `--value-source text`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--value` (string) — Plain text value for the field.
+- When `--value-source json`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--json` (string) — A typed JSON value for the field.
+- When `--value-source file`, also supply
+  - `--field` (string) — Metadata field path relative to the data object.
+  - `--file` (file-path) — Supply local artwork or workflow bytes.
+  - `--type` (string) — Supply an artwork role or auto to use the embedded role or format behavior.
+- When `--value-source from`, also supply
+  - `--from` (file-path) — Path to a sparse JSON object containing existing fields to update.
+- When `--in-place false`, also supply
+  - `--output` (file-path) — Path for a new file. Existing files are never overwritten.
 
 </details>
 
@@ -319,11 +369,13 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 ./dist/metamorph \
     --operation set \
     --input song.mp3 \
+    --value-source text \
+    --in-place false \
+    --if-revision any \
+    --dry-run true \
     --field music.artist \
     --value 'Example Artist' \
-    --output edited.mp3 \
-    --if-revision any \
-    --dry-run true
+    --output edited.mp3
 ```
 
 </details>
@@ -336,9 +388,11 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
     --operation copy \
     --input source.jpg \
     --destination target.jpg \
-    --output edited.jpg \
+    --copy-all true \
+    --in-place false \
     --if-revision any \
-    --dry-run true
+    --dry-run true \
+    --output edited.jpg
 ```
 
 </details>

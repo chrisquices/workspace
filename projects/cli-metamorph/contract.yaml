@@ -60,9 +60,9 @@ commands:
       | `update` | Change an existing field or provide a sparse JSON object with `--from`. |
       | `normalize` | Use `--input` to read a JSON Lines file of saved `--raw true` results without reopening the originals. |
 
-      For set, add and update, choose `--value TEXT`, `--json JSON` or `--file PATH --type ROLE`. Use `--type auto` for non-artwork files.
+      For set, add and update, choose `--value-source text`, `json` or `file`. Supply the field and its matching `--value`, `--json` or `--file` and `--type` after the edit flags. Use `--type auto` for non-artwork files. Update also accepts `--value-source from` with `--from` for a sparse JSON file. Copy requires `--copy-all true` for all metadata or `--copy-all false` followed by `--field` after the edit flags.
 
-      Every edit ends with `--output PATH` or `--in-place true`, then `--if-revision TOKEN` and `--dry-run true` or `--dry-run false`. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
+      Every edit requires `--in-place true` or `false`, `--if-revision TOKEN` and `--dry-run true` or `false`. With `--in-place false`, supply `--output PATH` last. Preview changes with `--dry-run true`. Use a revision from a prior read to guard against stale edits. The explicit value `any` skips that check. Existing output files are never overwritten. Keep backups before editing in place.
 
       Each file produces one JSON line. Check `result.status` and `result.warnings` for partial results. Read normalized fields under `result.data`. On failure, `result` is null. Inspect `error.id`, `error.message` and the failed file under `error.record`. If the receipt is missing or reports `commit_uncertain`, reread the file before retrying.
 
@@ -85,19 +85,24 @@ commands:
   describe:
     description: Print the CLI contract as JSON.
     command: ./dist/metamorph --describe
+  version:
+    description: Show build and bundled component versions.
+    command: ./dist/metamorph --version true
+    options:
+      - {name: version, type: boolean, allowed-values: [true], description: Show build and bundled component versions.}
+  schema:
+    description: "Print machine-readable schemas, coverage and limits."
+    command: ./dist/metamorph --schema true
+    options:
+      - {name: schema, type: boolean, allowed-values: [true], description: "Print machine-readable schemas, coverage and limits."}
   mcp:
     description: |-
       Start the MetaMorph MCP tools over stdio.
 
-      Choose one tool per operation, such as `metamorph_read` or `metamorph_set`. Pass the file options as JSON. Edits still require `output` or `in-place`, plus `if-revision` and `dry-run`. For `metamorph_normalize`, pass the path to saved raw JSON Lines as `input`. Results appear in `result.records`. The `metamorph_schema` and `metamorph_version` tools take no arguments. Folder reads return `result.files`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
+      Choose one tool per operation. Pass the same options as JSON, including `in-place`, `if-revision` and `dry-run` for edits. Supply `output` only when `in-place` is false. For `metamorph_normalize`, pass the path to saved raw JSON Lines as `input`. Results appear in `result.records`. The `metamorph_schema` and `metamorph_version` tools take no arguments. Folder reads return `result.files`. For the next 25 entries, repeat the call with `result.next_cursor` as `cursor` until it is null.
 
       Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
     command: ./dist/metamorph --mcp
-
-forms:
-  - required-options: [operation]
-  - required-options: [version]
-  - required-options: [schema]
 
 examples:
   - title: Inspect a local image
@@ -114,20 +119,24 @@ examples:
     arguments:
       operation: set
       input: song.mp3
+      value-source: text
+      in-place: false
+      if-revision: any
+      dry-run: true
       field: music.artist
       value: Example Artist
       output: edited.mp3
-      if-revision: any
-      dry-run: true
   - title: Preview copying metadata between two existing files
     command: run
     arguments:
       operation: copy
       input: source.jpg
       destination: target.jpg
-      output: edited.jpg
+      copy-all: true
+      in-place: false
       if-revision: any
       dry-run: true
+      output: edited.jpg
   - title: Read raw metadata from a folder and its subfolders
     command: run
     arguments: {operation: read, input: ./photos, parallel: 1, raw: true, recursive: true}
@@ -137,8 +146,6 @@ examples:
 
 options:
   - {name: operation, type: string, description: Choose a metadata operation.}
-  - {name: version, type: boolean, allowed-values: [true], description: Show build and bundled component versions.}
-  - {name: schema, type: boolean, allowed-values: [true], description: "Print machine-readable schemas, coverage and limits."}
 
   - when-operation: read
     options:
@@ -163,78 +170,70 @@ options:
       - &output {name: output, type: file-path, description: Path for a new file. Existing files are never overwritten.}
 
   - when-operation: delete
-    forms:
-      - required-options: [input, field, output, if-revision, dry-run]
-      - required-options: [input, field, in-place, if-revision, dry-run]
     options:
       - *input
       - *field
-      - *output
-      - &in-place {name: in-place, type: boolean, allowed-values: [true], description: Explicitly allow the edit to replace the target file.}
+      - &in-place {name: in-place, type: boolean, description: Replace the target file when true. Supply output last when false.}
       - &revision {name: if-revision, type: string, description: Supply the expected target revision or any to skip the revision check.}
       - &dry-run {name: dry-run, type: boolean, description: Validate and preview an edit without writing media.}
+      - &new-file
+        when-in-place: false
+        options: [*output]
 
   - when-operation: copy
-    forms:
-      - required-options: [input, destination, output, if-revision, dry-run]
-      - required-options: [input, destination, in-place, if-revision, dry-run]
-      - required-options: [input, destination, field, output, if-revision, dry-run]
-      - required-options: [input, destination, field, in-place, if-revision, dry-run]
     options:
       - *input
       - {name: destination, type: file-path, description: Existing file that receives the metadata.}
-      - *field
-      - *output
+      - {name: copy-all, type: boolean, description: Copy all editable metadata when true. Supply field when false.}
       - *in-place
       - *revision
       - *dry-run
+      - when-copy-all: false
+        options: [*field]
+      - *new-file
 
   - when-operation: set
-    forms: &write-forms
-      - &value-out {required-options: [input, field, value, output, if-revision, dry-run]}
-      - &value-in {required-options: [input, field, value, in-place, if-revision, dry-run]}
-      - &json-out {required-options: [input, field, json, output, if-revision, dry-run]}
-      - &json-in {required-options: [input, field, json, in-place, if-revision, dry-run]}
-      - &file-out {required-options: [input, field, file, type, output, if-revision, dry-run]}
-      - &file-in {required-options: [input, field, file, type, in-place, if-revision, dry-run]}
     options: &write-options
       - *input
-      - *field
-      - &value {name: value, type: string, description: Plain text value for the field.}
-      - &json {name: json, type: string, description: Use one typed JSON value instead of a plain value.}
-      - &file {name: file, type: file-path, description: Supply local artwork or workflow bytes.}
-      - &type {name: type, type: string, description: Supply an artwork role or auto to use the embedded role or format behavior.}
-      - *output
+      - {name: value-source, type: string, allowed-values: [text, json, file], description: Choose the type of field value to supply.}
       - *in-place
       - *revision
       - *dry-run
+      - &text-value
+        when-value-source: text
+        options:
+          - *field
+          - {name: value, type: string, description: Plain text value for the field.}
+      - &json-value
+        when-value-source: json
+        options:
+          - *field
+          - {name: json, type: string, description: A typed JSON value for the field.}
+      - &file-value
+        when-value-source: file
+        options:
+          - *field
+          - {name: file, type: file-path, description: Supply local artwork or workflow bytes.}
+          - {name: type, type: string, description: Supply an artwork role or auto to use the embedded role or format behavior.}
+      - *new-file
 
   - when-operation: add
-    forms: *write-forms
     options: *write-options
 
   - when-operation: update
-    forms:
-      - required-options: [input, from, output, if-revision, dry-run]
-      - required-options: [input, from, in-place, if-revision, dry-run]
-      - *value-out
-      - *value-in
-      - *json-out
-      - *json-in
-      - *file-out
-      - *file-in
     options:
       - *input
-      - {name: from, type: file-path, description: Path to a sparse JSON object containing existing fields to update.}
-      - *field
-      - *value
-      - *json
-      - *file
-      - *type
-      - *output
+      - {name: value-source, type: string, allowed-values: [text, json, file, from], description: Choose a field value or a sparse JSON file.}
       - *in-place
       - *revision
       - *dry-run
+      - *text-value
+      - *json-value
+      - *file-value
+      - when-value-source: from
+        options:
+          - {name: from, type: file-path, description: Path to a sparse JSON object containing existing fields to update.}
+      - *new-file
 
   - when-operation: normalize
     options:

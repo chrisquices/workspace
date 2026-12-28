@@ -44,101 +44,131 @@ class Loader(yaml.SafeLoader):
 Loader.add_constructor("!jsonata", lambda loader, node: {"!jsonata": loader.construct_scalar(node)})
 
 
+def condition(entry):
+    keys = [key for key in entry if key.startswith("when-")]
+    if len(keys) != 1 or "options" not in entry:
+        raise ValueError("Expected one when- selector and its options.")
+    key = keys[0]
+    return key[5:], entry[key]
+
+
+def selected(entries, values):
+    for entry in entries:
+        if "name" in entry:
+            yield entry["name"]
+        else:
+            key, expected = condition(entry)
+            if values.get(key) == expected:
+                yield from selected(entry["options"], values)
+
+
+def word(value):
+    return str(value).lower() if isinstance(value, bool) else str(value)
+
+
 class Contract:
     def __init__(self):
         self.document = yaml.load((PROJECT / "contract.yaml").read_text(), Loader=Loader)
-        self.common = {}
-        self.groups = {}
+        if set(self.document) - {"metadata", "commands", "examples", "options"}:
+            raise ValueError("Unexpected top-level contract key.")
+        commands = self.document["commands"]
+        self.worker = "worker" in commands
+        self.mcp = "mcp" in commands
+        self.fields = {}
+        self.entries = self.document["options"]
+        self.common = {entry["name"]: entry for entry in self.entries if "name" in entry}
+        self.groups = {entry["when-operation"]: entry for entry in self.entries if "when-operation" in entry}
+        if ("operation" in self.common) != bool(self.groups):
+            raise ValueError("Declare --operation with its when-operation groups.")
+        if not self.common:
+            raise ValueError("Declare at least one required run option.")
+        self.check(self.entries, {})
+        self.launch = {}
+        for name, command in commands.items():
+            if set(command) - {"description", "command", "options"}:
+                raise ValueError(f"Unexpected command property: {name}")
+            if name in ("build", "run", "help", "describe"):
+                if "options" in command:
+                    raise ValueError(f"Unexpected options for {name}.")
+                continue
+            fields = command.get("options", [])
+            if name in self.fields or any("name" not in field for field in fields):
+                raise ValueError(f"Invalid command selector: {name}")
+            self.check(fields, {})
+            names = [field["name"] for field in fields]
+            tokens = shlex.split(command["command"])
+            start = [commands["run"]["command"]]
+            if name == "mcp":
+                start.append("--mcp")
+            elif not fields or names[0] != name or fields[0].get("allowed-values") != [True] or fields[0]["type"] != "boolean":
+                raise ValueError(f"Start {name} with its own boolean flag set to true.")
+            if name == "worker" and (names != ["worker", "idle-timeout-seconds"] or fields[1]["type"] != "integer"):
+                raise ValueError("Workers require --worker true and --idle-timeout-seconds.")
+            if (tokens[:len(start)] != start or tokens[len(start)::2] != ["--" + key for key in names]
+                    or len(tokens) != len(start) + 2 * len(names)
+                    or any(not v or v.startswith("--") for v in tokens[len(start)+1::2])
+                    or (name != "mcp" and tokens[2] != "true")):
+                raise ValueError(f"Invalid launch command for {name}.")
+            self.launch[name] = fields
+        if self.worker and self.mcp and self.launch["mcp"] != self.launch["worker"][1:]:
+            raise ValueError("Worker and MCP idle timeout declarations must agree.")
+
+        # Media operations with computed bounds use the generated typed dispatch interface.
+        self.typed = any("allowed-output-formats" in group or "constants" in group
+                         for group in self.groups.values())
         self.branches = {}
-        for entry in self.document["options"]:
-            if "name" in entry:
-                if self.groups:
-                    raise ValueError("Declare shared options before when-operation groups.")
-                self.add(self.common, entry)
-                continue
-            name = entry["when-operation"]
-            if not re.fullmatch("[a-z][a-z0-9-]*", name) or name in self.groups:
-                raise ValueError(f"Invalid or duplicate operation: {name}")
-            self.groups[name] = entry
-            fields = self.common.copy()
-            for option in entry["options"]:
-                self.add(fields, option)
-            self.branches[name] = fields
-
-        if self.groups and self.common.get("operation", {}).get("type") != "string":
-            raise ValueError("Declare --operation as a shared string before when-operation groups.")
-        if not self.groups and "operation" in self.common:
-            raise ValueError("Declare a when-operation group for each operation.")
-
-        self.has_forms = "forms" in self.document or any("forms" in group for group in self.groups.values())
-        self.orders = {}
-        for shared in self.forms(self.document, list(self.common)):
-            if "operation" not in shared:
-                self.orders.setdefault("", []).append(shared)
-                continue
+        if self.typed:
             for name, group in self.groups.items():
-                for fields in self.forms(group, [option["name"] for option in group["options"]]):
-                    self.orders.setdefault(name, []).append(shared + fields)
-        self.worker = "worker" in self.common
-        if self.worker:
-            launch = ["worker", "idle-timeout-seconds"]
-            if launch not in self.orders.get("", []) or any(
-                    set(launch).intersection(order) and order != launch
-                    for choices in self.orders.values() for order in choices):
-                raise ValueError("Worker mode requires a separate --worker --idle-timeout-seconds form.")
-            for branch in self.branches.values():
-                for name in launch:
-                    del branch[name]
-        self.mcp = "mcp" in self.document["commands"]
-        if self.mcp:
-            if any("mcp" in fields for fields in [self.common, *self.branches.values()]):
-                raise ValueError("The MCP command reserves --mcp.")
-            if self.worker and self.common["idle-timeout-seconds"]["type"] != "integer":
-                raise ValueError("MCP requires an integer --idle-timeout-seconds.")
-            self.mcp_options = ["idle-timeout-seconds"] if self.worker else []
-            if not self.worker and {"config", "user-id"}.issubset(self.common):
-                self.mcp_options = ["config", "user-id"]
-            words = shlex.split(self.document["commands"]["mcp"]["command"])
-            if (words[:2] != [self.document["commands"]["run"]["command"], "--mcp"] or
-                    words[2::2] != ["--" + name for name in self.mcp_options] or
-                    len(words[3::2]) != len(self.mcp_options) or
-                    any(not word or word.startswith("--") for word in words[3::2])):
-                raise ValueError("Invalid MCP command. Supply the required launch flags in order.")
-        self.typed = bool(self.groups) and all(
-            self.orders[key] == [list(branch)] for key, branch in self.branches.items()
-        ) and (not self.orders.get("") or self.worker)
+                fields = self.common.copy()
+                for field in group["options"]:
+                    fields[field["name"]] = field
+                self.branches[name] = fields
         for sample in self.document.get("examples", []):
             if set(sample) - {"title", "command", "arguments", "image", "check-session"}:
                 raise ValueError("Examples must use named arguments.")
+            args = sample.get("arguments", {})
             if sample["command"] == "run":
-                args = sample.get("arguments", {})
-                if list(args) not in self.orders.get(args.get("operation", ""), []):
+                if (list(args) != list(selected(self.entries, args))
+                        or self.groups and args.get("operation") not in self.groups):
                     raise ValueError(f"Invalid option order in example: {sample['title']}")
+            elif sample["command"] not in commands or args:
+                raise ValueError(f"Invalid command example: {sample['title']}")
 
-    @staticmethod
-    def forms(scope, fields):
-        if "forms" not in scope:
-            return [fields]
-        orders = []
-        for form in scope["forms"]:
-            if set(form) != {"required-options"} or not form["required-options"]:
-                raise ValueError("A form must list required-options.")
-            names = form["required-options"]
-            if names in orders or len(names) != len(set(names)) or not set(names).issubset(fields):
-                raise ValueError("Unknown or repeated option or form.")
-            orders.append(names)
-        if not orders or set().union(*orders) != set(fields):
-            raise ValueError("Every option must be required by a command form.")
-        return orders
+    def check(self, entries, inherited):
+        shared = inherited.copy()
+        seen = set()
+        names = {}
+        for entry in entries:
+            if "name" in entry:
+                name = entry["name"]
+                identifier(name)
+                if seen or name in shared or name in GRAMMAR["switches"] or name == "mcp":
+                    raise ValueError(f"Unexpected or duplicate option: {name}")
+                if entry["type"] not in TYPES or set(entry) - {
+                        "name", "type", "description", "minimum", "maximum", "allowed-values", "allowed-literals"}:
+                    raise ValueError(f"Expected a typed option with an explicit value: {name}")
+                if TYPES[self.fields.setdefault(name, entry)["type"]] != TYPES[entry["type"]]:
+                    raise ValueError(f"Inconsistent option type for --{name}.")
+                shared[name] = entry
+                names[name] = None
+                continue
+            key, value = condition(entry)
+            extra = {"constants", "input-media-type", "allowed-output-formats"} if key == "operation" else set()
+            if set(entry) - extra - {"when-" + key, "options"} or (key, value) in seen:
+                raise ValueError(f"Unexpected property or duplicate condition: when-{key}")
+            selector = shared.get(key, {})
+            if (selector.get("type") == "boolean" and type(value) is bool
+                    or selector.get("type") == "string" and isinstance(value, str)
+                    and (key == "operation" or value in selector.get("allowed-values", []))):
+                seen.add((key, value))
+            else:
+                raise ValueError(f"Invalid condition: when-{key} {value}")
+            for name in self.check(entry["options"], shared):
+                if name in names and names[name] != key:
+                    raise ValueError(f"Overlapping option: {name}")
+                names[name] = key
+        return names
 
-    @staticmethod
-    def add(fields, option):
-        name = option["name"]
-        if not re.fullmatch("[a-z][a-z0-9-]*", name) or name in fields or name in GRAMMAR["switches"]:
-            raise ValueError(f"Invalid or duplicate option: {name}")
-        if option["type"] not in TYPES or any(k in option for k in ("default", "default-value", "optional", "required")):
-            raise ValueError(f"Expected a typed option with an explicit value: {name}")
-        fields[name] = option
 
 
 def format_example(data, sample):
@@ -147,7 +177,7 @@ def format_example(data, sample):
     for name, value in sample.get("arguments", {}).items():
         if not re.fullmatch("[a-z][a-z0-9-]*", name) or not isinstance(value, (str, bool, int, float)):
             raise ValueError(f"Invalid argument in {sample['title']}: {name}")
-        text = str(value).lower() if isinstance(value, bool) else str(value)
+        text = word(value)
         lines.append(f"    --{name} {shlex.quote(text)}")
     return " \\\n".join(lines)
 
@@ -158,43 +188,51 @@ def discovery(contract, switch):
     meta = contract.document["metadata"]
     commands = contract.document["commands"]
     lines = [meta["title"], meta["description"], "", "Usage"]
-    if "forms" in contract.document:
-        lines.append("  " + commands["run"]["command"] + " <options>")
-        lines.append("  Available options: " + " ".join("--" + key for key in contract.common))
-    for operation, orders in contract.orders.items():
-        fields = contract.branches[operation] if operation else contract.common
-        for order in orders:
-            words = [commands["run"]["command"]]
-            for key in order:
-                value = operation if key == "operation" else f"<{fields[key]['type']}>"
-                words.append(f"--{key} {value}")
-            lines.append("  " + " ".join(words))
-    if contract.mcp:
-        words = [commands["run"]["command"], "--mcp"]
-        words.extend(f"--{name} <{contract.common[name]['type']}>" for name in contract.mcp_options)
-        lines.append("  " + " ".join(words))
+    def usage(entries, indent):
+        for entry in entries:
+            if "name" in entry:
+                continue
+            key, value = condition(entry)
+            suffix = params(entry["options"]) or "no additional flags"
+            lines.append(f"{indent}When --{key} {word(value)}: {suffix}")
+            usage(entry["options"], indent + "  ")
+
+    def params(entries):
+        return " ".join(f"--{field['name']} <{field['type']}>" for field in entries if "name" in field)
+
+    lines.append(f"  {commands['run']['command']} {params(contract.entries)}")
+    usage(contract.entries, "    ")
+    for name, fields in contract.launch.items():
+        prefix = " --mcp" if name == "mcp" else ""
+        lines.append(f"  {commands['run']['command']}{prefix} {params(fields)}".rstrip())
     lines.extend(["", "Options"])
     for flag in GRAMMAR["switches"]:
         lines.append(f"  --{flag}  {commands[flag]['description']}")
     if contract.mcp:
         lines.append("  --mcp  " + commands["mcp"]["description"].splitlines()[0])
 
-    def show(option, indent):
-        lines.append(f"{indent}--{option['name']} <{option['type']}>  {option['description']}")
+    def show(entries, indent):
+        for entry in entries:
+            if "name" in entry:
+                lines.append(f"{indent}--{entry['name']} <{entry['type']}>  {entry['description']}")
+            else:
+                key, value = condition(entry)
+                lines.append(f"{indent}When --{key} {word(value)}")
+                show(entry["options"], indent + "  ")
 
-    for field in contract.common.values():
-        show(field, "  ")
-    for name, group in contract.groups.items():
-        lines.append(f'  When --operation "{name}"')
-        for field in group["options"]:
-            show(field, "    ")
+    show(contract.entries, "  ")
+    shown = set(contract.common)
+    for fields in contract.launch.values():
+        show([field for field in fields if field["name"] not in shown], "  ")
+        shown.update(field["name"] for field in fields)
     lines.extend(["", "Examples"])
     for sample in contract.document.get("examples", []):
         if sample["command"] == "run":
             lines.extend(["", format_example(contract.document, sample)])
-    if contract.mcp:
-        lines.extend(["", commands["mcp"]["command"]])
+    for name in contract.launch:
+        lines.extend(["", commands[name]["command"]])
     return "\n".join(lines) + "\n"
+
 
 
 TYPES = {"directory-path": "std::string_view", "file-path": "std::string_view", "hex-color": "std::string_view", "string": "std::string_view", "boolean": "bool", "number": "double", "integer": "std::int64_t"}
@@ -237,9 +275,7 @@ def json_literal(value):
 def parser_header(contract, flags):
     grammar = {key: GRAMMAR[key] for key in ("prefix", "integer", "number", "boolean",
                                              "max-safe-integer", "unknown-option")}
-    grammar["orders"] = contract.orders
-    if contract.mcp:
-        grammar["mcp"] = [contract.mcp_options]
+    grammar["mcp"] = contract.mcp
     grammar["flags"] = [GRAMMAR["prefix"] + name for name in flags]
     grammar["switches"] = [GRAMMAR["prefix"] + name for name in GRAMMAR["switches"]]
     grammar["patterns"] = {"file-path": r"^(?![a-zA-Z][a-zA-Z0-9+.-]*://)(?!-$)(?:[^/\u0000]*/)*(?!\.{1,2}$)[^/\u0000]+$",
@@ -312,7 +348,7 @@ def header(contract):
         yield "#include <cmath>"
         yield "namespace cli_contract { enum class ErrorId { UnknownOption, InvalidOptions }; }"
     commands = contract.branches
-    flags = sorted(set(contract.common).union(*commands.values()))
+    flags = sorted(contract.fields)
     yield from parser_header(contract, flags)
     if contract.worker or contract.mcp:
         yield TASK_OPTIONS
@@ -327,20 +363,15 @@ def header(contract):
         yield ";"
 
     if not contract.typed:
-        fields = contract.common.copy()
-        for branch in commands.values():
-            for key, field in branch.items():
-                if TYPES[fields.setdefault(key, field)["type"]] != TYPES[field["type"]]:
-                    raise ValueError(f"Inconsistent option type for --{key} across forms.")
         yield "struct Input {"
         yield "    const detail::Json& values;"
         if contract.mcp:
             yield '    bool mcp() const { return values.contains("mcp"); }'
-        for key, field in fields.items():
+        for key, field in contract.fields.items():
             method = identifier(key)
             kind = TYPES[field["type"]].replace("std::string_view", "std::string")
             yield f'    {kind} {method}() const {{ return values.at("{key}").get<{kind}>(); }}'
-            if contract.has_forms:
+            if key not in contract.common:
                 yield f'    bool has_{method}() const {{ return values.contains("{key}"); }}'
         yield "};"
         yield ENTRY_BEGIN
@@ -549,10 +580,84 @@ inline bool exact_decimal(std::string_view token, double value) {
     return token == decimal;
 }
 
+// All shared fields and every matching group are consumed in declaration order.
+// The same traversal drives CLI parsing, worker/MCP requests and Supervisor.
+struct Selection {
+    std::vector<const Json*> fields;
+    const Json* operation = nullptr;
+
+    Selection(const Json& doc, const Json& values) {
+        const Json* launch = nullptr;
+        for (const auto& pair : doc.at("commands").items()) {
+            if (!values.contains(pair.key())) continue;
+            if (pair.key() != "mcp" && !pair.value().contains("options")) continue;
+            if (launch) throw OptionError("Choose exactly one command.");
+            launch = &pair.value();
+        }
+        if (launch) {
+            if (launch->contains("options")) append(launch->at("options"), values);
+            return;
+        }
+        append(doc.at("options"), values);
+        if (values.contains("operation") && !operation) throw OptionError("Invalid value for --operation.");
+    }
+
+private:
+    void append(const Json& entries, const Json& values) {
+        for (const auto& entry : entries) {
+            if (entry.contains("name")) {
+                fields.push_back(&entry);
+                continue;
+            }
+            for (const auto& pair : entry.items()) {
+                if (pair.key().compare(0, 5, "when-") != 0) continue;
+                const auto key = pair.key().substr(5);
+                if (!values.contains(key)) continue;
+                const auto& actual = values.at(key);
+                const auto& expected = pair.value();
+                if (actual == expected || (expected.is_boolean() && actual == expected.dump())) {
+                    if (key == "operation") operation = &entry;
+                    append(entry.at("options"), values);
+                }
+                break;
+            }
+        }
+    }
+};
+
+// JSON object order is immaterial. Reconstruct argv in the contract's order.
+inline std::vector<std::string> task_arguments(const Json& doc, const Json& options) {
+    if (!options.is_object() || options.contains("stdin") || options.contains("worker") ||
+        options.contains("idle-timeout-seconds") || options.contains("mcp"))
+        throw OptionError("Supply one task using named options.");
+    const Selection selected(doc, options);
+    std::vector<std::string> args;
+    for (const auto* field : selected.fields) {
+        const auto& name = text(field->at("name"));
+        if (!options.contains(name)) throw OptionError("Missing required option --" + name + ".");
+        const auto& value = options.at(name);
+        const auto& type = text(field->at("type"));
+        const bool literal = field->contains("allowed-literals") && contains(field->at("allowed-literals"), value);
+        if (!literal && !(type == "boolean" ? value.is_boolean() :
+                          type == "integer" ? value.is_number_integer() :
+                          type == "number" ? value.is_number() : value.is_string()))
+            throw OptionError("Invalid JSON type for --" + name + ".");
+        if (!literal && field->contains("allowed-values") && !contains(field->at("allowed-values"), value))
+            throw OptionError("Invalid value for --" + name + ".");
+        auto token = value.is_string() ? text(value) : value.dump();
+        if (token.empty() || token.find('\0') != std::string::npos || token.compare(0, 2, "--") == 0)
+            throw OptionError("Expected a value for --" + name + ".");
+        args.push_back("--" + name);
+        args.push_back(std::move(token));
+    }
+    if (selected.fields.size() != options.size()) throw OptionError("Unknown or inactive task option.");
+    return args;
+}
+
+
 class Arguments {
     const Json rules = Json::parse(grammar_json);
     const std::string& prefix = text(rules.at("prefix"));
-    Json* group = nullptr;
 
     Json decode(const std::string& flag, const std::string& token, const Json& option) const {
         const auto& kind = text(option.at("type"));
@@ -623,7 +728,7 @@ public:
 
     Arguments(int argc, const char* const* argv) {
         Json names = Json::array();
-        const bool mcp = rules.contains("mcp") && argc > 1 && std::string_view(argv[1]) == "--mcp";
+        const bool mcp = rules.at("mcp") == true && argc > 1 && std::string_view(argv[1]) == "--mcp";
         if (mcp) values["mcp"] = true;
         for (int i = mcp ? 2 : 1; i < argc; i += 2) {
             const std::string flag(argv[i]);
@@ -635,7 +740,7 @@ public:
             }
             if (flag == prefix || flag.rfind(prefix, 0) != 0)
                 throw OptionError("Expected a named option. Run --help for usage.");
-            if (flag == "--mcp" && rules.contains("mcp"))
+            if (flag == "--mcp" && rules.at("mcp") == true)
                 throw OptionError("Use --mcp once as the first option.");
             if (contains(rules.at("switches"), flag)) throw OptionError("Use " + flag + " alone.");
             if (!contains(rules.at("flags"), flag)) {
@@ -651,47 +756,37 @@ public:
             values[name] = argv[i + 1];
         }
 
-        const auto operation = values.value("operation", "");
-        const auto& orders = rules.at("orders");
-        if (!mcp && !orders.contains(operation))
-            throw OptionError(operation.empty() ? "Missing required option --operation." : "Invalid value for --operation.");
-        const auto& choices = mcp ? rules.at("mcp") : orders.at(operation);
-        if (!contains(choices, names)) {
-            if (mcp && choices.front().empty()) throw OptionError("Use --mcp alone.");
-            if (choices.size() == 1) {
-                std::string order = "Required order:";
-                for (const auto& name : choices.front()) order += " " + prefix + text(name);
-                throw OptionError(order);
-            }
-            throw OptionError("Expected all options in the order shown by --help.");
+        const Selection selected(document, values);
+        Json expected = Json::array();
+        std::string missing;
+        for (const auto* field : selected.fields) {
+            const auto& name = text(field->at("name"));
+            if (!values.contains(name)) missing += " " + prefix + name;
+            expected.push_back(name);
         }
-        const auto read = [&](const Json& option) {
-            const auto& name = text(option.at("name"));
-            if (values.contains(name))
-                values[name] = decode(prefix + name, text(values.at(name)), option);
-        };
-        for (auto& item : document.at("options")) {
-            if (item.contains("name")) {
-                read(item);
-            } else if (item.at("when-operation") == operation) {
-                group = &item;
-                for (const auto& option : item.at("options")) read(option);
-                break;
-            }
+        if (!missing.empty()) throw OptionError("Missing required options:" + missing + ".");
+        if (names != expected) {
+            if (mcp && expected.empty()) throw OptionError("Use --mcp alone.");
+            std::string order = "Required order:";
+            if (mcp) order += " --mcp";
+            for (const auto& name : expected) order += " " + prefix + text(name);
+            throw OptionError(order);
+        }
+        for (const auto* field : selected.fields) {
+            const auto& name = text(field->at("name"));
+            values[name] = decode(prefix + name, text(values.at(name)), *field);
         }
     }
 
     void resolve_bounds();
 
     void validate() const {
-        for (const auto& option : document.at("options"))
-            if (option.contains("name") && values.contains(text(option.at("name")))) check(option);
-        if (group) {
-            for (const auto& option : group->at("options"))
-                if (values.contains(text(option.at("name")))) check(option);
-            if (group->contains("allowed-output-formats")) check_output(group->at("allowed-output-formats"));
-        }
+        const Selection selected(document, values);
+        for (const auto* field : selected.fields) check(*field);
+        if (selected.operation && selected.operation->contains("allowed-output-formats"))
+            check_output(selected.operation->at("allowed-output-formats"));
     }
+
 };
 
 }"""
@@ -734,7 +829,13 @@ inline Json evaluate(const Json& payload) {
 
 inline void Arguments::resolve_bounds() {
     auto options = evaluate(Json{{"document", document}, {"values", values}});
-    group->at("options") = std::move(options);
+    for (auto& entry : document.at("options")) {
+        if (entry.contains("when-operation") && entry.at("when-operation") == values.at("operation")) {
+            entry.at("options") = std::move(options);
+            return;
+        }
+    }
+    throw OptionError("Invalid value for --operation.");
 }
 
 }"""
@@ -742,31 +843,10 @@ inline void Arguments::resolve_bounds() {
 TASK_OPTIONS = r"""namespace cli_contract::detail {
 // Use the contract's flag order even if a JSON encoder sorts its keys.
 inline std::vector<std::string> task_words(const nlohmann::json& options) {
-    using Json = nlohmann::json;
-    if (options.contains("stdin") || options.contains("worker") || options.contains("idle-timeout-seconds"))
-        throw OptionError("Tasks cannot read stdin or start another worker.");
-    if (options.contains("operation") && !options.at("operation").is_string())
-        throw OptionError("Expected a string operation.");
-    static const Json orders = Json::parse(detail::grammar_json).at("orders");
-    const auto operation = options.value("operation", "");
-    if (!orders.contains(operation)) throw OptionError("Missing or invalid operation.");
-    for (const Json& order : orders.at(operation)) {
-        if (order.size() != options.size() || !std::all_of(order.begin(), order.end(),
-                [&](const auto& key) { return options.contains(key.template get<std::string>()); })) continue;
-        std::vector<std::string> words{"worker"};
-        for (const Json& key : order) {
-            const auto& name = key.get_ref<const std::string&>();
-            const Json& value = options.at(name);
-            words.push_back("--" + name);
-            if (!value.is_number() && !value.is_boolean() && !value.is_string())
-                throw OptionError("Expected a scalar value for --" + name + ".");
-            words.push_back(value.is_string() ? value.get<std::string>() : value.dump());
-            if (words.back().find('\0') != std::string::npos)
-                throw OptionError("Option values cannot contain NUL.");
-        }
-        return words;
-    }
-    throw OptionError("Options do not match a single task in --help.");
+    static const Json doc = Json::parse(contract_json);
+    auto words = task_arguments(doc, options);
+    words.insert(words.begin(), "worker");
+    return words;
 }
 }
 """

@@ -87,6 +87,32 @@ Print the contract as JSON.
 ./dist/supermotion --describe
 ```
 
+Print the version and exit.
+
+```bash
+./dist/supermotion --version true
+```
+
+<details>
+<summary><strong>version parameters</strong></summary>
+
+- `--version` (boolean) — Print the version and exit.
+
+</details>
+
+Verify the models and license.
+
+```bash
+./dist/supermotion --self-test true
+```
+
+<details>
+<summary><strong>self-test parameters</strong></summary>
+
+- `--self-test` (boolean) — Verify the models and license.
+
+</details>
+
 Start the SuperMotion MCP tools over stdio.
 
 Use `supermotion` with the video options as JSON. Pass `width`, `height` and `fps` as strings and set `overwrite-output` explicitly. The `supermotion_version` and `supermotion_self_test` tools take no arguments.
@@ -112,8 +138,6 @@ Each request fits on one line of up to 64 KiB. Each instance handles one call at
 - `--stabilize` (boolean) — Reduce camera shake.
 - `--noise` (number) — Set noise strength.
 - `--grain` (number) — Set grain strength.
-- `--version` (boolean) — Print the version and exit.
-- `--self-test` (boolean) — Verify the models and license.
 
 </details>
 

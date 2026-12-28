@@ -68,16 +68,27 @@ commands:
   describe:
     description: Print the CLI contract as JSON.
     command: ./dist/greymatter --describe
+  worker:
+    description: Start a persistent JSON Lines worker with an explicit idle timeout.
+    command: ./dist/greymatter --worker true --idle-timeout-seconds 5
+    options:
+      - name: worker
+        type: boolean
+        allowed-values: [true]
+        description: Start a persistent JSON Lines worker.
+      - &idle-timeout
+        name: idle-timeout-seconds
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+        description: Seconds to keep the worker alive between tasks. Zero releases it after one task.
   mcp:
     description: |-
       Expose upsert, delete, read, list, search and sort over MCP. Only upsert and delete modify the database.
       The worker starts on demand. Each server handles one call at a time and accepts cancellation.
       For more than 25 rows, repeat the call with the returned `next_cursor` as `cursor`.
     command: ./dist/greymatter --mcp --idle-timeout-seconds 5
-
-forms:
-  - required-options: [operation, database]
-  - required-options: [worker, idle-timeout-seconds]
+    options: [*idle-timeout]
 
 examples:
   - title: Index a photo including body landmarks
@@ -109,26 +120,16 @@ examples:
     command: run
     arguments: {operation: delete, database: ./library.sqlite, id: "123"}
   - title: Start a warm worker
-    command: run
+    command: worker
     check-session: true
-    arguments: {worker: true, idle-timeout-seconds: 5}
 
 options:
-  - name: database
-    type: file-path
-    description: Path to the persistent GreyMatter SQLite database.
   - name: operation
     type: string
     description: Select upsert, delete, read, list, search or sort.
-  - name: worker
-    type: boolean
-    allowed-values: [true]
-    description: Start a persistent JSON Lines worker.
-  - name: idle-timeout-seconds
-    type: integer
-    minimum: 0
-    maximum: 2147483647
-    description: Seconds to keep the worker alive between tasks. Zero releases it after one task.
+  - name: database
+    type: file-path
+    description: Path to the persistent GreyMatter SQLite database.
   - when-operation: upsert
     options:
       - &id {name: id, type: string, description: Unique file ID supplied by your application (1 to 512 bytes).}

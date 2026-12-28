@@ -73,7 +73,8 @@ bool hasExpressions(const Json &value);
 Json resolve(const Json &doc, const Json &values = Json::object());
 void validateSchema(const Document &doc);
 Strings splitCommand(const string &command);
-Strings exampleArguments(const Json &sample);
+Strings exampleArguments(const Json &doc, const Json &sample);
+void visitOptions(const Json &doc, const function<void(const Json &, const string &)> &visit);
 void validateExample(const Json &doc, const Strings &args);
 struct Output {
     int status;

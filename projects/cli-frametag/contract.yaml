@@ -50,6 +50,20 @@ commands:
   describe:
     description: Print the CLI contract as JSON.
     command: ./dist/frametag --describe
+  worker:
+    description: Start a persistent JSON Lines worker with an explicit idle timeout.
+    command: ./dist/frametag --worker true --idle-timeout-seconds 5
+    options:
+      - name: worker
+        type: boolean
+        allowed-values: [true]
+        description: Start a persistent JSON Lines worker.
+      - &idle-timeout
+        name: idle-timeout-seconds
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+        description: Idle seconds before the worker exits or MCP unloads its models. Set to 0 for immediate release after each task.
   mcp:
     description: |-
       Start the `frametag` MCP tool over stdio.
@@ -60,10 +74,7 @@ commands:
 
       For a folder, each call returns up to 25 entries in `result.files`. Repeat the call with `result.next_cursor` as `cursor` until it is null. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
     command: ./dist/frametag --mcp --idle-timeout-seconds 5
-
-forms:
-  - required-options: [input, threshold, categories, recursive, grouped]
-  - required-options: [worker, idle-timeout-seconds]
+    options: [*idle-timeout]
 
 examples:
   - title: Tag a single image
@@ -91,9 +102,8 @@ examples:
       recursive: true
       grouped: false
   - title: Start a worker with a five-second idle timeout
-    command: run
+    command: worker
     check-session: true
-    arguments: {worker: true, idle-timeout-seconds: 5}
 
 options:
   - name: input
@@ -113,12 +123,3 @@ options:
   - name: grouped
     type: boolean
     description: "Group tags by category instead of returning a flat list."
-  - name: worker
-    type: boolean
-    allowed-values: [true]
-    description: Start a persistent JSON Lines worker.
-  - name: idle-timeout-seconds
-    type: integer
-    minimum: 0
-    maximum: 2147483647
-    description: Idle seconds before the worker exits or MCP unloads its models. Set to 0 for immediate release after each task.

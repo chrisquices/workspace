@@ -103,6 +103,20 @@ Print the CLI contract as JSON.
 ./dist/frametag --describe
 ```
 
+Start a persistent JSON Lines worker with an explicit idle timeout.
+
+```bash
+./dist/frametag --worker true --idle-timeout-seconds 5
+```
+
+<details>
+<summary><strong>worker parameters</strong></summary>
+
+- `--worker` (boolean) — Start a persistent JSON Lines worker.
+- `--idle-timeout-seconds` (integer) — Idle seconds before the worker exits or MCP unloads its models. Set to 0 for immediate release after each task.
+
+</details>
+
 Start the `frametag` MCP tool over stdio.
 
 Configure your client with the absolute path to the executable and the arguments below. Models load on demand. The idle timeout unloads them between calls without disconnecting the client. Use `0` to unload after every call.
@@ -115,6 +129,13 @@ For a folder, each call returns up to 25 entries in `result.files`. Repeat the c
 ./dist/frametag --mcp --idle-timeout-seconds 5
 ```
 
+<details>
+<summary><strong>mcp parameters</strong></summary>
+
+- `--idle-timeout-seconds` (integer) — Idle seconds before the worker exits or MCP unloads its models. Set to 0 for immediate release after each task.
+
+</details>
+
 ### 4.2 Parameters
 
 <details>
@@ -125,8 +146,6 @@ For a folder, each call returns up to 25 entries in `result.files`. Repeat the c
 - `--categories` (string) — Use all or a comma-separated list of general, character, copyright, style, meta and rating.
 - `--recursive` (boolean) — Include subdirectories when scanning folders.
 - `--grouped` (boolean) — Group tags by category instead of returning a flat list.
-- `--worker` (boolean) — Start a persistent JSON Lines worker.
-- `--idle-timeout-seconds` (integer) — Idle seconds before the worker exits or MCP unloads its models. Set to 0 for immediate release after each task.
 
 </details>
 
@@ -178,9 +197,7 @@ For a folder, each call returns up to 25 entries in `result.files`. Repeat the c
 <summary><strong>Start a worker with a five-second idle timeout</strong></summary>
 
 ```bash
-./dist/frametag \
-    --worker true \
-    --idle-timeout-seconds 5
+./dist/frametag --worker true --idle-timeout-seconds 5
 ```
 
 </details>

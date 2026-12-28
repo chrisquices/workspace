@@ -54,35 +54,45 @@ inline Json property(const Json& field) {
     return schema;
 }
 
-// Derive arguments from the same forms as the CLI. The tool name supplies the selector.
-inline Endpoint endpoint(const string& name, const Tool& tool, const Json& doc, const Json& orders,
-                         const std::set<string>& selectors) {
+// The tool name selects an operation or a dedicated command. All remaining
+// arguments, including conditional requirements, come from the CLI contract.
+inline Endpoint endpoint(const string& name, const Tool& tool, const Json& doc) {
     const auto& op = tool.operation;
-    const bool flag = selectors.count(op) != 0;
+    const auto& commands = doc.at("commands");
+    const bool command = !op.empty() && commands.contains(op);
     Json selector = Json::object(), properties = Json::object(), required = Json::array();
-    if (flag) selector[op] = true;
+    if (command) selector[op] = true;
     else if (!op.empty()) selector["operation"] = op;
-    std::vector<Json> forms;
-    for (auto& order : orders.at(flag ? "" : op)) {
-        if (std::find(order.begin(),order.end(),"stdin") != order.end() ||
-            std::find(order.begin(),order.end(),"worker") != order.end()) continue;
-        if (flag && order != Json::array({op})) continue;
-        if (op.empty() && order.size() == 1 && selectors.count(order.front().get<string>())) continue;
-        forms.push_back(order);
-    }
-    if (forms.empty()) throw std::logic_error("Unknown MCP operation: " + op);
-    auto add = [&](const Json& field) {
-        auto key = field.at("name").get<string>();
-        auto uses = [&](auto& form) { return std::find(form.begin(),form.end(),key) != form.end(); };
-        if (selector.contains(key) || !std::any_of(forms.begin(),forms.end(),uses)) return;
-        properties[key] = property(field);
-        if (std::all_of(forms.begin(),forms.end(),uses)) required.push_back(key);
+
+    Json conditions = Json::object();
+    bool matched = command || op.empty();
+    auto collect = [&](auto& self, const Json& entries, const Json& when) -> void {
+        for (const auto& entry : entries) {
+            if (entry.contains("name")) {
+                const auto key = entry.at("name").get<string>();
+                if (selector.contains(key)) continue;
+                properties[key] = property(entry);
+                if (when.empty()) required.push_back(key);
+                else conditions[key].push_back(when);
+            } else if (entry.contains("when-operation")) {
+                if (entry.at("when-operation") != op) continue;
+                matched = true;
+                self(self,entry.at("options"),when);
+            } else {
+                auto test = when;
+                for (const auto& item : entry.items()) {
+                    if (item.key().compare(0,5,"when-") != 0) continue;
+                    const auto key = item.key().substr(5);
+                    test["properties"][key] = {{"const",item.value()}};
+                    test["required"].push_back(key);
+                }
+                self(self,entry.at("options"),test);
+            }
+        }
     };
-    for (auto& entry : doc.at("options")) {
-        if (entry.contains("name")) add(entry);
-        else if (entry.at("when-operation") == op)
-            for (auto& field : entry.at("options")) add(field);
-    }
+    collect(collect, (command ? commands.at(op) : doc).at("options"), Json::object());
+    if (!matched) throw std::logic_error("Unknown MCP operation: " + op);
+
     if (tool.input == Input::records || tool.input == Input::files)
         properties["cursor"] = {{"type","string"},{"minLength",1},
             {"description","For the next 25 results repeat this call with result.next_cursor. Omit on the first call."}};
@@ -94,6 +104,10 @@ inline Endpoint endpoint(const string& name, const Tool& tool, const Json& doc, 
     std::replace(key.begin(),key.end(),'-','_');
     const auto description = tool.description.empty() ? doc.at("metadata").at("description").get<string>() : tool.description;
     Json schema{{"type","object"},{"properties",properties},{"required",required},{"additionalProperties",false}};
+    for (const auto& item : conditions.items()) {
+        Json presence{{"required",Json::array({item.key()})}};
+        schema["allOf"].push_back({{"if",{{"anyOf",item.value()}}},{"then",presence},{"else",{{"not",presence}}}});
+    }
     Json hints{{"readOnlyHint",tool.access == Access::read},{"destructiveHint",tool.access == Access::edit},{"openWorldHint",false}};
     return {{{"name",key},{"description",description},{"inputSchema",schema},{"annotations",hints}},selector,tool.input};
 }
@@ -549,13 +563,9 @@ class Server {
 public:
     Server(const detail::Json& launch, std::initializer_list<Tool> tools) {
         const auto doc = Json::parse(detail::contract_json);
-        const auto orders = Json::parse(detail::grammar_json).at("orders");
         name = std::filesystem::path(doc.at("commands").at("run").at("command").get<string>()).filename().string();
         if (launch.contains("idle-timeout-seconds")) idle = launch.at("idle-timeout-seconds").get<int>();
-        std::set<string> selectors;
-        for (const auto& tool : tools)
-            if (!orders.contains(tool.operation)) selectors.insert(tool.operation);
-        for (const auto& tool : tools) endpoints.push_back(endpoint(name,tool,doc,orders,selectors));
+        for (const auto& tool : tools) endpoints.push_back(endpoint(name,tool,doc));
     }
 
     int run() {

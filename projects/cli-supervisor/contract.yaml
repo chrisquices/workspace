@@ -118,10 +118,15 @@ commands:
 
       Use `supervisor_status` to see availability and task IDs, `supervisor_task` to inspect one task, `supervisor_priority` to change a queued task's priority and `supervisor_cancel` to stop a queued or running task. The MCP interface cannot change settings or shut down the service.
     command: ./dist/supervisor --mcp --config ./private --user-id codex
-
-forms:
-  - required-options: [config, user-id, transport, socket]
-  - required-options: [config, user-id, transport, port, token-file]
+    options:
+      - &config
+        name: config
+        type: directory-path
+        description: Existing private directory for supervisor.yaml or an existing YAML file.
+      - &user-id
+        name: user-id
+        type: string
+        description: Application identifier included in events and logs.
 
 examples:
   - title: Listen on a private Unix socket
@@ -132,24 +137,24 @@ examples:
     arguments: {config: ./private, user-id: paragon, transport: http, port: 8787, token-file: ./private/supervisor.token}
 
 options:
-  - name: config
-    type: directory-path
-    description: Existing private directory for supervisor.yaml or an existing YAML file.
-  - name: user-id
-    type: string
-    description: Application identifier included in events and logs.
+  - *config
+  - *user-id
   - name: transport
     type: string
     allowed-values: [unix, http]
     description: Select unix or http.
-  - name: socket
-    type: file-path
-    description: Unix socket path in a private directory.
-  - name: port
-    type: integer
-    minimum: 1
-    maximum: 65535
-    description: HTTP port on 127.0.0.1.
-  - name: token-file
-    type: file-path
-    description: Private file with the HTTP bearer token.
+  - when-transport: unix
+    options:
+      - name: socket
+        type: file-path
+        description: Unix socket path in a private directory.
+  - when-transport: http
+    options:
+      - name: port
+        type: integer
+        minimum: 1
+        maximum: 65535
+        description: HTTP port on 127.0.0.1.
+      - name: token-file
+        type: file-path
+        description: Private file with the HTTP bearer token.

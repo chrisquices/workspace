@@ -79,8 +79,7 @@ struct Tool {
     int workers, timeout, idle, workerIdleTimeout;
     bool available = false;
     string problem;
-    vector<vector<string>> orders;
-    map<string,vector<vector<string>>> operations;
+    Json contract;
     vector<string> mcpLaunch;
     Json definitions = Json::array();
     void discover(const Json& contract, bool mcp, bool queue);

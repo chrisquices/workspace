@@ -185,7 +185,7 @@ static int execute(const cli_contract::Input &input, deque<Engine> &engines) {
     if (input.has_threshold()) opt.threshold = input.threshold();
     if (input.has_fingerprints()) opt.saved = input.fingerprints();
     if (input.has_progress()) opt.progress = input.progress();
-    if (opt.mode == "compare" && !opt.saved && !input.has_against())
+    if (opt.mode == "compare" && !opt.saved && input.single_catalog())
         throw cli_contract::detail::OptionError("Comparing original files requires --input and --against.");
     if (opt.progress && opt.saved)
         throw invalid_argument("--progress requires scan with original files.");
@@ -203,7 +203,7 @@ int main(int argc, char **argv) {
                     using cli_contract::mcp::Input;
                     return cli_contract::mcp::serve(input.values, {
                         {"extract", "Fingerprint a file or folder for duplicate detection.", Access::read, Input::files},
-                        {"compare", "Compare two files or saved fingerprints. Supply against unless input is one catalog containing both fingerprints.", Access::read},
+                        {"compare", "Compare two files or saved fingerprints. Set single-catalog to true for one two-record fingerprint catalog or false and supply against for two files.", Access::read},
                         {"scan", "Find groups of duplicates in a folder or catalog. Use progress only with original files.", Access::read, Input::records},
                         {"match", "Find matches for files or fingerprints against a saved reference catalog.", Access::read, Input::records},
                     });

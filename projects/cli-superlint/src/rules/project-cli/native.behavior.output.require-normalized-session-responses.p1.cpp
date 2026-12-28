@@ -12,9 +12,9 @@ void require_normalized_session_responses(Project &p) {
     for (const auto &sample : doc.at("examples")) {
         if (!sample.value("check-session", false))
             continue;
-        if (sample.at("command") != "run")
-            throw Invalid("Only a run example can check a session.");
-        auto output = p.launch(exampleArguments(sample), false, true);
+        if (sample.at("command") != "run" && sample.at("command") != "worker")
+            throw Invalid("Only a run or worker example can check a session.");
+        auto output = p.launch(exampleArguments(doc, sample), false, true);
         istringstream lines(output.out);
         bool success = false, failure = false;
         for (string line; getline(lines, line);) {

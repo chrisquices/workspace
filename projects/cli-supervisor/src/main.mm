@@ -32,12 +32,8 @@ static int serve(const cli_contract::Input& input) {
             return 1;
         }
     }
-    if ((input.transport() == "unix") != input.has_socket()) {
-        report(error("invalid-options","Use --socket for unix, or --port and --token-file for http."));
-        return 2;
-    }
     launch.config = configPath(input.config());
-    if (input.has_socket()) launch.socket = fs::absolute(input.socket());
+    if (input.transport() == "unix") launch.socket = fs::absolute(input.socket());
     else {
         launch.port = int(input.port());
         launch.token = fs::absolute(input.token_file());

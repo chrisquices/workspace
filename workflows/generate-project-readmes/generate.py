@@ -42,8 +42,21 @@ def details(title, content):
     return f"<details>\n<summary><strong>{escape(title)}</strong></summary>\n\n{content}\n\n</details>"
 
 
-def flags(options):
-    return "\n".join(f"- `--{o['name']}` ({o['type']}) — {o['description']}" for o in options)
+def flags(options, indent=""):
+    lines = []
+    for entry in options:
+        if "name" in entry:
+            lines.append(f"{indent}- `--{entry['name']}` ({entry['type']}) — {entry['description']}")
+        else:
+            lines.append(f"{indent}- When `{condition(entry)}`, also supply")
+            lines.append(flags(entry["options"], indent + "  "))
+    return "\n".join(lines)
+
+
+def condition(group):
+    key = next(k for k in group if k.startswith("when-"))
+    value = group[key]
+    return "--" + key[5:] + " " + (str(value).lower() if isinstance(value, bool) else value)
 
 
 def render(data):
@@ -113,19 +126,21 @@ def render(data):
         current.append(usage)
     if commands:
         subsection("Commands")
-    for spec in commands.values():
+    for command, spec in commands.items():
         if spec.get("description"):
             current.append(spec["description"])
         current.append(code(spec["command"]))
+        if spec.get("options"):
+            current.append(details(f"{command} parameters", flags(spec["options"])))
     common = [o for o in options if "name" in o]
-    groups = [o for o in options if "when-operation" in o]
+    groups = [o for o in options if "options" in o and any(k.startswith("when-") for k in o)]
     if common or groups:
         subsection("Parameters")
     if common:
-        label = "Shared parameters" if groups and "forms" not in data else "Parameters"
+        label = "Shared parameters" if groups else "Parameters"
         current.append(details(label, flags(common)))
     for group in groups:
-        label = "--operation " + group["when-operation"]
+        label = condition(group)
         if group.get("allowed-output-formats"):
             label += " → " + ", ".join(group["allowed-output-formats"])
         current.append(details(label, flags(group["options"])) if group["options"]

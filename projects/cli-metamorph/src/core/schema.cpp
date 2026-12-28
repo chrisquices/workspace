@@ -120,7 +120,6 @@ J schema() {
     s["version"]="1.0.0";
     const auto contract=J::parse(cli_contract::describe);
     s["commands"]=contract.at("commands");
-    s["forms"]=contract.at("forms");
     s["options"]=contract.at("options");
     s["limits"]={{"raw_request_bytes",lineLimit},{"result_bytes",lineLimit},
         {"helper_stdout_bytes",helperLimit},{"helper_stderr_bytes",65536},{"text_bytes",textLimit},

@@ -30,6 +30,16 @@ commands:
   describe:
     description: Print the contract as JSON.
     command: ./dist/supermotion --describe
+  version:
+    description: Print the version and exit.
+    command: ./dist/supermotion --version true
+    options:
+      - {name: version, type: boolean, allowed-values: [true], description: Print the version and exit.}
+  self-test:
+    description: Verify the models and license.
+    command: ./dist/supermotion --self-test true
+    options:
+      - {name: self-test, type: boolean, allowed-values: [true], description: Verify the models and license.}
   mcp:
     description: |-
       Start the SuperMotion MCP tools over stdio.
@@ -38,11 +48,6 @@ commands:
 
       Each request fits on one line of up to 64 KiB. Each instance handles one call at a time and returns `busy` for overlapping calls. Cancel a running call through your MCP client.
     command: ./dist/supermotion --mcp
-
-forms:
-  - {required-options: [input, output, overwrite-output, model, width, height, fps, stabilize, noise, grain]}
-  - {required-options: [version]}
-  - {required-options: [self-test]}
 
 examples:
   - title: Interpolate a video to 60 frames per second
@@ -63,5 +68,3 @@ options:
   - {name: stabilize, type: boolean, description: Reduce camera shake.}
   - {name: noise, type: number, minimum: 0, maximum: 100, description: Set noise strength.}
   - {name: grain, type: number, minimum: 0, maximum: 100, description: Set grain strength.}
-  - {name: version, type: boolean, allowed-values: [true], description: Print the version and exit.}
-  - {name: self-test, type: boolean, allowed-values: [true], description: Verify the models and license.}
