@@ -240,8 +240,8 @@ public:
     Action process(const Frame& frame, int silenceMs);
     bool speechFrame() const { return active && quiet==0; }
     bool recording() const { return active; }
-    size_t buffered() const { return audio.size(); }
-    vector<float> takeAudio() { return std::exchange(audio, {}); }
+    std::span<const float> samples() const { return audio; }
+    void clearAudio() { audio.clear(); }
 
 private:
     class Silero;

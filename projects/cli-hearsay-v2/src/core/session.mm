@@ -143,7 +143,6 @@ class Session {
     std::unique_ptr<Detector> detector;
     std::unique_ptr<Zipformer> decoder;
     Zipformer::Stream stream;
-    vector<float> speakerAudio;
     Turn turn=0;
     string partial,formattedPartial;
     std::unique_ptr<FullStop> formatter;
@@ -423,7 +422,6 @@ class Session {
         cancelActions();
         inference.submit(^{
             stream={};
-            speakerAudio={};
             partial.clear();
             if (detector) detector->reset();
         });
@@ -635,7 +633,7 @@ class Session {
             try {
                 auto signal=detector->process(frame,threshold);
                 if (enrolling) {
-                    detector->takeAudio();
+                    detector->clearAudio();
                     if (detector->speechFrame()) dispatch_async(dispatch_get_main_queue(),^{
                         if (enrollment && mode==modeGeneration && enrollment->append(frame))
                             emit({{"event","speaker_verification_enrollment_progress"},
@@ -644,7 +642,6 @@ class Session {
                     return;
                 }
                 if (signal==Detector::Action::started) {
-                    speakerAudio.clear();
                     ++turn;
                     onsetGeneration=ticket;
                     onsetMode=mode;
@@ -671,20 +668,18 @@ class Session {
                     });
                 }
                 size_t chunk=stream.samples ? Zipformer::stride : Zipformer::firstChunk;
-                if (!final && detector->buffered()<chunk) return;
-                auto samples=detector->takeAudio();
-                if (verifier) speakerAudio.insert(speakerAudio.end(),samples.begin(),samples.end());
+                // Verification needs the entire turn. Zipformer only needs the new suffix.
+                auto audio=detector->samples();
+                auto samples=verifier ? audio.subspan(stream.samples) : audio;
+                if (!final && samples.size()<chunk) return;
                 double began=diagnostics ? now() : 0;
                 auto text=decoder->decode(stream,samples,final,threshold);
                 double seconds=diagnostics ? now()-began : 0;
                 stream.seconds+=seconds;
                 // Keep unverified partial words out of both the GUI and the focused field.
                 if (verifier && !final) return;
-                double score=0;
-                if (verifier) {
-                    score=verifier->similarity(speakerAudio);
-                    speakerAudio.clear();
-                }
+                double score=verifier ? verifier->similarity(audio) : 0;
+                detector->clearAudio();
                 if (!final && (text.empty() || (!typing && text==partial))) return;
                 // Keep recognition and spoken controls raw. Only the insertion path sees formatting.
                 double formattingStart=diagnostics ? now() : 0;
