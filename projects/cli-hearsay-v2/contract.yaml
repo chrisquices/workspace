@@ -1,7 +1,7 @@
 metadata:
   id: urn:cli-hearsay-v2:contract
   title: HearSay V2
-  description: Offline English voice and text commands for macOS.
+  description: Offline English dictation and commands for macOS.
   long-description: |-
     HearSay V2 transcribes speech locally with streaming Zipformer and detects speech with Silero. Whole phrases match the active app’s bindings first. For other wording, a classifier checks the BGE embedding for command intent before matching against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
   is-public-repo: false
@@ -29,12 +29,18 @@ commands:
     command: ./build.sh
   run:
     description: |-
-      Supply all three flags in order. Wait for ready, then send one JSON object per line. Keep stdin open while waiting for results.
+      Supply all common flags in order, then the settings for enabled features. Wait for ready, then send one JSON object per line. Keep stdin open while waiting for results.
 
       - `{"op":"mic-input-start"}` loads the microphone models on first use and listens. `{"op":"mic-input-stop"}` stops listening and keeps them warm.
+      - Say “Enter Dictation” or send `{"op":"dictation-start"}` to begin typing. JSON start opens the microphone if needed. Say “Exit Dictation” or send `{"op":"dictation-stop"}` to stop and discard pending words. During dictation, say “Submit Dictation” alone or send `{"op":"dictation-submit"}` to finish, exit and press Return if the same field still has focus. `dictation_submitted` reports dispatch.
+      - `dictation_started` and `dictation_stopped` report `dictating` and `commands-active`. Each `dictation_updated` reports newly dispatched text and whether the turn is final. Stable words stay typed through revisions. A delivery of `dispatched` means keyboard events were posted. The editor may ignore them. An empty final update reports `none`.
       - `{"op":"commands-list"}` lists phrases and bindings. `{"op":"commands-test-without-execution","text":"new tab"}` matches without acting. `{"op":"commands-execute","text":"new tab"}` runs the match in the focused application.
+      - `command_succeeded` confirms an observed outcome. `command_dispatched` means the action was sent but its outcome is unknown. `command_failed` includes a machine-readable `reason` and a displayable `message`. Unmatched input emits `command_unrecognized`. Interrupted operations emit `command_cancelled`.
       - `{"op":"commands-cancel"}` cancels active actions. Say “again”, “undo that” or “stop” for supported commands.
-      - `{"op":"configure","enable-commands":false}` switches to transcription only. Supply any subset of the three launch options without leading dashes to change settings.
+      - `{"op":"configure","enable-commands":false}` disables commands. Use launch names without dashes. Include the corresponding timing setting when enabling a feature.
+      - With verification disabled, send `{"op":"speaker-verification-enroll-start"}`. Read the optional passage or speak naturally. Progress counts detected speech toward 20 seconds. No recording is saved.
+      - Send `{"op":"speaker-verification-enroll-stop","speaker-verification-reference":"/absolute/path/speaker.bin"}` to save the embedding to a new file, or `{"op":"speaker-verification-enroll-cancel"}` to discard it.
+      - Enable with `{"op":"configure","enable-speaker-verification":true,"speaker-verification-reference":"/absolute/path/speaker.bin","speaker-verification-similarity-threshold":0.6}`. The threshold is an example. Verified microphone input waits for the final transcript before typing or executing. Rejected turns emit `speaker_rejected`. JSON commands are independent of voice verification.
       - `{"op":"status"}` returns state. `{"op":"quit"}` ends the session.
     command: ./dist/hearsay-v2
   help:
@@ -50,18 +56,52 @@ examples:
     check-session: true
     arguments:
       enable-commands: true
+      enable-dictation: true
+      enable-speaker-verification: false
       enable-diagnostics: true
+      mic-input-silence-ms: 400
       commands-silence-ms: 192
+      dictation-timeout-seconds: 60
 
 options:
   - name: enable-commands
-    description: Match and execute commands. False keeps microphone transcription only.
+    description: Match and execute commands. Dictation temporarily suspends execution.
+    type: boolean
+  - name: enable-dictation
+    description: Allow spoken and JSON dictation controls.
+    type: boolean
+  - name: enable-speaker-verification
+    description: Verify microphone speech before command execution or dictation.
     type: boolean
   - name: enable-diagnostics
     description: Include timing, memory and matching details in events.
     type: boolean
-  - name: commands-silence-ms
-    description: Silence in milliseconds to end a turn, checked every 32 ms.
+  - name: mic-input-silence-ms
+    description: Milliseconds of silence that end a turn in dictation or transcription-only mode.
     type: integer
     minimum: 1
     maximum: 2147483647
+  - when-enable-commands: true
+    options:
+      - name: commands-silence-ms
+        description: Milliseconds of silence that end a turn while commands are enabled and dictation is inactive.
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+  - when-enable-dictation: true
+    options:
+      - name: dictation-timeout-seconds
+        description: Exit dictation after this many silent seconds.
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+  - when-enable-speaker-verification: true
+    options:
+      - name: speaker-verification-reference
+        description: Path to the enrolled speaker embedding.
+        type: file-path
+      - name: speaker-verification-similarity-threshold
+        description: Minimum cosine similarity for accepting an utterance.
+        type: number
+        minimum: 0
+        maximum: 1

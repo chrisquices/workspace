@@ -1,5 +1,6 @@
 #import <AVFoundation/AVFoundation.h>
 #include "shared.hpp"
+#include "microphone/speaker_verification.hpp"
 #include <mach/mach.h>
 #include <set>
 #include <condition_variable>
@@ -10,6 +11,13 @@
 namespace hearsay {
 using Turn = int64_t;
 using std::runtime_error;
+
+static string referencePath(const Json& value) {
+    if (!value.is_string() || value.get_ref<const string&>().empty() ||
+        value.get_ref<const string&>().find(char(0))!=string::npos)
+        throw runtime_error("Expected a speaker-verification-reference path");
+    return value.get<string>();
+}
 
 Options::Options(const Json& fields, const Options* current) {
     // A running session may reuse values supplied for an active feature.
@@ -38,14 +46,33 @@ Options::Options(const Json& fields, const Options* current) {
         return value.get<int>();
     };
     commands=flag("enable-commands");
+    dictation=flag("enable-dictation");
+    verifySpeaker=flag("enable-speaker-verification");
     diagnostics=flag("enable-diagnostics");
-    silenceMs=positive("commands-silence-ms");
+    micSilenceMs=positive("mic-input-silence-ms");
+    if (commands) commandSilenceMs=positive("commands-silence-ms");
+    if (dictation) dictationTimeout=positive("dictation-timeout-seconds");
+    if (verifySpeaker) {
+        speakerReference=referencePath(take("speaker-verification-reference"));
+        auto threshold=take("speaker-verification-similarity-threshold");
+        if (!threshold.is_number() || threshold<0 || threshold>1)
+            throw runtime_error("speaker-verification-similarity-threshold expects a number from 0 to 1");
+        similarityThreshold=threshold.get<double>();
+    }
     if (!supplied.empty()) throw runtime_error("Unknown setting: "+supplied.begin().key());
 }
 
 Json Options::describe() const {
-    return {{"enable-commands",commands},{"enable-diagnostics",diagnostics},
-            {"commands-silence-ms",silenceMs}};
+    Json data{{"enable-commands",commands},{"enable-dictation",dictation},
+              {"enable-diagnostics",diagnostics},{"mic-input-silence-ms",micSilenceMs}};
+    data["enable-speaker-verification"]=verifySpeaker;
+    if (verifySpeaker) {
+        data["speaker-verification-reference"]=speakerReference;
+        data["speaker-verification-similarity-threshold"]=*similarityThreshold;
+    }
+    if (commands) data["commands-silence-ms"]=*commandSilenceMs;
+    if (dictation) data["dictation-timeout-seconds"]=*dictationTimeout;
+    return data;
 }
 
 static void errorEvent(const string& reason, Turn turn = 0) {
@@ -102,6 +129,11 @@ class Session {
     AudioIO audio;
     bool listening=false, requesting=false, quitting=false, skippingLine=false;
     uint64_t microphoneGeneration=0, commandGeneration=0;
+    std::unique_ptr<Dictation> dictation;
+    bool pendingDictation=false;
+    std::optional<Enrollment> enrollment;
+    std::shared_ptr<Speaker> speaker;
+    uint64_t modeGeneration=0;
     string line;
 
     // The inference queue owns the models and all per-utterance buffers.
@@ -109,14 +141,12 @@ class Session {
     std::unique_ptr<Detector> detector;
     std::unique_ptr<Zipformer> decoder;
     Zipformer::Stream stream;
+    vector<float> speakerAudio;
     Turn turn=0;
     string partial;
-    uint64_t onsetGeneration=0;
+    uint64_t onsetGeneration=0, onsetMode=0;
 
-    Desktop desktop{options,[this](Json data) {
-        if (data.contains("error")) return errorEvent(data.at("error").get<string>(),data.value("turn",Turn{}));
-        emit(std::move(data));
-    }};
+    Desktop desktop{options,[this](Json data) { emit(std::move(data)); }};
 
     void shutdown(int code) {
         if (quitting) return;
@@ -172,11 +202,15 @@ class Session {
         writeResponse(std::move(event));
     }
 
-    void state(const string& name) {
+    void state(const string& name,const string& reason={}) {
         auto data=options.describe();
         data.update(desktop.status());
         data["event"]=name;
         data["listening"]=listening;
+        data["dictating"]=bool(dictation);
+        data["speaker-verification-enrolling"]=bool(enrollment);
+        data["commands-active"]=options.commands && !dictation && !enrollment;
+        if (!reason.empty()) data["reason"]=reason;
         if (options.diagnostics && options.commands) {
             data["commands-decoder"]=Zipformer::method;
             data["commands-beam-width"]=Zipformer::paths;
@@ -196,13 +230,91 @@ class Session {
     }
 
 
+    void enterDictation() {
+        if (!options.dictation) throw runtime_error("Dictation is disabled");
+        if (dictation) return state("status");
+        requireAccessibility();
+        if (!listening) {
+            start();
+            pendingDictation=requesting;
+            return;
+        }
+        cancelActions();
+        ++modeGeneration;
+        dictation=std::make_unique<Dictation>(*options.dictationTimeout,[this]{ endDictation("silence"); });
+        state("dictation_started");
+    }
+
+    void endDictation(const string& reason) {
+        if (!pendingDictation && !dictation) return;
+        pendingDictation=false;
+        ++modeGeneration;
+        dictation.reset();
+        state("dictation_stopped",reason);
+    }
+
+    void submitDictation() {
+        if (!dictation) throw runtime_error("Dictation is not active");
+        // A GUI request can arrive while the decoder still has words to flush.
+        if (dictation->speaking()) {
+            dictation->submitPending=true;
+            return;
+        }
+        auto target=dictation->submissionTarget();
+        endDictation("submit");
+        target.pressReturn();
+        emit({{"event","dictation_submitted"},{"delivery","dispatched"}});
+    }
+
+    void routeTranscript(const string& text,bool final,Turn current,uint64_t ticket,Json event) {
+        try {
+            if (final && dictation) dictation->silence(*options.dictationTimeout);
+            if (final && Dictation::phrase(text,"submit dictation")) {
+                emit(std::move(event));
+                if (dictation) submitDictation();
+                return;
+            }
+            if (final && options.dictation) {
+                bool enter=Dictation::phrase(text,"enter dictation");
+                if (enter || Dictation::phrase(text,"exit dictation")) {
+                    emit(std::move(event));
+                    if (enter) enterDictation();
+                    else endDictation("voice");
+                    return;
+                }
+            }
+            if (!dictation && final && options.commands && ticket==commandGeneration && !text.empty())
+                return recognize(text,true,current,std::move(event));
+            emit(std::move(event));
+            if (!dictation) return;
+            auto delta=dictation->update(text,final);
+            if (!delta.empty() || final) {
+                Json update{{"event","dictation_updated"},{"turn",current},{"text",delta},{"final",final},
+                            {"delivery",delta.empty()?"none":"dispatched"}};
+                if (options.diagnostics) {
+                    update["application"]=dictation->application();
+                    update["method"]="keyboard";
+                }
+                emit(std::move(update));
+            }
+            if (final && dictation->submitPending) submitDictation();
+        } catch (const std::exception& e) {
+            endDictation("error");
+            errorEvent(e.what(),current);
+        }
+    }
+
     void completeMatch(const Match& match,const string& text,Focus focus,bool execute,Turn current,
                        double matchingSeconds,Json transcript) {
         if (!transcript.empty()) {
-            transcript["recognized"]=bool(match.action);
+            transcript["recognized"]=bool(match.action) || !match.failure.is_null();
             emit(std::move(transcript));
         }
         Json event{{"event",match.action?"command_matched":"command_unrecognized"},{"text",text}};
+        if (!match.failure.is_null()) {
+            event.update(match.failure);
+            event["event"]="command_failed";
+        }
         if (current) event["turn"]=current;
         if (match.action) {
             event.update(match.action->describe());
@@ -224,10 +336,9 @@ class Session {
         try {
             desktop.execute(action,focus,current);
         } catch (const std::exception& e) {
-            startedEvent["event"]="command_cancelled";
-            startedEvent["reason"]=e.what();
-            emit(startedEvent);
-            errorEvent(e.what(),current);
+            startedEvent["event"]="command_failed";
+            startedEvent.update(failureDetails(e));
+            emit(std::move(startedEvent));
         }
     }
 
@@ -251,10 +362,64 @@ class Session {
         });
     }
 
+    void resetUtterance() {
+        ++modeGeneration;
+        cancelActions();
+        inference.submit(^{
+            stream={};
+            speakerAudio={};
+            partial.clear();
+            if (detector) detector->reset();
+        });
+    }
+
+    void beginEnrollment() {
+        if (options.verifySpeaker) throw runtime_error("Disable speaker verification before enrollment");
+        if (enrollment || dictation || pendingDictation) throw runtime_error("Enrollment or dictation is active");
+        enrollment.emplace();
+        enrollment->openedMic=!listening && !requesting;
+        resetUtterance();
+        if (listening) return emit(enrollment->started());
+        try { start(); }
+        catch (...) { enrollment.reset(); throw; }
+    }
+
+    void finishEnrollment(const string& path={}) {
+        if (!enrollment) throw runtime_error("No active speaker enrollment");
+        if (!path.empty()) {
+            if (enrollment->samples.empty()) throw runtime_error("No speech detected yet");
+            Speaker(assets.speaker).enroll(path,enrollment->samples);
+        }
+        bool closeMic=enrollment->openedMic;
+        double seconds=enrollment->seconds();
+        enrollment.reset();
+        if (closeMic) stop(false);
+        else resetUtterance();
+        if (path.empty()) emit({{"event","speaker_verification_enrollment_cancelled"}});
+        else emit({{"event","speaker_verification_enrollment_completed"},
+                   {"speaker-verification-reference",path},{"speech_seconds",seconds}});
+    }
+
     void configure(const Json& fields) {
         Options next(fields,&options);
-        if (next.commands!=options.commands) cancelActions();
+        if (enrollment && next.verifySpeaker) throw runtime_error("Finish enrollment before enabling verification");
+        if (next.speakerReference!=options.speakerReference || next.similarityThreshold!=options.similarityThreshold) {
+            if (next.verifySpeaker && next.speakerReference!=options.speakerReference) {
+                auto candidate=std::make_shared<Speaker>(assets.speaker);
+                candidate->load(next.speakerReference);
+                speaker=std::move(candidate);
+            }
+            if (!next.verifySpeaker) speaker.reset();
+            resetUtterance();
+            if (dictation) {
+                dictation->submitPending=false;
+                dictation->silence(*options.dictationTimeout);
+            }
+        } else if (next.commands!=options.commands) cancelActions();
+        bool retime=next.dictationTimeout!=options.dictationTimeout;
         options=next;
+        if (!options.dictation) endDictation("disabled");
+        else if (dictation && retime) dictation->retime(*options.dictationTimeout);
         state("configured");
     }
 
@@ -272,7 +437,15 @@ class Session {
                 const auto op=obj.at("op").get<string>();
                 obj.erase("op");
                 if (op=="configure") return configure(obj);
+                if (op=="speaker-verification-enroll-stop") {
+                    if (obj.size()!=1 || !obj.contains("speaker-verification-reference"))
+                        throw runtime_error("Expected only speaker-verification-reference");
+                    return finishEnrollment(referencePath(obj.at("speaker-verification-reference")));
+                }
+                if (enrollment && (op=="dictation-start" || op=="commands-execute"))
+                    throw runtime_error("Speaker enrollment is active");
                 if (op=="commands-test-without-execution" || op=="commands-execute") {
+                    if (dictation && op=="commands-execute") throw runtime_error("Commands are suspended during dictation");
                     if (!options.commands) throw runtime_error("Commands are disabled");
                     if (obj.size()!=1 || !obj.contains("text") || !obj["text"].is_string())
                         throw runtime_error(op+" expects only text");
@@ -282,8 +455,16 @@ class Session {
                     return recognize(text,op=="commands-execute");
                 }
                 if (!obj.empty()) throw runtime_error("Unexpected field: "+obj.begin().key());
-                if (op=="mic-input-start") start();
+                if (op=="speaker-verification-enroll-start") beginEnrollment();
+                else if (op=="speaker-verification-enroll-cancel") finishEnrollment();
+                else if (op=="mic-input-start") start();
                 else if (op=="mic-input-stop") stop(true);
+                else if (op=="dictation-start") enterDictation();
+                else if (op=="dictation-submit") submitDictation();
+                else if (op=="dictation-stop") {
+                    if (dictation || pendingDictation) endDictation("requested");
+                    else state("status");
+                }
                 else if (op=="commands-list") {
                     auto list=commandCatalog();
                     list["event"]="commands_list";
@@ -322,6 +503,12 @@ class Session {
                         event["zipformer_init_ms"]=(loaded-zipStart)*1000;
                     }
                     emit(std::move(event));
+                    if (enrollment) emit(enrollment->started());
+                    if (pendingDictation) {
+                        try { enterDictation(); }
+                        catch (const std::exception& e) { endDictation("error"); errorEvent(e.what()); }
+                        pendingDictation=false;
+                    }
                 });
             } catch (const std::exception& e) {
                 string reason=e.what();
@@ -358,13 +545,13 @@ class Session {
     void stop(bool notify) {
         requesting=listening=false;
         ++microphoneGeneration;
-        cancelActions();
+        endDictation(quitting?"shutdown":"mic-input-stop");
+        if (enrollment) {
+            enrollment.reset();
+            emit({{"event","speaker_verification_enrollment_cancelled"}});
+        }
         audio.close();
-        inference.submit(^{
-            stream={};
-            partial.clear();
-            if (detector) detector->reset();
-        });
+        resetUtterance();
         if (notify) state("idle");
     }
 
@@ -378,39 +565,87 @@ class Session {
         auto generation=microphoneGeneration;
         auto ticket=commandGeneration;
         bool diagnostics=options.diagnostics;
-        int threshold=options.silenceMs;
+        auto mode=modeGeneration;
+        bool typing=bool(dictation);
+        bool enrolling=bool(enrollment);
+        auto verifier=speaker;
+        bool commands=options.commands && !typing && !enrolling;
+        int threshold=commands ? *options.commandSilenceMs : options.micSilenceMs;
         inference.submit(^{
             try {
                 auto signal=detector->process(frame,threshold);
+                if (enrolling) {
+                    detector->takeAudio();
+                    if (detector->speechFrame()) dispatch_async(dispatch_get_main_queue(),^{
+                        if (enrollment && mode==modeGeneration && enrollment->append(frame))
+                            emit({{"event","speaker_verification_enrollment_progress"},
+                                  {"speech_seconds",enrollment->seconds()},{"target_seconds",Enrollment::target}});
+                    });
+                    return;
+                }
                 if (signal==Detector::Action::started) {
+                    speakerAudio.clear();
                     ++turn;
                     onsetGeneration=ticket;
+                    onsetMode=mode;
                     partial.clear();
-                    stream={};
+                    // Choose vocabulary once per utterance, before the first decode.
+                    stream=decoder->start(commands ? appGroup(frontmost().bundle) : string{});
                 }
                 bool final=signal==Detector::Action::ended;
                 if (!detector->recording() && !final) return;
                 auto current=turn;
+                auto originalMode=onsetMode;
                 if (signal!=Detector::Action::none) {
                     dispatch_async(dispatch_get_main_queue(),^{
-                        if (generation==microphoneGeneration)
-                            emit({{"event",final?"speech_ended":"speech_started"},{"turn",current}});
+                        if (generation!=microphoneGeneration) return;
+                        if (dictation && originalMode==modeGeneration) {
+                            try {
+                                if (!final) dictation->begin();
+                            } catch (const std::exception& e) {
+                                endDictation("error");
+                                errorEvent(e.what(),current);
+                            }
+                        }
+                        emit({{"event",final?"speech_ended":"speech_started"},{"turn",current}});
                     });
                 }
                 size_t chunk=stream.samples ? Zipformer::stride : Zipformer::firstChunk;
                 if (!final && detector->buffered()<chunk) return;
                 auto samples=detector->takeAudio();
+                if (verifier) speakerAudio.insert(speakerAudio.end(),samples.begin(),samples.end());
                 double began=diagnostics ? now() : 0;
                 auto text=decoder->decode(stream,samples,final,threshold);
                 double seconds=diagnostics ? now()-began : 0;
                 stream.seconds+=seconds;
-                if (!final && (text.empty() || text==partial)) return;
+                // Keep unverified partial words out of both the GUI and the focused field.
+                if (verifier && !final) return;
+                double score=0;
+                if (verifier) {
+                    score=verifier->similarity(speakerAudio);
+                    speakerAudio.clear();
+                }
+                if (!final && (text.empty() || (!typing && text==partial))) return;
                 partial=text;
                 double total=stream.seconds*1000;
                 size_t duration=stream.samples/16;
                 auto original=onsetGeneration;
                 dispatch_async(dispatch_get_main_queue(),^{
                     if (generation!=microphoneGeneration) return;
+                    if (originalMode!=modeGeneration) return;
+                    if (verifier) {
+                        bool verified=score>=*options.similarityThreshold;
+                        Json decision{{"event",verified?"speaker_verified":"speaker_rejected"},{"turn",current}};
+                        if (options.diagnostics) decision["similarity"]=score;
+                        emit(std::move(decision));
+                        if (!verified) {
+                            if (dictation) {
+                                dictation->submitPending=false;
+                                dictation->silence(*options.dictationTimeout);
+                            }
+                            return;
+                        }
+                    }
                     Json event{{"event",final?"transcript_final":"transcript_partial"},
                                {"turn",current},{"text",text}};
                     if (diagnostics && options.diagnostics) {
@@ -419,10 +654,7 @@ class Session {
                         event["zipformer_ms"]=total;
                         event["audio_ms"]=duration;
                     }
-                    if (final && options.commands && original==commandGeneration && !text.empty()) {
-                        try { recognize(text,true,current,event); }
-                        catch (const std::exception& e) { errorEvent(e.what(),current); }
-                    } else emit(std::move(event));
+                    routeTranscript(text,final,current,original,std::move(event));
                 });
             } catch (const std::exception& e) {
                 string reason=e.what();
@@ -452,6 +684,10 @@ public:
         audio.failed = [this](const string& message) { audioFailure(message); };
         inference.submit(^{
             try {
+                if (options.verifySpeaker) {
+                    speaker=std::make_shared<Speaker>(assets.speaker);
+                    speaker->load(options.speakerReference);
+                }
                 semantic=std::make_unique<Semantic>(assets);
             } catch (const std::exception& e) {
                 string reason=e.what();

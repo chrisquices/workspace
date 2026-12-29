@@ -3,7 +3,7 @@
 #import <Carbon/Carbon.h>
 #import <CoreAudio/CoreAudio.h>
 #import <IOKit/hidsystem/ev_keymap.h>
-#include "shared.hpp"
+#include "verification.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -14,27 +14,10 @@ using std::runtime_error;
 namespace {
 NSString* ns(const string& value) { return [NSString stringWithUTF8String:value.c_str()]; }
 string utf8(NSString *value) { return value.UTF8String ?: ""; }
-id attribute(id element, CFStringRef key) {
-    if (!element) return nil;
-    CFTypeRef result=nullptr;
-    if (AXUIElementCopyAttributeValue((__bridge AXUIElementRef)element,key,&result)!=kAXErrorSuccess) return nil;
-    return CFBridgingRelease(result);
-}
-id application(int pid) {
-    AXUIElementRef app=AXUIElementCreateApplication(pid);
-    if (!app) throw runtime_error("No focused application");
-    AXUIElementSetMessagingTimeout(app,.12);
-    return CFBridgingRelease(app);
-}
-id focusedWindow(int pid) {
-    id window=attribute(application(pid),kAXFocusedWindowAttribute);
-    if (!window) throw runtime_error("No focused window");
-    return window;
-}
 void press(id item) {
     if (!item || [attribute(item,kAXEnabledAttribute) isEqual:@NO] ||
         AXUIElementPerformAction((__bridge AXUIElementRef)item,kAXPressAction)!=kAXErrorSuccess)
-        throw runtime_error("The selected control is unavailable or disabled");
+        throw CommandFailure("control-unavailable","The selected control is unavailable or disabled");
 }
 void menuAction(int pid,const string& path) {
     id bar=attribute(application(pid),kAXMenuBarAttribute);
@@ -53,7 +36,7 @@ void menuAction(int pid,const string& path) {
                 break;
             }
         }
-        if (!match) throw runtime_error("Menu item unavailable: "+path);
+        if (!match) throw CommandFailure("menu-unavailable","Menu item unavailable: "+path);
         if (i+1==parts.count) { press(match); return; }
         NSArray *menus=attribute(match,kAXChildrenAttribute);
         parent=menus.firstObject;
@@ -161,7 +144,7 @@ struct Volume {
         AudioObjectPropertyAddress key{kAudioHardwarePropertyDefaultOutputDevice,kAudioObjectPropertyScopeGlobal,kAudioObjectPropertyElementMain};
         UInt32 bytes=sizeof(device);
         if (AudioObjectGetPropertyData(kAudioObjectSystemObject,&key,0,nullptr,&bytes,&device)!=noErr)
-            throw runtime_error("No default audio output device");
+            throw CommandFailure("no-audio-output","No default audio output device");
         auto volume=address(kAudioDevicePropertyVolumeScalar);
         bytes=sizeof(level);
         hasLevel=AudioObjectGetPropertyData(device,&volume,0,nullptr,&bytes,&level)==noErr;
@@ -169,12 +152,17 @@ struct Volume {
         bytes=sizeof(muted);
         hasMute=AudioObjectGetPropertyData(device,&mute,0,nullptr,&bytes,&muted)==noErr;
     }
+    bool matches(const Volume& actual,bool mute) const {
+        if (device!=actual.device) return false;
+        return mute ? actual.hasMute && muted==actual.muted :
+                      actual.hasLevel && std::abs(actual.level-level)<.001f;
+    }
     void write(bool mute) const {
         auto key=address(mute?kAudioDevicePropertyMute:kAudioDevicePropertyVolumeScalar);
         if ((mute && !hasMute) || (!mute && !hasLevel) ||
             AudioObjectSetPropertyData(device,&key,0,nullptr,mute?sizeof(muted):sizeof(level),
                 mute?(const void*)&muted:(const void*)&level)!=noErr)
-            throw runtime_error("The output device does not support this volume control");
+            throw CommandFailure("volume-unsupported","The output device does not support this volume control");
     }
 };
 void media(const string& name) {
@@ -220,6 +208,15 @@ NSURL *siteURL(const Action& action) {
 }
 } // namespace
 
+void TextTarget::pressReturn() const {
+    requireAccessibility();
+    if (!field || focus.pid<=0 || !sameField(current(frontmost())))
+        throw CommandFailure("focus-changed","Cannot confirm the dictation field still has focus. Return was not sent.");
+    if (IsSecureEventInputEnabled() || [attribute(field,kAXSubroleAttribute) isEqual:@"AXSecureTextField"])
+        throw CommandFailure("secure-input","Cannot submit secure input.");
+    shortcut("return");
+}
+
 bool appInstalled(const string& name) {
     return appURL(name)!=nil;
 }
@@ -228,49 +225,15 @@ Focus frontmost() {
     auto app=NSWorkspace.sharedWorkspace.frontmostApplication;
     return {app.processIdentifier,utf8(app.bundleIdentifier)};
 }
-static void requireAccessibility() {
+void requireAccessibility() {
     if (AXIsProcessTrusted()) return;
     static bool asked=false;
     if (!asked) {
         asked=true;
         AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)@{(__bridge NSString*)kAXTrustedCheckOptionPrompt:@YES});
     }
-    throw runtime_error("Enable Accessibility for the process launching HearSay in System Settings, then retry.");
+    throw CommandFailure("accessibility-required","Enable Accessibility for the process launching HearSay in System Settings, then retry.");
 }
-static void insertText(const string& text,const Focus& expected) {
-    if (text.empty()) return;
-    requireAccessibility();
-    if (expected.pid<=0 || frontmost()!=expected) throw runtime_error("Focus changed before text insertion.");
-    id field=attribute(application(expected.pid),kAXFocusedUIElementAttribute);
-    if (IsSecureEventInputEnabled() || [attribute(field,kAXSubroleAttribute) isEqual:@"AXSecureTextField"])
-        throw runtime_error("Cannot type into secure input.");
-    NSString *value=ns(text);
-    if ([value rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location!=NSNotFound)
-        throw runtime_error("Cannot type control characters. Send a key command separately.");
-    if (field && AXUIElementSetAttributeValue((__bridge AXUIElementRef)field,kAXSelectedTextAttribute,
-                                               (__bridge CFTypeRef)value)==kAXErrorSuccess) return;
-    // Editors that don't expose AXSelectedText can still accept Unicode key events.
-    // No clipboard changes, synthetic Return or shell invocation.
-    for (NSUInteger i=0; i<value.length;) {
-        if (frontmost()!=expected || IsSecureEventInputEnabled())
-            throw runtime_error("Focus changed during text insertion.");
-        UniChar chars[20];
-        NSUInteger count=std::min<NSUInteger>(std::size(chars),value.length-i);
-        [value getCharacters:chars range:NSMakeRange(i,count)];
-        if (CFStringIsSurrogateHighCharacter(chars[count-1])) --count;
-        if (!count) throw runtime_error("Incomplete Unicode input.");
-        for (bool down:{true,false}) {
-            auto event=CGEventCreateKeyboardEvent(nullptr,0,down);
-            if (!event) throw runtime_error("Cannot create text event");
-            CGEventSetFlags(event,0);
-            CGEventKeyboardSetUnicodeString(event,count,chars);
-            CGEventPostToPid(expected.pid,event);
-            CFRelease(event);
-        }
-        i+=count;
-    }
-}
-
 struct Desktop::State {
     std::function<void(Json)> report;
     std::optional<Action> active, last;
@@ -297,10 +260,27 @@ struct Desktop::State {
         if (turn) extra["turn"]=turn;
         report(std::move(extra));
     }
-    void finished(const Action& action,int64_t turn,double start) {
-        Json extra=Json::object();
-        if (options.diagnostics && start) extra["execution_ms"]=(now()-start)*1000;
-        event("command_finished",action,turn,std::move(extra));
+    // Never attribute the next command's effects to a pending observation.
+    std::shared_ptr<Verification> pending;
+    void finished(const Action& action,int64_t turn,double start,Verification check={}) {
+        Json result{{"event","command_dispatched"},{"command",action.id}};
+        if (turn) result["turn"]=turn;
+        if (options.diagnostics && start) result["execution_ms"]=(now()-start)*1000;
+        if (!check) return report(std::move(result));
+        auto probe=std::make_shared<Verification>(std::move(check));
+        pending=probe;
+        auto send=report;
+        auto delay=action.id.starts_with("volume.") ? 60 : 240;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,delay*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+            Json outcome=result;
+            try {
+                if (*probe && (*probe)()) outcome["event"]="command_succeeded";
+            } catch (const std::exception&) {
+                // An unreadable postcondition leaves the dispatch unconfirmed.
+            }
+            *probe={};
+            send(std::move(outcome));
+        });
     }
     void clear() {
         ++generation;
@@ -319,6 +299,7 @@ struct Desktop::State {
         opening.reset();
     }
     void cancel() {
+        if (pending) *pending={};
         cancelTimer();
         cancelLaunch();
     }
@@ -352,7 +333,7 @@ struct Desktop::State {
             if (app.empty()) app="@default";
         }
         NSURL *destination=appURL(app);
-        if (!destination) throw runtime_error("Application not installed: "+app);
+        if (!destination) throw CommandFailure("app-not-installed","Application not installed: "+app);
         NSURL *url=site ? siteURL(act) : nil;
         if (act.kind==Kind::Shortcut) requireAccessibility();
         NSWorkspaceOpenConfiguration *config=[NSWorkspaceOpenConfiguration configuration];
@@ -364,7 +345,7 @@ struct Desktop::State {
                 if (opening!=request) return;
                 opening.reset();
                 try {
-                    if (error || !running) throw runtime_error(error?utf8(error.localizedDescription):"Launch failed.");
+                    if (error || !running) throw CommandFailure("launch-failed",error?utf8(error.localizedDescription):"Launch failed.");
                     auto target=Focus{running.processIdentifier,utf8(running.bundleIdentifier)};
                     if (site || !browserName(target.bundle).empty()) lastBrowser=app;
                     if (request->action.kind==Kind::Shortcut) {
@@ -376,42 +357,50 @@ struct Desktop::State {
                             remember(request->action,target);
                             return;
                         }
-                        shortcut(request->action.value);
                     }
+                    Verification check;
+                    if (request->action.kind==Kind::Shortcut) check=perform(request->action,target);
+                    else if (!site) check=[running] {
+                        return !running.terminated && frontmost().pid==running.processIdentifier;
+                    };
                     remember(request->action,target);
-                    finished(request->action,request->turn,request->start);
+                    finished(request->action,request->turn,request->start,std::move(check));
                 } catch (const std::exception& e) {
-                    event("command_cancelled",request->action,request->turn,{{"reason",e.what()}});
-                    report({{"error",e.what()},{"turn",request->turn}});
+                    event("command_failed",request->action,request->turn,failureDetails(e));
                 }
             });
         };
         if (site) [workspace openURLs:@[url] withApplicationAtURL:destination configuration:config completionHandler:completion];
         else [workspace openApplicationAtURL:destination configuration:config completionHandler:completion];
     }
-    void fail(const string& message) {
-        if (active) event("command_cancelled",*active,activeTurn,{{"reason",message}});
-        report({{"error",message},{"turn",activeTurn}});
-        clear();
-    }
-    void perform(const Action& act,const Focus& focus) {
+    Verification perform(const Action& act,const Focus& focus) {
         if (act.kind==Kind::QuitApp) {
             auto running=[NSRunningApplication runningApplicationsWithBundleIdentifier:ns(appBundle(act.value))];
-            if (!running.count || ![running.firstObject terminate]) throw runtime_error("Could not request quit for "+act.value);
-            return;
+            NSRunningApplication *app=running.firstObject;
+            if (!app) throw CommandFailure("app-not-running",act.value+" is not running.");
+            if (![app terminate]) throw CommandFailure("quit-failed","Could not request quit for "+act.value);
+            return [app] { return bool(app.terminated); };
         }
         if (act.id.starts_with("volume.")) {
             Volume target;
             bool mute=act.value=="mute" || act.value=="unmute";
+            if (!mute && target.hasLevel) {
+                if (act.value=="louder" && target.level>=1)
+                    throw CommandFailure("maximum-volume","Volume is already at maximum.");
+                if (act.value=="quieter" && target.level<=0)
+                    throw CommandFailure("minimum-volume","Volume is already at minimum.");
+            }
             if (!volume || volume->device!=target.device || volumeWasMute!=mute ||
                 !last || !last->id.starts_with("volume.")) volume=target;
             volumeWasMute=mute;
             if (mute) target.muted=act.value=="mute";
             else target.level=std::clamp(target.level+(act.value=="louder"?.0625f:-.0625f),0.f,1.f);
             target.write(mute);
-            return;
+            return [target,mute] { return target.matches(Volume(),mute); };
         }
         requireAccessibility();
+        auto check=prepareVerification(act,focus);
+        if (focus!=frontmost()) throw CommandFailure("focus-changed","Focus changed before execution.");
         switch (act.kind) {
             case Kind::Shortcut: shortcut(act.value); break;
             case Kind::Menu: menuAction(focus.pid,act.value); break;
@@ -427,26 +416,27 @@ struct Desktop::State {
                 auto element=(__bridge AXUIElementRef)window;
                 auto desired=act.value=="fullscreen" ? kCFBooleanTrue : kCFBooleanFalse;
                 if (AXUIElementSetAttributeValue(element,CFSTR("AXFullScreen"),desired)!=kAXErrorSuccess)
-                    throw runtime_error("Cannot set fullscreen for this window");
+                    throw CommandFailure("fullscreen-unavailable","Cannot set fullscreen for this window");
                 break;
             }
             case Kind::Media: media(act.value); break;
-            case Kind::Type: insertText(act.value,focus); break;
+            case Kind::Type: TextTarget::current(focus).insert(act.value); break;
             case Kind::Scroll: {
                 auto target=scrollPoint(focus.pid);
-                if (!target) throw runtime_error("No focused window for scrolling");
+                if (!target) throw CommandFailure("window-unavailable","No focused window for scrolling");
                 scroll(*target,focus.pid,act.value,int(240*act.speed));
                 break;
             }
             default: throw runtime_error("Unsupported action.");
         }
+        return check;
     }
     void tick() {
         if (!active || paused) return;
         try {
             auto focus=frontmost();
             if (!active->continuous) {
-                if (focus!=origin) throw runtime_error("Focus changed during repeated action.");
+                if (focus!=origin) throw CommandFailure("focus-changed","Focus changed during repeated action.");
                 perform(*active,focus);
                 if (--repetitions==0) finish();
                 return;
@@ -469,7 +459,10 @@ struct Desktop::State {
                 lastReport=time;
                 event("command_progress",*active,activeTurn,status());
             }
-        } catch (const std::exception& e) { fail(e.what()); }
+        } catch (const std::exception& e) {
+            if (active) event("command_failed",*active,activeTurn,failureDetails(e));
+            clear();
+        }
     }
     void schedule(const Action& act,const Focus& focus,int64_t turn) {
         active=act;
@@ -501,18 +494,25 @@ struct Desktop::State {
     void control(const Action& act) {
         if (act.kind==Kind::Stop) {
             if (act.value.empty()) cancel();
-            else if (active && active->kind==Kind::Scroll) cancelTimer();
+            else {
+                if (!active || active->kind!=Kind::Scroll)
+                    throw CommandFailure("no-active-scroll","No scrolling is active.");
+                cancelTimer();
+            }
             return;
         }
-        if (!timer || !active) throw runtime_error("No ongoing action.");
+        if (!timer || !active) throw CommandFailure("no-active-command","No ongoing action.");
         if (act.kind==Kind::Pause || act.kind==Kind::Resume) {
             paused=act.kind==Kind::Pause;
             updated=now();
             dispatch_source_set_timer(timer,paused ? DISPATCH_TIME_FOREVER : DISPATCH_TIME_NOW,
                 active->continuous ? NSEC_PER_SEC/60 : NSEC_PER_MSEC*85,1000000);
-        } else if (!active->continuous) throw runtime_error("No active auto scroll.");
-        else if (act.kind==Kind::Speed) active->speed=std::clamp(active->speed*(act.value=="faster"?1.5:1./1.5),.1,12.);
-        else if (act.kind==Kind::Reverse) {
+        } else if (!active->continuous) throw CommandFailure("no-active-scroll","No active auto scroll.");
+        else if (act.kind==Kind::Speed) {
+            auto speed=std::clamp(active->speed*(act.value=="faster"?1.5:1./1.5),.1,12.);
+            if (speed==active->speed) throw CommandFailure("scroll-speed-limit","Scrolling is already at its speed limit.");
+            active->speed=speed;
+        } else if (act.kind==Kind::Reverse) {
             auto& d=active->value;
             d=d=="up"?"down":d=="down"?"up":d=="left"?"right":"left";
         } else if (act.kind==Kind::Extend) {
@@ -527,22 +527,27 @@ struct Desktop::State {
         event("command_progress",*active,activeTurn,status());
     }
     void execute(Action act,Focus focus,int64_t turn) {
+        if (pending) *pending={};
         auto start=options.diagnostics ? now() : 0;
         if (act.kind==Kind::Stop || act.kind==Kind::Pause || act.kind==Kind::Resume ||
             act.kind==Kind::Speed || act.kind==Kind::Reverse || act.kind==Kind::Extend) {
             control(act);
-            finished(act,turn,start);
+            Json timing=Json::object();
+            if (start) timing["execution_ms"]=(now()-start)*1000;
+            event("command_succeeded",act,turn,std::move(timing));
             return;
         }
         if (act.kind==Kind::Restore) {
-            if (!volume || volume->device!=Volume().device) throw runtime_error("No volume history for this device.");
-            volume->write(volumeWasMute);
+            if (!volume || volume->device!=Volume().device) throw CommandFailure("no-volume-history","No volume history for this device.");
+            auto target=*volume;
+            bool mute=volumeWasMute;
+            target.write(mute);
             volume.reset();
-            finished(act,turn,start);
+            finished(act,turn,start,[target,mute] { return target.matches(Volume(),mute); });
             return;
         }
         if (act.kind==Kind::Repeat || act.kind==Kind::Undo) {
-            if (!last) throw runtime_error("No repeatable action yet.");
+            if (!last) throw CommandFailure("no-command-history","No repeatable action yet.");
             if (act.kind==Kind::Repeat) {
                 if (last->kind==Kind::Shortcut && previousFocus.bundle!=focus.bundle)
                     throw runtime_error("Switch back to the original app before repeating its shortcut.");
@@ -559,13 +564,13 @@ struct Desktop::State {
                 else if (last->id=="clipboard.paste" || last->id=="edit.delete" || last->id=="edit.deleteWord" ||
                          last->id=="clipboard.cut" || last->id=="edit.redo") inverse="edit.undo";
                 else if (last->id=="edit.undo") inverse="edit.redo";
-                if (inverse.empty()) throw runtime_error("No matching inverse for this action.");
+                if (inverse.empty()) throw CommandFailure("undo-unavailable","No matching inverse for this action.");
                 auto binding=commandBinding(inverse,focus.bundle);
                 if (!binding) throw runtime_error("Inverse unavailable in this application.");
                 act=*binding;
             }
         }
-        if (focus!=frontmost()) throw runtime_error("Focus changed before execution.");
+        if (focus!=frontmost()) throw CommandFailure("focus-changed","Focus changed before execution.");
         bool launch=act.kind==Kind::OpenApp || act.kind==Kind::OpenSite || act.kind==Kind::Search ||
                     (act.kind==Kind::Shortcut && !act.target.empty());
         if (opening) cancelLaunch();
@@ -577,9 +582,9 @@ struct Desktop::State {
             remember(act,focus);
             return;
         }
-        perform(act,focus);
+        auto check=perform(act,focus);
         remember(act,focus);
-        finished(act,turn,start);
+        finished(act,turn,start,std::move(check));
     }
 };
 Desktop::Desktop(const Options& options,std::function<void(Json)> report)

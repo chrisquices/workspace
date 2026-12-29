@@ -1,5 +1,6 @@
 #pragma once
 #include <utility>
+#include <dispatch/dispatch.h>
 #include <array>
 #include <deque>
 #include <functional>
@@ -17,6 +18,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -41,8 +43,11 @@ inline double now() { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e9; }
 using Json = nlohmann::json;
 
 struct Options {
-    bool commands, diagnostics;
-    int silenceMs;
+    bool commands, dictation, diagnostics, verifySpeaker;
+    std::string speakerReference;
+    std::optional<double> similarityThreshold;
+    int micSilenceMs;
+    std::optional<int> commandSilenceMs, dictationTimeout;
     explicit Options(const Json& fields, const Options* current = nullptr);
     Json describe() const;
 };
@@ -51,7 +56,7 @@ using Bytes = std::span<const std::byte>;
 
 struct Assets {
     Bytes silero, bge, vocab, phrases, classifier;
-    Bytes zipEncoder, zipDecoder, zipJoiner, zipTokens, zipHints;
+    Bytes zipEncoder, zipDecoder, zipJoiner, zipTokens, zipHints, speaker;
 };
 
 using Run = int (*)(const std::string&, const Assets&, double startedAt, void (*releaseFiles)());
@@ -80,10 +85,19 @@ struct Definition {
     bool semantic=true;
     vector<string> exactOnly;
 };
+struct CommandFailure : std::runtime_error {
+    string reason;
+    CommandFailure(string code,const string& message) : std::runtime_error(message),reason(std::move(code)) {}
+};
+inline Json failureDetails(const std::exception& e) {
+    auto failure=dynamic_cast<const CommandFailure*>(&e);
+    return {{"reason",failure?failure->reason:"execution-error"},{"message",e.what()}};
+}
 struct Match {
     std::optional<Action> action;
     string normalized, example;
     bool exact=false;
+    Json failure;
     Json diagnostics;
 };
 
@@ -97,7 +111,7 @@ extern const vector<App> apps;
 extern const std::map<string,string> sites;
 bool browser(const string& group);
 const App* namedApp(const string& name);
-extern const std::vector<std::string> zipformerHints;
+extern const std::map<string,vector<string>> zipformerHints;
 Json commandCatalog();
 std::optional<Action> commandBinding(const string& id, const string& bundle);
 
@@ -119,7 +133,42 @@ struct Focus {
     bool operator==(const Focus&) const = default;
 };
 Focus frontmost();
+
 bool appInstalled(const string& name);
+void requireAccessibility();
+
+struct TextTarget {
+    Focus focus;
+    id field=nullptr;
+    static TextTarget current(const Focus&);
+    bool sameField(const TextTarget&) const;
+    void insert(const string&) const;
+    void type(const string&) const;
+    void pressReturn() const;
+};
+
+// Main queue only. The input stream and decoder stay alive across mode switches.
+class Dictation {
+    dispatch_source_t timer;
+    TextTarget target;
+    TextTarget destination;
+    vector<string> previous;
+    size_t written=0;
+    bool separate=false;
+    double quietSince=0;
+public:
+    Dictation(int seconds,std::function<void()> expire);
+    ~Dictation();
+    const string& application() const { return target.focus.bundle; }
+    bool submitPending=false;
+    bool speaking() const { return !quietSince; }
+    const TextTarget& submissionTarget() const { return destination; }
+    void begin();
+    void silence(int seconds);
+    void retime(int seconds);
+    string update(const string& text,bool final);
+    static bool phrase(const string& text,const string& expected);
+};
 
 // One controller per session, confined to the main dispatch queue.
 class Desktop {
@@ -151,9 +200,11 @@ public:
     };
 
     explicit Zipformer(const Assets& assets);
+    Stream start(const string& group) const;
     std::string decode(Stream& stream, std::span<const float> samples, bool final, int silenceMs) const;
 
 private:
+    std::map<string,string> hints;
     std::unique_ptr<const SherpaOnnxOnlineRecognizer, decltype(&SherpaOnnxDestroyOnlineRecognizer)>
         recognizer{nullptr, SherpaOnnxDestroyOnlineRecognizer};
 };
@@ -166,6 +217,7 @@ public:
     ~Detector();
     void reset();
     Action process(const Frame& frame, int silenceMs);
+    bool speechFrame() const { return active && quiet==0; }
     bool recording() const { return active; }
     size_t buffered() const { return audio.size(); }
     vector<float> takeAudio() { return std::exchange(audio, {}); }

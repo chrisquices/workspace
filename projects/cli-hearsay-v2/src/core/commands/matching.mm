@@ -555,6 +555,12 @@ Match matchCommand(const string& text,const string& bundle,Semantic& semantic,
             return match;
         }
     }
+    if (action.id=="tab.number" && args.position>8) {
+        match.failure={{"command",action.id},{"reason","unsupported-tab-number"},
+            {"message","Only tabs 1–8 can be selected by number. Say 'last tab' to select the final tab."}};
+        match.action.reset();
+        return match;
+    }
     if (!applyArguments(action,args,installed)) reject("incompatible command arguments");
     return match;
 }

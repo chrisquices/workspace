@@ -122,12 +122,18 @@ def prepare_hints(directory, context):
     for i in range(tokenizer.get_piece_size()):
         if tokens[i] != f"{tokenizer.id_to_piece(i)} {i}":
             raise ValueError("Zipformer model and tokenizer do not match")
-    with (directory / "zip.hints").open("w") as hints:
-        for phrase in context:
+    encoded = {}
+    for group, phrases in context.items():
+        lines = []
+        for phrase in phrases:
             pieces = tokenizer.encode(phrase.upper(), out_type=str)
             if not pieces or any(tokenizer.piece_to_id(p) == tokenizer.unk_id() for p in pieces):
                 raise ValueError(f"Unsupported Zipformer hint: {phrase}")
-            print(*pieces, file=hints)
+            lines.append(" ".join(pieces))
+        # Sherpa takes newline-separated global hints and slash-separated stream hints.
+        encoded[group] = "\n".join(lines) + "\n" if group == "general" else "/".join(lines)
+    (directory / "zip.hints").write_text(json.dumps(encoded))
+
 
 
 def build():
@@ -149,6 +155,7 @@ def build():
             "engine.dylib": engine,
             "libmlx.dylib": MLX / "lib/libmlx.dylib",
             "mlx.metallib": MLX / "lib/mlx.metallib",
+            "speaker": MODELS / "campplus-en-voxceleb/model.onnx",
             "silero": MODELS / "silero-vad-v6-fp32/model.safetensors",
             "bge": BGE / "model.bin",
             "vocab": BGE / "vocab.txt",

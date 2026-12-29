@@ -1,33 +1,9 @@
-#import <Foundation/Foundation.h>
-#include "shared.hpp"
+#include "networks.hpp"
 #include <array>
 #include <cctype>
 #include <stdexcept>
 
 namespace hearsay {
-namespace {
-// The macOS C API opens ONNX networks by path. Keep them in a private
-// directory only during construction, including on a failed configuration.
-struct Networks {
-    std::string directory = std::string(NSTemporaryDirectory().fileSystemRepresentation) + "/hearsay.asr.XXXXXXXX";
-
-    Networks() {
-        if (!mkdtemp(directory.data())) throw std::runtime_error("Cannot stage Zipformer models");
-    }
-    ~Networks() {
-        [NSFileManager.defaultManager removeItemAtPath:@(directory.c_str()) error:nil];
-    }
-    std::string write(const char* file, Bytes bytes) const {
-        auto path = directory + "/" + file;
-        NSData *data = [NSData dataWithBytesNoCopy:const_cast<std::byte*>(bytes.data())
-                                           length:bytes.size() freeWhenDone:NO];
-        if (bytes.empty() || ![data writeToFile:@(path.c_str()) options:NSDataWritingWithoutOverwriting error:nil])
-            throw std::runtime_error("Cannot write Zipformer model " + std::string(file));
-        return path;
-    }
-};
-} // namespace
-
 Zipformer::Zipformer(const Assets& assets) {
     if (assets.zipTokens.empty() || assets.zipTokens.size() > INT32_MAX || assets.zipHints.size() > INT32_MAX)
         throw std::runtime_error("Invalid Zipformer vocabulary");
@@ -46,18 +22,28 @@ Zipformer::Zipformer(const Assets& assets) {
     model.tokens_buf_size = int32_t(assets.zipTokens.size());
     config.decoding_method = method;
     config.max_active_paths = paths;
-    config.hotwords_buf = reinterpret_cast<const char*>(assets.zipHints.data());
-    config.hotwords_buf_size = int32_t(assets.zipHints.size());
+    hints = Json::parse(assets.zipHints.begin(),assets.zipHints.end()).get<std::map<string,string>>();
+    const auto& general = hints.at("general");
+    config.hotwords_buf = general.data();
+    config.hotwords_buf_size = int32_t(general.size());
     config.hotwords_score = 3.f;
     config.enable_endpoint = 0; // Silero owns the user's silence threshold.
     recognizer.reset(SherpaOnnxCreateOnlineRecognizer(&config));
-    if (!recognizer) throw std::runtime_error("Cannot load the Zipformer command recognizer");
+    if (!recognizer) throw std::runtime_error("Cannot load the Zipformer recognizer");
+}
+
+Zipformer::Stream Zipformer::start(const string& group) const {
+    Stream stream;
+    auto it = hints.find(browser(group) ? "browser" : group);
+    if (it != hints.end())
+        stream.handle.reset(SherpaOnnxCreateOnlineStreamWithHotwords(recognizer.get(),it->second.c_str()));
+    if (!stream.handle) stream.handle.reset(SherpaOnnxCreateOnlineStream(recognizer.get()));
+    if (!stream.handle) throw std::runtime_error("Cannot start the speech recognizer");
+    return stream;
 }
 
 std::string Zipformer::decode(Stream& stream, std::span<const float> samples, bool final, int silenceMs) const {
-    if (!stream.handle) stream.handle.reset(SherpaOnnxCreateOnlineStream(recognizer.get()));
     auto handle = stream.handle.get();
-    if (!handle) throw std::runtime_error("Cannot start the command recognizer");
     if (!samples.empty())
         SherpaOnnxOnlineStreamAcceptWaveform(handle, 16000, samples.data(), int32_t(samples.size()));
     if (final) {
@@ -73,7 +59,7 @@ std::string Zipformer::decode(Stream& stream, std::span<const float> samples, bo
         SherpaOnnxDecodeOnlineStream(recognizer.get(), handle);
     std::unique_ptr<const SherpaOnnxOnlineRecognizerResult, decltype(&SherpaOnnxDestroyOnlineRecognizerResult)>
         result(SherpaOnnxGetOnlineStreamResult(recognizer.get(), handle), SherpaOnnxDestroyOnlineRecognizerResult);
-    if (!result || !result->text) throw std::runtime_error("Cannot read the command transcript");
+    if (!result || !result->text) throw std::runtime_error("Cannot read the transcript");
     std::string text(result->text);
     for (char& c : text) c = char(std::tolower(static_cast<unsigned char>(c)));
     stream.samples += samples.size();

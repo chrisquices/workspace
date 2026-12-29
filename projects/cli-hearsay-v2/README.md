@@ -9,7 +9,7 @@
 <br />
 
 <p align="center">
-    Offline English voice and text commands for macOS.
+    Offline English dictation and commands for macOS.
     <br />
     <br />
     <br />
@@ -71,12 +71,18 @@ Build HearSay V2.
 ./build.sh
 ```
 
-Supply all three flags in order. Wait for ready, then send one JSON object per line. Keep stdin open while waiting for results.
+Supply all common flags in order, then the settings for enabled features. Wait for ready, then send one JSON object per line. Keep stdin open while waiting for results.
 
 - `{"op":"mic-input-start"}` loads the microphone models on first use and listens. `{"op":"mic-input-stop"}` stops listening and keeps them warm.
+- Say “Enter Dictation” or send `{"op":"dictation-start"}` to begin typing. JSON start opens the microphone if needed. Say “Exit Dictation” or send `{"op":"dictation-stop"}` to stop and discard pending words. During dictation, say “Submit Dictation” alone or send `{"op":"dictation-submit"}` to finish, exit and press Return if the same field still has focus. `dictation_submitted` reports dispatch.
+- `dictation_started` and `dictation_stopped` report `dictating` and `commands-active`. Each `dictation_updated` reports newly dispatched text and whether the turn is final. Stable words stay typed through revisions. A delivery of `dispatched` means keyboard events were posted. The editor may ignore them. An empty final update reports `none`.
 - `{"op":"commands-list"}` lists phrases and bindings. `{"op":"commands-test-without-execution","text":"new tab"}` matches without acting. `{"op":"commands-execute","text":"new tab"}` runs the match in the focused application.
+- `command_succeeded` confirms an observed outcome. `command_dispatched` means the action was sent but its outcome is unknown. `command_failed` includes a machine-readable `reason` and a displayable `message`. Unmatched input emits `command_unrecognized`. Interrupted operations emit `command_cancelled`.
 - `{"op":"commands-cancel"}` cancels active actions. Say “again”, “undo that” or “stop” for supported commands.
-- `{"op":"configure","enable-commands":false}` switches to transcription only. Supply any subset of the three launch options without leading dashes to change settings.
+- `{"op":"configure","enable-commands":false}` disables commands. Use launch names without dashes. Include the corresponding timing setting when enabling a feature.
+- With verification disabled, send `{"op":"speaker-verification-enroll-start"}`. Read the optional passage or speak naturally. Progress counts detected speech toward 20 seconds. No recording is saved.
+- Send `{"op":"speaker-verification-enroll-stop","speaker-verification-reference":"/absolute/path/speaker.bin"}` to save the embedding to a new file, or `{"op":"speaker-verification-enroll-cancel"}` to discard it.
+- Enable with `{"op":"configure","enable-speaker-verification":true,"speaker-verification-reference":"/absolute/path/speaker.bin","speaker-verification-similarity-threshold":0.6}`. The threshold is an example. Verified microphone input waits for the final transcript before typing or executing. Rejected turns emit `speaker_rejected`. JSON commands are independent of voice verification.
 - `{"op":"status"}` returns state. `{"op":"quit"}` ends the session.
 
 ```bash
@@ -98,11 +104,35 @@ Print the CLI contract as JSON.
 ### 4.2 Parameters
 
 <details>
-<summary><strong>Parameters</strong></summary>
+<summary><strong>Shared parameters</strong></summary>
 
-- `--enable-commands` (boolean) — Match and execute commands. False keeps microphone transcription only.
+- `--enable-commands` (boolean) — Match and execute commands. Dictation temporarily suspends execution.
+- `--enable-dictation` (boolean) — Allow spoken and JSON dictation controls.
+- `--enable-speaker-verification` (boolean) — Verify microphone speech before command execution or dictation.
 - `--enable-diagnostics` (boolean) — Include timing, memory and matching details in events.
-- `--commands-silence-ms` (integer) — Silence in milliseconds to end a turn, checked every 32 ms.
+- `--mic-input-silence-ms` (integer) — Milliseconds of silence that end a turn in dictation or transcription-only mode.
+
+</details>
+
+<details>
+<summary><strong>--enable-commands true</strong></summary>
+
+- `--commands-silence-ms` (integer) — Milliseconds of silence that end a turn while commands are enabled and dictation is inactive.
+
+</details>
+
+<details>
+<summary><strong>--enable-dictation true</strong></summary>
+
+- `--dictation-timeout-seconds` (integer) — Exit dictation after this many silent seconds.
+
+</details>
+
+<details>
+<summary><strong>--enable-speaker-verification true</strong></summary>
+
+- `--speaker-verification-reference` (file-path) — Path to the enrolled speaker embedding.
+- `--speaker-verification-similarity-threshold` (number) — Minimum cosine similarity for accepting an utterance.
 
 </details>
 
@@ -114,8 +144,12 @@ Print the CLI contract as JSON.
 ```bash
 ./dist/hearsay-v2 \
     --enable-commands true \
+    --enable-dictation true \
+    --enable-speaker-verification false \
     --enable-diagnostics true \
-    --commands-silence-ms 192
+    --mic-input-silence-ms 400 \
+    --commands-silence-ms 192 \
+    --dictation-timeout-seconds 60
 ```
 
 </details>

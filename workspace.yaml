@@ -46,7 +46,7 @@ projects:
       describe: ./projects/cli-hearsay/dist/hearsay --describe
 
   cli-hearsay-v2:
-    description: Offline English voice and text commands for macOS.
+    description: Offline English dictation and commands for macOS.
     commands:
       build: ./projects/cli-hearsay-v2/build.sh
       run: ./projects/cli-hearsay-v2/dist/hearsay-v2

@@ -145,14 +145,30 @@ string appBundle(const string& name) {
 
 // Decoding hints, never command aliases. Include easily confused ordinary
 // words so a stronger command vocabulary does not force every utterance to match.
-const vector<string> zipformerHints{
-    "tab", "new tab", "open tab", "press tab", "open a new tab", "close tab",
-    "brave", "open brave", "brave browser", "terminal", "safari", "spotlight",
-    "chromium", "google chrome", "finder", "browser", "open safari", "open chromium",
-    "scroll down", "scroll up", "auto scroll", "auto scroll down",
-    "stop scrolling", "new window", "press", "close", "stop", "command", "shift",
-    "settings", "activity monitor", "desktop", "quit", "youtube", "github", "tiktok",
-    "firefox", "open", "safari browser", "breathe", "tap", "no", "never", "not"
+const std::map<string,vector<string>> zipformerHints{
+    {"general", {
+        "tab", "new tab", "open tab", "press tab", "open a new tab", "close tab",
+        "brave", "open brave", "brave browser", "terminal", "safari", "spotlight",
+        "chromium", "google chrome", "finder", "browser", "open safari", "open chromium",
+        "scroll down", "scroll up", "auto scroll", "auto scroll down",
+        "stop scrolling", "new window", "press", "close", "stop", "command", "shift",
+        "enter dictation", "exit dictation", "submit dictation",
+        "settings", "activity monitor", "desktop", "quit", "youtube", "github", "tiktok",
+        "firefox", "open", "safari browser", "breathe", "tap", "no", "never", "not"
+    }},
+    {"browser", {
+        "bookmark", "bookmarks", "private window", "address bar", "restore tab",
+        "next tab", "previous tab", "incognito", "reload page", "history",
+        "downloads", "new tab", "close tab"
+    }},
+    {"finder", {
+        "new folder", "go to folder", "parent folder", "open selection", "duplicate",
+        "rename", "get info", "move to trash", "toggle hidden files"
+    }},
+    {"terminal", {
+        "clear terminal", "clear scrollback", "split pane", "close split", "next tab",
+        "previous tab", "interrupt process", "start of line", "end of line", "clear line"
+    }}
 };
 
 static vector<Definition> buildCatalog() {
