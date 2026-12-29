@@ -96,7 +96,9 @@ static int startSession(const cli_contract::Input& input) {
     Assets assets{asset("silero"), asset("bge"), 
                   asset("vocab"), asset("phrases"), asset("classifier"),
                   asset("zip.encoder"), asset("zip.decoder"),
-                  asset("zip.joiner"), asset("zip.tokens"), asset("zip.hints"), asset("speaker")};
+                  asset("zip.joiner"), asset("zip.tokens"), asset("zip.hints"), asset("speaker"),
+                  asset("fullstop"), asset("fullstop.vocab"),
+                  asset("itn.tag"), asset("itn.write")};
     return run(input.values.dump(), assets, started, releaseFiles);
 }
 

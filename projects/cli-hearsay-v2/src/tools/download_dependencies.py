@@ -39,6 +39,21 @@ def command_decoder():
              SHERPA / "include/sherpa-onnx/c-api.h",
              "584fab7e0a2e5efc2655fcf181f5949bf2fb506fbec0994c042cdf57b3ed277b")
 
+# Match the versions linked statically by Sherpa 2.0.4. Only headers are needed.
+FST_HEADERS = DEPS / "openfst-1.8.5-2026-11-21/src/include"
+
+
+def normalization_headers():
+    archive = DEPS / "openfst-headers.tar.gz"
+    download("https://codeload.github.com/csukuangfj/openfst/tar.gz/refs/tags/v1.8.5-2026-11-21",
+             archive, "9ea090fd9b17cf4edfbc47ab49f0645d1b70eb48cd21047c1897509c379a9ef1")
+    if not (FST_HEADERS / "fst/fstlib.h").exists():
+        subprocess.run(["tar", "-xzf", archive, "-C", DEPS, str(FST_HEADERS.relative_to(DEPS))], check=True)
+    download("https://raw.githubusercontent.com/k2-fsa/kaldifst/v1.9.2/kaldifst/csrc/text-normalizer.h",
+             FST_HEADERS / "text-normalizer.h",
+             "5a8e21b6544fcf5e9df369af85a76d83898302cc21e78ad0c0d9fe387645682e")
+
+
 def dependencies():
     # Only the C++ headers, Metal shaders and native library are used from
     # this distribution. The product does not import or require Python.
@@ -52,3 +67,4 @@ def dependencies():
         (MLX / "LICENSE").write_bytes(z.read(next(p for p in z.namelist() if p.endswith("/LICENSE"))))
 
     command_decoder()
+    normalization_headers()

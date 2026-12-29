@@ -50,7 +50,7 @@ bool Dictation::phrase(const string& text,const string& expected) {
     return words==expected;
 }
 
-string Dictation::update(const string& text,bool final) {
+string Dictation::update(const string& text,bool final,Verification& check) {
     std::istringstream in(text);
     vector<string> current;
     for (string word;in>>word;) current.push_back(word);
@@ -59,7 +59,11 @@ string Dictation::update(const string& text,bool final) {
         // A partial may end mid-word. Only commit complete words shared by both updates.
         stable=0;
         while (stable+1<current.size() && stable+1<previous.size() &&
-               current[stable]==previous[stable]) ++stable;
+               current[stable]==previous[stable]) {
+            // A later unit can rewrite an entire span ("twenty five dollars" -> "$25").
+            if (NumberFormatter::startsNumber(current[stable])) break;
+            ++stable;
+        }
         previous=current;
         if (stable && current.size()<=2 &&
             (phrase(current.front(),"exit") || phrase(current.front(),"enter") ||
@@ -67,12 +71,12 @@ string Dictation::update(const string& text,bool final) {
     }
     string delta;
     for (size_t i=written;i<stable;++i) {
-        if (separate && !std::ispunct(static_cast<unsigned char>(current[i][0]))) delta+=' ';
+        if (separate && std::string_view(".,?!:;").find(current[i][0])==std::string_view::npos) delta+=' ';
         delta+=current[i];
         separate=true;
     }
     if (!delta.empty()) {
-        target.type(delta);
+        check=target.type(delta);
         destination=target;
         written=stable;
     }

@@ -8,7 +8,7 @@ import platform
 import subprocess
 import tempfile
 
-from download_dependencies import BUILD, MLX, ROOT, SHERPA, dependencies, digest
+from download_dependencies import BUILD, FST_HEADERS, MLX, ROOT, SHERPA, dependencies, digest
 from package_executable import package
 import sentencepiece
 from generate_contract import generate
@@ -16,12 +16,13 @@ from generate_contract import generate
 SRC = ROOT / "src"
 CACHE = BUILD / "compiled"
 MODELS = SRC / "models"
+FULLSTOP = MODELS / "fullstop-en-mlx-q8"
 BGE = MODELS / "bge-base-en-v1.5-fp16"
 ZIP = MODELS / "zipformer-streaming-en-2023-06-21-int8"
 
 CXX = ["clang++", "-std=c++20", "-arch", "arm64", "-mmacosx-version-min=14.0",
        "-fobjc-arc", "-Wall", "-Wextra", "-O3", "-isystem", MLX / "include",
-       "-isystem", SHERPA / "include"]
+       "-isystem", SHERPA / "include", "-isystem", FST_HEADERS]
 
 
 def link(target, inputs, flags, frameworks):
@@ -136,6 +137,16 @@ def prepare_hints(directory, context):
 
 
 
+def prepare_fullstop_vocab(directory):
+    tokenizer = sentencepiece.SentencePieceProcessor(model_file=str(FULLSTOP / "spe_32k_lc_en.model"))
+    if (tokenizer.unk_id(), tokenizer.bos_id(), tokenizer.eos_id(), tokenizer.pad_id()) != (0, 1, 2, 3):
+        raise ValueError("Unexpected FullStop special tokens")
+    # Zipformer produces lowercase English. Store the boundary marker as a space.
+    vocab = [(tokenizer.id_to_piece(i).replace("▁", " "), tokenizer.get_score(i))
+             for i in range(4, tokenizer.get_piece_size())]
+    (directory / "fullstop.vocab").write_text(json.dumps(vocab, separators=(",", ":")))
+
+
 def build():
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         raise SystemExit("Build on Apple silicon with Xcode Command Line Tools installed.")
@@ -149,12 +160,17 @@ def build():
         host, engine, context = compile_sources(folder)
         print("Preparing models", flush=True)
         prepare_hints(folder, context)
+        prepare_fullstop_vocab(folder)
         print("Packaging and signing", flush=True)
         result = folder / "hearsay-v2"
         package(host, result, {
             "engine.dylib": engine,
             "libmlx.dylib": MLX / "lib/libmlx.dylib",
             "mlx.metallib": MLX / "lib/mlx.metallib",
+            "itn.tag": MODELS / "english-itn/tagger.fst",
+            "itn.write": MODELS / "english-itn/verbalizer.fst",
+            "fullstop": FULLSTOP / "model.safetensors",
+            "fullstop.vocab": folder / "fullstop.vocab",
             "speaker": MODELS / "campplus-en-voxceleb/model.onnx",
             "silero": MODELS / "silero-vad-v6-fp32/model.safetensors",
             "bge": BGE / "model.bin",

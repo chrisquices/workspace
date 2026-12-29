@@ -131,6 +131,8 @@ class Session {
     uint64_t microphoneGeneration=0, commandGeneration=0;
     std::unique_ptr<Dictation> dictation;
     bool pendingDictation=false;
+    std::function<void()> pendingDelivery;
+    uint64_t deliverySequence=0;
     std::optional<Enrollment> enrollment;
     std::shared_ptr<Speaker> speaker;
     uint64_t modeGeneration=0;
@@ -143,7 +145,9 @@ class Session {
     Zipformer::Stream stream;
     vector<float> speakerAudio;
     Turn turn=0;
-    string partial;
+    string partial,formattedPartial;
+    std::unique_ptr<FullStop> formatter;
+    std::unique_ptr<NumberFormatter> numbers;
     uint64_t onsetGeneration=0, onsetMode=0;
 
     Desktop desktop{options,[this](Json data) { emit(std::move(data)); }};
@@ -154,6 +158,8 @@ class Session {
         if (input) dispatch_source_cancel(input);
         stop(false);
         inference.submit(^{
+            numbers.reset();
+            formatter.reset();
             decoder.reset();
             detector.reset();
             semantic.reset();
@@ -242,11 +248,50 @@ class Session {
         cancelActions();
         ++modeGeneration;
         dictation=std::make_unique<Dictation>(*options.dictationTimeout,[this]{ endDictation("silence"); });
+        // Load and prime MLX on its owner thread while the user starts speaking.
+        inference.submit(^{
+            if (formatter) return;
+            try {
+                auto model=std::make_unique<FullStop>(assets);
+                model->format("hello how are you");
+                numbers=std::make_unique<NumberFormatter>(assets);
+                formatter=std::move(model);
+            } catch (const std::exception& e) {
+                string reason=string("FullStop unavailable, using raw dictation: ")+e.what();
+                dispatch_async(dispatch_get_main_queue(),^{ errorEvent(reason); });
+            }
+        });
         state("dictation_started");
+    }
+
+    // Finish each observation before another edit or Return can move the caret.
+    void finishDelivery() {
+        auto pending=std::exchange(pendingDelivery,{});
+        if (pending) pending();
+    }
+
+    void reportDelivery(Json update,Verification check) {
+        if (!check) {
+            if (update["delivery"]=="dispatched") update["reason"]="selection-unavailable";
+            return emit(std::move(update));
+        }
+        auto sequence=++deliverySequence;
+        pendingDelivery=[this,update=std::move(update),check=std::move(check)]() mutable {
+            bool confirmed=false;
+            try { confirmed=check(); }
+            catch (const std::exception&) { /* The target may have closed after dispatch. */ }
+            if (confirmed) update["delivery"]="confirmed";
+            else update["reason"]="insertion-unverified";
+            emit(std::move(update));
+        };
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,80*NSEC_PER_MSEC),dispatch_get_main_queue(),^{
+            if (sequence==deliverySequence) finishDelivery();
+        });
     }
 
     void endDictation(const string& reason) {
         if (!pendingDictation && !dictation) return;
+        finishDelivery();
         pendingDictation=false;
         ++modeGeneration;
         dictation.reset();
@@ -287,7 +332,18 @@ class Session {
                 return recognize(text,true,current,std::move(event));
             emit(std::move(event));
             if (!dictation) return;
-            auto delta=dictation->update(text,final);
+            finishDelivery();
+            Verification check;
+            string delta;
+            try {
+                delta=dictation->update(text,final,check);
+            } catch (const std::exception& e) {
+                Json failure{{"event","dictation_updated"},{"turn",current},{"final",final},
+                             {"text",""},{"delivery","failed"}};
+                failure.update(failureDetails(e));
+                emit(std::move(failure));
+                return endDictation("error");
+            }
             if (!delta.empty() || final) {
                 Json update{{"event","dictation_updated"},{"turn",current},{"text",delta},{"final",final},
                             {"delivery",delta.empty()?"none":"dispatched"}};
@@ -295,7 +351,7 @@ class Session {
                     update["application"]=dictation->application();
                     update["method"]="keyboard";
                 }
-                emit(std::move(update));
+                reportDelivery(std::move(update),std::move(check));
             }
             if (final && dictation->submitPending) submitDictation();
         } catch (const std::exception& e) {
@@ -418,7 +474,10 @@ class Session {
         } else if (next.commands!=options.commands) cancelActions();
         bool retime=next.dictationTimeout!=options.dictationTimeout;
         options=next;
-        if (!options.dictation) endDictation("disabled");
+        if (!options.dictation) {
+            endDictation("disabled");
+            inference.submit(^{ formatter.reset(); numbers.reset(); });
+        }
         else if (dictation && retime) dictation->retime(*options.dictationTimeout);
         state("configured");
     }
@@ -569,6 +628,7 @@ class Session {
         bool typing=bool(dictation);
         bool enrolling=bool(enrollment);
         auto verifier=speaker;
+        auto thresholdScore=options.similarityThreshold;
         bool commands=options.commands && !typing && !enrolling;
         int threshold=commands ? *options.commandSilenceMs : options.micSilenceMs;
         inference.submit(^{
@@ -626,6 +686,18 @@ class Session {
                     speakerAudio.clear();
                 }
                 if (!final && (text.empty() || (!typing && text==partial))) return;
+                // Keep recognition and spoken controls raw. Only the insertion path sees formatting.
+                double formattingStart=diagnostics ? now() : 0;
+                string insertion=text;
+                bool format=typing && formatter && !text.empty() && (!verifier || score>=*thresholdScore)
+                    && !Dictation::phrase(text,"enter dictation") && !Dictation::phrase(text,"exit dictation")
+                    && !Dictation::phrase(text,"submit dictation");
+                if (format) {
+                    auto input=final ? numbers->normalize(text) : text;
+                    if (input!=partial) formattedPartial=formatter->format(input);
+                    insertion=formattedPartial;
+                }
+                double formattingMs=diagnostics && format ? (now()-formattingStart)*1000 : 0;
                 partial=text;
                 double total=stream.seconds*1000;
                 size_t duration=stream.samples/16;
@@ -653,8 +725,9 @@ class Session {
                         event["transcription_ms"]=seconds*1000;
                         event["zipformer_ms"]=total;
                         event["audio_ms"]=duration;
+                        if (format) event["formatting_ms"]=formattingMs;
                     }
-                    routeTranscript(text,final,current,original,std::move(event));
+                    routeTranscript(insertion,final,current,original,std::move(event));
                 });
             } catch (const std::exception& e) {
                 string reason=e.what();

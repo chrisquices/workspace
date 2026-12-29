@@ -46,8 +46,42 @@ static void postText(const TextTarget& target,NSString *value,bool dictating) {
     }
 }
 
-void TextTarget::type(const string& text) const {
-    if (!text.empty()) postText(*this,validatedText(*this,text),true);
+static std::optional<CFRange> selection(id field) {
+    id value=attribute(field,kAXSelectedTextRangeAttribute);
+    CFRange range{};
+    if (!value || CFGetTypeID((__bridge CFTypeRef)value)!=AXValueGetTypeID() ||
+        !AXValueGetValue((__bridge AXValueRef)value,kAXValueTypeCFRange,&range) ||
+        range.location<0 || range.length<0) return {};
+    return range;
+}
+
+// Only read the inserted range. AX offsets and NSString lengths are UTF-16.
+static bool containsText(id field,CFIndex offset,NSString *expected) {
+    CFRange range=CFRangeMake(offset,expected.length);
+    id parameter=CFBridgingRelease(AXValueCreate(kAXValueTypeCFRange,&range));
+    CFTypeRef result=nullptr;
+    if (!parameter || AXUIElementCopyParameterizedAttributeValue((__bridge AXUIElementRef)field,
+            kAXStringForRangeParameterizedAttribute,(__bridge CFTypeRef)parameter,&result)!=kAXErrorSuccess)
+        return false;
+    return [expected isEqual:CFBridgingRelease(result)];
+}
+
+Verification TextTarget::type(const string& text) const {
+    if (text.empty()) return {};
+    NSString *value=validatedText(*this,text);
+    auto before=selection(field);
+    if (before && !sameField(current(frontmost())))
+        throw CommandFailure("focus-changed","Focus changed before dictation. Select the text field again.");
+    if (IsSecureEventInputEnabled()) throw CommandFailure("secure-input","Cannot dictate into secure input.");
+    postText(*this,value,true);
+    if (!before || before->location>LONG_MAX-CFIndex(value.length)) return {};
+    return [target=*this,offset=before->location,value] {
+        if (!target.sameField(current(frontmost())) || IsSecureEventInputEnabled() ||
+            [attribute(target.field,kAXSubroleAttribute) isEqual:@"AXSecureTextField"]) return false;
+        auto after=selection(target.field);
+        return after && after->length==0 && after->location==offset+CFIndex(value.length) &&
+               containsText(target.field,offset,value);
+    };
 }
 
 void TextTarget::insert(const string& text) const {

@@ -57,6 +57,7 @@ using Bytes = std::span<const std::byte>;
 struct Assets {
     Bytes silero, bge, vocab, phrases, classifier;
     Bytes zipEncoder, zipDecoder, zipJoiner, zipTokens, zipHints, speaker;
+    Bytes fullstop, fullstopVocab, itnTagger, itnVerbalizer;
 };
 
 using Run = int (*)(const std::string&, const Assets&, double startedAt, void (*releaseFiles)());
@@ -137,14 +138,34 @@ Focus frontmost();
 bool appInstalled(const string& name);
 void requireAccessibility();
 
+using Verification = std::function<bool()>;
 struct TextTarget {
     Focus focus;
     id field=nullptr;
     static TextTarget current(const Focus&);
     bool sameField(const TextTarget&) const;
     void insert(const string&) const;
-    void type(const string&) const;
+    Verification type(const string&) const;
     void pressReturn() const;
+};
+
+class NumberFormatter {
+    class Impl;
+    std::unique_ptr<Impl> impl;
+public:
+    explicit NumberFormatter(const Assets&);
+    ~NumberFormatter();
+    string normalize(const string& text) const;
+    static bool startsNumber(const string& word);
+};
+
+class FullStop {
+    class Impl;
+    std::unique_ptr<Impl> impl;
+public:
+    explicit FullStop(const Assets&);
+    ~FullStop();
+    string format(const string& text) const;
 };
 
 // Main queue only. The input stream and decoder stay alive across mode switches.
@@ -166,7 +187,7 @@ public:
     void begin();
     void silence(int seconds);
     void retime(int seconds);
-    string update(const string& text,bool final);
+    string update(const string& text,bool final,Verification& check);
     static bool phrase(const string& text,const string& expected);
 };
 
