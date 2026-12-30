@@ -5,17 +5,6 @@
 #include <cmath>
 
 namespace hearsay {
-namespace {
-class Whisper : private AudioWeights {
-    vector<string> whisperWords;
-    vector<int> suppress;
-    string recognize(std::span<const float> audio,const Cancel& cancel) const;
-    Tensor whisperBlock(Tensor x,const string& path,KV* self=nullptr,KV* cross=nullptr,
-                        const Tensor* context=nullptr) const;
-public:
-    explicit Whisper(const Assets& assets);
-    string transcribe(std::span<const float> audio,const Cancel& cancel) const;
-};
 
 Whisper::Whisper(const Assets& assets) {
     auto info=Json::parse(assets.whisperIndex.begin(),assets.whisperIndex.end());
@@ -158,12 +147,6 @@ string Whisper::transcribe(std::span<const float> audio, const Cancel& cancel) c
         audio = audio.subspan(boundary);
     }
     return trim(committed + decodeWindow(audio));
-}
-
-} // namespace
-
-string transcribeWhisper(const Assets& assets,std::span<const float> audio,const Cancel& cancel) {
-    return Whisper(assets).transcribe(audio,cancel);
 }
 
 } // namespace hearsay

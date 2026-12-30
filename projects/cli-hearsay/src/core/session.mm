@@ -171,6 +171,7 @@ class Session {
     std::unique_ptr<Detector> detector;
     std::unique_ptr<Zipformer> decoder;
     Zipformer::Stream stream;
+    std::optional<Whisper> whisper;
     Turn turn=0;
     string partial,formattedPartial,customHints;
     std::unique_ptr<FullStop> formatter;
@@ -188,6 +189,7 @@ class Session {
         inference.submit(^{
             numbers.reset();
             formatter.reset();
+            whisper.reset();
             decoder.reset();
             detector.reset();
             semantic.reset();
@@ -352,7 +354,8 @@ class Session {
 
     Json conversation(Json event,const Audio& recording) {
         double began=now();
-        event["text"]=transcribeWhisper(assets,recording,Cancel{});
+        if (!whisper) whisper.emplace(assets);
+        event["text"]=whisper->transcribe(recording,Cancel{});
         if (event.contains("transcriber")) {
             event["transcriber"]="whisper";
             event["transcription_ms"]=(now()-began)*1000;
@@ -554,6 +557,7 @@ class Session {
                 dictation->silence(*options.dictationTimeout);
             }
         } else if (next.commands!=options.commands) cancelActions();
+        if (options.speech && !next.speech) inference.submit(^{ whisper.reset(); });
         bool retime=next.dictationTimeout!=options.dictationTimeout;
         options=next;
         if (!options.dictation) {

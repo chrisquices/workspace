@@ -344,7 +344,16 @@ protected:
     Tensor mels(std::span<const float> audio, bool whisper=false) const;
 };
 
-string transcribeWhisper(const Assets& assets,std::span<const float> audio,const Cancel& cancel);
+class Whisper : private AudioWeights {
+    vector<string> whisperWords;
+    vector<int> suppress;
+    string recognize(std::span<const float> audio,const Cancel& cancel) const;
+    Tensor whisperBlock(Tensor x,const string& path,KV* self=nullptr,KV* cross=nullptr,
+                        const Tensor* context=nullptr) const;
+public:
+    explicit Whisper(const Assets& assets);
+    string transcribe(std::span<const float> audio,const Cancel& cancel) const;
+};
 
 class SpeechModel : private AudioWeights {
 public:
