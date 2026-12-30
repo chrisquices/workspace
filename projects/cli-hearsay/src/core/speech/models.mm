@@ -9,41 +9,35 @@ static uint64_t tokenPair(int a, int b) {
     return (uint64_t(a) << 32) | uint32_t(b);
 }
 
-SpeechModel::SpeechModel(const Assets& assets, const Options& options) : options(options) {
-    @autoreleasepool {
-        NSData *json = [NSData dataWithBytesNoCopy:(void*)assets.index.data()
-                                            length:assets.index.size() freeWhenDone:NO];
-        NSDictionary *info = [NSJSONSerialization JSONObjectWithData:json options:0 error:nil];
-        if (!info) throw std::runtime_error("Cannot read model index");
-        NSDictionary *weights = info[@"weights"];
-        const std::unordered_map<string, mx::Dtype> types{
-            {"<u4", mx::uint32}, {"<f2", mx::float16}, {"<f4", mx::float32}
-        };
-        for (NSString *key in weights) {
-            NSArray *entry = weights[key];
-            auto type = types.at([entry[0] UTF8String]);
-            size_t offset = [entry[1] unsignedLongLongValue];
-            size_t size = mx::size_of(type);
-            mx::Shape shape;
-            for (NSNumber *d in entry[2]) {
-                if (d.intValue <= 0 || size > assets.weights.size() / d.intValue)
-                    throw std::runtime_error("Invalid tensor dimensions");
-                shape.push_back(d.intValue);
-                size *= d.intValue;
-            }
-            if (offset > assets.weights.size() - size || offset % 16384)
-                throw std::runtime_error("Invalid tensor offset");
-            // The mapping belongs to the process and outlives all inference.
-            tensors.try_emplace(key.UTF8String, (void*)(assets.weights.data() + offset),
-                                shape, type, [](void*) {});
+void AudioWeights::loadWeights(Bytes data,const Json& entries) {
+    const std::unordered_map<string, mx::Dtype> types{
+        {"<u4", mx::uint32}, {"<f2", mx::float16}, {"<f4", mx::float32}
+    };
+    for (const auto& [name,entry]:entries.items()) {
+        auto type=types.at(entry.at(0).get<string>());
+        size_t offset=entry.at(1).get<size_t>();
+        size_t size=mx::size_of(type);
+        mx::Shape shape;
+        for (int d:entry.at(2)) {
+            if (d<=0 || size>data.size()/d) throw std::runtime_error("Invalid tensor dimensions");
+            shape.push_back(d);
+            size*=d;
         }
-        for (int i = 0; i < 256; ++i) bytes[i] = [info[@"bytes"][i] intValue];
-        const auto& table = weight("bpe");
-        auto data = table.data<uint32_t>();
-        merges.reserve(table.shape(0));
-        for (int i = 0; i < table.shape(0); ++i, data += 3)
-            merges.emplace(tokenPair(data[0], data[1]), Merge{i, int(data[2])});
+        if (size>data.size() || offset>data.size()-size || offset%16384)
+            throw std::runtime_error("Invalid tensor offset");
+        tensors.try_emplace(name,(void*)(data.data()+offset),shape,type,[](void*) {});
     }
+}
+
+SpeechModel::SpeechModel(const Assets& assets, const Options& options) : options(options) {
+    auto info=Json::parse(assets.index.begin(),assets.index.end());
+    loadWeights(assets.weights,info.at("weights"));
+    bytes=info.at("bytes").get<std::array<int,256>>();
+    const auto& table = weight("bpe");
+    auto data = table.data<uint32_t>();
+    merges.reserve(table.shape(0));
+    for (int i = 0; i < table.shape(0); ++i, data += 3)
+        merges.emplace(tokenPair(data[0], data[1]), Merge{i, int(data[2])});
 }
 
 vector<int> SpeechModel::tokenize(const string& text) const {
@@ -97,24 +91,26 @@ string trim(const string& text) {
     }
 }
 
-const Tensor& SpeechModel::weight(const string& name) const {
+const Tensor& AudioWeights::weight(const string& name) const {
     auto it = tensors.find(name);
     if (it == tensors.end()) throw std::runtime_error("Missing weight " + name);
     return it->second;
 }
 
-Tensor SpeechModel::bias(Tensor x, const string& path) const {
+Tensor AudioWeights::bias(Tensor x, const string& path) const {
     auto it = tensors.find(path + ".bias");
     return it == tensors.end() ? x : x + it->second;
 }
 
-Tensor SpeechModel::linear(const Tensor& x, const string& path) const {
+Tensor AudioWeights::linear(const Tensor& x, const string& path) const {
     auto& w = weight(path + ".weight");
-    auto y = mx::matmul(x, mx::transpose(w));
+    auto y = w.dtype() == mx::uint32
+        ? mx::quantized_matmul(x, w, weight(path + ".scales"), weight(path + ".biases"), true, 64, 8)
+        : mx::matmul(x, mx::transpose(w));
     return bias(std::move(y), path);
 }
 
-Tensor SpeechModel::norm(const Tensor& x, const string& path, float eps) const {
+Tensor AudioWeights::norm(const Tensor& x, const string& path, float eps) const {
     return mx::fast::layer_norm(x, weight(path + ".weight"), weight(path + ".bias"), eps);
 }
 
@@ -156,11 +152,11 @@ Tensor attend(const Tensor& q, const KV& kv, bool causal, int window) {
     return mx::reshape(mx::transpose(out, {0, 2, 1, 3}), {1, q.shape(2), -1});
 }
 
-Tensor SpeechModel::mels(std::span<const float> audio) const {
-    int fft = 1024;
-    int hop = 256;
-    int pad = 384;
-    int samples = int(audio.size());
+Tensor AudioWeights::mels(std::span<const float> audio, bool whisper) const {
+    int fft = whisper ? 400 : 1024;
+    int hop = whisper ? 160 : 256;
+    int pad = whisper ? 200 : 384;
+    int samples = whisper ? 480000 : int(audio.size());
     vector<float> padded(samples + 2 * pad);
     std::copy_n(audio.data(), std::min<int>(samples, audio.size()), padded.data() + pad);
     for (int i = 1; i <= pad; ++i) {
@@ -171,9 +167,12 @@ Tensor SpeechModel::mels(std::span<const float> audio) const {
     auto windows = mx::as_strided(signal, {samples / hop, fft}, {hop, 1}, 0);
     auto spectrum = mx::fft::rfft(windows * weight("hann." + std::to_string(fft)));
     auto power = mx::square(mx::abs(spectrum));
-    auto mel = mx::matmul(mx::sqrt(power + 1e-9f),
+    auto mel = mx::matmul(whisper ? power : mx::sqrt(power + 1e-9f),
                           weight("mel." + std::to_string(fft)));
-    return mx::expand_dims(mx::log(mx::maximum(mel, Tensor(1e-5f))), 0);
+    if (!whisper) return mx::expand_dims(mx::log(mx::maximum(mel, Tensor(1e-5f))), 0);
+    auto logMel = mx::log10(mx::maximum(mel, Tensor(1e-10f)));
+    auto scaled = (mx::maximum(logMel, mx::max(logMel) - 8.0f) + 4.0f) * 0.25f;
+    return mx::astype(mx::expand_dims(scaled, 0), mx::float16);
 }
 
 }  // namespace hearsay

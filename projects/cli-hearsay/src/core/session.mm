@@ -176,6 +176,7 @@ class Session {
     std::unique_ptr<FullStop> formatter;
     std::unique_ptr<NumberFormatter> numbers;
     uint64_t onsetGeneration=0, onsetMode=0;
+    bool retain=false;
 
     Desktop desktop{options,[this](Json data) { emit(std::move(data)); }};
 
@@ -343,7 +344,19 @@ class Session {
         emit({{"event","dictation_submitted"},{"delivery","dispatched"}});
     }
 
-    void routeTranscript(const string& text,bool final,Turn current,uint64_t ticket,Json event) {
+    using Recording = std::shared_ptr<const Audio>;
+
+    Json conversation(Json event,const Audio& recording) {
+        double began=now();
+        event["text"]=transcribeWhisper(assets,recording,Cancel{});
+        if (event.contains("transcriber")) {
+            event["transcriber"]="whisper";
+            event["transcription_ms"]=(now()-began)*1000;
+        }
+        return event;
+    }
+
+    void routeTranscript(const string& text,bool final,Turn current,uint64_t ticket,Json event,Recording recording) {
         try {
             if (final && dictation) dictation->silence(*options.dictationTimeout);
             if (final && Dictation::phrase(text,"submit dictation")) {
@@ -361,7 +374,24 @@ class Session {
                 }
             }
             if (!dictation && final && options.commands && ticket==commandGeneration && !text.empty())
-                return recognize(text,true,current,std::move(event));
+                return recognize(text,true,current,std::move(event),recording);
+            if (recording && options.speech && !dictation) {
+                auto mode=modeGeneration;
+                auto generation=microphoneGeneration;
+                inference.submit(^{
+                    try {
+                        auto result=conversation(event,*recording);
+                        dispatch_async(dispatch_get_main_queue(),^{
+                            if (!quitting && mode==modeGeneration && generation==microphoneGeneration)
+                                emit(result);
+                        });
+                    } catch (const std::exception& e) {
+                        string reason=e.what();
+                        dispatch_async(dispatch_get_main_queue(),^{ errorEvent(reason,current); });
+                    }
+                });
+                return;
+            }
             emit(std::move(event));
             if (!dictation) return;
             finishDelivery();
@@ -430,8 +460,9 @@ class Session {
         }
     }
 
-    void recognize(string text, bool execute, Turn current=0, Json transcript=Json::object()) {
+    void recognize(string text, bool execute, Turn current=0, Json transcript=Json::object(),Recording recording={}) {
         const auto focus=frontmost();
+        bool conversational=recording && options.speech;
         auto ticket=commandGeneration;
         bool diagnostics=options.diagnostics;
         inference.submit(^{
@@ -439,9 +470,11 @@ class Session {
                 double began=diagnostics ? now() : 0;
                 auto match=matchCommand(text,focus.bundle,*semantic,appInstalled,diagnostics);
                 double seconds=diagnostics ? now()-began : 0;
+                auto result=conversational && !match.action && match.failure.is_null()
+                    ? conversation(transcript,*recording) : transcript;
                 dispatch_async(dispatch_get_main_queue(),^{
                     if (!execute || (!quitting && options.commands && ticket==commandGeneration))
-                        completeMatch(match,text,focus,execute,current,seconds,transcript);
+                        completeMatch(match,text,focus,execute,current,seconds,result);
                 });
             } catch (const std::exception& e) {
                 string reason=e.what();
@@ -696,6 +729,7 @@ class Session {
         auto verifier=speaker;
         auto thresholdScore=options.similarityThreshold;
         bool commands=options.commands && !typing && !enrolling;
+        bool conversationEnabled=options.speech && !typing;
         int threshold=commands ? *options.commandSilenceMs : options.micSilenceMs;
         inference.submit(^{
             try {
@@ -713,6 +747,7 @@ class Session {
                     ++turn;
                     onsetGeneration=ticket;
                     onsetMode=mode;
+                    retain=conversationEnabled;
                     partial.clear();
                     // Choose vocabulary once per utterance, before the first decode.
                     stream=decoder->start(commands ? appGroup(frontmost().bundle) : string{},customHints);
@@ -738,9 +773,9 @@ class Session {
                     });
                 }
                 size_t chunk=stream.samples ? Zipformer::stride : Zipformer::firstChunk;
-                // Verification needs the entire turn. Zipformer only needs the new suffix.
+                // Verification and Whisper need the whole turn. Feed Zipformer only new samples.
                 auto audio=detector->samples();
-                auto samples=verifier ? audio.subspan(stream.samples) : audio;
+                auto samples=(verifier || retain) ? audio.subspan(stream.samples) : audio;
                 if (!final && samples.size()<chunk) return;
                 double began=diagnostics ? now() : 0;
                 auto text=decoder->decode(stream,samples,final,threshold);
@@ -749,7 +784,10 @@ class Session {
                 // Keep unverified partial words out of both the GUI and the focused field.
                 if (verifier && !final) return;
                 double score=verifier ? verifier->similarity(audio) : 0;
-                detector->clearAudio();
+                Recording recording;
+                if (retain && final && (!verifier || score>=*thresholdScore))
+                    recording=std::make_shared<Audio>(audio.begin(),audio.end());
+                if (final || !retain) detector->clearAudio();
                 if (!final && (text.empty() || (!typing && text==partial))) return;
                 // Keep recognition and spoken controls raw. Only the insertion path sees formatting.
                 double formattingStart=diagnostics ? now() : 0;
@@ -793,7 +831,7 @@ class Session {
                         event["audio_ms"]=duration;
                         if (format) event["formatting_ms"]=formattingMs;
                     }
-                    routeTranscript(insertion,final,current,original,std::move(event));
+                    routeTranscript(insertion,final,current,original,std::move(event),recording);
                 });
             } catch (const std::exception& e) {
                 string reason=e.what();

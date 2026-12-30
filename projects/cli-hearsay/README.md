@@ -33,7 +33,7 @@
 
 ## 1. What is HearSay?
 
-HearSay transcribes speech locally with streaming Zipformer and detects speech with Silero. Whole phrases match the active app’s bindings first. For other wording, a classifier checks the BGE embedding for command intent before matching against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
+Silero detects speech. Zipformer streams previews and handles commands and dictation. With speech enabled, Whisper Turbo INT8 produces final conversational transcripts. These transcripts cannot trigger actions. Whole phrases match the active app’s bindings first. For other wording, a classifier checks the BGE embedding for command intent before matching against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
 
 ---
 
@@ -144,7 +144,7 @@ Print the CLI contract as JSON.
 <summary><strong>--enable-speech true</strong></summary>
 
 - `--speech-temperature` (number) — Synthesis sampling temperature from 0 to 1.5.
-- `--speech-voice-reference` (file-path) — Supply an MP3 or WAV file for voice cloning (first 60 seconds) or none for unconditioned speech.
+- `--speech-voice-reference` (file-path) — Supply an MP3 or WAV file for voice cloning (first 60 seconds) or none for unconditioned speech. Whisper Turbo INT8 transcribes the reference locally for Qwen3-TTS.
 - `--speech-save-audio` (directory-path) — Supply a directory for completed MP3 replies or none to disable saving.
 
 </details>

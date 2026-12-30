@@ -174,8 +174,10 @@ def build():
         result = folder / "hearsay"
         package(host, result, {
             "engine.dylib": engine,
-            "speech.index": CACHE / "index",
-            "speech.weights": CACHE / "weights",
+            "speech.index": CACHE / "qwen/index",
+            "whisper.index": CACHE / "whisper/index",
+            "whisper.weights": CACHE / "whisper/weights",
+            "speech.weights": CACHE / "qwen/weights",
             "libmlx.dylib": MLX / "lib/libmlx.dylib",
             "mlx.metallib": MLX / "lib/mlx.metallib",
             "itn.tag": MODELS / "english-itn/tagger.fst",

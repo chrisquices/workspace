@@ -1,5 +1,6 @@
 """Prepare the pinned checkpoints as Metal-ready, read-only tensors."""
 from download_dependencies import BUILD, ROOT, digest, download
+import base64
 import json
 import re
 import struct
@@ -78,12 +79,30 @@ def codec(directory):
         yield name, data
 
 
-def tokenizers(inputs, index):
+def byte_alphabet():
     # Use GPT-2's reversible byte-to-Unicode mapping.
     visible = list(range(33, 127)) + list(range(161, 173)) + list(range(174, 256))
     extra = [n for n in range(256) if n not in visible]
     letters = {b: chr(b) for b in visible}
     letters.update({b: chr(256 + i) for i, b in enumerate(extra)})
+    return letters
+
+
+def whisper_tokens(inputs, index):
+    letters = byte_alphabet()
+    inverse = {v: k for k, v in letters.items()}
+    words = json.loads((inputs / "whisper/vocab.json").read_bytes())
+    decoded = [""] * len(words)
+    for word, i in words.items():
+        raw = bytes(inverse[c] for c in word)
+        decoded[i] = base64.b64encode(raw).decode()
+    index["tokens"] = decoded
+    config = json.loads((inputs / "whisper/generation_config.json").read_bytes())
+    index["suppress"] = config["suppress_tokens"]
+
+
+def tokenizers(inputs, index):
+    letters = byte_alphabet()
     vocab = json.loads((inputs / "qwen/vocab.json").read_bytes())
     index["bytes"] = [vocab[letters[n]] for n in range(256)]
     merges = []
@@ -110,9 +129,19 @@ def filters(sample_rate, fft):
 
 
 def prepare(directory: Path):
+    for model in ("qwen", "whisper"):
+        pack(directory, model)
+
+
+def pack(directory: Path, model: str):
     inputs = BUILD / "inputs"
-    revision = "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16/resolve/1eccf1cb2519b5a4e8a95b5f0544f3303568164f"
-    manifest = ROOT / "src/models/qwen.sha256"
+    revision = {
+        "qwen": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16/resolve/1eccf1cb2519b5a4e8a95b5f0544f3303568164f",
+        "whisper": "mlx-community/whisper-large-v3-turbo-asr-8bit/resolve/f0fca477e0a885ef4a61088d6cbbc8fc25e53268",
+    }[model]
+    manifest = ROOT / f"src/models/{model}.sha256"
+    directory = directory / model
+    directory.mkdir(exist_ok=True)
     stamp = directory / "speech.sha256"
     key = digest(manifest) + digest(Path(__file__))
     if (stamp.exists() and stamp.read_text() == key and (directory / "weights").exists()
@@ -123,7 +152,12 @@ def prepare(directory: Path):
         download(f"https://huggingface.co/{revision}/{name.split('/', 1)[1]}", inputs / name, checksum)
     stamp.unlink(missing_ok=True)
     index = {"weights": {}}
-    groups = [qwen(inputs / "qwen"), codec(inputs / "qwen"), filters(24000, 1024), tokenizers(inputs, index)]
+    if model == "whisper":
+        whisper_tokens(inputs, index)
+        groups = [(("whisper." + k, v) for k, v in tensors(inputs / "whisper/model.safetensors")),
+                  filters(16000, 400)]
+    else:
+        groups = [qwen(inputs / "qwen"), codec(inputs / "qwen"), filters(24000, 1024), tokenizers(inputs, index)]
     with (directory / "weights.tmp").open("wb") as out:
         for group in groups:
             for name, value in group:

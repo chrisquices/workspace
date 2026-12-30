@@ -78,9 +78,7 @@ void SpeechModel::prepareVoice(const Assets& assets, const Cancel& cancel) {
             if (detector.process(frame,options.micSilenceMs)==Detector::Action::started) break;
         }
         if (!detector.recording()) throw runtime_error("No speech detected in the reference voice");
-        Zipformer decoder(assets);
-        auto stream = decoder.start({});
-        auto text = decoder.decode(stream, input, true, 0);
+        auto text = transcribeWhisper(assets,input,cancel);
         if (text.empty()) throw runtime_error("No words detected in the reference voice");
         referenceText = tokenize(text);
     }

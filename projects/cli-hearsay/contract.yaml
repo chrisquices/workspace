@@ -3,7 +3,7 @@ metadata:
   title: HearSay
   description: Local English dictation, Mac commands and optional speech synthesis.
   long-description: |-
-    HearSay transcribes speech locally with streaming Zipformer and detects speech with Silero. Whole phrases match the active app’s bindings first. For other wording, a classifier checks the BGE embedding for command intent before matching against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
+    Silero detects speech. Zipformer streams previews and handles commands and dictation. With speech enabled, Whisper Turbo INT8 produces final conversational transcripts. These transcripts cannot trigger actions. Whole phrases match the active app’s bindings first. For other wording, a classifier checks the BGE embedding for command intent before matching against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
   is-public-repo: false
   tech-stack:
     - label: C++
@@ -120,7 +120,7 @@ options:
         minimum: 0
         maximum: 1.5
       - name: speech-voice-reference
-        description: Supply an MP3 or WAV file for voice cloning (first 60 seconds) or none for unconditioned speech.
+        description: Supply an MP3 or WAV file for voice cloning (first 60 seconds) or none for unconditioned speech. Whisper Turbo INT8 transcribes the reference locally for Qwen3-TTS.
         type: file-path
       - name: speech-save-audio
         description: Supply a directory for completed MP3 replies or none to disable saving.

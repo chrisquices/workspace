@@ -66,6 +66,7 @@ struct Assets {
     Bytes silero, bge, vocab, phrases, classifier;
     Bytes zipEncoder, zipDecoder, zipJoiner, zipTokens, zipHints, speaker;
     Bytes fullstop, fullstopVocab, itnTagger, itnVerbalizer, index, weights, zipVocab;
+    Bytes whisperIndex, whisperWeights;
 };
 
 using Run = int (*)(const std::string&, const Assets&, double startedAt, void (*releaseFiles)());
@@ -332,7 +333,20 @@ struct KV {
 };
 using Cache = vector<KV>;
 
-class SpeechModel {
+class AudioWeights {
+    std::unordered_map<string, Tensor> tensors;
+protected:
+    void loadWeights(Bytes data,const Json& entries);
+    const Tensor& weight(const string& name) const;
+    Tensor linear(const Tensor& x, const string& path) const;
+    Tensor bias(Tensor x, const string& path) const;
+    Tensor norm(const Tensor& x, const string& path, float eps = 1e-5f) const;
+    Tensor mels(std::span<const float> audio, bool whisper=false) const;
+};
+
+string transcribeWhisper(const Assets& assets,std::span<const float> audio,const Cancel& cancel);
+
+class SpeechModel : private AudioWeights {
 public:
     SpeechModel(const Assets& assets, const Options& options);
     void warmup(const Assets& assets, const Cancel& cancel);
@@ -341,18 +355,13 @@ public:
 
 private:
     Options options;
-    std::unordered_map<string, Tensor> tensors;
+
     struct Merge { int rank, token; };
     std::unordered_map<uint64_t, Merge> merges;
     std::array<int, 256> bytes;
     vector<int> referenceText;
     std::optional<Tensor> speaker, referenceEmbeddings;
 
-    const Tensor& weight(const string& name) const;
-    Tensor linear(const Tensor& x, const string& path) const;
-    Tensor bias(Tensor x, const string& path) const;
-    Tensor norm(const Tensor& x, const string& path, float eps = 1e-5f) const;
-    Tensor mels(std::span<const float> audio) const;
     vector<int> tokenize(const string& text) const;
     Tensor transformer(Tensor x, const string& path, Cache& cache) const;
     Tensor embedCodes(const Tensor& codes) const;
