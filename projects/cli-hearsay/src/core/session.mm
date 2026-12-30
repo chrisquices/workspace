@@ -229,6 +229,10 @@ class Session {
     }
 
     void emit(Json event) const {
+        // Preserve turn completion while keeping standalone acknowledgments out of Lumi.
+        if ((event["event"]=="transcript_partial" || event["event"]=="transcript_final") &&
+            Dictation::phrase(event.at("text").get_ref<const string&>(),"thank you"))
+            event["text"]="";
         if (options.diagnostics) {
             task_vm_info_data_t info{};
             mach_msg_type_number_t size=TASK_VM_INFO_COUNT;
