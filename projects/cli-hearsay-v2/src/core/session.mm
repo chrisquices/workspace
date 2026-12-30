@@ -172,7 +172,7 @@ class Session {
     std::unique_ptr<Zipformer> decoder;
     Zipformer::Stream stream;
     Turn turn=0;
-    string partial,formattedPartial;
+    string partial,formattedPartial,customHints;
     std::unique_ptr<FullStop> formatter;
     std::unique_ptr<NumberFormatter> numbers;
     uint64_t onsetGeneration=0, onsetMode=0;
@@ -532,14 +532,23 @@ class Session {
             try {
                 std::set<string> seen;
                 auto obj=Json::parse(line,[&](int depth,Json::parse_event_t event,Json& item) {
-                    if (depth>1 || (event==Json::parse_event_t::key && !seen.insert(item.get<string>()).second))
-                        throw runtime_error("Expected unique, flat JSON fields.");
+                    if (depth>2 || (depth==2 && (event!=Json::parse_event_t::value || !item.is_string())) ||
+                        (depth==1 && event==Json::parse_event_t::object_start) ||
+                        (event==Json::parse_event_t::key && !seen.insert(item.get<string>()).second))
+                        throw runtime_error("Expected unique fields without nested objects.");
                     return true;
                 });
                 if (!obj.is_object() || !obj.contains("op") || !obj.at("op").is_string())
                     throw runtime_error("Expected a JSON object with a string op");
                 const auto op=obj.at("op").get<string>();
                 obj.erase("op");
+                if (op=="mic-input-vocabulary") {
+                    if (obj.size()!=1 || !obj.contains("words"))
+                        throw runtime_error("mic-input-vocabulary expects only words");
+                    auto hints=Zipformer::vocabulary(assets.zipVocab,obj.at("words"));
+                    inference.submit(^{ customHints=hints; });
+                    return emit({{"event","mic_input_vocabulary_updated"},{"words",obj.at("words")}});
+                }
                 if (op=="configure") return configure(obj);
                 if (op=="speech-speak" || op=="speech-finish") {
                     if (dictation || pendingDictation || enrollment) throw runtime_error("Speech is suspended");
@@ -706,7 +715,7 @@ class Session {
                     onsetMode=mode;
                     partial.clear();
                     // Choose vocabulary once per utterance, before the first decode.
-                    stream=decoder->start(commands ? appGroup(frontmost().bundle) : string{});
+                    stream=decoder->start(commands ? appGroup(frontmost().bundle) : string{},customHints);
                 }
                 bool final=signal==Detector::Action::ended;
                 if (!detector->recording() && !final) return;

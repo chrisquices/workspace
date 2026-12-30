@@ -65,7 +65,7 @@ using Bytes = std::span<const std::byte>;
 struct Assets {
     Bytes silero, bge, vocab, phrases, classifier;
     Bytes zipEncoder, zipDecoder, zipJoiner, zipTokens, zipHints, speaker;
-    Bytes fullstop, fullstopVocab, itnTagger, itnVerbalizer, index, weights;
+    Bytes fullstop, fullstopVocab, itnTagger, itnVerbalizer, index, weights, zipVocab;
 };
 
 using Run = int (*)(const std::string&, const Assets&, double startedAt, void (*releaseFiles)());
@@ -167,6 +167,16 @@ public:
     static bool startsNumber(const string& word);
 };
 
+class UnigramTokenizer {
+    struct Token { int id; float score; };
+    std::unordered_map<string,Token> vocab;
+    size_t longest=0;
+public:
+    struct Piece { int id; size_t begin,end; };
+    UnigramTokenizer(Bytes data,int first);
+    vector<Piece> tokenize(const string& input) const;
+};
+
 class FullStop {
     class Impl;
     std::unique_ptr<Impl> impl;
@@ -229,7 +239,8 @@ public:
     };
 
     explicit Zipformer(const Assets& assets);
-    Stream start(const string& group) const;
+    static string vocabulary(Bytes vocab,const Json& words);
+    Stream start(const string& group,const string& custom={}) const;
     std::string decode(Stream& stream, std::span<const float> samples, bool final, int silenceMs) const;
 
 private:

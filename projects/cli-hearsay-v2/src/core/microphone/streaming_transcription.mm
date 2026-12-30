@@ -1,5 +1,6 @@
 #include "networks.hpp"
 #include <array>
+#include <set>
 #include <cctype>
 #include <stdexcept>
 
@@ -32,11 +33,48 @@ Zipformer::Zipformer(const Assets& assets) {
     if (!recognizer) throw std::runtime_error("Cannot load the Zipformer recognizer");
 }
 
-Zipformer::Stream Zipformer::start(const string& group) const {
+string Zipformer::vocabulary(Bytes vocab,const Json& words) {
+    if (!words.is_array()) throw std::runtime_error("words must be an array of strings");
+    if (words.empty()) return {};
+    UnigramTokenizer tokenizer(vocab,3);
+    std::set<string> seen;
+    string custom;
+    for (const auto& word:words) {
+        if (!word.is_string()) throw std::runtime_error("Each vocabulary entry must be a string");
+        string input;
+        bool boundary=true;
+        for (unsigned char c:word.get_ref<const string&>()) {
+            if (std::isspace(c)) { boundary=true; continue; }
+            if (boundary) input+=' ';
+            boundary=false;
+            input+=char(std::toupper(c));
+        }
+        if (input.empty()) throw std::runtime_error("Empty vocabulary entry");
+        if (!seen.insert(input).second) continue;
+        if (!custom.empty()) custom+='/';
+        for (auto piece:tokenizer.tokenize(input)) {
+            if (!piece.id) throw std::runtime_error("Unsupported Zipformer vocabulary entry: "+word.get<string>());
+            if (piece.begin) custom+=' ';
+            for (size_t i=piece.begin;i<piece.end;++i) {
+                if (input[i]==' ') custom+="▁";
+                else custom+=input[i];
+            }
+        }
+    }
+    return custom;
+}
+
+Zipformer::Stream Zipformer::start(const string& group,const string& custom) const {
     Stream stream;
     auto it = hints.find(browser(group) ? "browser" : group);
-    if (it != hints.end())
-        stream.handle.reset(SherpaOnnxCreateOnlineStreamWithHotwords(recognizer.get(),it->second.c_str()));
+    string extra=it==hints.end() ? "" : it->second;
+    if (!custom.empty()) {
+        if (!extra.empty()) extra+='/';
+        extra+=custom;
+    }
+    if (!extra.empty())
+        stream.handle.reset(SherpaOnnxCreateOnlineStreamWithHotwords(recognizer.get(),extra.c_str()));
+    if (!stream.handle && !custom.empty()) throw std::runtime_error("Cannot apply microphone vocabulary");
     if (!stream.handle) stream.handle.reset(SherpaOnnxCreateOnlineStream(recognizer.get()));
     if (!stream.handle) throw std::runtime_error("Cannot start the speech recognizer");
     return stream;

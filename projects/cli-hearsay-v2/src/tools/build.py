@@ -125,6 +125,7 @@ def prepare_hints(directory, context):
     for i in range(tokenizer.get_piece_size()):
         if tokens[i] != f"{tokenizer.id_to_piece(i)} {i}":
             raise ValueError("Zipformer model and tokenizer do not match")
+    write_vocab(tokenizer, 3, directory / "zip.vocab")
     encoded = {}
     for group, phrases in context.items():
         lines = []
@@ -143,10 +144,14 @@ def prepare_fullstop_vocab(directory):
     tokenizer = sentencepiece.SentencePieceProcessor(model_file=str(FULLSTOP / "spe_32k_lc_en.model"))
     if (tokenizer.unk_id(), tokenizer.bos_id(), tokenizer.eos_id(), tokenizer.pad_id()) != (0, 1, 2, 3):
         raise ValueError("Unexpected FullStop special tokens")
-    # Zipformer produces lowercase English. Store the boundary marker as a space.
+    write_vocab(tokenizer, 4, directory / "fullstop.vocab")
+
+
+def write_vocab(tokenizer, first, path):
+    # Store the SentencePiece word boundary marker as a space.
     vocab = [(tokenizer.id_to_piece(i).replace("▁", " "), tokenizer.get_score(i))
-             for i in range(4, tokenizer.get_piece_size())]
-    (directory / "fullstop.vocab").write_text(json.dumps(vocab, separators=(",", ":")))
+             for i in range(first, tokenizer.get_piece_size())]
+    path.write_text(json.dumps(vocab, separators=(",", ":")))
 
 
 def build():
@@ -188,6 +193,7 @@ def build():
             "zip.joiner": ZIP / "joiner.onnx",
             "zip.tokens": ZIP / "tokens.txt",
             "zip.hints": folder / "zip.hints",
+            "zip.vocab": folder / "zip.vocab",
             "logo.svg": SRC / "img/logo.svg",
         })
         result.replace(output)
