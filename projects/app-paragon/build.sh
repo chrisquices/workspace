@@ -1,6 +1,6 @@
-#!/bin/zsh
+#!/bin/bash
 set -eu
-cd -P "${0:A:h}"
+cd -P "$(dirname "$0")"
 npm --prefix desktop run build
 swift build --scratch-path build/swift -c release
 bin=$(swift build --scratch-path build/swift -c release --show-bin-path)

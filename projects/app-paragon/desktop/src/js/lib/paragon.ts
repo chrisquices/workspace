@@ -16,7 +16,10 @@ const clipboardContents = shallowRef<{
 export function useParagonClipboard() {
     const page = usePage<Pick<SpaceNavigationProps, "selectedSpace" | "selectedCollection" | "selectedFolder" | "isTrash">>();
     const form = useInertiaHelperForm({
-        config: { openable: false, minimumLoading: false },
+        config: {
+            openable: false,
+            minimumLoading: false,
+        },
         form: {
             uids: [] as string[],
             sourceSpaceUid: "",
@@ -27,20 +30,25 @@ export function useParagonClipboard() {
     });
 
     watch(
-        () => page.props.auth.user?.id ?? null,
-        userId => {
+        function () { return (page.props.auth.user?.id ?? null); },
+        function (userId) {
             if (clipboardContents.value && clipboardContents.value.userId !== userId) {
                 form.cancel();
+
                 clipboardContents.value = null;
             }
         },
-        { immediate: true, flush: "sync" },
+        {
+            immediate: true,
+            flush: "sync",
+        },
     );
-    onBeforeUnmount(() => form.cancel());
+    onBeforeUnmount(function () { return (form.cancel()); });
 
     const currentFolderUid = computed(() => page.props.selectedFolder?.uid ?? null);
     const currentTarget = computed(() => {
         const collection = page.props.selectedCollection;
+
         return currentFolderUid.value ?? (collection ? `co-${collection.uid}` : null);
     });
     const canCopy = computed(() => !form.processing && !!page.props.auth.user && !!page.props.selectedSpace);
@@ -48,6 +56,7 @@ export function useParagonClipboard() {
     const canPasteHere = computed(() => canPasteInto(currentFolderUid.value));
     const canMoveHere = computed(() => {
         const contents = clipboardContents.value;
+
         if (!contents || !canPasteHere.value) return false;
 
         return contents.spaceUid !== page.props.selectedSpace.uid || contents.sourceTarget !== currentTarget.value;
@@ -57,8 +66,14 @@ export function useParagonClipboard() {
         const contents = clipboardContents.value;
         const space = page.props.selectedSpace;
 
-        if (!contents || !showPasteActions.value || !space || form.processing) return false;
-        if (folderUid === null || contents.spaceUid !== space.uid) return true;
+        if (!contents || !showPasteActions.value || !space || form.processing) {
+            return false;
+        }
+
+        if (folderUid === null || contents.spaceUid !== space.uid) {
+            return true;
+        }
+
         if (contents.uids.has(folderUid)) return false;
 
         return !space.collections.some(function (collection) {
@@ -71,10 +86,18 @@ export function useParagonClipboard() {
     function transfer(operation: "copy" | "move", folderUid: string | null): void {
         const contents = clipboardContents.value;
         const { selectedSpace, selectedCollection } = page.props;
-        if (!contents || !selectedSpace || !selectedCollection || !showPasteActions.value || form.processing) return;
-        if (operation === "move" && !canMoveHere.value) return;
+
+        if (!contents || !selectedSpace || !selectedCollection || !showPasteActions.value || form.processing) {
+            return;
+        }
+
+        if (operation === "move" && !canMoveHere.value) {
+            return;
+        }
+
         if (operation === "copy" && !canPasteInto(folderUid)) {
             toast.error("Choose a destination outside the copied folders.");
+
             return;
         }
 
@@ -84,55 +107,76 @@ export function useParagonClipboard() {
         form.destinationCollectionUid = selectedCollection.uid;
         form.destinationFolderUid = folderUid;
         const route = FileController[operation]();
+
         form.submit(route.method, route.url, {
             invalidateCacheTags: ["space"],
             only: ["items", "selectedSpace", "selectedCollection"],
             preserveScroll: true,
             preserveState: true,
+
             onSuccess({ flash }) {
-                if (clipboardContents.value !== contents) return;
+                if (clipboardContents.value !== contents) {
+                    return;
+                }
 
                 const count = flash.affectedItemUids?.length;
+
                 if (count === 0) {
                     toast.info(operation === "move" ? "No items were moved." : "No items were copied.");
+
                     return;
                 }
 
                 clipboardContents.value = null;
+
                 if (count !== undefined) {
                     toast.success(`${operation === "move" ? "Moved" : "Copied"} ${count} ${count === 1 ? "item" : "items"} successfully`);
                 }
             },
+
             onError: toastFirstValidationError,
         });
     }
 
     return reactive({
-        canCopy,
-        showPasteActions,
-        canPasteInto,
-        canPasteHere,
-        canMoveHere,
+        canCopy: canCopy,
+        showPasteActions: showPasteActions,
+        canPasteInto: canPasteInto,
+        canPasteHere: canPasteHere,
+        canMoveHere: canMoveHere,
         count: computed(() => clipboardContents.value?.uids.size ?? 0),
         processing: computed(() => form.processing),
 
         copy(uids: string[], sourceTarget = currentTarget.value): boolean {
             const { auth, selectedSpace } = page.props;
+
             if (!canCopy.value || !auth.user || !selectedSpace || !sourceTarget || !uids.length) {
                 return false;
             }
-            clipboardContents.value = { userId: auth.user.id, spaceUid: selectedSpace.uid, sourceTarget, uids: new Set(uids) };
+
+            clipboardContents.value = {
+                userId: auth.user.id,
+                spaceUid: selectedSpace.uid,
+                sourceTarget: sourceTarget,
+                uids: new Set(uids),
+            };
             return true;
         },
+
         clear(): void {
-            if (!form.processing) clipboardContents.value = null;
+            if (!form.processing) {
+                clipboardContents.value = null;
+            }
         },
+
         pasteInto(folderUid: string | null): void {
             transfer("copy", folderUid);
         },
+
         pasteHere(): void {
             transfer("copy", currentFolderUid.value);
         },
+
         moveHere(): void {
             transfer("move", currentFolderUid.value);
         },
@@ -164,32 +208,49 @@ export function useSpaceFolderTree(
     linkProps?: (folder: SpaceFolder) => SpaceFolderNode["linkProps"],
 ) {
     const expandedNodeUids = ref<string[]>([]);
-    const rootFolders = computed(() => props.selectedSpace.collections.flatMap(collection => collection.folders));
+    const rootFolders = computed(() => props.selectedSpace.collections.flatMap(function (collection) { return (collection.folders); }));
     const selectedFolderPath = computed(() => getFolderPath(rootFolders.value, props.selectedFolder?.uid ?? null));
 
     function nodes(folders: SpaceFolder[]): SpaceFolderNode[] {
-        return folders.map(folder => ({
-            id: folder.uid,
-            label: folder.name,
-            count: `(${folder.itemCount})`,
-            linkProps: linkProps?.(folder),
-            icon: Folder,
-            activeIcon: FolderOpen,
-            children: nodes(folder.children),
-        }));
+        return folders.map(function (folder) {
+            return (({
+                id: folder.uid,
+                label: folder.name,
+                count: `(${folder.itemCount})`,
+                linkProps: linkProps?.(folder),
+                icon: Folder,
+                activeIcon: FolderOpen,
+                children: nodes(folder.children),
+            }));
+        });
     }
 
-    watch(selectedFolderPath, function (path) {
-        if (!path.length) return;
+    watch(
+        selectedFolderPath,
+        function (path) {
+            if (!path.length) return;
 
-        const expanded = new Set(expandedNodeUids.value);
-        for (const folder of path) {
-            if (folder.children.length) expanded.add(folder.uid);
-        }
-        expandedNodeUids.value = [...expanded];
-    }, { immediate: true });
+            const expanded = new Set(expandedNodeUids.value);
 
-    return { expandedNodeUids, rootFolders, selectedFolderPath, nodes };
+            for (const folder of path) {
+                if (folder.children.length) {
+                    expanded.add(folder.uid);
+                }
+            }
+
+            expandedNodeUids.value = [...expanded];
+        },
+        {
+            immediate: true,
+        },
+    );
+
+    return {
+        expandedNodeUids: expandedNodeUids,
+        rootFolders: rootFolders,
+        selectedFolderPath: selectedFolderPath,
+        nodes: nodes,
+    };
 }
 
 export const pendingDownloads = ref(0);
@@ -200,6 +261,7 @@ export async function download(target: { uid: string, type?: SpaceItem["type"] }
     if (!Array.isArray(target) && target.type !== "folder") {
         link.href = FileController.show.url(target.uid);
         link.download = "";
+
         link.click();
 
         return;
@@ -221,9 +283,9 @@ export async function download(target: { uid: string, type?: SpaceItem["type"] }
             const response: Response = await fetch(url, {
                 method: method,
                 headers: {
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-XSRF-TOKEN': token ? decodeURIComponent(token) : '',
+                    'Accept': "application/json",
+                    'Content-Type': "application/json",
+                    'X-XSRF-TOKEN': token ? decodeURIComponent(token) : "",
                 },
                 body: JSON.stringify({
                     uids: uids,
@@ -252,6 +314,7 @@ export async function download(target: { uid: string, type?: SpaceItem["type"] }
 
                 link.href = FileController.show.url(uid);
                 link.download = "";
+
                 link.click();
 
                 continue;
@@ -265,6 +328,7 @@ export async function download(target: { uid: string, type?: SpaceItem["type"] }
 
             link.href = archive;
             link.download = parts === 1 ? "files.zip" : `files-${part}.zip`;
+
             link.click();
             window.setTimeout(function () { URL.revokeObjectURL(archive); }, 1000);
         }

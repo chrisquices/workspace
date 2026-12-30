@@ -4,8 +4,12 @@ import { useTemplateRef } from "vue";
 import { Form } from "@/components/primitives/form";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/primitives/input-group";
 
-const query = defineModel<string>("search", { required: true });
+const query = defineModel<string>("search", {
+    required: true,
+});
+
 const emit = defineEmits<{ exit: [] }>();
+
 const inputGroupInput = useTemplateRef<InstanceType<typeof InputGroupInput>>("inputGroupInput");
 
 function clear() {
@@ -13,7 +17,8 @@ function clear() {
 }
 
 defineExpose({
-    clear,
+    clear: clear,
+
     focus(): void {
         const input = inputGroupInput.value?.$el;
 
@@ -43,7 +48,8 @@ defineExpose({
                 maxlength="255"
                 aria-label="Search items"
                 @update:model-value="query = String($event)"
-                @keydown.esc.exact.stop.prevent="clear(); emit('exit')" />
+                @keydown.esc.exact.stop.prevent="clear();
+                                                 emit('exit')" />
 
             <InputGroupAddon v-if="query" align="inline-end">
 

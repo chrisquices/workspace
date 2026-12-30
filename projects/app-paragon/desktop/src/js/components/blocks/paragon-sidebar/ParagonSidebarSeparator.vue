@@ -3,5 +3,7 @@ import { SidebarSeparator } from "@/components/primitives/sidebar";
 </script>
 
 <template>
-    <SidebarSeparator></SidebarSeparator>
+    <SidebarSeparator />
 </template>
+
+<style></style>

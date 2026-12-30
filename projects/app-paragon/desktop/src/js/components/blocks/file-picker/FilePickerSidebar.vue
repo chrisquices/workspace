@@ -2,16 +2,7 @@
 import { ChevronDown, Lens } from "@lucide/vue";
 import { Button } from "@/components/primitives/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
-import {
-    ParagonSidebar,
-    ParagonSidebarContent,
-    ParagonSidebarHeader,
-    ParagonSidebarHeaderTitle,
-    ParagonSidebarSection,
-    ParagonSidebarSectionHeading,
-    ParagonSidebarSeparator,
-    ParagonSidebarTree,
-} from "@/components/blocks/paragon-sidebar";
+import { ParagonSidebar, ParagonSidebarContent, ParagonSidebarHeader, ParagonSidebarHeaderTitle, ParagonSidebarSection, ParagonSidebarSectionHeading, ParagonSidebarSeparator, ParagonSidebarTree } from "@/components/blocks/paragon-sidebar";
 import { collectionIcon, useSpaceFolderTree } from "@/lib/paragon";
 import type { Space, SpaceCollection, SpaceFolder } from "@/types/space";
 
@@ -39,16 +30,18 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
                 ref="paragonSidebarHeaderTitle"
                 key="paragon-sidebar-header-title"
                 :icon="Lens">
-                <!-- Select space -->
+
+                <!-- Select Space -->
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="w-full justify-between px-0!" title="Select space">
+                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" class="w-full justify-between px-0!" title="Select Space">
                             <span class="truncate">{{ props.selectedSpace.name }}</span>
                             <ChevronDown aria-hidden="true" />
                         </Button>
                     </DropdownMenuTrigger>
 
                     <DropdownMenuContent align="start">
+
                         <DropdownMenuRadioGroup :model-value="props.selectedSpace.uid">
                             <DropdownMenuRadioItem
                                 v-for="space in props.spaces"
@@ -70,9 +63,7 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
             <template v-for="(entry, index) in props.selectedSpace.collections" :key="entry.uid">
 
                 <!-- Separator -->
-                <ParagonSidebarSeparator v-if="index > 0" ref="paragonSidebarSeparator">
-                </ParagonSidebarSeparator>
-
+                <ParagonSidebarSeparator v-if="index > 0" ref="paragonSidebarSeparator" />
                 <ParagonSidebarSection ref="paragonSidebarSection">
                     <ParagonSidebarSectionHeading
                         ref="paragonSidebarSectionHeading"
@@ -81,13 +72,7 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
                         :data-space-collection="entry.uid">
 
                         <!-- Collection -->
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            variant-on-hover="ghost"
-                            size="sm"
-                            :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined"
-                            @click="emit('select', entry.uid)">
+                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined" @click="emit('select', entry.uid)">
                             <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
                             <span class="sr-only" aria-hidden="true">Collection</span>
                             <span class="truncate">{{ entry.name }}</span>
@@ -103,10 +88,11 @@ const { expandedNodeUids, nodes } = useSpaceFolderTree(props);
                         :nodes="nodes(entry.folders)"
                         :selected-node-id="props.selectedFolder?.uid"
                         @contextmenu.stop
-                        @activate="emit('select', entry.uid, $event.id)">
-                    </ParagonSidebarTree>
+                        @activate="emit('select', entry.uid, $event.id)" />
                 </ParagonSidebarSection>
             </template>
         </ParagonSidebarContent>
     </ParagonSidebar>
 </template>
+
+<style></style>

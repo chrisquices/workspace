@@ -221,7 +221,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Fit Image -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fit image" :aria-pressed="state?.fitMode === 'contain'" @click.exact="imageControls.setFit('contain')">
+                            <Button type="button" :variant="state?.fitMode === 'contain' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fit Image" :aria-pressed="state?.fitMode === 'contain'" @click.exact="imageControls.setFit('contain')">
                                 <Minimize aria-hidden="true" />
                                 <span class="sr-only">Fit Image</span>
                             </Button>
@@ -233,7 +233,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Fill Viewport -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fill viewport" :aria-pressed="state?.fitMode === 'cover'" @click.exact="imageControls.setFit('cover')">
+                            <Button type="button" :variant="state?.fitMode === 'cover' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Fill Viewport" :aria-pressed="state?.fitMode === 'cover'" @click.exact="imageControls.setFit('cover')">
                                 <Expand aria-hidden="true" />
                                 <span class="sr-only">Fill Viewport</span>
                             </Button>
@@ -245,7 +245,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Actual Size (1:1) -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Actual size (1:1)" :aria-pressed="state?.fitMode === 'actual'" @click.exact="imageControls.setFit('actual')">
+                            <Button type="button" :variant="state?.fitMode === 'actual' ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Actual Size (1:1)" :aria-pressed="state?.fitMode === 'actual'" @click.exact="imageControls.setFit('actual')">
                                 <Scaling aria-hidden="true" />
                                 <span class="sr-only">Actual Size</span>
                             </Button>
@@ -260,7 +260,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Rotate Left -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Rotate left" @click.exact="imageViewport.engine?.rotateCounterClockwise()">
+                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Rotate Left" @click.exact="imageViewport.engine?.rotateCounterClockwise()">
                                 <RotateCcw aria-hidden="true" />
                                 <span class="sr-only">Rotate Left</span>
                             </Button>
@@ -272,7 +272,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Rotate Right -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Rotate right" @click.exact="imageViewport.engine?.rotateClockwise()">
+                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Rotate Right" @click.exact="imageViewport.engine?.rotateClockwise()">
                                 <RotateCw aria-hidden="true" />
                                 <span class="sr-only">Rotate Right</span>
                             </Button>
@@ -287,7 +287,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Flip Horizontally -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.flipX ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Flip horizontally" :aria-pressed="state?.flipX ?? false" @click.exact="imageViewport.engine?.toggleFlipHorizontal()">
+                            <Button type="button" :variant="state?.flipX ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Flip Horizontally" :aria-pressed="state?.flipX ?? false" @click.exact="imageViewport.engine?.toggleFlipHorizontal()">
                                 <FlipHorizontal aria-hidden="true" />
                                 <span class="sr-only">Flip Horizontally</span>
                             </Button>
@@ -299,7 +299,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Flip Vertically -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" :variant="state?.flipY ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Flip vertically" :aria-pressed="state?.flipY ?? false" @click.exact="imageViewport.engine?.toggleFlipVertical()">
+                            <Button type="button" :variant="state?.flipY ? 'secondary' : 'ghost'" size="icon-sm" :disabled="!state?.loaded" aria-label="Flip Vertically" :aria-pressed="state?.flipY ?? false" @click.exact="imageViewport.engine?.toggleFlipVertical()">
                                 <FlipVertical aria-hidden="true" />
                                 <span class="sr-only">Flip Vertically</span>
                             </Button>
@@ -319,7 +319,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Zoom Out -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded || !state.canZoomOut" aria-label="Zoom out" @click.exact="imageViewport.engine?.zoomOut()">
+                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded || !state.canZoomOut" aria-label="Zoom Out" @click.exact="imageViewport.engine?.zoomOut()">
                                 <Minus aria-hidden="true" />
                                 <span class="sr-only">Zoom Out</span>
                             </Button>
@@ -334,7 +334,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Zoom In -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded || !state.canZoomIn" aria-label="Zoom in" @click.exact="imageViewport.engine?.zoomIn()">
+                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded || !state.canZoomIn" aria-label="Zoom In" @click.exact="imageViewport.engine?.zoomIn()">
                                 <Plus aria-hidden="true" />
                                 <span class="sr-only">Zoom In</span>
                             </Button>
@@ -349,7 +349,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                     <!-- Reset Image View -->
                     <Tooltip>
                         <TooltipTrigger as-child>
-                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Reset image view" @click.exact="imageViewport.engine?.reset()">
+                            <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.loaded" aria-label="Reset Image View" @click.exact="imageViewport.engine?.reset()">
                                 <Undo2 aria-hidden="true" />
                                 <span class="sr-only">Reset Image View</span>
                             </Button>
@@ -358,7 +358,7 @@ onBeforeUnmount(background.resetBackgroundPointer);
                         <TooltipContent side="top">Reset Image View</TooltipContent>
                     </Tooltip>
 
-                    <!-- Image fullscreen -->
+                    <!-- Image Fullscreen -->
                     <Tooltip>
                         <TooltipTrigger as-child>
                             <Button type="button" variant="ghost" size="icon-sm" :disabled="!state?.fullscreenSupported" :aria-label="state?.isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'" @click.exact="imageViewport.engine?.toggleFullscreen()">

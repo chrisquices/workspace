@@ -26,8 +26,8 @@ export function createSpaceLiveUpdates(): LiveOptions | undefined {
                 const token = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)?.[1];
 
                 return {
-                    "Accept": "application/json",
-                    "X-XSRF-TOKEN": token ? decodeURIComponent(token) : "",
+                    'Accept': "application/json",
+                    'X-XSRF-TOKEN': token ? decodeURIComponent(token) : "",
                 };
             },
         },

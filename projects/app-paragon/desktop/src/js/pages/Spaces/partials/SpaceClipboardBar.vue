@@ -17,8 +17,7 @@ const props = defineProps<{
 <template>
     <FloatingActionBar ref="floatingActionBar" key="floating-action-bar" aria-label="Clipboard">
         <span class="px-2 text-xs tabular-nums" role="status">{{ props.clipboard.count }} {{ props.clipboard.count === 1 ? 'item' : 'items' }} copied</span>
-
-        <span v-if="clipboard.restriction" role="status" class="text-xs text-foreground-muted">{{ clipboard.restriction }}</span>
+        <span v-if="clipboard.restriction" class="text-xs text-foreground-muted" role="status">{{ clipboard.restriction }}</span>
 
         <!-- Paste Here -->
         <ActionPasteHere
@@ -28,9 +27,9 @@ const props = defineProps<{
             variant="secondary"
             size="sm"
             :shortcut="props.shortcuts.paste"
-            title="Paste Here"
             :tooltip="false"
             :disabled="!props.clipboard.canPasteHere"
+            title="Paste Here"
             @trigger="props.clipboard.pasteHere" />
 
         <!-- Move Here -->
@@ -41,9 +40,9 @@ const props = defineProps<{
             variant="secondary"
             size="sm"
             :shortcut="props.shortcuts.move"
-            title="Move Here"
             :tooltip="false"
             :disabled="!props.clipboard.canMoveHere"
+            title="Move Here"
             @trigger="props.clipboard.moveHere" />
 
         <!-- Clear Clipboard -->
@@ -53,9 +52,9 @@ const props = defineProps<{
             type="button"
             variant="ghost"
             size="sm"
-            title="Clear Clipboard"
             :tooltip="false"
             :disabled="props.clipboard.processing"
+            title="Clear Clipboard"
             @trigger="props.clipboard.clear" />
     </FloatingActionBar>
 </template>

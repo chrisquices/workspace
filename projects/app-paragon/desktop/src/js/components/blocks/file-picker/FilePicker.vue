@@ -42,6 +42,7 @@ const navigation = reactive({
         if (uid === navigation.spaceUid) return;
 
         navigation.spaceUid = uid;
+
         navigation.select();
     },
 
@@ -51,12 +52,14 @@ const navigation = reactive({
     },
 });
 
-const selectedSpace = computed(() => props.spaces.find(space => space.uid === navigation.spaceUid) ?? props.spaces[0]);
-const selectedCollection = computed(() => selectedSpace.value?.collections.find(collection => collection.uid === navigation.collectionUid));
+const selectedSpace = computed(() => props.spaces.find(function (space) { return (space.uid === navigation.spaceUid); }) ?? props.spaces[0]);
+const selectedCollection = computed(() => selectedSpace.value?.collections.find(function (collection) { return (collection.uid === navigation.collectionUid); }));
 const selectedFolder = computed(() => getFolderPath(selectedCollection.value?.folders ?? [], navigation.folderUid ?? null).at(-1) ?? null);
 
 function focusGrid(): void {
-    if (!spaceItems.value?.cards.focusRoot()) pageSectionContent.value?.$el.focus();
+    if (!spaceItems.value?.cards.focusRoot()) {
+        pageSectionContent.value?.$el.focus();
+    }
 }
 
 // endregion
@@ -70,7 +73,9 @@ const files = reactive({
 });
 
 const filesUrl = computed(() => {
-    if (!selectedSpace.value || !selectedCollection.value) return null;
+    if (!selectedSpace.value || !selectedCollection.value) {
+        return null;
+    }
 
     return index.url({
         query: {
@@ -81,36 +86,61 @@ const filesUrl = computed(() => {
     });
 });
 
-watch(filesUrl, async function (url, _, onCleanup) {
-    files.items = [];
-    files.search = "";
-    files.failed = false;
-    files.loading = !!url;
-    if (!url) return;
+watch(
+    filesUrl,
+    async function (url, _, onCleanup) {
+        files.items = [];
+        files.search = "";
+        files.failed = false;
+        files.loading = !!url;
+        if (!url) return;
 
-    const controller = new AbortController();
-    const signal = controller.signal;
-    onCleanup(() => controller.abort());
+        const controller = new AbortController();
+        const signal = controller.signal;
 
-    try {
-        const response = await fetch(url, { headers: { Accept: "application/json" }, signal });
-        if (!response.ok) throw new Error("Could not load files.");
+        onCleanup(function () { return (controller.abort()); });
 
-        const data = await response.json() as { files: SpaceItem[] };
-        if (!signal.aborted) files.items = data.files;
-    } catch {
-        if (!signal.aborted) files.failed = true;
-    } finally {
-        if (!signal.aborted) files.loading = false;
-    }
-}, { immediate: true });
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    Accept: "application/json",
+                },
+                signal: signal,
+            });
+
+            if (!response.ok) {
+                throw new Error("Could not load files.");
+            }
+
+            const data = await response.json() as { files: SpaceItem[] };
+
+            if (!signal.aborted) files.items = data.files;
+        } catch {
+            if (!signal.aborted) files.failed = true;
+        } finally {
+            if (!signal.aborted) files.loading = false;
+        }
+    },
+    {
+        immediate: true,
+    },
+);
+
 // endregion
 
 // region --- File filters ---------------------------------------------------------------------------------------------
-const fileFilters = useFileFilters(() => {
-    const query = files.search.trim().toLowerCase();
+const fileFilters = useFileFilters(function () {
+    const query = files.search
+        .trim()
+        .toLowerCase();
 
-    return query ? files.items.filter(item => item.name.toLowerCase().includes(query)) : files.items;
+    return query
+        ? files.items.filter(function (item) {
+                return (item.name
+                    .toLowerCase()
+                    .includes(query));
+            })
+        : files.items;
 });
 
 function clearSearch(): void {
@@ -122,15 +152,16 @@ function clearSearch(): void {
     spaceSearch.value?.clear();
 }
 // endregion
+
 </script>
 
 <template>
 
     <!-- File Picker -->
-    <Dialog :open="true">
+    <Dialog
+        :open="true">
         <DialogContent class="flex h-[90dvh] max-h-[48rem] w-[95vw] flex-col overflow-hidden p-0 sm:max-w-7xl" :show-close-button="false">
             <DialogTitle class="sr-only">File Picker</DialogTitle>
-
             <Page v-if="selectedSpace" key="page" @dragstart.prevent>
                 <PageAside>
                     <FilePickerSidebar
@@ -141,15 +172,14 @@ function clearSearch(): void {
                         :selected-collection="selectedCollection ?? null"
                         :selected-folder="selectedFolder"
                         @select-space="navigation.selectSpace"
-                        @select="navigation.select">
-                    </FilePickerSidebar>
+                        @select="navigation.select" />
                 </PageAside>
 
                 <PageMain :key="selectedSpace.uid">
                     <PageSection>
                         <PageSectionHeading>
                             <PageSectionHeadingTitle class="text-sm">
-                                <component :is="collectionIcon(selectedCollection?.icon)" v-if="selectedCollection || !selectedFolder" class="size-4 text-foreground-muted" aria-hidden="true" />
+                                <component v-if="selectedCollection || !selectedFolder" :is="collectionIcon(selectedCollection?.icon)" class="size-4 text-foreground-muted" aria-hidden="true" />
                                 <span v-if="!selectedCollection && !selectedFolder">No Collection Selected</span>
                                 <span v-if="selectedCollection" class="truncate" :class="selectedFolder ? 'text-foreground-muted' : 'text-foreground'">{{ selectedCollection.name }}</span>
                                 <span v-if="selectedCollection && selectedFolder" aria-hidden="true">·</span>
@@ -175,15 +205,13 @@ function clearSearch(): void {
                                 :has-collections="selectedSpace.collections.length > 0" />
 
                             <Spinner v-else-if="files.loading" class="m-auto" role="status" aria-label="Loading files" />
-
                             <p v-else-if="files.failed" class="m-auto text-sm text-foreground-muted" role="alert">Could not load files.</p>
-
                             <SpaceItems
                                 v-else-if="fileFilters.items.length"
                                 ref="spaceItems"
                                 key="space-items"
-                                mode="grid"
                                 :size="7"
+                                mode="grid"
                                 :items="fileFilters.items"
                                 :clipboard="null"
                                 :is-trash="false" />
@@ -224,7 +252,7 @@ function clearSearch(): void {
                                     v-model:sort-by="fileFilters.sortBy"
                                     :options="fileFilters.sortOptions" />
 
-                                <!-- Toggle sort direction -->
+                                <!-- Toggle Sort Direction -->
                                 <ActionToggleSortDirection
                                     ref="actionToggleSortDirection"
                                     key="action-toggle-sort-direction"
@@ -232,10 +260,10 @@ function clearSearch(): void {
                                     variant="ghost"
                                     variant-on-hover="ghost"
                                     size="xs"
-                                    class="rounded-full text-foreground-subtle"
-                                    title="Toggle sort direction"
-                                    :tooltip="false"
                                     :direction="fileFilters.sortDirection"
+                                    class="rounded-full text-foreground-subtle"
+                                    :tooltip="false"
+                                    title="Toggle Sort Direction"
                                     @trigger="fileFilters.sortDirection = $event" />
 
                                 <!-- Filter by file type -->

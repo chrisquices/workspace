@@ -15,3 +15,5 @@ const props = defineProps<{
         <slot name="action" />
     </div>
 </template>
+
+<style></style>

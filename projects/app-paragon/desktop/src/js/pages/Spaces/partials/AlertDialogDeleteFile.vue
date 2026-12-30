@@ -8,7 +8,7 @@ import { Button } from "@/components/primitives/button";
 
 <template>
 
-    <!-- This item will be deleted and sent to the Trash. -->
+    <!-- Move the selection and its contents to macOS Trash? -->
     <AlertDialog
         :open="files.trash.length > 0"
         :dismissible="!files.processing"

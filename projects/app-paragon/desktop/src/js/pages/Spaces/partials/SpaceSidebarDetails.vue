@@ -53,8 +53,8 @@ const selectedFile = computed(() => props.selectedFiles.length === 1 ? props.sel
                     variant="ghost"
                     variant-on-hover="ghost"
                     size="icon-sm"
-                    title="Close Details"
                     :tooltip="true"
+                    title="Close Details"
                     @trigger="emit('close')" />
             </SidebarHeaderAction>
         </SidebarHeader>

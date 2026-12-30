@@ -131,14 +131,14 @@ const statusIcon = computed(function () {
 
         <CardContent class="p-0">
 
-            <!-- Upload status -->
+            <!-- Upload Status -->
             <Collapsible class="flex flex-col" v-model:open="panel.expanded">
                 <CollapsibleTrigger as-child>
 
-                    <!-- Upload status -->
+                    <!-- Upload Status -->
                     <Button type="button" variant="secondary" size="lg" class="order-2 border-0 rounded-none bg-popover! solid-surface noise-texture">
                         <component :is="statusIcon" class="text-primary motion-reduce:animate-none" />
-                        <span class="sr-only">Upload status</span>
+                        <span class="sr-only">Upload Status</span>
                         <span class="min-w-0 flex-1 text-left flex gap-3 items-center">
                             <span class="block truncate text-sm font-medium">{{ summary }}</span>
                             <span :class="[
@@ -155,14 +155,14 @@ const statusIcon = computed(function () {
                     <div class="flex h-[min(60dvh,32rem)] flex-col">
                         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-border-faint h-header-height px-4">
 
-                            <!-- Filter uploads -->
+                            <!-- Filter Uploads -->
                             <DropdownMenu>
                                 <DropdownMenuTrigger as-child>
 
                                     <!-- Filter uploads -->
                                     <Button type="button" variant="ghost" size="default" class="min-w-32 justify-between">
                                         <ChevronsUpDown class="order-last" />
-                                        <span class="sr-only">Filter uploads</span>
+                                        <span class="sr-only">Filter Uploads</span>
                                         <span>{{ filterLabel }}</span>
                                     </Button>
                                 </DropdownMenuTrigger>
@@ -176,10 +176,10 @@ const statusIcon = computed(function () {
                                 </DropdownMenuContent>
                             </DropdownMenu>
 
-                            <!-- Close upload panel -->
+                            <!-- Close Upload Panel -->
                             <Button type="button" variant="ghost" size="icon" @click.exact="panel.close">
                                 <X />
-                                <span class="sr-only">Close upload panel</span>
+                                <span class="sr-only">Close Upload Panel</span>
                             </Button>
                         </div>
 

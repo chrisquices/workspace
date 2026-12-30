@@ -15,7 +15,10 @@ import { Input } from "@/components/primitives/input";
         :open="true"
         :dismissible="!files.processing"
         :processing="files.processing"
-        @update:open="open => { if (!open && !files.processing) { files.prompt = null; files.error = ''; } }">
+        @update:open="open => { if (!open && !files.processing) {
+            files.prompt = null;
+            files.error = '';
+        } }">
         <DialogContent v-bind="$attrs">
             <DialogHeader>
                 <DialogTitle>{{ files.prompt.title }}</DialogTitle>
@@ -24,7 +27,7 @@ import { Input } from "@/components/primitives/input";
             <Form id="new-folder-dialog-form" @submit.prevent="files.save()">
                 <FieldGroup>
 
-                    <!-- Folder Name -->
+                    <!-- Name -->
                     <Field orientation="vertical" :data-invalid="Boolean(files.error)">
                         <FieldLabel for="new-folder-dialog-form-name">Name</FieldLabel>
                         <FieldContent>

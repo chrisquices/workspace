@@ -10,6 +10,7 @@ import ActionRenameCollection from "@/components/blocks/actions/ActionRenameColl
 import type { SpaceCollection } from "@/types/space";
 
 const actions = useSpaceActions();
+
 const props = defineProps<{
     type: "dropdownMenuItem" | "contextMenuItem"
     collection: SpaceCollection
@@ -19,7 +20,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    "move": [direction: "up" | "down"]
+    move: [direction: "up" | "down"]
 }>();
 </script>
 
@@ -33,10 +34,10 @@ const emit = defineEmits<{
             ref="actionMoveCollectionUp"
             :key="`action-move-collection-up-${props.collection.uid}`"
             :type="props.type"
-            title="Move Up"
-            aria-label="Move Up"
             :tooltip="false"
             :disabled="props.moving || props.index === 0"
+            title="Move Up"
+            aria-label="Move Up"
             @trigger="emit('move', 'up')" />
 
         <!-- Separator -->
@@ -47,10 +48,10 @@ const emit = defineEmits<{
             ref="actionMoveCollectionDown"
             :key="`action-move-collection-down-${props.collection.uid}`"
             :type="props.type"
-            title="Move Down"
-            aria-label="Move Down"
             :tooltip="false"
             :disabled="props.moving || props.index === props.count - 1"
+            title="Move Down"
+            aria-label="Move Down"
             @trigger="emit('move', 'down')" />
     </div>
 
@@ -59,23 +60,29 @@ const emit = defineEmits<{
         ref="actionNewFolder"
         :key="`action-new-folder-${props.collection.uid}`"
         :type="props.type"
-        title="New Folder"
-        aria-label="New Folder"
         :tooltip="false"
         :disabled="actions.processing"
+        title="New Folder"
+        aria-label="New Folder"
         @trigger="actions.create(collection.uid)" />
 
-    <ActionCopy :type="props.type" title="Copy" :tooltip="false" :disabled="actions.processing" @trigger="actions.copy([collection.uid])" />
+    <!-- Copy -->
+    <ActionCopy
+        :type="props.type"
+        :tooltip="false"
+        :disabled="actions.processing"
+        title="Copy"
+        @trigger="actions.copy([collection.uid])" />
 
     <!-- Rename Collection -->
     <ActionRenameCollection
         ref="actionRenameCollection"
         :key="`action-rename-collection-${props.collection.uid}`"
         :type="props.type"
-        title="Rename Collection"
-        aria-label="Rename Collection"
         :tooltip="false"
         :disabled="actions.processing"
+        title="Rename Collection"
+        aria-label="Rename Collection"
         @trigger="actions.rename(collection.uid)" />
 
     <!-- Delete Collection -->
@@ -83,10 +90,10 @@ const emit = defineEmits<{
         ref="actionDeleteCollection"
         :key="`action-delete-collection-${props.collection.uid}`"
         :type="props.type"
-        title="Delete Collection"
-        aria-label="Delete Collection"
         :tooltip="false"
         :disabled="actions.processing"
+        title="Delete Collection"
+        aria-label="Delete Collection"
         @trigger="actions.remove([collection.uid])" />
 </template>
 

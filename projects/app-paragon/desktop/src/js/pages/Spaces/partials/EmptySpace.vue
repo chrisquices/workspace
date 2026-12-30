@@ -40,8 +40,8 @@ const title = computed(() => {
                 type="button"
                 variant="secondary"
                 size="default"
-                title="New Collection"
                 :tooltip="false"
+                title="New Collection"
                 @trigger="emit('newCollection')" />
         </EmptyContent>
     </Empty>

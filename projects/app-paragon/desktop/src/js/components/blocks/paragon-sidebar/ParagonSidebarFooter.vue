@@ -7,3 +7,5 @@ import { SidebarFooter } from "@/components/primitives/sidebar";
         <slot />
     </SidebarFooter>
 </template>
+
+<style></style>

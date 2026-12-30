@@ -10,7 +10,9 @@ export const supportedFileFormats = {
 };
 
 const config: UploadConfig = {
-    extensions: Object.values(supportedFileFormats).flat(),
+    extensions: Object
+        .values(supportedFileFormats)
+        .flat(),
     maxSize: 512 * 1024 * 1024,
     maxFiles: 1000,
 };

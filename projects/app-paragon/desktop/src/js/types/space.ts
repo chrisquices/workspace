@@ -7,8 +7,11 @@ import type { LocalPreferences } from "@/types/local-preferences";
 import type { UploadFile } from "@/components/blocks/upload-panel/types";
 
 export type SpaceActions = ReturnType<typeof provideSpaceActions>;
+
 export type SpaceBrowser = ReturnType<typeof useSpaceBrowser>;
+
 export type SortDirection = "asc" | "desc";
+
 export type SpaceImageField = "profileImage" | "bannerImage";
 
 export type SpaceType = {

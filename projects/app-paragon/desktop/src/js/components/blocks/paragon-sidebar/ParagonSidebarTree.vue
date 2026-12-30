@@ -17,3 +17,5 @@ const emit = defineEmits<{
         </template>
     </Tree>
 </template>
+
+<style></style>

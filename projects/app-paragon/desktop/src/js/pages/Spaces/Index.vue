@@ -8,8 +8,13 @@ import { Grid, GridItem, GridItemContent } from "@/components/primitives/grid";
 import { Page, PageMain, PageSection, PageSectionContent, PageSectionHeading, PageSectionHeadingTitle } from "@/components/blocks/page";
 import { SpaceCard } from "@/components/blocks/space-card";
 
-defineProps<{ spaces: FolderEntry[]; busy: boolean; error: string }>();
-const emit = defineEmits<{ select: [name: string]; settings: [space: FolderEntry] }>();
+const props = defineProps<{
+    spaces: FolderEntry[],
+    busy: boolean,
+    error: string
+}>();
+
+const emit = defineEmits<{ select: [name: string], settings: [space: FolderEntry] }>();
 </script>
 
 <template>
@@ -26,9 +31,9 @@ const emit = defineEmits<{ select: [name: string]; settings: [space: FolderEntry
                 <PageSectionContent content-class="p-4">
 
                     <!-- Spaces -->
-                    <p v-if="error" role="alert" class="m-auto text-sm">{{ error }}</p>
+                    <p v-if="error" class="m-auto text-sm" role="alert">{{ error }}</p>
                     <p v-else-if="!busy && !spaces.length" class="m-auto text-sm text-foreground-muted">No spaces yet</p>
-                    <Grid v-else :aria-busy="busy" item-size="19rem" gap="lg">
+                    <Grid v-else item-size="19rem" gap="lg" :aria-busy="busy">
                         <GridItem v-for="space in spaces" :key="space.name" class="overflow-visible">
 
                             <!-- Space card -->
@@ -39,18 +44,30 @@ const emit = defineEmits<{ select: [name: string]; settings: [space: FolderEntry
                                             ref="spaceCard"
                                             :type="spaceTypes[space.spaceType ?? 'multimedia'].label"
                                             :name="space.name"
-                                            :color="space.color ?? 'blue'"
-                                            :icon="spaceIcon(space.icon)"
                                             :profile-image-url="space.profileImageUrl"
                                             :banner-image-url="space.bannerImageUrl"
+                                            :color="space.color ?? 'blue'"
+                                            :icon="spaceIcon(space.icon)"
                                             :description="space.description"
                                             @settings="emit('settings', space)"
                                             @select="emit('select', space.name)" />
                                     </ContextMenuTrigger>
+
                                     <ContextMenuContent>
-                                        <ContextMenuItem @select="files.create(space.name)">New Collection</ContextMenuItem>
-                                        <ContextMenuItem @select="files.rename(space.name)">Rename Space</ContextMenuItem>
-                                        <ContextMenuItem @select="files.confirmTrash([space.name])">Move Space to Trash</ContextMenuItem>
+                                        <!-- New Collection -->
+                                        <ContextMenuItem @select="files.create(space.name)">
+                                            <span>New Collection</span>
+                                        </ContextMenuItem>
+
+                                        <!-- Rename Space -->
+                                        <ContextMenuItem @select="files.rename(space.name)">
+                                            <span>Rename Space</span>
+                                        </ContextMenuItem>
+
+                                        <!-- Move Space to Trash -->
+                                        <ContextMenuItem @select="files.confirmTrash([space.name])">
+                                            <span>Move Space to Trash</span>
+                                        </ContextMenuItem>
                                     </ContextMenuContent>
                                 </ContextMenu>
                             </GridItemContent>

@@ -14,6 +14,7 @@ const props = defineProps<{
             ref="dialogAddFileTags"
             :key="`dialog-add-file-tags-${props.selectedFile.uid}`"
             :uid="props.selectedFile.uid" />
+
         <FileTagList
             v-if="props.selectedFile.tags.length"
             ref="fileTagList"
@@ -22,3 +23,5 @@ const props = defineProps<{
             :tags="props.selectedFile.tags" />
     </div>
 </template>
+
+<style></style>

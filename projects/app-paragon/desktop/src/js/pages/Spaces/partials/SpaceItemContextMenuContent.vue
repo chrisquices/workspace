@@ -28,7 +28,6 @@ const emit = defineEmits<{
 }>();
 
 const multiple = computed(() => props.targets.length > 1);
-
 const actions = useSpaceActions();
 </script>
 
@@ -64,9 +63,9 @@ const actions = useSpaceActions();
                 ref="actionOpenFolder"
                 :key="`action-open-folder-${props.item.uid}`"
                 type="contextMenuItem"
-                title="Open Folder"
                 :tooltip="true"
                 :disabled="props.isTrash"
+                title="Open Folder"
                 @trigger="emit('open')" />
 
             <!-- Open Preview -->
@@ -75,8 +74,8 @@ const actions = useSpaceActions();
                 ref="actionOpenPreview"
                 :key="`action-open-preview-${props.item.uid}`"
                 type="contextMenuItem"
-                title="Open Preview"
                 :tooltip="true"
+                title="Open Preview"
                 @trigger="emit('open')" />
 
             <!-- Rename -->
@@ -85,10 +84,10 @@ const actions = useSpaceActions();
                 ref="actionRename"
                 :key="`action-rename-${props.item.uid}`"
                 type="contextMenuItem"
-                title="Rename"
-                aria-label="Rename"
                 :tooltip="true"
                 :disabled="actions.processing"
+                title="Rename"
+                aria-label="Rename"
                 @trigger="actions.rename(props.item.uid)" />
 
             <!-- Copy -->
@@ -97,10 +96,10 @@ const actions = useSpaceActions();
                 ref="actionCopy"
                 :key="`action-copy-${props.item.uid}`"
                 type="contextMenuItem"
-                title="Copy"
-                aria-label="Copy"
                 :tooltip="true"
                 :disabled="actions.processing"
+                title="Copy"
+                aria-label="Copy"
                 @trigger="actions.copy(props.targets)" />
 
             <!-- Paste Here -->
@@ -108,10 +107,10 @@ const actions = useSpaceActions();
                 ref="actionPasteHere"
                 :key="`action-paste-here-${props.item.uid}`"
                 type="contextMenuItem"
-                :title="props.item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
-                :aria-label="props.item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                 :tooltip="true"
                 :disabled="props.item.type === 'folder' ? !actions.canPasteInto(props.item.uid) : !actions.canPasteHere"
+                :title="props.item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
+                :aria-label="props.item.type === 'folder' ? 'Paste into folder' : 'Paste here'"
                 @trigger="props.item.type === 'folder' ? actions.pasteInto(props.item.uid) : actions.pasteHere()" />
 
             <!-- Download -->
@@ -120,10 +119,10 @@ const actions = useSpaceActions();
                 ref="actionDownload"
                 :key="`action-download-${props.item.uid}`"
                 type="contextMenuItem"
-                title="Download"
-                aria-label="Download"
                 :tooltip="true"
-                disabled />
+                disabled
+                title="Download"
+                aria-label="Download" />
         </ContextMenuIconRow>
 
         <!-- Separator -->
@@ -135,10 +134,10 @@ const actions = useSpaceActions();
             ref="actionGenerateTags"
             :key="`action-generate-tags-${props.item.uid}`"
             type="contextMenuItem"
-            title="Generate Tags"
-            aria-label="Generate Tags"
             :tooltip="false"
-            disabled />
+            disabled
+            title="Generate Tags"
+            aria-label="Generate Tags" />
 
         <!-- Save Hash -->
         <ActionSaveHash
@@ -146,10 +145,10 @@ const actions = useSpaceActions();
             ref="actionSaveHash"
             :key="`action-save-hash-${props.item.uid}`"
             type="contextMenuItem"
-            title="Save Hash"
-            aria-label="Save Hash"
             :tooltip="false"
-            disabled />
+            disabled
+            title="Save Hash"
+            aria-label="Save Hash" />
 
         <!-- Delete -->
         <ActionDelete
@@ -157,10 +156,10 @@ const actions = useSpaceActions();
             ref="actionDelete"
             :key="`action-delete-${props.item.uid}`"
             type="contextMenuItem"
-            title="Delete"
-            aria-label="Delete"
             :tooltip="false"
             :disabled="actions.processing"
+            title="Delete"
+            aria-label="Delete"
             @trigger="actions.remove(props.targets)" />
 
         <!-- Delete Permanently -->
@@ -169,10 +168,10 @@ const actions = useSpaceActions();
             ref="actionDeletePermanently"
             :key="`action-delete-permanently-${props.item.uid}`"
             type="contextMenuItem"
-            title="Delete Permanently"
-            aria-label="Delete Permanently"
             :tooltip="false"
-            disabled />
+            disabled
+            title="Delete Permanently"
+            aria-label="Delete Permanently" />
     </ContextMenuContent>
 </template>
 

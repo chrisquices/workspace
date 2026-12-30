@@ -21,7 +21,7 @@ import type { SpaceCollection, SpaceItem } from "@/types/space";
 
 const props = defineProps<{
     dropTarget: HTMLElement | null
-    selectedSpace: { uid: string; allowedExtensions?: string }
+    selectedSpace: { uid: string, allowedExtensions?: string }
     items: SpaceItem[]
     selectedCollection: SpaceCollection | null
     selectedFolder: { uid: string } | null
@@ -38,7 +38,13 @@ const uploads = reactive({
 
     collecting: false,
     intake: null as SpaceUploadIntake | null,
-    constraints: useUploadConstraints(function (): string[] { return uploads.intake?.allowedExtensions ?? props.selectedSpace.allowedExtensions?.split(",").filter(Boolean) ?? []; }),
+
+    constraints: useUploadConstraints(function (): string[] {
+        return uploads.intake?.allowedExtensions ?? props.selectedSpace.allowedExtensions
+            ?.split(",")
+            .filter(Boolean) ?? [];
+    }),
+
     targets: new Map<string, SpaceUploadTarget>(),
     expanded: true,
     validationErrors: [] as DropzoneError[],
@@ -160,7 +166,9 @@ const uploads = reactive({
                 spaceUid: props.selectedSpace.uid,
                 collectionUid: props.selectedCollection.uid,
                 parentUid: uploads.folderAt(state.dropTarget)?.uid ?? props.selectedFolder?.uid ?? null,
-                allowedExtensions: props.selectedSpace.allowedExtensions?.split(",").filter(Boolean) ?? [],
+                allowedExtensions: props.selectedSpace.allowedExtensions
+                    ?.split(",")
+                    .filter(Boolean) ?? [],
             };
         }
 
@@ -249,13 +257,28 @@ const uploads = reactive({
         const destination = [target.spaceUid, ...(target.parentUid ?? target.collectionUid).split("/")];
         const path = entry.path.split("/");
         const name = path.pop()!;
+
         if (entry.kind === "directory") {
-            await editFolder({ action: "create", path: [...destination, ...path], name });
-        } else {
-            await uploadFile([...destination, ...path], entry.file, target.clientId, context.signal, loaded => {
-                context.reportProgress({ loaded, total: entry.file.size });
+            await editFolder({
+                action: "create",
+                path: [...destination, ...path],
+                name: name,
             });
+        } else {
+            await uploadFile(
+                [...destination, ...path],
+                entry.file,
+                target.clientId,
+                context.signal,
+                function (loaded) {
+                    context.reportProgress({
+                        loaded: loaded,
+                        total: entry.file.size,
+                    });
+                },
+            );
         }
+
         window.dispatchEvent(new Event("paragon-folder-change"));
     },
 });
@@ -345,8 +368,8 @@ defineExpose({
         }
     },
 });
-
 // endregion
+
 </script>
 
 <template>

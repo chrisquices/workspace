@@ -7,3 +7,5 @@ import { SidebarActions } from "@/components/primitives/sidebar";
         <slot />
     </SidebarActions>
 </template>
+
+<style></style>

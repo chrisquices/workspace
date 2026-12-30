@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { ChevronDown } from "@lucide/vue";
 import { reactive } from "vue";
+
 // import { Badge } from "@/components/primitives/badge";
 import { Caption } from "@/components/primitives/caption";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/primitives/collapsible";
+
 // import { Spinner } from "@/components/primitives/spinner";
 import FileActions from "@/components/blocks/file/FileActions.vue";
 import FileProperties from "@/components/blocks/file/FileProperties.vue";
 import FileSelectionSummary from "@/components/blocks/file/FileSelectionSummary.vue";
+
 // import FileTags from "@/components/blocks/file/FileTags.vue";
 import { formatFileSize } from "@/lib/file-size";
 import { useLocalPreference } from "@/lib/local-preferences";

@@ -9,7 +9,6 @@ const props = defineProps<{
 }>();
 
 const expanded = useLocalPreference("file-tags.expanded");
-
 const hiddenTagCount = computed(function () {
     return Math.max(0, props.tags.length - 12);
 });

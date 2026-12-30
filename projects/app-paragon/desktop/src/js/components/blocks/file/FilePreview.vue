@@ -48,10 +48,12 @@ const animation = reactive({
     enabled: useMediaQuery("(prefers-reduced-motion: no-preference)"),
     state: "loading" as "loading" | "loaded" | "failed",
 });
+
 const animatedSrc = computed(function () {
     if (props.playOnHover && !animation.hovered) {
         return null;
     }
+
     return animation.enabled && !props.item.thumbnailPending ? props.item.thumbnailAnimatedUrl : null;
 });
 
@@ -114,8 +116,8 @@ watch(
 
 <template>
     <div
-        data-slot="file-preview"
         class="relative aspect-square shrink-0 overflow-hidden text-foreground-muted"
+        data-slot="file-preview"
         :aria-busy="!thumbnail.settled"
         @pointerenter="animation.hovered = $event.pointerType !== 'touch'"
         @pointerleave="animation.hovered = false">

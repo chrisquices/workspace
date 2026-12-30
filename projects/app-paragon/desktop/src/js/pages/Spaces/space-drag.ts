@@ -14,7 +14,9 @@ export function useSpaceDrag(browser: SpaceBrowser, actions: SpaceActions, space
             ? browser.selectedFolder?.uid
             : row.dataset.spaceCollection ?? row.dataset.treeId ?? row.dataset.spaceFolder;
 
-        if (!target || target === payload.sourceTarget || !actions.canMoveItems(payload.uids, target)) return;
+        if (!target || target === payload.sourceTarget || !actions.canMoveItems(payload.uids, target)) {
+            return;
+        }
 
         return target;
     }

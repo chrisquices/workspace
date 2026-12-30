@@ -36,9 +36,9 @@ const emit = defineEmits<{
             type="button"
             variant="secondary"
             size="sm"
-            title="Select All"
             :tooltip="false"
             :disabled="props.selectionSummary.count === props.itemCount"
+            title="Select All"
             @trigger="emit('select-all')" />
 
         <!-- Copy -->
@@ -49,9 +49,9 @@ const emit = defineEmits<{
             type="button"
             variant="secondary"
             size="sm"
-            title="Copy"
             :tooltip="false"
             :disabled="!props.canCopy"
+            title="Copy"
             @trigger="emit('copy')" />
 
         <!-- Download -->
@@ -62,9 +62,9 @@ const emit = defineEmits<{
             type="button"
             variant="secondary"
             size="sm"
-            title="Download"
             :tooltip="false"
-            disabled />
+            disabled
+            title="Download" />
 
         <!-- Delete -->
         <ActionDelete
@@ -74,8 +74,8 @@ const emit = defineEmits<{
             type="button"
             variant="destructive"
             size="sm"
-            title="Delete"
             :tooltip="false"
+            title="Delete"
             @trigger="emit('delete')" />
 
         <!-- Delete Permanently -->
@@ -86,8 +86,8 @@ const emit = defineEmits<{
             type="button"
             variant="destructive"
             size="sm"
-            title="Delete Permanently"
             :tooltip="false"
+            title="Delete Permanently"
             @trigger="emit('delete')" />
 
         <!-- Clear Selection -->
@@ -97,8 +97,8 @@ const emit = defineEmits<{
             type="button"
             variant="ghost"
             size="sm"
-            title="Clear Selection"
             :tooltip="false"
+            title="Clear Selection"
             @trigger="emit('clear')" />
     </FloatingActionBar>
 </template>

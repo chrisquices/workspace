@@ -7,12 +7,11 @@ const props = defineProps<{
     selectedFile: PreviewItem
     actions: PreviewActions
 }>();
-
 </script>
 
 <template>
 
-    <!-- Floating file details -->
+    <!-- File Details -->
     <Card class="pointer-events-auto max-h-full min-h-0 w-full max-w-72 overflow-hidden bg-popover">
         <CardHeader class="sr-only">
             <CardTitle>File Details</CardTitle>

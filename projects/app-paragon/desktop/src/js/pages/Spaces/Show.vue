@@ -51,71 +51,128 @@ import SpaceDragPreview from "@/pages/Spaces/partials/SpaceDragPreview.vue";
 import { Dropzone } from "@/components/primitives/dropzone";
 import type { SpaceFileTypeGroup, SpaceItem } from "@/types/space";
 
-const props = defineProps<{ space: FolderEntry; isTrash?: boolean }>();
+const props = defineProps<{
+    space: FolderEntry,
+    isTrash?: boolean
+}>();
+
 const emit = defineEmits<{ settings: [space: FolderEntry] }>();
-const browser = useSpaceBrowser(() => props.space);
-const actions = provideSpaceActions(props.space.name, () => browser.location);
+
+const browser = useSpaceBrowser(function () { return (props.space); });
+const actions = provideSpaceActions(props.space.name, function () { return (browser.location); });
 const space = reactive(useSpaceNavigation(browser, actions, props));
+
 const drag = useSpaceDrag(browser, actions, space);
 const spaceUploads = useTemplateRef<InstanceType<typeof SpaceUploads>>("spaceUploads");
 
-// region --- Folder shortcuts
-useEventListener(window, "keydown", event => {
-    if (!event.metaKey || event.repeat || files.prompt || files.trash.length || files.processing) return;
-    if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], [role=dialog], [role=menu]")) return;
-    const key = event.key.toLowerCase();
-    if (event.shiftKey && key === "n") {
-        event.preventDefault();
-        actions.create();
-    }
-});
+// region --- Folder shortcuts -----------------------------------------------------------------------------------------
+useEventListener(
+    window,
+    "keydown",
+    function (event) {
+        if (!event.metaKey || event.repeat || files.prompt || files.trash.length || files.processing) {
+            return;
+        }
+
+        if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable], [role=dialog], [role=menu]")) {
+            return;
+        }
+
+        const key = event.key.toLowerCase();
+
+        if (event.shiftKey && key === "n") {
+            event.preventDefault();
+            actions.create();
+        }
+    },
+);
+
 // endregion
 
-// region --- Directory search and filters
+// region --- Directory search and filters -----------------------------------------------------------------------------
 const query = ref("");
+const fileFilters = useFileFilters(function () {
+    const term = query.value
+        .trim()
+        .toLocaleLowerCase();
 
-const fileFilters = useFileFilters(() => {
-    const term = query.value.trim().toLocaleLowerCase();
-    return term ? browser.items.filter(item => item.name.toLocaleLowerCase().includes(term)) : browser.items;
+    return term
+        ? browser.items.filter(function (item) {
+                return (item.name
+                    .toLocaleLowerCase()
+                    .includes(term));
+            })
+        : browser.items;
 });
 
 useDeleteFocus(fileFilters, browser);
 
-watch(() => browser.location, () => {
-    query.value = "";
-    fileFilters.types = null;
-});
+watch(
+    function () { return (browser.location); },
+    function () {
+        query.value = "";
+        fileFilters.types = null;
+    },
+);
 
 const fileTypeGroups = computed(() => {
     const groups = new Map<string, SpaceFileTypeGroup>();
     const seen = new Set<string>();
-    const labels = { image: "Images", audio: "Audio", video: "Videos", file: "Files" };
+    const labels = {
+        image: "Images",
+        audio: "Audio",
+        video: "Videos",
+        file: "Files",
+    };
+
     for (const { type, extension } of browser.items) {
-        if (type === "folder" || seen.has(extension)) continue;
+        if (type === "folder" || seen.has(extension)) {
+            continue;
+        }
+
         seen.add(extension);
-        if (!groups.has(type)) groups.set(type, { type, label: labels[type], formats: [] });
-        groups.get(type)!.formats.push({ key: "extension:" + extension, label: extension.toUpperCase() || "No extension" });
+
+        if (!groups.has(type)) {
+            groups.set(type, {
+                type: type,
+                label: labels[type],
+                formats: [],
+            });
+        }
+
+        groups
+            .get(type)!.formats
+            .push({
+                key: "extension:" + extension,
+                label: extension.toUpperCase() || "No extension",
+            });
     }
+
     return [...groups.values()];
 });
-
 const emptyState = computed(() => {
     if (fileFilters.items.length) return null;
     if (fileFilters.isFiltered) return "filters";
+
     return query.value.trim() ? "search" : "location";
 });
 
 function clearSearch() {
-    if (fileFilters.isFiltered) fileFilters.types = null;
-    else query.value = "";
+    if (fileFilters.isFiltered) {
+        fileFilters.types = null;
+    } else {
+        query.value = "";
+    }
 }
+
 // endregion
 
-// region --- Item presentation and opening
+// region --- Item presentation and opening ----------------------------------------------------------------------------
 const view = reactive({
     preview: usePreview(),
     mobile: useMediaQuery("(width < 48rem), (any-pointer: coarse)"),
     mode: useLocalPreference("space.view-mode"),
+
     sizes: {
         grid: useLocalPreference("space.grid-size"),
         table: useLocalPreference("space.table-size"),
@@ -124,16 +181,19 @@ const view = reactive({
     open(item: SpaceItem): void {
         if (item.type === "folder") {
             space.navigation.openFolder(item.uid);
+
             return;
         }
 
         space.navigation.focusCard(item.uid);
         view.preview.open(
-            () => space.cards?.orderedItems ?? [],
+            function () { return (space.cards?.orderedItems ?? []); },
             item.uid,
             {
                 get isTrash() { return !!props.isTrash; },
+
                 rename(file) { actions.rename(file.uid); },
+
                 deleteFile(file) { actions.remove([file.uid]); },
             },
             space.navigation.focusCard,
@@ -141,6 +201,7 @@ const view = reactive({
     },
 });
 // endregion
+
 </script>
 
 <template>
@@ -201,10 +262,10 @@ const view = reactive({
                                     ref="actionNewCollection"
                                     key="action-new-collection"
                                     type="dropdownMenuItem"
-                                    title="New Collection"
-                                    aria-label="New Collection"
                                     :tooltip="false"
                                     :disabled="actions.processing"
+                                    title="New Collection"
+                                    aria-label="New Collection"
                                     @trigger="actions.create('')" />
 
                                 <!-- Upload Files -->
@@ -213,10 +274,10 @@ const view = reactive({
                                     ref="actionUploadFiles"
                                     key="action-upload-files"
                                     type="dropdownMenuItem"
-                                    title="Upload Files"
-                                    aria-label="Upload Files"
                                     :tooltip="false"
                                     :disabled="!spaceUploads?.canPick"
+                                    title="Upload Files"
+                                    aria-label="Upload Files"
                                     @trigger="spaceUploads?.openFilePicker()" />
 
                                 <!-- Upload Folder -->
@@ -225,10 +286,10 @@ const view = reactive({
                                     ref="actionUploadFolder"
                                     key="action-upload-folder"
                                     type="dropdownMenuItem"
-                                    title="Upload Folder"
-                                    aria-label="Upload Folder"
                                     :tooltip="false"
                                     :disabled="!spaceUploads?.canPick"
+                                    title="Upload Folder"
+                                    aria-label="Upload Folder"
                                     @trigger="spaceUploads?.openFolderPicker()" />
 
                                 <!-- New Folder -->
@@ -237,10 +298,10 @@ const view = reactive({
                                     ref="actionNewFolder"
                                     key="action-new-folder"
                                     type="dropdownMenuItem"
-                                    title="New Folder"
-                                    aria-label="New Folder"
                                     :tooltip="false"
                                     :disabled="actions.processing"
+                                    title="New Folder"
+                                    aria-label="New Folder"
                                     @trigger="actions.create()" />
 
                                 <!-- Paste -->
@@ -249,10 +310,10 @@ const view = reactive({
                                     ref="actionPasteHere"
                                     key="action-paste-here"
                                     type="dropdownMenuItem"
-                                    title="Paste"
-                                    aria-label="Paste"
                                     :tooltip="false"
                                     :disabled="!actions.canPasteHere"
+                                    title="Paste"
+                                    aria-label="Paste"
                                     @trigger="actions.pasteHere()" />
 
                                 <!-- Move Here -->
@@ -261,10 +322,10 @@ const view = reactive({
                                     ref="actionMoveHere"
                                     key="action-move-here"
                                     type="dropdownMenuItem"
-                                    title="Move Here"
-                                    aria-label="Move Here"
                                     :tooltip="false"
                                     :disabled="!actions.canMoveHere"
+                                    title="Move Here"
+                                    aria-label="Move Here"
                                     @trigger="actions.moveHere()" />
 
                                 <!-- Clear Clipboard -->
@@ -273,10 +334,10 @@ const view = reactive({
                                     ref="actionClearClipboard"
                                     key="action-clear-clipboard"
                                     type="dropdownMenuItem"
-                                    title="Clear Clipboard"
-                                    aria-label="Clear Clipboard"
                                     :tooltip="false"
                                     :disabled="!actions.count || actions.processing"
+                                    title="Clear Clipboard"
+                                    aria-label="Clear Clipboard"
                                     @trigger="actions.clear()" />
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -290,10 +351,10 @@ const view = reactive({
                         type="button"
                         variant="primary"
                         size="sm"
-                        title="Empty Trash"
-                        aria-label="Empty Trash"
                         :tooltip="false"
-                        disabled />
+                        disabled
+                        title="Empty Trash"
+                        aria-label="Empty Trash" />
 
                     <SpaceSearch
                         ref="spaceSearch"
@@ -315,11 +376,11 @@ const view = reactive({
                                 type="button"
                                 variant="secondary"
                                 size="icon"
-                                title="Details"
                                 :tooltip="false"
+                                disabled
+                                title="Details"
                                 aria-controls="space-details-sidebar"
-                                :aria-expanded="false"
-                                disabled />
+                                :aria-expanded="false" />
                         </div>
                     </Transition>
                 </PageSectionHeading>
@@ -360,8 +421,8 @@ const view = reactive({
                     <ContextMenuTrigger as-child>
                         <div class="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
                             <PageSectionContent ref="pageSectionContent" :key="browser.location" class="pt-4" tabindex="-1">
-                                <p v-if="browser.error" role="alert" class="m-auto text-sm">{{ browser.error }}</p>
-                                <p v-else-if="browser.loading && !browser.items.length" role="status" class="m-auto text-sm text-foreground-muted">Loading…</p>
+                                <p v-if="browser.error" class="m-auto text-sm" role="alert">{{ browser.error }}</p>
+                                <p v-else-if="browser.loading && !browser.items.length" class="m-auto text-sm text-foreground-muted" role="status">Loading…</p>
                                 <EmptySpace
                                     v-else-if="!props.isTrash && !browser.selectedCollection"
                                     ref="emptySpace"
@@ -377,9 +438,9 @@ const view = reactive({
                                     :icon="browser.selectedCollection.icon"
                                     :show-actions="true"
                                     :can-upload="spaceUploads?.canPick ?? false"
+                                    @new-folder="actions.create()"
                                     @upload-files="spaceUploads?.openFilePicker()"
-                                    @upload-folder="spaceUploads?.openFolderPicker()"
-                                    @new-folder="actions.create()" />
+                                    @upload-folder="spaceUploads?.openFolderPicker()" />
 
                                 <EmptyFolder
                                     v-else-if="browser.selectedCollection !== null && browser.selectedFolder && !props.isTrash && emptyState === 'location'"
@@ -387,9 +448,9 @@ const view = reactive({
                                     key="empty-folder"
                                     :show-actions="true"
                                     :can-upload="spaceUploads?.canPick ?? false"
+                                    @new-folder="actions.create()"
                                     @upload-files="spaceUploads?.openFilePicker()"
-                                    @upload-folder="spaceUploads?.openFolderPicker()"
-                                    @new-folder="actions.create()" />
+                                    @upload-folder="spaceUploads?.openFolderPicker()" />
 
                                 <EmptyTrash
                                     v-else-if="props.isTrash && emptyState === 'location'"
@@ -404,24 +465,25 @@ const view = reactive({
                                     @clear="clearSearch" />
 
                                 <SpaceItems
-                                    ref="spaceItems"
-                                    :move-folder-uid="drag.folderUid"
-                                    :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
                                     v-else-if="fileFilters.items.length"
+                                    ref="spaceItems"
                                     :size="view.sizes[view.mode][0]"
                                     :mode="view.mode"
                                     :items="fileFilters.items"
-                                    :is-trash="!!props.isTrash"
+                                    :hovered-folder-uid="spaceUploads?.hoveredFolderUid"
+                                    :move-folder-uid="drag.folderUid"
                                     :clipboard="actions"
                                     :sort-by="fileFilters.sortBy"
                                     :sort-direction="fileFilters.sortDirection"
-                                    @sort="fileFilters.sortByColumn"
                                     @open="view.open"
+                                    @sort="fileFilters.sortByColumn"
+                                    :is-trash="!!props.isTrash"
                                     @delete-file="actions.remove([$event.uid])"
                                     @delete-files="actions.remove($event.uids)" />
                             </PageSectionContent>
 
                             <FloatingActionBarStack ref="floatingActionBarStack" key="floating-action-bar-stack">
+
                                 <!--
                                 <DownloadProgressBar
                                     v-if="pendingDownloads"
@@ -432,12 +494,13 @@ const view = reactive({
                                 <SpaceUploads
                                     ref="spaceUploads"
                                     key="space-uploads"
+                                    :items="browser.items"
                                     :selected-space="browser.selectedSpace"
                                     :selected-collection="browser.selectedCollection"
                                     :selected-folder="browser.selectedFolder"
-                                    :items="browser.items"
                                     :drop-target="space.pageSectionContent?.$el ?? null"
                                     :can-upload="!view.mobile && !props.isTrash && browser.selectedCollection !== null && spaceTypes[props.space.spaceType ?? 'multimedia'].allowsUploads" />
+
                                 <!--
 
                                 <FloatingActionBarClipboard
@@ -460,7 +523,12 @@ const view = reactive({
                                     @copy="space.navigation.copySelection"
                                     :is-trash="!!props.isTrash"
                                     @delete="space.cards?.requestDelete()" />
-                                <SpaceClipboardBar v-if="actions.count" key="clipboard" :clipboard="actions" :shortcuts="space.clipboardShortcuts" />
+
+                                <SpaceClipboardBar
+                                    v-if="actions.count"
+                                    key="space-clipboard-bar-clipboard"
+                                    :clipboard="actions"
+                                    :shortcuts="space.clipboardShortcuts" />
                             </FloatingActionBarStack>
 
                             <BottomBar ref="bottomBar" key="bottom-bar">
@@ -486,8 +554,8 @@ const view = reactive({
                                         size="xs"
                                         :direction="fileFilters.sortDirection"
                                         class="rounded-full text-foreground-subtle"
-                                        title="Toggle Sort Direction"
                                         :tooltip="false"
+                                        title="Toggle Sort Direction"
                                         @trigger="fileFilters.sortDirection = $event" />
 
                                     <!-- Filter by file type -->
@@ -568,10 +636,10 @@ const view = reactive({
                                 ref="actionUploadFilesBackground"
                                 key="action-upload-files-background"
                                 type="contextMenuItem"
-                                title="Upload Files"
-                                aria-label="Upload Files"
                                 :tooltip="true"
                                 :disabled="!spaceUploads?.canPick"
+                                title="Upload Files"
+                                aria-label="Upload Files"
                                 @trigger="spaceUploads?.openFilePicker()" />
 
                             <!-- Upload Folder -->
@@ -580,10 +648,10 @@ const view = reactive({
                                 ref="actionUploadFolderBackground"
                                 key="action-upload-folder-background"
                                 type="contextMenuItem"
-                                title="Upload Folder"
-                                aria-label="Upload Folder"
                                 :tooltip="true"
                                 :disabled="!spaceUploads?.canPick"
+                                title="Upload Folder"
+                                aria-label="Upload Folder"
                                 @trigger="spaceUploads?.openFolderPicker()" />
 
                             <!-- New Folder -->
@@ -592,10 +660,10 @@ const view = reactive({
                                 ref="actionNewFolderBackground"
                                 key="action-new-folder-background"
                                 type="contextMenuItem"
-                                title="New Folder"
-                                aria-label="New Folder"
                                 :tooltip="true"
                                 :disabled="actions.processing"
+                                title="New Folder"
+                                aria-label="New Folder"
                                 @trigger="actions.create()" />
 
                             <!-- Paste Here -->
@@ -603,10 +671,10 @@ const view = reactive({
                                 ref="actionPasteHereBackground"
                                 key="action-paste-here-background"
                                 type="contextMenuItem"
-                                title="Paste Here"
-                                aria-label="Paste Here"
                                 :tooltip="true"
                                 :disabled="!actions.canPasteHere"
+                                title="Paste Here"
+                                aria-label="Paste Here"
                                 @trigger="actions.pasteHere()" />
                         </ContextMenuIconRow>
 
@@ -619,10 +687,10 @@ const view = reactive({
                             ref="actionNewCollectionBackground"
                             key="action-new-collection-background"
                             type="contextMenuItem"
-                            title="New Collection"
-                            aria-label="New Collection"
                             :tooltip="false"
                             :disabled="actions.processing"
+                            title="New Collection"
+                            aria-label="New Collection"
                             @trigger="actions.create('')" />
 
                         <!-- Move Here -->
@@ -631,10 +699,10 @@ const view = reactive({
                             ref="actionMoveHereBackground"
                             key="action-move-here-background"
                             type="contextMenuItem"
-                            title="Move Here"
-                            aria-label="Move Here"
                             :tooltip="false"
                             :disabled="!actions.canMoveHere"
+                            title="Move Here"
+                            aria-label="Move Here"
                             @trigger="actions.moveHere()" />
 
                         <!-- Clear Clipboard -->
@@ -643,10 +711,10 @@ const view = reactive({
                             ref="actionClearClipboardBackground"
                             key="action-clear-clipboard-background"
                             type="contextMenuItem"
-                            title="Clear Clipboard"
-                            aria-label="Clear Clipboard"
                             :tooltip="false"
                             :disabled="!actions.count || actions.processing"
+                            title="Clear Clipboard"
+                            aria-label="Clear Clipboard"
                             @trigger="actions.clear()" />
 
                         <!-- Empty Trash -->
@@ -655,10 +723,10 @@ const view = reactive({
                             ref="actionEmptyTrashBackground"
                             key="action-empty-trash-background"
                             type="contextMenuItem"
-                            title="Empty Trash"
-                            aria-label="Empty Trash"
                             :tooltip="false"
-                            disabled />
+                            disabled
+                            title="Empty Trash"
+                            aria-label="Empty Trash" />
                     </ContextMenuContent>
                 </ContextMenu>
             </PageSection>
@@ -734,28 +802,28 @@ const view = reactive({
     <AlertDialogDeleteFile
         ref="alertDialogDeleteFile"
         :key="`alert-dialog-delete-file-${props.selectedSpace.uid}`"
-       
+
         @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFiles
         v-if="!props.isTrash"
         ref="alertDialogDeleteFiles"
         :key="`alert-dialog-delete-files-${props.selectedSpace.uid}`"
-       
+
         @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFilePermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilePermanently"
         :key="`alert-dialog-delete-file-permanently-${props.selectedSpace.uid}`"
-       
+
         @close-auto-focus="view.restoreDeleteFocus" />
 
     <AlertDialogDeleteFilesPermanently
         v-if="props.isTrash"
         ref="alertDialogDeleteFilesPermanently"
         :key="`alert-dialog-delete-files-permanently-${props.selectedSpace.uid}`"
-       
+
         @close-auto-focus="view.restoreDeleteFocus" />
     -->
 </template>

@@ -9,7 +9,9 @@ const props = defineProps<{
 </script>
 
 <template>
-    <Sidebar :side="props.side" :size="props.size" :class="[transparentSurface, props.side === 'right' ? 'border-l border-border' : 'border-r border-border']" collapsible="none">
+    <Sidebar :size="props.size" :side="props.side" :class="[transparentSurface, props.side === 'right' ? 'border-l border-border' : 'border-r border-border']" collapsible="none">
         <slot />
     </Sidebar>
 </template>
+
+<style></style>

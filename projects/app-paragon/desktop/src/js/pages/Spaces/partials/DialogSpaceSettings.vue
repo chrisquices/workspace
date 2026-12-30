@@ -32,7 +32,9 @@ defineExpose({
             name: space.name,
             description: space.description ?? "",
             type: space.spaceType ?? "multimedia",
-            allowedExtensions: space.allowedExtensions?.split(",").filter(Boolean) ?? [],
+            allowedExtensions: space.allowedExtensions
+                ?.split(",")
+                .filter(Boolean) ?? [],
             profileImage: null,
             bannerImage: null,
             removeProfileImage: false,
@@ -47,6 +49,7 @@ const settings = reactive({
 
     confirmDelete(): void {
         if (!settings.current) return;
+
         editSpaceDialog.setOpen(false);
         files.confirmTrash([settings.current.name]);
     },
@@ -67,7 +70,9 @@ const editSpaceDialog = reactive({
 
     setOpen(open: boolean) {
         if (editSpaceDialog.processing) return;
+
         editSpaceDialog.isOpen = open;
+
         if (!open) {
             editSpaceDialog.profileImage = null;
             editSpaceDialog.bannerImage = null;
@@ -76,20 +81,29 @@ const editSpaceDialog = reactive({
 
     async handleSubmit() {
         if (this.processing || !settings.current) return;
+
         const uid = settings.current.recordId;
+
         if (!uid) {
             this.errors.name = "Indexing this space. Reopen settings when indexing finishes.";
             return;
         }
+
         this.processing = true;
         this.errors = {};
         try {
-            await editLibrary({ space: {
-                uid, originalName: settings.current.name, name: this.name.trim(), description: this.description.trim(), type: this.type,
-                allowedExtensions: singleFamily.value ? [...this.allowedExtensions] : [],
-                profileImage: await imageData(this.profileImage, this.removeProfileImage),
-                bannerImage: await imageData(this.bannerImage, this.removeBannerImage),
-            } });
+            await editLibrary({
+                space: {
+                    uid: uid,
+                    originalName: settings.current.name,
+                    name: this.name.trim(),
+                    description: this.description.trim(),
+                    type: this.type,
+                    allowedExtensions: singleFamily.value ? [...this.allowedExtensions] : [],
+                    profileImage: await imageData(this.profileImage, this.removeProfileImage),
+                    bannerImage: await imageData(this.bannerImage, this.removeBannerImage),
+                },
+            });
         } catch (error) {
             this.errors.save = error instanceof Error ? error.message : String(error);
         } finally {
@@ -98,16 +112,23 @@ const editSpaceDialog = reactive({
         if (!this.errors.save) this.setOpen(false);
     },
 });
+
 // endregion
 
 // region --- Profile and banner images --------------------------------------------------------------------------------
 async function imageData(file: File | null, remove: boolean) {
     if (!file) return remove ? "" : null;
-    if (!file.size) throw new Error("Choose an image that is not empty.");
+
+    if (!file.size) {
+        throw new Error("Choose an image that is not empty.");
+    }
+
     return new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
+
         reader.onload = () => resolve(String(reader.result).split(",")[1]);
         reader.onerror = () => reject(reader.error);
+
         reader.readAsDataURL(file);
     });
 }
@@ -170,17 +191,30 @@ imagePicker.dialog.onChange(function (files) {
 // endregion
 
 // region --- Space types and formats ----------------------------------------------------------------------------------
-const fileTypeGroups = Object.entries(supportedFileFormats).map(([type, extensions]) => ({
-    type,
-    label: ({ image: "Images", audio: "Audio", video: "Videos", documents: "Documents" } as Record<string, string>)[type],
-    formats: extensions.map(extension => ({ key: "extension:" + extension, label: extension.toUpperCase() })),
-}));
+const fileTypeGroups = Object
+    .entries(supportedFileFormats)
+    .map(function ([type, extensions]) {
+        return (({
+            type: type,
+            label: ({
+                image: "Images",
+                audio: "Audio",
+                video: "Videos",
+                documents: "Documents",
+            } as Record<string, string>)[type],
+            formats: extensions.map(function (extension) {
+                return (({
+                    key: "extension:" + extension,
+                    label: extension.toUpperCase(),
+                }));
+            }),
+        }));
+    });
 const singleFamily = computed(() => types[editSpaceDialog.type]?.singleFamily);
 const formats = computed(() => new Set(editSpaceDialog.allowedExtensions.map(function (extension) { return (`extension:${extension}`); })));
 const fileTypes = reactive({
     select(keys: Set<string>): void {
         editSpaceDialog.allowedExtensions = Array.from(keys, function (key) { return (key.replace(/^extension:/u, "")); });
-
         delete editSpaceDialog.errors.allowedExtensions;
     },
 });
@@ -189,7 +223,6 @@ const fileTypes = reactive({
 </script>
 
 <template>
-
 
     <!-- Edit Space Dialog -->
     <Dialog
@@ -327,6 +360,7 @@ const fileTypes = reactive({
                         </FieldGroup>
                     </FieldSet>
                 </FieldGroup>
+
                 <FieldError v-if="editSpaceDialog.errors.save" :errors="[editSpaceDialog.errors.save]" />
             </Form>
 

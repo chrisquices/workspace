@@ -400,7 +400,8 @@ export function useSpaceItems(
 
         const hit = cardAt(event.target);
 
-        const item = event.target === itemsRoot.value ? currentItem.value
+        const item = event.target === itemsRoot.value
+            ? currentItem.value
             : event.target === hit?.card ? hit.item : undefined;
 
         if (!item || event.repeat) return;

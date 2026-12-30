@@ -20,33 +20,33 @@ const collapsedSectionsPreference: PreferenceDefinition<string[]> = {
 };
 
 const preferences: { [Key in keyof LocalPreferences]: PreferenceDefinition<LocalPreferences[Key]> } = {
-    "space.view-mode": {
+    'space.view-mode': {
         defaultValue: "grid",
 
         validate(value: unknown): value is "grid" | "table" {
             return value === "grid" || value === "table";
         },
     },
-    "space.grid-size": {
+    'space.grid-size': {
         defaultValue: [10],
 
         validate(value: unknown): value is number[] {
             return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 8 && value[0] <= 20;
         },
     },
-    "space.table-size": {
+    'space.table-size': {
         defaultValue: [3],
 
         validate(value: unknown): value is number[] {
             return Array.isArray(value) && value.length === 1 && Number.isInteger(value[0]) && value[0] >= 0 && value[0] <= 6;
         },
     },
-    "file-tags.expanded": defaultFalsePreference,
-    "spaces.sidebar-details.is-open": defaultFalsePreference,
-    "preview.sidebar-details.is-open": defaultFalsePreference,
-    "spaces.sidebar-details.collapsed-sections": collapsedSectionsPreference,
-    "preview.sidebar-details.collapsed-sections": collapsedSectionsPreference,
-    "space.expanded-folder-uids": {
+    'file-tags.expanded': defaultFalsePreference,
+    'spaces.sidebar-details.is-open': defaultFalsePreference,
+    'preview.sidebar-details.is-open': defaultFalsePreference,
+    'spaces.sidebar-details.collapsed-sections': collapsedSectionsPreference,
+    'preview.sidebar-details.collapsed-sections': collapsedSectionsPreference,
+    'space.expanded-folder-uids': {
         defaultValue: [],
 
         validate(value: unknown): value is string[] {

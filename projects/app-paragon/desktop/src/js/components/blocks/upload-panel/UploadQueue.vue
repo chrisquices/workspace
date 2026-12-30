@@ -62,10 +62,10 @@ const queue = reactive({
 <template>
     <div class="flex min-h-0 flex-1 flex-col">
 
-        <!-- No uploads to show -->
+        <!-- No Uploads to Show -->
         <Empty v-if="!props.files.length" role="status">
             <EmptyHeader>
-                <EmptyTitle>No uploads to show</EmptyTitle>
+                <EmptyTitle>No Uploads to Show</EmptyTitle>
                 <EmptyDescription>Files matching this filter will appear here.</EmptyDescription>
             </EmptyHeader>
         </Empty>
@@ -102,7 +102,7 @@ const queue = reactive({
                         <!-- Upload action -->
                         <AttachmentAction class="size-8 shrink-0" :title="file.error ?? queue.actionLabel(file)" @click.exact="queue.handleFileAction(file)">
 
-                            <!-- Upload status -->
+                            <!-- Upload Status -->
                             <Tooltip>
                                 <TooltipTrigger as-child>
                                     <span class="flex items-center justify-center">

@@ -9,3 +9,5 @@ import { SidebarHeaderAction } from "@/components/primitives/sidebar";
         </div>
     </SidebarHeaderAction>
 </template>
+
+<style></style>

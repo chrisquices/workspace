@@ -43,13 +43,18 @@ export function useDeleteFocus(props: { items: SpaceItem[] }, browser: SpaceBrow
     );
 
     watch(
-        () => files.trash.length > 0 || browser.loading,
+        function () { return (files.trash.length > 0 || browser.loading); },
         function (busy) {
             if (busy || !restore) return;
+
             const pending = restore;
+
             restore = undefined;
+
             pending();
         },
-        { flush: "post" },
+        {
+            flush: "post",
+        },
     );
 }

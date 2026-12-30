@@ -14,16 +14,26 @@ const editCollectionIconDialog = reactive({
     error: "",
 
     setOpen(open: boolean) {
-        if (!editCollectionIconDialog.processing) editCollectionIconDialog.isOpen = open;
+        if (!editCollectionIconDialog.processing) {
+            editCollectionIconDialog.isOpen = open;
+        }
     },
 
     async submit(icon: string | null = null) {
         const dialog = editCollectionIconDialog;
+
         if (dialog.processing) return;
+
         dialog.processing = true;
         dialog.error = "";
         try {
-            await editLibrary({ icon: { uid: dialog.uid, icon } });
+            await editLibrary({
+                icon: {
+                    uid: dialog.uid,
+                    icon: icon,
+                },
+            });
+
             dialog.isOpen = false;
         } catch (error) {
             dialog.error = error instanceof Error ? error.message : String(error);
@@ -35,7 +45,12 @@ const editCollectionIconDialog = reactive({
 
 defineExpose({
     show(uid: string, icon: string | null): void {
-        Object.assign(editCollectionIconDialog, { uid, icon, isOpen: true, error: "" });
+        Object.assign(editCollectionIconDialog, {
+            uid: uid,
+            icon: icon,
+            isOpen: true,
+            error: "",
+        });
     },
 });
 </script>
@@ -59,7 +74,6 @@ defineExpose({
                 @update:model-value="editCollectionIconDialog.submit" />
 
             <p v-if="editCollectionIconDialog.error" role="alert">{{ editCollectionIconDialog.error }}</p>
-
             <DialogFooter>
 
                 <!-- Reset to Default -->

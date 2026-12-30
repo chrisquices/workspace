@@ -14,6 +14,7 @@ import { useSpaceFolderTree } from "@/pages/Spaces/space-folder-tree";
 import ActionCopy from "@/components/blocks/actions/ActionCopy.vue";
 import ActionDelete from "@/components/blocks/actions/ActionDelete.vue";
 import ActionDownload from "@/components/blocks/actions/ActionDownload.vue";
+
 // import ActionEmptyTrash from "@/components/blocks/actions/ActionEmptyTrash.vue";
 import ActionNewCollection from "@/components/blocks/actions/ActionNewCollection.vue";
 import ActionRename from "@/components/blocks/actions/ActionRename.vue";
@@ -22,34 +23,46 @@ import SpaceCollectionActions from "@/pages/Spaces/partials/SpaceCollectionActio
 import type { SpaceCollection } from "@/types/space";
 
 const props = defineProps<{
-    selectedSpace: FolderEntry & { uid: string; collections: SpaceCollection[] }
+    selectedSpace: FolderEntry & { uid: string, collections: SpaceCollection[] }
     selectedCollection: SpaceCollection | null
-    selectedFolder: { uid: string; name: string } | null
+    selectedFolder: { uid: string, name: string } | null
     hoveredFolderUid?: string
 }>();
 
-const emit = defineEmits<{ browse: [uid: string]; settings: [] }>();
+const emit = defineEmits<{ browse: [uid: string], settings: [] }>();
 
 const actions = useSpaceActions();
 const { roots, expandedPaths } = useSpaceFolderTree(props);
 const dialogEditCollectionIcon = useTemplateRef<InstanceType<typeof DialogEditCollectionIcon>>("dialogEditCollectionIcon");
 
-// region --- Collection order
+// region --- Collection order -----------------------------------------------------------------------------------------
 const moving = ref(false);
 const orderDisabled = computed(() => moving.value || !props.selectedSpace.recordId
-    || props.selectedSpace.collections.some(item => !item.recordId));
+    || props.selectedSpace.collections.some(function (item) { return (!item.recordId); }));
 
 async function moveCollection(index: number, direction: "up" | "down") {
     const spaceUid = props.selectedSpace.recordId;
-    const uids = props.selectedSpace.collections.map(entry => entry.recordId).filter((uid): uid is string => !!uid);
+    const uids = props.selectedSpace.collections
+        .map(function (entry) { return (entry.recordId); })
+        .filter(function (uid): uid is string { return (!!uid); });
     const destination = index + (direction === "up" ? -1 : 1);
-    if (moving.value || !spaceUid || uids.length !== props.selectedSpace.collections.length || !uids[destination]) return;
+
+    if (moving.value || !spaceUid || uids.length !== props.selectedSpace.collections.length || !uids[destination]) {
+        return;
+    }
 
     const [uid] = uids.splice(index, 1);
+
     uids.splice(destination, 0, uid);
+
     moving.value = true;
     try {
-        await editLibrary({ order: { spaceUid, uids } });
+        await editLibrary({
+            order: {
+                spaceUid: spaceUid,
+                uids: uids,
+            },
+        });
     } catch (error) {
         files.error = error instanceof Error ? error.message : String(error);
     } finally {
@@ -57,6 +70,7 @@ async function moveCollection(index: number, direction: "up" | "down") {
     }
 }
 // endregion
+
 </script>
 
 <template>
@@ -72,7 +86,7 @@ async function moveCollection(index: number, direction: "up" | "down") {
                         ref="paragonSidebarHeaderTitle"
                         key="paragon-sidebar-header-title"
                         :icon="spaceIcon(props.selectedSpace.icon)">
-                        <button type="button" class="block max-w-full truncate" @click="emit('browse', '')" :title="props.selectedSpace.name">{{ props.selectedSpace.name }}</button>
+                        <button type="button" class="block max-w-full truncate" :title="props.selectedSpace.name" @click="emit('browse', '')">{{ props.selectedSpace.name }}</button>
                     </ParagonSidebarHeaderTitle>
 
                     <!-- Space Actions -->
@@ -96,10 +110,10 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                     ref="actionNewCollectionDropdown"
                                     key="action-new-collection-dropdown"
                                     type="dropdownMenuItem"
-                                    title="New Collection"
-                                    aria-label="New Collection"
                                     :tooltip="false"
                                     :disabled="actions.processing"
+                                    title="New Collection"
+                                    aria-label="New Collection"
                                     @trigger="actions.create('')" />
 
                                 <!-- Space Settings -->
@@ -107,10 +121,11 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                     ref="actionSpaceSettingsDropdown"
                                     key="action-space-settings-dropdown"
                                     type="dropdownMenuItem"
+                                    :tooltip="false"
+                                    :disabled="actions.processing || !props.selectedSpace.recordId"
                                     title="Space Settings"
                                     aria-label="Space Settings"
-                                    :tooltip="false"
-                                    :disabled="actions.processing || !props.selectedSpace.recordId" @trigger="emit('settings')" />
+                                    @trigger="emit('settings')" />
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </ParagonSidebarHeaderAction>
@@ -136,7 +151,7 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                         :data-space-collection="entry.uid">
 
                                         <!-- Collection -->
-                                        <Button type="button" @click="emit('browse', entry.uid)" variant="ghost" variant-on-hover="ghost" size="sm" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined">
+                                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="sm" :aria-current="entry.uid === props.selectedCollection?.uid && !props.selectedFolder ? 'true' : undefined" @click="emit('browse', entry.uid)">
                                             <component :is="collectionIcon(entry.icon)" class="size-4" aria-hidden="true" />
                                             <span class="sr-only" aria-hidden="true">Collection</span>
                                             <span class="truncate">{{ entry.name }}</span>
@@ -146,7 +161,7 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                         <template #action>
 
                                             <!-- Edit Icon -->
-                                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="absolute left-4 size-4" title="Edit Icon" :aria-label="`Edit icon for ${entry.name}`" :disabled="!entry.recordId" @click.exact="entry.recordId && dialogEditCollectionIcon?.show(entry.recordId, entry.icon)">
+                                            <Button type="button" variant="ghost" variant-on-hover="ghost" size="icon-sm" class="absolute left-4 size-4" :disabled="!entry.recordId" title="Edit Icon" :aria-label="`Edit icon for ${entry.name}`" @click.exact="entry.recordId && dialogEditCollectionIcon?.show(entry.recordId, entry.icon)">
                                                 <span class="sr-only">Edit Icon</span>
                                             </Button>
 
@@ -232,10 +247,10 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                             ref="actionCopy"
                                             :key="`action-copy-${node.id}`"
                                             type="contextMenuItem"
-                                            title="Copy"
-                                            aria-label="Copy"
                                             :tooltip="false"
                                             :disabled="actions.processing"
+                                            title="Copy"
+                                            aria-label="Copy"
                                             @trigger="actions.copy([node.id])" />
 
                                         <!-- Download -->
@@ -243,20 +258,20 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                             ref="actionDownload"
                                             :key="`action-download-${node.id}`"
                                             type="contextMenuItem"
-                                            title="Download"
-                                            aria-label="Download"
                                             :tooltip="false"
-                                            disabled />
+                                            disabled
+                                            title="Download"
+                                            aria-label="Download" />
 
                                         <!-- Rename -->
                                         <ActionRename
                                             ref="actionRename"
                                             :key="`action-rename-${node.id}`"
                                             type="contextMenuItem"
-                                            title="Rename"
-                                            aria-label="Rename"
                                             :tooltip="false"
                                             :disabled="actions.processing"
+                                            title="Rename"
+                                            aria-label="Rename"
                                             @trigger="actions.rename(node.id)" />
 
                                         <!-- Delete -->
@@ -264,10 +279,10 @@ async function moveCollection(index: number, direction: "up" | "down") {
                                             ref="actionDelete"
                                             :key="`action-delete-${node.id}`"
                                             type="contextMenuItem"
-                                            title="Delete"
-                                            aria-label="Delete"
                                             :tooltip="false"
                                             :disabled="actions.processing"
+                                            title="Delete"
+                                            aria-label="Delete"
                                             @trigger="actions.remove([node.id])" />
                                     </ContextMenuContent>
                                 </template>
@@ -332,10 +347,10 @@ async function moveCollection(index: number, direction: "up" | "down") {
                 ref="actionNewCollection"
                 key="action-new-collection"
                 type="contextMenuItem"
-                title="New Collection"
-                aria-label="New Collection"
                 :tooltip="false"
                 :disabled="actions.processing"
+                title="New Collection"
+                aria-label="New Collection"
                 @trigger="actions.create('')" />
 
             <!-- Space Settings -->
@@ -343,12 +358,14 @@ async function moveCollection(index: number, direction: "up" | "down") {
                 ref="actionSpaceSettings"
                 key="action-space-settings"
                 type="contextMenuItem"
+                :tooltip="false"
+                :disabled="actions.processing || !props.selectedSpace.recordId"
                 title="Space Settings"
                 aria-label="Space Settings"
-                :tooltip="false"
-                :disabled="actions.processing || !props.selectedSpace.recordId" @trigger="emit('settings')" />
+                @trigger="emit('settings')" />
         </ContextMenuContent>
     </ContextMenu>
+
     <DialogEditCollectionIcon ref="dialogEditCollectionIcon" />
 </template>
 

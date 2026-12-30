@@ -10,7 +10,7 @@ import AppLayout from "@/layouts/AppLayout.vue";
 import SpacesShow from "@/pages/Spaces/Show.vue";
 import SpacesIndex from "@/pages/Spaces/Index.vue";
 
-// region --- Navigation
+// region --- Navigation -----------------------------------------------------------------------------------------------
 const home = ref(false);
 const activeSpace = ref<string>();
 
@@ -18,11 +18,12 @@ function openSpaces(path: string[]) {
     home.value = false;
     activeSpace.value = path[0];
 }
+
 // endregion
 
-// region --- Sidebar spaces
+// region --- Sidebar spaces -------------------------------------------------------------------------------------------
 const spaces = ref<FolderEntry[]>([]);
-const selectedSpace = computed(() => spaces.value.find(space => space.name === activeSpace.value));
+const selectedSpace = computed(() => spaces.value.find(function (space) { return (space.name === activeSpace.value); }));
 const dialogSpaceSettings = useTemplateRef<InstanceType<typeof DialogSpaceSettings>>("dialogSpaceSettings");
 const busy = ref(false);
 const loadError = ref("");
@@ -39,14 +40,17 @@ async function syncSpaces() {
         pending = true;
         return;
     }
+
     busy.value = true;
     try {
         const listing = await listFolder([]);
         const previous = selectedSpace.value;
+
         spaces.value = listing.entries;
         loadError.value = "";
+
         if (previous?.recordId) {
-            activeSpace.value = spaces.value.find(space => space.recordId === previous.recordId)?.name;
+            activeSpace.value = spaces.value.find(function (space) { return (space.recordId === previous.recordId); })?.name;
         } else if (!selectedSpace.value) {
             activeSpace.value = undefined;
         }
@@ -56,6 +60,7 @@ async function syncSpaces() {
         loadError.value = error instanceof Error ? error.message : String(error);
     } finally {
         busy.value = false;
+
         if (pending) {
             pending = false;
             void syncSpaces();
@@ -63,30 +68,49 @@ async function syncSpaces() {
     }
 }
 
-onMounted(() => {
+onMounted(function () {
     window.addEventListener("paragon-index-status", indexStatus);
     window.addEventListener("paragon-folder-change", syncSpaces);
+
     void syncSpaces();
 });
-
-onUnmounted(() => {
+onUnmounted(function () {
     window.removeEventListener("paragon-index-status", indexStatus);
     window.removeEventListener("paragon-folder-change", syncSpaces);
 });
 // endregion
+
 </script>
 
 <template>
-    <AppLayout :home="home" :spaces="spaces" :active-space="activeSpace" :busy="busy" @home="home = true" @browse="openSpaces">
-        <SpacesShow v-if="!home && selectedSpace" :key="selectedSpace.name" :space="selectedSpace"
+    <AppLayout
+        :home="home"
+        :spaces="spaces"
+        :active-space="activeSpace"
+        :busy="busy"
+        @home="home = true"
+        @browse="openSpaces">
+        <SpacesShow
+            v-if="!home && selectedSpace"
+            :key="selectedSpace.name"
+            :space="selectedSpace"
             @settings="dialogSpaceSettings?.show($event)" />
-        <SpacesIndex v-else-if="!home" :spaces="spaces" :busy="busy" :error="loadError" @select="openSpaces([$event])"
+
+        <SpacesIndex
+            v-else-if="!home"
+            :spaces="spaces"
+            :busy="busy"
+            :error="loadError"
+            @select="openSpaces([$event])"
             @settings="dialogSpaceSettings?.show($event)" />
+
         <DialogSpaceSettings ref="dialogSpaceSettings" key="dialog-space-settings" />
     </AppLayout>
-    <div v-if="indexError" role="status" class="fixed inset-x-4 bottom-16 z-50 mx-auto w-fit max-w-full rounded-lg border border-border bg-surface p-4 text-sm shadow-lg">
+
+    <div v-if="indexError" class="fixed inset-x-4 bottom-16 z-50 mx-auto w-fit max-w-full rounded-lg border border-border bg-surface p-4 text-sm shadow-lg" role="status">
         File indexing paused. Retrying automatically. {{ indexError }}
     </div>
+
     <DialogNewFolder />
     <AlertDialogDeleteFile />
     <div v-if="!files.prompt && (files.error || files.processing)" class="fixed inset-x-4 bottom-4 z-50 mx-auto flex w-fit max-w-full items-center gap-4 rounded-lg border border-border bg-surface p-4 text-sm shadow-lg">
@@ -95,3 +119,5 @@ onUnmounted(() => {
         <button v-if="files.error" type="button" @click="files.error = ''">Dismiss</button>
     </div>
 </template>
+
+<style></style>

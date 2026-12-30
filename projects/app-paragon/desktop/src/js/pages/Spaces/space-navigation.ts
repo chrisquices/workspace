@@ -36,23 +36,37 @@ export function useSpaceNavigation(browser: SpaceBrowser, clipboard: SpaceAction
     const cards = computed(() => spaceItems.value?.cards);
     const preview = usePreview();
 
-    watch(() => cards.value?.currentItem, item => {
-        if (!preview.isOpen || !item) return;
-        if (item.type === "folder") preview.close();
-        else preview.currentUid = item.uid;
-    });
+    watch(
+        function () { return (cards.value?.currentItem); },
+        function (item) {
+            if (!preview.isOpen || !item) return;
+
+            if (item.type === "folder") {
+                preview.close();
+            } else {
+                preview.currentUid = item.uid;
+            }
+        },
+    );
 
     let pendingVisit: { uid: string, focus: () => void } | undefined;
 
     watch(
-        () => browser.loading,
+        function () { return (browser.loading); },
         function (loading) {
             if (loading || !pendingVisit) return;
+
             const visit = pendingVisit;
+
             pendingVisit = undefined;
-            if (browser.location === visit.uid && !browser.error) void nextTick(visit.focus);
+
+            if (browser.location === visit.uid && !browser.error) {
+                void nextTick(visit.focus);
+            }
         },
-        { flush: "post" },
+        {
+            flush: "post",
+        },
     );
 
     function focusGridContent(): void {
@@ -63,9 +77,12 @@ export function useSpaceNavigation(browser: SpaceBrowser, clipboard: SpaceAction
 
     const navigation = {
         copySelection(): boolean {
-            if (!cards.value?.hasSelection || clipboard.processing) return false;
+            if (!cards.value?.hasSelection || clipboard.processing) {
+                return false;
+            }
 
             clipboard.copy(cards.value.selectedUids);
+
             return true;
         },
 
@@ -90,6 +107,7 @@ export function useSpaceNavigation(browser: SpaceBrowser, clipboard: SpaceAction
 
         openLocation(target: string, afterVisit?: () => void): void {
             pendingVisit = afterVisit ? { uid: target, focus: afterVisit } : undefined;
+
             browser.browse(target);
         },
     };
@@ -139,13 +157,20 @@ export function useSpaceNavigation(browser: SpaceBrowser, clipboard: SpaceAction
                 allowInControls: true,
                 stopPropagation: true,
                 repeat: true,
+
                 when() {
-                    if (!preview.isOpen || !canUseGridShortcuts()) return false;
+                    if (!preview.isOpen || !canUseGridShortcuts()) {
+                        return false;
+                    }
+
                     const file = preview.files[preview.index];
+
                     return file?.type === "video" || file?.type === "audio";
                 },
+
                 handler({ event }) {
                     if (!preview.currentUid) return;
+
                     window.webkit.messageHandlers.seekPreview.postMessage({
                         session: preview.session,
                         uid: preview.currentUid,
@@ -158,8 +183,10 @@ export function useSpaceNavigation(browser: SpaceBrowser, clipboard: SpaceAction
                 keys: ["space", "escape"],
                 allowInControls: true,
                 stopPropagation: true,
+
                 when: () => preview.isOpen && canUseGridShortcuts()
                     && !document.activeElement?.closest("button, a[href], [role=button]"),
+
                 handler() { preview.close(); },
             },
             {
@@ -223,6 +250,7 @@ export function useSpaceNavigation(browser: SpaceBrowser, clipboard: SpaceAction
                 id: "select-all-items",
                 keys: "mod+a",
                 allowInControls: true,
+
                 when: function () { return (!!cards.value && canUseGridShortcuts()); },
 
                 handler: function () { return (cards.value?.selectAll()); },

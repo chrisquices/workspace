@@ -16,27 +16,23 @@ const props = defineProps<{
     color: string
 }>();
 
-const emit = defineEmits<{ select: []; settings: [] }>();
+const emit = defineEmits<{ select: [], settings: [] }>();
+
 const tone = computed(() => `var(--${props.color}, ${props.color})`);
 </script>
 
 <template>
     <Card class="h-full overflow-hidden pt-0">
-        <button type="button" @click="emit('select')" class="absolute inset-0 focus-visible:ring-2 focus-visible:ring-inset">
+        <button type="button" class="absolute inset-0 focus-visible:ring-2 focus-visible:ring-inset" @click="emit('select')">
             <span class="sr-only">Open {{ props.name }}</span>
         </button>
 
         <CardHeader class="etched-surface pointer-events-none h-36 content-start bg-current/20" :style="{ color: tone }">
             <img v-if="props.bannerImageUrl" :src="props.bannerImageUrl" alt="" class="absolute inset-0 size-full object-cover">
-
             <CardAction class="pointer-events-auto relative">
-                <!-- Space settings -->
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    :aria-label="`Settings for ${props.name}`"
-                    @click.stop="emit('settings')">
+
+                <!-- Space Settings -->
+                <Button type="button" variant="ghost" size="icon-sm" :aria-label="`Settings for ${props.name}`" @click.stop="emit('settings')">
                     <Settings aria-hidden="true" />
                 </Button>
             </CardAction>
@@ -53,6 +49,7 @@ const tone = computed(() => `var(--${props.color}, ${props.color})`);
             <CardTitle>
                 <span class="truncate">{{ props.name }}</span>
             </CardTitle>
+
             <CardDescription v-if="props.description" class="line-clamp-2 wrap-anywhere text-xs">
                 {{ props.description }}
             </CardDescription>
@@ -60,9 +57,11 @@ const tone = computed(() => `var(--${props.color}, ${props.color})`);
 
         <CardFooter class="pointer-events-none mt-auto">
             <Badge as="span" variant="ghost" :style="{ color: tone }">
-                <span class="size-1.5 rounded-full bg-current"></span>
+                <span class="size-1.5 rounded-full bg-current" />
                 <span>{{ props.type }}</span>
             </Badge>
         </CardFooter>
     </Card>
 </template>
+
+<style></style>

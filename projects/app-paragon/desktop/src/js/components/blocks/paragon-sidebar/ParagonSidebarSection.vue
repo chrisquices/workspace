@@ -7,3 +7,5 @@ import { SidebarGroup } from "@/components/primitives/sidebar";
         <slot />
     </SidebarGroup>
 </template>
+
+<style></style>

@@ -10,6 +10,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ trigger: [] }>();
 </script>
+
 <template>
     <ActionControl
         ref="actionControl"
@@ -20,4 +21,5 @@ const emit = defineEmits<{ trigger: [] }>();
         <span>Move Up</span>
     </ActionControl>
 </template>
+
 <style></style>

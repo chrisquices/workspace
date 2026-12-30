@@ -29,7 +29,9 @@ defineSlots<{
 }>();
 
 // region --- Current file ---------------------------------------------------------------------------------------------
-const index = defineModel<number>({ required: true });
+const index = defineModel<number>({
+    required: true,
+});
 const file = computed(function () {
     return props.file;
 });
@@ -75,7 +77,9 @@ const previewDialog = computed(function () {
 
     return element instanceof HTMLElement ? element.closest<HTMLElement>("[data-slot=\"dialog-content\"]") : null;
 });
-const open = defineModel<boolean>("open", { required: true });
+const open = defineModel<boolean>("open", {
+    required: true,
+});
 
 useHotkeys({
     config: function () {
@@ -119,6 +123,7 @@ const previewActions = reactive({
 
         if (event.key === " ") {
             if (event.repeat) return;
+
             if (event.target instanceof Element && event.target.closest("button, a[href], [role=button]")) {
                 return;
             }
@@ -157,7 +162,7 @@ const previewActions = reactive({
                         <PreviewHeaderTitle :file-name="file?.name" aria-hidden="true" />
                         <PreviewHeaderActions>
 
-                            <!-- File details -->
+                            <!-- File Details -->
                             <ActionToggleDetails
                                 v-if="file"
                                 ref="actionToggleDetails"
@@ -165,8 +170,8 @@ const previewActions = reactive({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                :title="detailsToggleLabel"
                                 :tooltip="true"
+                                :title="detailsToggleLabel"
                                 :aria-controls="fileDetails.id"
                                 :aria-expanded="fileDetails.open"
                                 aria-keyshortcuts="I"
@@ -210,7 +215,11 @@ const previewActions = reactive({
                             <div ref="beforeControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                         </template>
 
-                        <PreviewPaginator :index="index" :count="props.count" @navigate="currentFile.navigate" />
+                        <PreviewPaginator
+                            :index="index"
+                            :count="props.count"
+                            @navigate="currentFile.navigate" />
+
                         <template #after>
                             <div ref="afterControlsTarget" class="min-w-0 max-w-full empty:hidden max-sm:overflow-x-auto" />
                         </template>

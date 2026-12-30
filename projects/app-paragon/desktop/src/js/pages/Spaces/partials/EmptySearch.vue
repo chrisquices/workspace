@@ -36,8 +36,8 @@ const emit = defineEmits<{
                 type="button"
                 variant="secondary"
                 size="default"
-                title="Clear Search"
                 :tooltip="false"
+                title="Clear Search"
                 @trigger="emit('clear')" />
 
             <!-- Clear Filters -->
@@ -48,8 +48,8 @@ const emit = defineEmits<{
                 type="button"
                 variant="secondary"
                 size="default"
-                title="Clear Filters"
                 :tooltip="false"
+                title="Clear Filters"
                 @trigger="emit('clear')" />
         </EmptyContent>
     </Empty>

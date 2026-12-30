@@ -35,9 +35,9 @@ const emit = defineEmits<{
             variant="secondary"
             size="icon"
             class="w-full"
-            title="Open Folder"
             :tooltip="true"
             :disabled="props.isTrash"
+            title="Open Folder"
             @trigger="emit('open', props.selectedFile)" />
 
         <!-- Open Preview -->
@@ -49,8 +49,8 @@ const emit = defineEmits<{
             variant="secondary"
             size="icon"
             class="w-full"
-            title="Open Preview"
             :tooltip="true"
+            title="Open Preview"
             @trigger="emit('open', props.selectedFile)" />
 
         <!-- Rename -->
@@ -61,8 +61,8 @@ const emit = defineEmits<{
             variant="secondary"
             size="icon"
             class="w-full"
-            title="Rename"
             :tooltip="true"
+            title="Rename"
             @trigger="emit('rename', props.selectedFile)" />
 
         <!-- Open in Paragon Agent -->
@@ -73,9 +73,9 @@ const emit = defineEmits<{
             variant="secondary"
             size="icon"
             class="w-full"
-            title="Open in Paragon Agent"
             :tooltip="true"
             disabled
+            title="Open in Paragon Agent"
             @trigger="emit('openInParagonAgent', props.selectedFile)" />
 
         <!-- Download -->
@@ -86,9 +86,9 @@ const emit = defineEmits<{
             variant="secondary"
             size="icon"
             class="w-full"
-            title="Download"
             :tooltip="true"
             disabled
+            title="Download"
             @trigger="emit('download', props.selectedFile)" />
 
         <!-- Delete -->
@@ -100,8 +100,8 @@ const emit = defineEmits<{
             variant="secondary"
             size="icon"
             class="w-full"
-            title="Delete"
             :tooltip="true"
+            title="Delete"
             @trigger="emit('delete')" />
 
         <!-- Delete Permanently -->
@@ -113,8 +113,8 @@ const emit = defineEmits<{
             variant="secondary"
             size="icon"
             class="w-full"
-            title="Delete Permanently"
             :tooltip="true"
+            title="Delete Permanently"
             @trigger="emit('delete')" />
     </div>
 </template>

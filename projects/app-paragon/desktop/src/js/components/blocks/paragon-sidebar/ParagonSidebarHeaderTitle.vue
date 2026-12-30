@@ -8,7 +8,9 @@ const props = defineProps<{
 </script>
 
 <template>
-    <SidebarHeaderTitle :icon="props.icon" class="flex-1 [&>h2]:flex-1">
+    <SidebarHeaderTitle class="flex-1 [&>h2]:flex-1" :icon="props.icon">
         <slot />
     </SidebarHeaderTitle>
 </template>
+
+<style></style>

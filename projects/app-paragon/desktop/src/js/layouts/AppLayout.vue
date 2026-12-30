@@ -12,16 +12,23 @@ import type { FolderEntry } from "@/types/bridge";
 // import { Avatar, AvatarFallback, AvatarImage } from "workspace-packages/ui/avatar";
 // import { Toast } from "workspace-packages/ui/toast";
 import { PreviewProvider, providePreview } from "@/components/blocks/preview";
-// import DialogNewSpace from "../pages/Spaces/partials/DialogNewSpace.vue";
 
-defineProps<{ home: boolean; spaces: FolderEntry[]; activeSpace?: string; busy: boolean }>();
-const emit = defineEmits<{ home: []; browse: [path: string[]] }>();
+// import DialogNewSpace from "../pages/Spaces/partials/DialogNewSpace.vue";
+const props = defineProps<{
+    home: boolean,
+    spaces: FolderEntry[],
+    activeSpace?: string,
+    busy: boolean
+}>();
+
+const emit = defineEmits<{ home: [], browse: [path: string[]] }>();
 
 // const dialogNewSpace = useTemplateRef<InstanceType<typeof DialogNewSpace>>("dialogNewSpace");
 providePreview();
 </script>
 
 <template>
+
     <!--
     <Toast position="top-center" />
     -->
@@ -31,16 +38,15 @@ providePreview();
             <SidebarContent class="justify-center">
                 <SidebarMenu class="gap-0 flex-row">
                     <SidebarMenuItem>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="default"
-                            class="brightness-50 duration-150 ease-in-out hover:brightness-100 aria-[current=page]:brightness-100 motion-reduce:transition-none"
-                            :aria-current="home ? 'page' : undefined" @click="emit('home')">
+                        <!-- Home -->
+                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="default" class="brightness-50 duration-150 ease-in-out hover:brightness-100 aria-[current=page]:brightness-100 motion-reduce:transition-none" :aria-current="home ? 'page' : undefined" @click="emit('home')">
                             <span>Home</span>
                         </Button>
                     </SidebarMenuItem>
+
                     <SidebarMenuItem>
-                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="default"
-                            class="brightness-50 duration-150 ease-in-out hover:brightness-100 aria-[current=page]:brightness-100 motion-reduce:transition-none"
-                            :aria-current="!home ? 'page' : undefined" :disabled="busy" @click="emit('browse', [])">
+                        <!-- Spaces -->
+                        <Button type="button" variant="ghost" variant-on-hover="ghost" size="default" class="brightness-50 duration-150 ease-in-out hover:brightness-100 aria-[current=page]:brightness-100 motion-reduce:transition-none" :disabled="busy" :aria-current="!home ? 'page' : undefined" @click="emit('browse', [])">
                             <span>Spaces</span>
                         </Button>
                     </SidebarMenuItem>
@@ -52,6 +58,7 @@ providePreview();
             <Sidebar size="icon" class="h-auto bg-transparent solid-surface-none noise-texture-none" collapsible="none" role="navigation" aria-label="Spaces">
                 <SidebarContent>
                     <SidebarMenu class="items-center gap-4 pb-4 pt-2.5">
+
                         <!--
                         <SidebarMenuItem v-for="entry in navigation.page.props.spaces" :key="entry.uid">
                             <SidebarMenuButton as-child size="icon" :tooltip="entry.name" :is-active="navigation.page.props.selectedSpace?.uid === entry.uid">
@@ -67,9 +74,7 @@ providePreview();
                         </SidebarMenuItem>
                         -->
                         <SidebarMenuItem v-for="space in spaces" :key="space.name">
-                            <SidebarMenuButton type="button" size="icon" :tooltip="space.name" :aria-label="space.name"
-                                :is-active="!home && activeSpace === space.name" :aria-current="!home && activeSpace === space.name ? 'location' : undefined"
-                                :disabled="busy" @click="emit('browse', [space.name])">
+                            <SidebarMenuButton type="button" size="icon" :tooltip="space.name" :is-active="!home && activeSpace === space.name" :disabled="busy" :aria-label="space.name" :aria-current="!home && activeSpace === space.name ? 'location' : undefined" @click="emit('browse', [space.name])">
                                 <Avatar :key="space.profileImageUrl ?? 'icon'" class="size-full rounded-md">
                                     <AvatarImage v-if="space.profileImageUrl" :src="space.profileImageUrl" alt="" />
                                     <AvatarFallback class="border-0 bg-transparent text-inherit">
@@ -78,11 +83,13 @@ providePreview();
                                 </Avatar>
                             </SidebarMenuButton>
                         </SidebarMenuItem>
+
                         <SidebarMenuItem>
-                            <SidebarMenuButton type="button" size="icon" tooltip="New Space" aria-label="New Space" :disabled="files.processing" @click="files.create('')">
+                            <SidebarMenuButton type="button" size="icon" tooltip="New Space" :disabled="files.processing" aria-label="New Space" @click="files.create('')">
                                 <Plus aria-hidden="true" />
                             </SidebarMenuButton>
                         </SidebarMenuItem>
+
                         <!--
                         <SidebarMenuItem>
                             <SidebarMenuButton type="button" size="icon" tooltip="New Space" aria-label="New Space" @click="dialogNewSpace?.show()">
@@ -99,7 +106,10 @@ providePreview();
             </main>
         </div>
     </SidebarProvider>
+
     <!--
     <DialogNewSpace ref="dialogNewSpace" key="dialog-new-space" />
     -->
 </template>
+
+<style></style>
