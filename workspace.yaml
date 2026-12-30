@@ -45,14 +45,6 @@ projects:
       help: ./projects/cli-hearsay/dist/hearsay --help
       describe: ./projects/cli-hearsay/dist/hearsay --describe
 
-  cli-hearsay-v2:
-    description: Offline English dictation and commands for macOS.
-    commands:
-      build: ./projects/cli-hearsay-v2/build.sh
-      run: ./projects/cli-hearsay-v2/dist/hearsay-v2
-      help: ./projects/cli-hearsay-v2/dist/hearsay-v2 --help
-      describe: ./projects/cli-hearsay-v2/dist/hearsay-v2 --describe
-
   cli-lookalike:
     description: Find duplicate files offline on Apple silicon.
     commands:

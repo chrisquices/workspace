@@ -6,7 +6,7 @@ import subprocess
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
-BUILD = Path.home() / "Library/Caches/cli-hearsay-v2"
+BUILD = Path.home() / "Library/Caches/cli-hearsay"
 DEPS = BUILD / "deps"
 MLX = DEPS / "mlx"
 SHERPA = DEPS / "sherpa-onnx-v2.0.4-osx-arm64-static-no-tts-lib"

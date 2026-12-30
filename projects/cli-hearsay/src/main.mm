@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
-#include "hearsay.hpp"
+#include "shared.hpp"
 #include <algorithm>
 #include "contract.hpp"
 #include <dlfcn.h>
@@ -93,9 +93,12 @@ static int startSession(const cli_contract::Input& input) {
         throw runtime_error("HearSay requires access to a Metal device.");
     writeResponse({{"event", "loading"}});
     auto run = loadRuntime();
-    Assets assets{asset("index"), asset("weights"), asset("silero"), asset("bge"), asset("ranker"),
-                  asset("vocab"), asset("phrases"), asset("zip.encoder"), asset("zip.decoder"),
-                  asset("zip.joiner"), asset("zip.tokens"), asset("zip.hints")};
+    Assets assets{asset("silero"), asset("bge"),
+                  asset("vocab"), asset("phrases"), asset("classifier"),
+                  asset("zip.encoder"), asset("zip.decoder"),
+                  asset("zip.joiner"), asset("zip.tokens"), asset("zip.hints"), asset("speaker"),
+                  asset("fullstop"), asset("fullstop.vocab"),
+                  asset("itn.tag"), asset("itn.write"), asset("speech.index"), asset("speech.weights"), asset("zip.vocab")};
     return run(input.values.dump(), assets, started, releaseFiles);
 }
 

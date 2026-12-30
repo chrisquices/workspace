@@ -3,14 +3,8 @@ metadata:
   title: HearSay
   description: Local English dictation, Mac commands and optional speech synthesis.
   long-description: |-
-    HearSay runs offline in one Apple silicon executable. A terminal or GUI controls the session with newline-delimited JSON. No global keyboard monitoring or background helper is needed.
-
-    With commands enabled, the English streaming Zipformer model tracks up to four possible transcripts as you speak. Sherpa-ONNX uses modified beam search from the first audio chunk. Only a final result can trigger an action. Whisper handles dictation, literal text and search queries. It also retries speech when the first transcript has no confident match.
-
-    For both voice and JSON commands, BGE-base-en-v1.5 compares the request against the embedded phrase catalog. MiniLM checks the closest match and any close alternatives. HearSay binds quantities, durations, literal text and named targets separately. Uncertain matches and unavailable actions execute nothing. Disabling commands releases Zipformer and both matching models. Qwen3-TTS loads only when you enable speech.
-
-    Edit the app names, websites, command examples and recognition hints in [commands.cpp](./src/core/commands.cpp). Run `./build.sh` after editing to regenerate the embedded phrase index and hints.
-  is-public-repo: true
+    HearSay transcribes speech locally with streaming Zipformer and detects speech with Silero. Whole phrases match the active app’s bindings first. For other wording, a classifier checks the BGE embedding for command intent before matching against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
+  is-public-repo: false
   tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
@@ -24,12 +18,10 @@ metadata:
   requirements:
     run:
       - Apple silicon Mac running macOS 14 or later
-      - About 4.04 GB for the executable and 400 MB of temporary space during startup with commands enabled
-      - Microphone permission for listening and Accessibility permission for dictation and keyboard control
+      - Microphone access for listening and Accessibility for keyboard control
     build:
-      - Xcode Command Line Tools, Python 3.11 or later and Internet access for initial downloads
-      - About 14 GB of free space
-  how-to-install: Run `./build.sh` from the project folder to create the standalone executable `dist/hearsay`.
+      - Xcode Command Line Tools, Python 3.11 or later and internet access for first-time dependencies
+  how-to-install: Run ./build.sh in the project directory.
 
 commands:
   build:
@@ -37,24 +29,22 @@ commands:
     command: ./build.sh
   run:
     description: |-
-      **Session commands**
+      Supply all common flags in order, then the settings for enabled features. Wait for ready, then send one JSON object per line. Keep stdin open while waiting for results.
 
-      Supply all five shared flags in order, then every flag for each enabled capability. Use `none` explicitly for an unused speech path. Wait for `ready`, then send one JSON object per line on stdin. Each stdout line contains a `result` or an `error` with an ID and message. EOF closes the session. Keep stdin open while waiting for asynchronous results.
-
-      - `{"op":"mic-input-start"}` starts listening. `{"op":"mic-input-stop"}` stops capture. Speech produces `transcript_partial` and `transcript_final`. Only a final transcript can trigger a command. Unrecognized speech executes nothing.
-      - With diagnostics enabled, `transcriber` identifies the model that returned each transcript. Command events report `matching_ms`. Their `diagnostics` include the embedding query, candidate phrases, BGE similarity, MiniLM relevance and model timings. Similarity and relevance are not probabilities of success. `zipformer_ms` totals streaming decoder work so far, including work done while you spoke. On a final transcript, `elapsed_ms` measures time since the end of speech was detected, including queue time and matching. It excludes the silence interval and command execution.
-      - `{"op":"configure","enable-commands":true,"commands-silence-ms":256}` updates a running session. Enabling a capability requires all its settings in the same request. Other active settings retain their explicit values. Wait for `configured` or an error before sending another change. Use the launch flag names without leading dashes. Set either speech path to `"none"` to clear it. Disabling speech releases synthesis resources.
-      - `{"op":"configure","commands-silence-ms":256,"mic-input-silence-ms":400}` sets the silence thresholds for command mode and ordinary transcription or dictation. Each utterance uses the mode and settings in effect when speech starts. The detector checks silence every 32 ms.
-      - `{"op":"commands-list"}` lists command groups, phrases, bindings and website aliases. `{"op":"commands-match","text":"new tab"}` recognizes without acting. `{"op":"commands-execute","text":"new tab"}` performs a match. Application commands depend on the focused app. Shortcuts assume standard macOS bindings.
-      - Say a listed app name or alias on its own, such as “Terminal”, “Safari” or “Brave”, to open or focus it. “Spotlight” toggles Spotlight. “Screenshot” captures the screen and “open Screenshot” launches the app. Say “tab” to open a new tab in a supported browser, terminal or Finder. “Press Tab” sends the Tab key.
-      - In a browser, “close five tabs” and “close tab five times” both request five closes. “Close all tabs” closes the current browser window and its tabs. Other windows stay open.
-      - “Chrome” on its own opens Chromium if Google Chrome is missing and Chromium is installed. “Google Chrome” and “Chromium” always select the named browser.
-      - `{"op":"commands-cancel"}` stops ongoing actions and returns `commands_cancelled`. Say “auto scroll down for two minutes”, “faster”, “reverse”, “pause”, “resume” or “stop”. Scrolling follows keyboard focus. Without a duration it continues until stopped.
-      - Say “open TikTok in Brave Browser” to choose a browser. Without a browser name HearSay uses the focused browser or your default. Say “again”, “two more” or “undo that” for supported actions in the same session.
-      - `{"op":"dictation-start"}` and `{"op":"dictation-stop"}` enter and leave dictation. While listening, say “Enter Dictation” or “Exit Dictation” as separate utterances. Dictation suspends speech playback and ordinary command recognition. Stable words are inserted in the focused field. Silence ends the mode automatically.
+      - `{"op":"mic-input-vocabulary","words":["Alcides","Lumi","HearSay","Chromium","Superlint"]}` replaces session hints for commands and dictation starting with the next utterance. Use English words or phrases. Send an empty list to clear. Unsupported entries reject the whole update. `mic_input_vocabulary_updated` confirms acceptance. Hints influence recognition without forcing spelling or capitalization.
+      - `{"op":"mic-input-start"}` loads the microphone models on first use and listens. `{"op":"mic-input-stop"}` stops listening and keeps them warm.
+      - Say “Enter Dictation” or send `{"op":"dictation-start"}` to begin typing. JSON start opens the microphone if needed. Say “Exit Dictation” or send `{"op":"dictation-stop"}` to stop and discard pending words. During dictation, say “Submit Dictation” alone or send `{"op":"dictation-submit"}` to finish, exit and press Return if the same field still has focus. `dictation_submitted` reports dispatch.
+      - `dictation_started` and `dictation_stopped` report `dictating` and `commands-active`. Each `dictation_updated` reports newly dispatched text and whether the turn is final. English number normalization formats amounts, times, dates and percentages before FullStop MLX Q8 restores punctuation and capitalization. Dictation holds a possible number and the following words until the utterance ends. Transcripts remain raw. Stable words stay typed through revisions. Delivery is `confirmed` when Accessibility reports the expected text and caret, `dispatched` when delivery cannot be verified, or `failed` with a reason and message when typing fails. No text is retried. An empty final update reports `none`.
+      - `{"op":"commands-list"}` lists phrases and bindings. `{"op":"commands-test-without-execution","text":"new tab"}` matches without acting. `{"op":"commands-execute","text":"new tab"}` runs the match in the focused application.
+      - `command_succeeded` confirms an observed outcome. `command_dispatched` means the action was sent but its outcome is unknown. `command_failed` includes a machine-readable `reason` and a displayable `message`. Unmatched input emits `command_unrecognized`. Interrupted operations emit `command_cancelled`.
+      - `{"op":"commands-cancel"}` cancels active actions. Say “again”, “undo that” or “stop” for supported commands.
+      - `{"op":"configure","enable-commands":false}` disables commands. Use launch names without dashes. Include the corresponding timing setting when enabling a feature.
+      - With verification disabled, send `{"op":"speaker-verification-enroll-start"}`. Read the optional passage or speak naturally. Progress counts detected speech toward 20 seconds. No recording is saved.
+      - Send `{"op":"speaker-verification-enroll-stop","speaker-verification-reference":"/absolute/path/speaker.bin"}` to save the embedding to a new file, or `{"op":"speaker-verification-enroll-cancel"}` to discard it.
+      - Enable with `{"op":"configure","enable-speaker-verification":true,"speaker-verification-reference":"/absolute/path/speaker.bin","speaker-verification-similarity-threshold":0.6}`. The threshold is an example. Verified microphone input waits for the final transcript before typing or executing. Rejected turns emit `speaker_rejected`. JSON commands are independent of voice verification.
       - `{"op":"speech-speak","text":"Hello"}` speaks a reply of 1–8192 UTF-8 bytes. To stream phrases supply the same positive `turn` with each phrase and close it with `{"op":"speech-finish","turn":1}`. Wait for `playback_finished` for the optional saved `audio_path`.
-      - `{"op":"speech-interrupt"}` cancels playback. Speaking also interrupts playback.
-      - `{"op":"status"}` returns configuration and session state. `{"op":"quit"}` ends the session.
+      - `{"op":"speech-interrupt"}` stops generation and playback. Speaking into the microphone, dictation and enrollment also interrupt replies.
+      - `{"op":"status"}` returns state. `{"op":"quit"}` ends the session.
     command: ./dist/hearsay
   help:
     description: Show usage and exit.
@@ -64,51 +54,34 @@ commands:
     command: ./dist/hearsay --describe
 
 examples:
-  - title: Start an English transcription session
+  - title: Listen for commands after microphone activation
     command: run
     check-session: true
     arguments:
-      enable-commands: false
-      enable-dictation: false
-      enable-speech: false
-      enable-diagnostics: false
-      mic-input-silence-ms: 400
-  - title: Enable desktop commands and dictation without speech synthesis
-    command: run
-    arguments:
       enable-commands: true
       enable-dictation: true
+      enable-speaker-verification: false
       enable-speech: false
       enable-diagnostics: true
       mic-input-silence-ms: 400
-      commands-silence-ms: 256
+      commands-silence-ms: 192
       dictation-timeout-seconds: 60
-  - title: Use all capabilities with diagnostics and a reference voice
-    command: run
-    arguments:
-      enable-commands: true
-      enable-dictation: true
-      enable-speech: true
-      enable-diagnostics: true
-      mic-input-silence-ms: 400
-      commands-silence-ms: 256
-      dictation-timeout-seconds: 60
-      speech-temperature: 0
-      speech-voice-reference: voice.wav
-      speech-save-audio: ./replies
 
 options:
   - name: enable-commands
-    description: Recognize and perform local Mac commands.
+    description: Match and execute commands. Dictation temporarily suspends execution.
     type: boolean
   - name: enable-dictation
-    description: Allow dictation mode and its two spoken activation phrases.
+    description: Allow spoken and JSON dictation controls.
+    type: boolean
+  - name: enable-speaker-verification
+    description: Verify microphone speech before command execution or dictation.
     type: boolean
   - name: enable-speech
     description: Load Qwen3-TTS for spoken replies.
     type: boolean
   - name: enable-diagnostics
-    description: Include timing, memory and match diagnostics.
+    description: Include timing, memory and matching details in events.
     type: boolean
   - name: mic-input-silence-ms
     description: Milliseconds of silence that end a turn in dictation or transcription-only mode.
@@ -129,6 +102,16 @@ options:
         type: integer
         minimum: 1
         maximum: 2147483647
+  - when-enable-speaker-verification: true
+    options:
+      - name: speaker-verification-reference
+        description: Path to the enrolled speaker embedding.
+        type: file-path
+      - name: speaker-verification-similarity-threshold
+        description: Minimum cosine similarity for accepting an utterance.
+        type: number
+        minimum: 0
+        maximum: 1
   - when-enable-speech: true
     options:
       - name: speech-temperature
