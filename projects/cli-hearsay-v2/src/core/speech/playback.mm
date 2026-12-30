@@ -89,6 +89,7 @@ Playback::Playback(AudioIO& io,std::function<void(Json)> report,std::function<vo
     : audio(io),emit(std::move(report)),error(std::move(fail)) {
     audio.played=[this] {
         if (!reply) return;
+        if (!reply->outputOnly) track(Output::played,{});
         reply->slots->release();
         checkPlayback();
     };
@@ -133,6 +134,7 @@ void Playback::interrupt() {
     reply->token->requested=true;
     reply->slots->release();
     audio.interrupt();
+    if (!reply->outputOnly) track(Output::interrupted,{});
     if (reply->outputOnly) audio.close();
     emit({{"event","interrupted"},{"turn",reply->turn}});
     reply.reset();
@@ -166,6 +168,7 @@ void Playback::receiveAudio(Token token,std::shared_ptr<Audio> part) {
     if (token->requested) return;
     try {
         audio.play(*part);
+        if (!reply->outputOnly) track(Output::queued,part);
         reply->frames+=part->size();
         if (!reply->speaking) {
             reply->speaking=true;

@@ -666,6 +666,7 @@ class Session {
             emit({{"event","speaker_verification_enrollment_cancelled"}});
         }
         audio.close();
+        inference.submit(^{ if (detector) detector->clearPlayback(); });
         resetUtterance();
         if (notify) state("idle");
     }
@@ -809,6 +810,16 @@ public:
     void launch() {
         interruptSignal = onSignal(SIGINT);
         terminateSignal = onSignal(SIGTERM);
+        // Keep playback references in the same FIFO as captured mic frames.
+        playback.track=[this](Playback::Output event,std::shared_ptr<Audio> part) {
+            inference.submit(^{
+                switch (event) {
+                    case Playback::Output::queued: detector->queued(*part); break;
+                    case Playback::Output::played: detector->played(); break;
+                    case Playback::Output::interrupted: detector->interrupted(); break;
+                }
+            });
+        };
         audio.frame = [this](Detector::Frame frame) { microphone(frame); };
         audio.failed = [this](const string& message) { audioFailure(message); };
         inference.submit(^{

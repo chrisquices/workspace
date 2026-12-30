@@ -245,7 +245,11 @@ public:
     explicit Detector(Bytes model);
     ~Detector();
     void reset();
-    Action process(const Frame& frame, int silenceMs);
+    Action process(Frame frame, int silenceMs);
+    void queued(std::span<const float> samples);
+    void played();
+    void interrupted();
+    void clearPlayback();
     bool speechFrame() const { return active && quiet==0; }
     bool recording() const { return active; }
     std::span<const float> samples() const { return audio; }
@@ -254,6 +258,10 @@ public:
 private:
     class Silero;
     std::unique_ptr<Silero> vad;
+    std::deque<vector<float>> upcoming, recent;
+    Frame previous{};
+    int tail=0;
+    bool matches(const Frame& frame) const;
     std::deque<Frame> history;
     vector<float> audio;
     int64_t quiet = 0;
@@ -373,6 +381,8 @@ class Playback {
     void receiveAudio(std::shared_ptr<Cancel> token, std::shared_ptr<Audio> part);
 
 public:
+    enum class Output { queued, played, interrupted };
+    std::function<void(Output,std::shared_ptr<Audio>)> track;
     Playback(AudioIO&,std::function<void(Json)>,std::function<void(string,int64_t)>);
     ~Playback();
     bool active() const { return bool(reply); }

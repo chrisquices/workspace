@@ -112,7 +112,77 @@ void Detector::reset() {
     noise=.0005f;
 }
 
-Detector::Action Detector::process(const Frame& frame,int silenceMs) {
+void Detector::queued(std::span<const float> samples) {
+    // The speaker clock runs at 24 kHz. The comparison copy is at 16 kHz.
+    auto& part = upcoming.emplace_back();
+    part.reserve(samples.size() * 2 / 3);
+    for (size_t i = 0; i + 2 < samples.size(); i += 3) {
+        part.push_back(samples[i]);
+        part.push_back((samples[i + 1] + samples[i + 2]) * 0.5f);
+    }
+}
+
+void Detector::played() {
+    if (upcoming.empty()) return;
+    recent.push_back(std::move(upcoming.front()));
+    upcoming.pop_front();
+    if (recent.size() > 2) recent.pop_front();
+    tail = 8;
+}
+
+void Detector::interrupted() {
+    if (!upcoming.empty()) played();
+    upcoming.clear();
+}
+
+// Look for speaker leakage at different delays, both as recorded and
+// with consonants emphasized. Only compare buffers near the playback head.
+bool Detector::matches(const Frame& frame) const {
+    std::vector<float> ref;
+    auto append = [&](const auto& part) { ref.insert(ref.end(), part.begin(), part.end()); };
+    for (auto& part : recent) append(part);
+    for (size_t i = 0; i < std::min<size_t>(2, upcoming.size()); ++i) append(upcoming[i]);
+    if (ref.size() < 1024) return false;
+    std::array<float, 1024> mic;
+    std::copy(previous.begin(), previous.end(), mic.begin());
+    std::copy(frame.begin(), frame.end(), mic.begin() + previous.size());
+    constexpr int width = 1023;
+    int n = int(ref.size()) - width;
+    std::vector<float> x(ref.size() + 8), dots(n);
+    std::array<float, width> y;
+    for (float emphasis : {0.9f, 0.f}) {
+        for (size_t i = 1; i < ref.size(); ++i) x[i - 1] = ref[i] - emphasis * ref[i - 1];
+        for (int i = 0; i < width; ++i) y[i] = mic[i + 1] - emphasis * mic[i];
+        vDSP_conv(x.data(), 1, y.data(), 1, dots.data(), 1, n, width);
+        float level;
+        vDSP_svesq(y.data(), 1, &level, width);
+        double energy = 0;
+        for (int i = 0; i < width; ++i) energy += x[i] * x[i];
+        float threshold = emphasis ? 0.60f : 0.75f;
+        for (int i = 0; i < n; ++i) {
+            if (dots[i] * dots[i] > threshold * threshold * (energy * level + 1e-12)) return true;
+            energy += double(x[i + width] * x[i + width]) - double(x[i] * x[i]);
+        }
+    }
+    return false;
+}
+
+void Detector::clearPlayback() {
+    upcoming.clear();
+    recent.clear();
+    previous.fill(0);
+    tail=0;
+}
+
+Detector::Action Detector::process(Frame frame,int silenceMs) {
+    // Match before Silero and pre-roll so leaked words never enter Zipformer.
+    bool playback=!upcoming.empty() || tail>0;
+    if (playback) {
+        bool echo=!active && matches(frame);
+        previous=frame;
+        if (echo) frame.fill(0);
+        if (upcoming.empty() && --tail==0) clearPlayback();
+    }
     mx::StreamContext cpu(mx::Device::cpu);
     float p=vad->score(frame);
     if (active) {
@@ -128,7 +198,7 @@ Detector::Action Detector::process(const Frame& frame,int silenceMs) {
     history.push_back(frame);
     if (history.size()>8+onset) history.pop_front();
     float level=frameLevel(frame);
-    if (p<.2f) noise+=.04f*(std::min(level,.004f)-noise);
+    if (!playback && p<.2f) noise+=.04f*(std::min(level,.004f)-noise);
     voiced=level>=std::max(.001f,noise*2.5f) && p>=.62f ? voiced+1 : 0;
     if (voiced<onset) return Action::none;
     active=true;
