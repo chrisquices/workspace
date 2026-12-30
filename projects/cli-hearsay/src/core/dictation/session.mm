@@ -6,7 +6,7 @@
 namespace hearsay {
 Dictation::Dictation(int seconds,std::function<void()> expire) : destination(TextTarget::current(frontmost())) {
     timer=dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER,0,0,dispatch_get_main_queue());
-    dispatch_source_set_event_handler(timer,^{ if (quietSince) expire(); });
+    dispatch_source_set_event_handler(timer,^{ @autoreleasepool { if (quietSince) expire(); } });
     dispatch_resume(timer);
     silence(seconds);
 }

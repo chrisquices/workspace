@@ -62,7 +62,7 @@ class Detector::Silero {
 
 public:
     explicit Silero(Bytes data) : Silero(load(data)) {
-        score(Frame{});
+        @autoreleasepool { score(Frame{}); }
         reset();
     }
     void reset() {

@@ -148,16 +148,6 @@ bool appInstalled(const string& name);
 void requireAccessibility();
 
 using Verification = std::function<bool()>;
-struct TextTarget {
-    Focus focus;
-    id field=nullptr;
-    static TextTarget current(const Focus&);
-    bool sameField(const TextTarget&) const;
-    void insert(const string&) const;
-    Verification type(const string&) const;
-    void pressReturn() const;
-};
-
 class NumberFormatter {
     class Impl;
     std::unique_ptr<Impl> impl;
@@ -187,6 +177,17 @@ public:
     string format(const string& text) const;
 };
 
+#ifdef __OBJC__
+struct TextTarget {
+    Focus focus;
+    id field=nullptr;
+    static TextTarget current(const Focus&);
+    bool sameField(const TextTarget&) const;
+    void insert(const string&) const;
+    Verification type(const string&) const;
+    void pressReturn() const;
+};
+
 // Main queue only. The input stream and decoder stay alive across mode switches.
 class Dictation {
     dispatch_source_t timer;
@@ -209,6 +210,7 @@ public:
     string update(const string& text,bool final,Verification& check);
     static bool phrase(const string& text,const string& expected);
 };
+#endif
 
 // One controller per session, confined to the main dispatch queue.
 class Desktop {

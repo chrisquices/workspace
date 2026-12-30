@@ -139,7 +139,7 @@ def pack(directory: Path, model: str):
         "qwen": "mlx-community/Qwen3-TTS-12Hz-0.6B-Base-bf16/resolve/1eccf1cb2519b5a4e8a95b5f0544f3303568164f",
         "whisper": "mlx-community/whisper-large-v3-turbo-asr-8bit/resolve/f0fca477e0a885ef4a61088d6cbbc8fc25e53268",
     }[model]
-    manifest = ROOT / f"src/models/{model}.sha256"
+    manifest = ROOT / f"src/models/{model}/{model}.sha256"
     directory = directory / model
     directory.mkdir(exist_ok=True)
     stamp = directory / "speech.sha256"

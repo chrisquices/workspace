@@ -156,7 +156,7 @@ void Semantic::buildIndex(Bytes bge, Bytes vocab, const string& destination) {
         if (def.phrases.empty()) throw std::runtime_error("No examples for "+def.action.id);
         for (const auto& example:def.phrases) {
             auto [row,inserted]=embeddings.try_emplace(tokenizer.encode(normalize(example)));
-            if (inserted) row->second=encoder.embed(row->first);
+            if (inserted) @autoreleasepool { row->second=encoder.embed(row->first); }
             const auto& embedding=row->second;
             out.write(reinterpret_cast<const char*>(embedding.data()),sizeof(embedding));
         }
