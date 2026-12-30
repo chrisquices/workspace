@@ -11,6 +11,8 @@ import tempfile
 from download_dependencies import BUILD, FST_HEADERS, MLX, ROOT, SHERPA, dependencies, digest
 from package_executable import package
 import sentencepiece
+from download_dependencies import LAME, mp3_encoder
+import speech_weights
 from generate_contract import generate
 
 SRC = ROOT / "src"
@@ -47,7 +49,7 @@ def fingerprint(*parts):
 
 def compile_sources(folder):
     generate(folder)
-    includes = ["-I", SRC / "core", "-isystem", BUILD / "packages/nlohmann_json/include"]
+    includes = ["-isystem", LAME / "include", "-I", SRC / "core", "-isystem", BUILD / "packages/nlohmann_json/include"]
     headers = sorted(SRC.rglob("*.hpp"))
     common = fingerprint(CXX, includes, subprocess.check_output(["clang++", "--version"]),
                          subprocess.check_output(["xcrun", "--show-sdk-path"]),
@@ -85,7 +87,7 @@ def compile_sources(folder):
     engine = folder / "engine.dylib"
     decoder = [lib for lib in sorted((SHERPA / "lib").glob("*.a"))
                if lib.name not in ("libsherpa-onnx-cxx-api.a", "libsherpa-onnx-portaudio_static.a")]
-    link(engine, [*objects, *decoder],
+    link(engine, [*objects, *decoder, LAME / "libmp3lame/.libs/libmp3lame.a"],
          ["-dynamiclib", "-L", MLX / "lib", "-lmlx", "-Wl,-rpath,@loader_path",
           "-Wl,-install_name,@rpath/engine.dylib", "-Wl,-dead_strip"],
          ["Foundation", "AVFoundation", "AVFAudio", "AudioToolbox", "CoreML",
@@ -152,6 +154,8 @@ def build():
         raise SystemExit("Build on Apple silicon with Xcode Command Line Tools installed.")
     print("Verifying downloads", flush=True)
     dependencies()
+    mp3_encoder()
+    speech_weights.prepare(CACHE)
     output = ROOT / "dist/hearsay-v2"
     output.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
@@ -165,6 +169,8 @@ def build():
         result = folder / "hearsay-v2"
         package(host, result, {
             "engine.dylib": engine,
+            "speech.index": CACHE / "index",
+            "speech.weights": CACHE / "weights",
             "libmlx.dylib": MLX / "lib/libmlx.dylib",
             "mlx.metallib": MLX / "lib/mlx.metallib",
             "itn.tag": MODELS / "english-itn/tagger.fst",

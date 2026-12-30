@@ -83,6 +83,8 @@ Supply all common flags in order, then the settings for enabled features. Wait f
 - With verification disabled, send `{"op":"speaker-verification-enroll-start"}`. Read the optional passage or speak naturally. Progress counts detected speech toward 20 seconds. No recording is saved.
 - Send `{"op":"speaker-verification-enroll-stop","speaker-verification-reference":"/absolute/path/speaker.bin"}` to save the embedding to a new file, or `{"op":"speaker-verification-enroll-cancel"}` to discard it.
 - Enable with `{"op":"configure","enable-speaker-verification":true,"speaker-verification-reference":"/absolute/path/speaker.bin","speaker-verification-similarity-threshold":0.6}`. The threshold is an example. Verified microphone input waits for the final transcript before typing or executing. Rejected turns emit `speaker_rejected`. JSON commands are independent of voice verification.
+- `{"op":"speech-speak","text":"Hello"}` speaks a reply of 1–8192 UTF-8 bytes. To stream phrases supply the same positive `turn` with each phrase and close it with `{"op":"speech-finish","turn":1}`. Wait for `playback_finished` for the optional saved `audio_path`.
+- `{"op":"speech-interrupt"}` stops generation and playback. Speaking into the microphone, dictation and enrollment also interrupt replies.
 - `{"op":"status"}` returns state. `{"op":"quit"}` ends the session.
 
 ```bash
@@ -109,6 +111,7 @@ Print the CLI contract as JSON.
 - `--enable-commands` (boolean) — Match and execute commands. Dictation temporarily suspends execution.
 - `--enable-dictation` (boolean) — Allow spoken and JSON dictation controls.
 - `--enable-speaker-verification` (boolean) — Verify microphone speech before command execution or dictation.
+- `--enable-speech` (boolean) — Load Qwen3-TTS for spoken replies.
 - `--enable-diagnostics` (boolean) — Include timing, memory and matching details in events.
 - `--mic-input-silence-ms` (integer) — Milliseconds of silence that end a turn in dictation or transcription-only mode.
 
@@ -136,6 +139,15 @@ Print the CLI contract as JSON.
 
 </details>
 
+<details>
+<summary><strong>--enable-speech true</strong></summary>
+
+- `--speech-temperature` (number) — Synthesis sampling temperature from 0 to 1.5.
+- `--speech-voice-reference` (file-path) — Supply an MP3 or WAV file for voice cloning (first 60 seconds) or none for unconditioned speech.
+- `--speech-save-audio` (directory-path) — Supply a directory for completed MP3 replies or none to disable saving.
+
+</details>
+
 ### 4.3 Examples
 
 <details>
@@ -146,6 +158,7 @@ Print the CLI contract as JSON.
     --enable-commands true \
     --enable-dictation true \
     --enable-speaker-verification false \
+    --enable-speech false \
     --enable-diagnostics true \
     --mic-input-silence-ms 400 \
     --commands-silence-ms 192 \

@@ -1,5 +1,6 @@
 """Fetch and verify the exact native runtime, headers."""
 import hashlib
+import os
 from pathlib import Path
 import subprocess
 from zipfile import ZipFile
@@ -68,3 +69,22 @@ def dependencies():
 
     command_decoder()
     normalization_headers()
+
+LAME = DEPS / "lame-3.100"
+
+def mp3_encoder():
+    archive = DEPS / "lame.tar.gz"
+    download("https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz", archive,
+             "ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e")
+    if (LAME / "libmp3lame/.libs/libmp3lame.a").is_file():
+        return
+    subprocess.run(["tar", "-xzf", archive, "-C", DEPS], check=True)
+    # libtool's macOS probe uses sysctl, which can be blocked in build sandboxes.
+    env = dict(os.environ, CC="clang", CFLAGS="-O3 -arch arm64 -mmacosx-version-min=14.0",
+               lt_cv_sys_max_cmd_len=str(os.sysconf("SC_ARG_MAX") * 3 // 4))
+    subprocess.run(["./configure", "--build=aarch64-apple-darwin", "--disable-shared",
+                    "--enable-static", "--disable-frontend", "--disable-decoder",
+                    "--disable-gtktest", "--disable-dependency-tracking"],
+                   cwd=LAME, env=env, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["make", "-C", "libmp3lame", "-j4"], cwd=LAME, env=env,
+                   check=True, stdout=subprocess.DEVNULL)

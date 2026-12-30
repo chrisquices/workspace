@@ -41,6 +41,8 @@ commands:
       - With verification disabled, send `{"op":"speaker-verification-enroll-start"}`. Read the optional passage or speak naturally. Progress counts detected speech toward 20 seconds. No recording is saved.
       - Send `{"op":"speaker-verification-enroll-stop","speaker-verification-reference":"/absolute/path/speaker.bin"}` to save the embedding to a new file, or `{"op":"speaker-verification-enroll-cancel"}` to discard it.
       - Enable with `{"op":"configure","enable-speaker-verification":true,"speaker-verification-reference":"/absolute/path/speaker.bin","speaker-verification-similarity-threshold":0.6}`. The threshold is an example. Verified microphone input waits for the final transcript before typing or executing. Rejected turns emit `speaker_rejected`. JSON commands are independent of voice verification.
+      - `{"op":"speech-speak","text":"Hello"}` speaks a reply of 1–8192 UTF-8 bytes. To stream phrases supply the same positive `turn` with each phrase and close it with `{"op":"speech-finish","turn":1}`. Wait for `playback_finished` for the optional saved `audio_path`.
+      - `{"op":"speech-interrupt"}` stops generation and playback. Speaking into the microphone, dictation and enrollment also interrupt replies.
       - `{"op":"status"}` returns state. `{"op":"quit"}` ends the session.
     command: ./dist/hearsay-v2
   help:
@@ -58,6 +60,7 @@ examples:
       enable-commands: true
       enable-dictation: true
       enable-speaker-verification: false
+      enable-speech: false
       enable-diagnostics: true
       mic-input-silence-ms: 400
       commands-silence-ms: 192
@@ -72,6 +75,9 @@ options:
     type: boolean
   - name: enable-speaker-verification
     description: Verify microphone speech before command execution or dictation.
+    type: boolean
+  - name: enable-speech
+    description: Load Qwen3-TTS for spoken replies.
     type: boolean
   - name: enable-diagnostics
     description: Include timing, memory and matching details in events.
@@ -105,3 +111,16 @@ options:
         type: number
         minimum: 0
         maximum: 1
+  - when-enable-speech: true
+    options:
+      - name: speech-temperature
+        description: Synthesis sampling temperature from 0 to 1.5.
+        type: number
+        minimum: 0
+        maximum: 1.5
+      - name: speech-voice-reference
+        description: Supply an MP3 or WAV file for voice cloning (first 60 seconds) or none for unconditioned speech.
+        type: file-path
+      - name: speech-save-audio
+        description: Supply a directory for completed MP3 replies or none to disable saving.
+        type: directory-path

@@ -13,6 +13,12 @@ struct AudioIO::Capture {
     struct Ring;
     AudioIO& owner;
     explicit Capture(AudioIO& parent) : owner(parent) {}
+    AVAudioPlayerNode *player = nil;
+    AVAudioFormat *output = nil;
+    uint64_t generation = 0;
+    size_t pending = 0;
+    void play(std::span<const float> data);
+    void interrupt();
     AVAudioEngine *engine = nil;
     AVAudioConverter *converter = nil;
     AVAudioPCMBuffer *pcm = nil;
@@ -23,9 +29,9 @@ struct AudioIO::Capture {
     size_t filled = 0;
     uint64_t graph = 0;
     Detector::Frame samples{};
-    void configure(bool enableProcessing);
+    void configure(bool microphone, bool enableProcessing);
     void capture(Ring& ring);
-    void open();
+    void open(bool microphone);
     void close();
 };
 
@@ -90,12 +96,12 @@ void AudioIO::Capture::capture(Ring& ring) {
     }
 }
 
-void AudioIO::Capture::configure(bool enableProcessing) {
+void AudioIO::Capture::configure(bool microphone, bool enableProcessing) {
     engine = [[AVAudioEngine alloc] init];
     uint64_t current = graph;
     AVAudioFormat *mono = nil;
     NSError *error = nil;
-    {
+    if (microphone) {
         auto input = engine.inputNode;
         auto device = [input inputFormatForBus:0];
         if (!device.channelCount || !device.sampleRate) throw runtime_error("No microphone available");
@@ -138,6 +144,13 @@ void AudioIO::Capture::configure(bool enableProcessing) {
         [engine connect:input to:sink format:enableProcessing ? mono : hardware];
     }
     auto mixer = engine.mainMixerNode;
+    auto speakers = [engine.outputNode outputFormatForBus:0];
+    if (speakers.sampleRate > 0 && speakers.channelCount) {
+        player = [[AVAudioPlayerNode alloc] init];
+        output = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:24000 channels:1];
+        [engine attachNode:player];
+        [engine connect:player to:mixer format:output];
+    } else if (!microphone) throw runtime_error("No playback device available");
     // VoiceProcessingIO requires identical client formats in both directions.
     if (enableProcessing) [engine connect:mixer to:engine.outputNode format:mono];
     if (![engine startAndReturnError:&error])
@@ -153,12 +166,14 @@ void AudioIO::Capture::configure(bool enableProcessing) {
         }];
 }
 
-void AudioIO::Capture::open() {
+void AudioIO::Capture::open(bool microphone) {
+    if (!microphone && engine.running) return;
     close();
     for (bool processingEnabled : {true, false}) {
+        if (processingEnabled && !microphone) continue;
         try {
             @try {
-                configure(processingEnabled);
+                configure(microphone, processingEnabled);
                 return;
             } @catch (NSException *exception) {
                 throw runtime_error(exception.reason.UTF8String ?: "Cannot configure audio");
@@ -172,25 +187,59 @@ void AudioIO::Capture::open() {
     }
 }
 
+void AudioIO::Capture::play(std::span<const float> data) {
+    if (!player || !engine.running) throw runtime_error("Audio device is unavailable");
+    auto pcm = [[AVAudioPCMBuffer alloc] initWithPCMFormat:output frameCapacity:AVAudioFrameCount(data.size())];
+    if (!pcm) throw runtime_error("Cannot allocate a playback buffer");
+    pcm.frameLength = AVAudioFrameCount(data.size());
+    std::copy(data.begin(), data.end(), pcm.floatChannelData[0]);
+    uint64_t current = generation;
+    ++pending;
+    @try {
+        [player scheduleBuffer:pcm completionCallbackType:AVAudioPlayerNodeCompletionDataPlayedBack
+             completionHandler:^(AVAudioPlayerNodeCompletionCallbackType) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (generation == current) {
+                        --pending;
+                        owner.played();
+                    }
+                });
+            }];
+        if (!player.playing) [player play];
+    } @catch (NSException *exception) {
+        throw runtime_error(exception.reason.UTF8String ?: "Cannot start playback");
+    }
+}
+
+void AudioIO::Capture::interrupt() {
+    ++generation;
+    pending = 0;
+    [player stop];
+}
+
 void AudioIO::Capture::close() {
     ++graph;
     if (observer) [NSNotificationCenter.defaultCenter removeObserver:observer];
     observer = nil;
+    interrupt();
     [engine stop];
     if (source) dispatch_source_cancel(source);
     source = nullptr;
+    player = nil;
     engine = nil;
+    pcm = buffer = nil;
+    output = nil;
     converter = nil;
-    pcm = nil;
-    buffer = nil;
     processing = false;
     filled = 0;
 }
 
-
 AudioIO::AudioIO() : capture(std::make_unique<Capture>(*this)) {}
 AudioIO::~AudioIO() { close(); }
-void AudioIO::open() { capture->open(); }
+void AudioIO::open(bool microphone) { capture->open(microphone); }
+void AudioIO::play(std::span<const float> data) { capture->play(data); }
+void AudioIO::interrupt() { capture->interrupt(); }
+bool AudioIO::drained() const { return !capture->pending; }
 void AudioIO::close() { capture->close(); }
 bool AudioIO::echoCancellation() const { return capture->processing; }
 } // namespace hearsay

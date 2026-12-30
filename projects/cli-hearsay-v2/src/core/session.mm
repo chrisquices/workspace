@@ -3,14 +3,40 @@
 #include "microphone/speaker_verification.hpp"
 #include <mach/mach.h>
 #include <set>
-#include <condition_variable>
-#include <mutex>
-#include <thread>
 #include <pthread.h>
+#include <filesystem>
 
 namespace hearsay {
 using Turn = int64_t;
 using std::runtime_error;
+
+InferenceWorker::InferenceWorker() : worker([this] {
+    pthread_setname_np("hearsay.inference");
+    pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED,0);
+    for (;;) {
+        @autoreleasepool {
+            std::unique_lock lock(mutex);
+            available.wait(lock,[this]{ return !pending.empty(); });
+            dispatch_block_t job=pending.front();
+            pending.pop_front();
+            lock.unlock();
+            if (!job) return;
+            job();
+        }
+    }
+}) {}
+
+void InferenceWorker::submit(dispatch_block_t job) {
+    {
+        std::lock_guard lock(mutex);
+        pending.push_back(job);
+    }
+    available.notify_one();
+}
+InferenceWorker::~InferenceWorker() {
+    submit(nil);
+    worker.join();
+}
 
 static string referencePath(const Json& value) {
     if (!value.is_string() || value.get_ref<const string&>().empty() ||
@@ -45,9 +71,20 @@ Options::Options(const Json& fields, const Options* current) {
             throw runtime_error(key + " expects a positive integer up to 2147483647");
         return value.get<int>();
     };
+    auto path = [&](const string& key) -> string {
+        auto value = take(key);
+        if (value == "none") return {};
+        if (value.is_string()) {
+            auto name = value.get<string>();
+            if (name.find('\0') == string::npos && !trim(name).empty()) return name;
+        }
+        throw runtime_error(key + " expects a nonempty path or none");
+    };
+
     commands=flag("enable-commands");
     dictation=flag("enable-dictation");
     verifySpeaker=flag("enable-speaker-verification");
+    speech=flag("enable-speech");
     diagnostics=flag("enable-diagnostics");
     micSilenceMs=positive("mic-input-silence-ms");
     if (commands) commandSilenceMs=positive("commands-silence-ms");
@@ -59,7 +96,26 @@ Options::Options(const Json& fields, const Options* current) {
             throw runtime_error("speaker-verification-similarity-threshold expects a number from 0 to 1");
         similarityThreshold=threshold.get<double>();
     }
-    if (!supplied.empty()) throw runtime_error("Unknown setting: "+supplied.begin().key());
+    if (speech) {
+        auto value = take("speech-temperature");
+        if (!value.is_number() || value < 0 || value > 1.5)
+            throw runtime_error("speech-temperature expects a number from 0 to 1.5");
+        temperature = value.get<float>();
+        voice = path("speech-voice-reference");
+        saveAudio = path("speech-save-audio");
+    }
+    if (!supplied.empty()) throw runtime_error("Unknown or inactive setting: " + supplied.begin().key());
+    if (!saveAudio.empty()) {
+        NSString *name = [NSString stringWithUTF8String:saveAudio.c_str()];
+        if (!name || ![name stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length)
+            throw runtime_error("--speech-save-audio expects a directory path");
+        std::filesystem::path folder(name.stringByExpandingTildeInPath.fileSystemRepresentation);
+        std::error_code ec;
+        std::filesystem::create_directories(folder, ec);
+        if (ec || access(folder.c_str(), W_OK | X_OK))
+            throw runtime_error("--speech-save-audio requires a writable directory: " + saveAudio);
+        saveAudio = std::filesystem::canonical(folder).string();
+    }
 }
 
 Json Options::describe() const {
@@ -72,6 +128,12 @@ Json Options::describe() const {
     }
     if (commands) data["commands-silence-ms"]=*commandSilenceMs;
     if (dictation) data["dictation-timeout-seconds"]=*dictationTimeout;
+    data["enable-speech"]=speech;
+    if (speech) {
+        data["speech-temperature"] = temperature.value();
+        data["speech-voice-reference"] = voice.empty() ? "none" : voice;
+        data["speech-save-audio"] = saveAudio.empty() ? "none" : saveAudio;
+    }
     return data;
 }
 
@@ -80,42 +142,6 @@ static void errorEvent(const string& reason, Turn turn = 0) {
     if (turn) error["turn"] = turn;
     writeResponse(nullptr, std::move(error));
 }
-
-// MLX streams belong to the thread that created them. A serial dispatch
-// queue orders jobs but may run successive audio frames on different threads.
-class InferenceWorker {
-    std::mutex mutex;
-    std::condition_variable available;
-    std::deque<dispatch_block_t> pending;
-    std::thread worker{[this] {
-        pthread_setname_np("hearsay.inference");
-        pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED,0);
-        for (;;) {
-            @autoreleasepool {
-                std::unique_lock lock(mutex);
-                available.wait(lock,[this]{ return !pending.empty(); });
-                dispatch_block_t job=pending.front();
-                pending.pop_front();
-                lock.unlock();
-                if (!job) return;
-                job();
-            }
-        }
-    }};
-
-public:
-    void submit(dispatch_block_t job) {
-        {
-            std::lock_guard lock(mutex);
-            pending.push_back(job);
-        }
-        available.notify_one();
-    }
-    ~InferenceWorker() {
-        submit(nil);
-        worker.join();
-    }
-};
 
 class Session {
     Options options;
@@ -127,6 +153,8 @@ class Session {
     InferenceWorker inference;
     dispatch_source_t input = nullptr, interruptSignal = nullptr, terminateSignal = nullptr;
     AudioIO audio;
+    Playback playback{audio,[this](Json data){ emit(std::move(data)); },errorEvent};
+    bool hearing=false;
     bool listening=false, requesting=false, quitting=false, skippingLine=false;
     uint64_t microphoneGeneration=0, commandGeneration=0;
     std::unique_ptr<Dictation> dictation;
@@ -163,8 +191,10 @@ class Session {
             detector.reset();
             semantic.reset();
             dispatch_async(dispatch_get_main_queue(),^{
-                emit({{"event","shutdown"}});
-                exit(code);
+                playback.shutdown(^{
+                    emit({{"event","shutdown"}});
+                    exit(code);
+                });
             });
         });
     }
@@ -211,6 +241,8 @@ class Session {
         auto data=options.describe();
         data.update(desktop.status());
         data["event"]=name;
+        data["speaking"]=playback.active();
+        data["configuring"]=playback.configuring();
         data["listening"]=listening;
         data["dictating"]=bool(dictation);
         data["speaker-verification-enrolling"]=bool(enrollment);
@@ -239,6 +271,7 @@ class Session {
         if (!options.dictation) throw runtime_error("Dictation is disabled");
         if (dictation) return state("status");
         requireAccessibility();
+        playback.interrupt();
         if (!listening) {
             start();
             pendingDictation=requesting;
@@ -418,6 +451,7 @@ class Session {
     }
 
     void resetUtterance() {
+        hearing=false;
         ++modeGeneration;
         cancelActions();
         inference.submit(^{
@@ -430,6 +464,7 @@ class Session {
     void beginEnrollment() {
         if (options.verifySpeaker) throw runtime_error("Disable speaker verification before enrollment");
         if (enrollment || dictation || pendingDictation) throw runtime_error("Enrollment or dictation is active");
+        playback.interrupt();
         enrollment.emplace();
         enrollment->openedMic=!listening && !requesting;
         resetUtterance();
@@ -455,15 +490,27 @@ class Session {
     }
 
     void configure(const Json& fields) {
+        if (playback.configuring()) throw runtime_error("Wait for configured");
         Options next(fields,&options);
         if (enrollment && next.verifySpeaker) throw runtime_error("Finish enrollment before enabling verification");
+        auto candidate=speaker;
+        if (next.verifySpeaker && next.speakerReference!=options.speakerReference) {
+            candidate=std::make_shared<Speaker>(assets.speaker);
+            candidate->load(next.speakerReference);
+        }
+        if (!next.verifySpeaker) candidate.reset();
+        if (next.speech!=options.speech || next.voice!=options.voice) {
+            return playback.configure(assets,next,[this,next,candidate](string problem){
+                if (!problem.empty()) return errorEvent(problem);
+                apply(next,candidate);
+            });
+        }
+        apply(next,candidate);
+    }
+
+    void apply(const Options& next,std::shared_ptr<Speaker> candidate) {
         if (next.speakerReference!=options.speakerReference || next.similarityThreshold!=options.similarityThreshold) {
-            if (next.verifySpeaker && next.speakerReference!=options.speakerReference) {
-                auto candidate=std::make_shared<Speaker>(assets.speaker);
-                candidate->load(next.speakerReference);
-                speaker=std::move(candidate);
-            }
-            if (!next.verifySpeaker) speaker.reset();
+            speaker=std::move(candidate);
             resetUtterance();
             if (dictation) {
                 dictation->submitPending=false;
@@ -494,6 +541,11 @@ class Session {
                 const auto op=obj.at("op").get<string>();
                 obj.erase("op");
                 if (op=="configure") return configure(obj);
+                if (op=="speech-speak" || op=="speech-finish") {
+                    if (dictation || pendingDictation || enrollment) throw runtime_error("Speech is suspended");
+                    if (op=="speech-speak" && (requesting || hearing)) throw runtime_error("Wait for listening or speech_ended");
+                    return playback.request(op,std::move(obj),options,listening);
+                }
                 if (op=="speaker-verification-enroll-stop") {
                     if (obj.size()!=1 || !obj.contains("speaker-verification-reference"))
                         throw runtime_error("Expected only speaker-verification-reference");
@@ -512,7 +564,11 @@ class Session {
                     return recognize(text,op=="commands-execute");
                 }
                 if (!obj.empty()) throw runtime_error("Unexpected field: "+obj.begin().key());
-                if (op=="speaker-verification-enroll-start") beginEnrollment();
+                if (op=="speech-interrupt") playback.interrupt();
+                else if (op=="speaker-verification-enroll-start") {
+                    if (playback.configuring()) throw runtime_error("Wait for configured");
+                    beginEnrollment();
+                }
                 else if (op=="speaker-verification-enroll-cancel") finishEnrollment();
                 else if (op=="mic-input-start") start();
                 else if (op=="mic-input-stop") stop(true);
@@ -586,6 +642,7 @@ class Session {
         auto status=[AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio];
         if (status!=AVAuthorizationStatusAuthorized && status!=AVAuthorizationStatusNotDetermined)
             throw runtime_error("Microphone access denied. Check Privacy & Security in System Settings.");
+        playback.interrupt();
         requesting=true;
         if (status==AVAuthorizationStatusAuthorized) return listen();
         auto generation=microphoneGeneration;
@@ -600,7 +657,8 @@ class Session {
     }
 
     void stop(bool notify) {
-        requesting=listening=false;
+        playback.interrupt();
+        requesting=listening=hearing=false;
         ++microphoneGeneration;
         endDictation(quitting?"shutdown":"mic-input-stop");
         if (enrollment) {
@@ -656,6 +714,8 @@ class Session {
                 if (signal!=Detector::Action::none) {
                     dispatch_async(dispatch_get_main_queue(),^{
                         if (generation!=microphoneGeneration) return;
+                        hearing=!final;
+                        if (!final && !verifier) playback.interrupt();
                         if (dictation && originalMode==modeGeneration) {
                             try {
                                 if (!final) dictation->begin();
@@ -713,6 +773,7 @@ class Session {
                             return;
                         }
                     }
+                    if (verifier) playback.interrupt();
                     Json event{{"event",final?"transcript_final":"transcript_partial"},
                                {"turn",current},{"text",text}};
                     if (diagnostics && options.diagnostics) {
@@ -768,10 +829,19 @@ public:
             dispatch_async(dispatch_get_main_queue(),^{
                 if (quitting) return;
                 releaseFiles();
-                state("ready");
-                input=dispatch_source_create(DISPATCH_SOURCE_TYPE_READ,STDIN_FILENO,0,dispatch_get_main_queue());
-                dispatch_source_set_event_handler(input,^{ readInput(); });
-                dispatch_resume(input);
+                auto ready=[this](string problem) {
+                    if (!problem.empty()) {
+                        errorEvent(problem);
+                        return shutdown(1);
+                    }
+                    if (quitting) return;
+                    state("ready");
+                    input=dispatch_source_create(DISPATCH_SOURCE_TYPE_READ,STDIN_FILENO,0,dispatch_get_main_queue());
+                    dispatch_source_set_event_handler(input,^{ readInput(); });
+                    dispatch_resume(input);
+                };
+                if (options.speech) playback.configure(assets,options,ready);
+                else ready({});
             });
         });
     }

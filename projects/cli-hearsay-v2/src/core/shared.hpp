@@ -2,6 +2,12 @@
 #include <utility>
 #include <dispatch/dispatch.h>
 #include <array>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+#include <unordered_map>
+#include <mlx/array.h>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -43,7 +49,9 @@ inline double now() { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / 1e9; }
 using Json = nlohmann::json;
 
 struct Options {
-    bool commands, dictation, diagnostics, verifySpeaker;
+    bool commands, dictation, diagnostics, verifySpeaker, speech;
+    std::optional<float> temperature;
+    std::string voice, saveAudio;
     std::string speakerReference;
     std::optional<double> similarityThreshold;
     int micSilenceMs;
@@ -57,7 +65,7 @@ using Bytes = std::span<const std::byte>;
 struct Assets {
     Bytes silero, bge, vocab, phrases, classifier;
     Bytes zipEncoder, zipDecoder, zipJoiner, zipTokens, zipHints, speaker;
-    Bytes fullstop, fullstopVocab, itnTagger, itnVerbalizer;
+    Bytes fullstop, fullstopVocab, itnTagger, itnVerbalizer, index, weights;
 };
 
 using Run = int (*)(const std::string&, const Assets&, double startedAt, void (*releaseFiles)());
@@ -263,8 +271,116 @@ public:
     ~AudioIO();
     std::function<void(Detector::Frame)> frame;
     std::function<void(const string&)> failed;
-    void open();
+    std::function<void()> played;
+    void open(bool microphone=true);
+    void play(std::span<const float> data);
+    void interrupt();
+    bool drained() const;
     void close();
     bool echoCancellation() const;
 };
+
+// MLX streams belong to the thread that created them. A serial dispatch
+// queue orders jobs but may run successive audio frames on different threads.
+class InferenceWorker {
+    std::mutex mutex;
+    std::condition_variable available;
+    std::deque<dispatch_block_t> pending;
+    std::thread worker;
+
+public:
+    InferenceWorker();
+    ~InferenceWorker();
+    void submit(dispatch_block_t job);
+};
+
+namespace mx = mlx::core;
+using Tensor = mx::array;
+using Audio = vector<float>;
+using AudioSink = std::function<void(Audio&&)>;
+
+// The main queue signals cancellation. Only the synthesis worker touches the speech model.
+struct Cancel {
+    std::atomic_bool requested{false};
+    struct Cancelled {};
+    void check() const { if (requested.load(std::memory_order_relaxed)) throw Cancelled{}; }
+};
+
+struct KV {
+    std::optional<Tensor> keys, values;
+    int offset = 0;
+    void append(Tensor k, Tensor v, int window = 0);
+};
+using Cache = vector<KV>;
+
+class SpeechModel {
+public:
+    SpeechModel(const Assets& assets, const Options& options);
+    void warmup(const Assets& assets, const Cancel& cancel);
+    void setTemperature(float value) { options.temperature = value; }
+    void speak(const string& text, const Cancel& cancel, const AudioSink& emit) const;
+
+private:
+    Options options;
+    std::unordered_map<string, Tensor> tensors;
+    struct Merge { int rank, token; };
+    std::unordered_map<uint64_t, Merge> merges;
+    std::array<int, 256> bytes;
+    vector<int> referenceText;
+    std::optional<Tensor> speaker, referenceEmbeddings;
+
+    const Tensor& weight(const string& name) const;
+    Tensor linear(const Tensor& x, const string& path) const;
+    Tensor bias(Tensor x, const string& path) const;
+    Tensor norm(const Tensor& x, const string& path, float eps = 1e-5f) const;
+    Tensor mels(std::span<const float> audio) const;
+    vector<int> tokenize(const string& text) const;
+    Tensor transformer(Tensor x, const string& path, Cache& cache) const;
+    Tensor embedCodes(const Tensor& codes) const;
+    Tensor prompt(const vector<int>& text, Tensor& textPad) const;
+    void synthesize(const vector<int>& text, const Cancel& cancel,
+                    const AudioSink& emit, int maxFrames, bool warmup) const;
+    void prepareVoice(const Assets& assets, const Cancel& cancel);
+    void prepareSpeaker(const Audio& samples, const Cancel& cancel);
+    Tensor speakerVector(std::span<const float> audio) const;
+    Tensor encodeVoice(std::span<const float> audio) const;
+    struct Decoder {
+        Cache cache{8};
+        std::unordered_map<string, Tensor> history;
+    };
+    Decoder primer;
+    Tensor decode(const Tensor& codes, Decoder& state) const;
+};
+
+Tensor range(const Tensor& x, int axis, int start, int end);
+Tensor heads(const Tensor& x, int dim);
+Tensor attend(const Tensor& q, const KV& kv, bool causal, int window = -1);
+Tensor gelu(const Tensor& x);
+Tensor indices(std::span<const int> ids);
+string trim(const string& text);
+
+class Playback {
+    struct Reply;
+    AudioIO& audio;
+    std::function<void(Json)> emit;
+    std::function<void(string,int64_t)> error;
+    std::unique_ptr<Reply> reply;
+    std::unique_ptr<InferenceWorker> worker;
+    std::unique_ptr<SpeechModel> model;
+    std::shared_ptr<Cancel> loading;
+    int64_t lastTurn=0;
+    void checkPlayback();
+    void receiveAudio(std::shared_ptr<Cancel> token, std::shared_ptr<Audio> part);
+
+public:
+    Playback(AudioIO&,std::function<void(Json)>,std::function<void(string,int64_t)>);
+    ~Playback();
+    bool active() const { return bool(reply); }
+    bool configuring() const { return bool(loading); }
+    void configure(Assets assets,Options next,std::function<void(string)> done);
+    void interrupt();
+    void shutdown(dispatch_block_t done);
+    void request(const string& op,Json fields,const Options& options,bool listening);
+};
+
 } // namespace hearsay
