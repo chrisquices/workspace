@@ -1,0 +1,27 @@
+metadata:
+  id: urn:app-paragon:contract
+  title: Paragon
+  description: Browse, organize and play media in a local macOS library.
+  long-description: Paragon watches the library for changes made in Finder. Each folder inside Spaces represents a Space, and its immediate subfolders are Collections.
+  is-public-repo: false
+  tech-stack:
+    - label: Swift
+      image: https://img.shields.io/badge/Swift-F05138?style=for-the-badge&logo=swift&logoColor=white
+    - label: Vue
+      image: https://img.shields.io/badge/Vue-4FC08D?style=for-the-badge&logo=vuedotjs&logoColor=white
+  screenshots-and-previews: []
+  requirements:
+    run:
+      - macOS 14 or later with read and write access to `/Volumes/1TB Card/Paragon Data`.
+    build:
+      - Xcode command line tools, Node.js and npm.
+  how-to-install: |
+    From `projects/app-paragon/`, install the desktop dependencies and build the app.
+
+    ```bash
+    npm --prefix desktop ci
+    ./build.sh
+    ```
+
+usage: |
+  Mount the library card and open `build/Paragon.app`. Choose a Space and a Collection to browse files, preview documents or play media.
