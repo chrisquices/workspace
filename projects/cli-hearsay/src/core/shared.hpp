@@ -119,6 +119,7 @@ string browserName(const string& bundle);
 struct App { string group, bundle, name; vector<string> aliases; };
 extern const vector<App> apps;
 extern const std::map<string,string> sites;
+const vector<string>& appFamilies(const string& group);
 bool browser(const string& group);
 const App* namedApp(const string& name);
 extern const std::map<string,vector<string>> zipformerHints;
@@ -208,7 +209,9 @@ public:
     void silence(int seconds);
     void retime(int seconds);
     string update(const string& text,bool final,Verification& check);
-    static bool phrase(const string& text,const string& expected);
+    enum class Control { None, Enter, Exit, Submit };
+    static string normalizedPhrase(const string& text);
+    static Control control(const string& text);
 };
 #endif
 

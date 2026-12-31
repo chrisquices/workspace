@@ -113,9 +113,21 @@ const std::map<string,string> sites{
     {"google flights","google.com/travel/flights"}, {"booking","booking.com"}, {"bbc","bbc.com"},
     {"cnn","cnn.com"}, {"the verge","theverge.com"}, {"new york times","nytimes.com"}
 };
+const vector<string>& appFamilies(const string& group) {
+    static const std::map<string,vector<string>> families{
+        {"safari",{"browser"}},{"firefox",{"browser"}},{"arc",{"browser"}},
+        {"chrome",{"browser","chromium-family"}},{"chromium",{"browser","chromium-family"}},
+        {"edge",{"browser","chromium-family"}},{"brave",{"browser","chromium-family"}},
+        {"terminal",{"terminals"}},{"iterm",{"terminals"}},{"warp",{"terminals"}},{"ghostty",{"terminals"}},
+        {"vscode",{"code"}},{"cursor",{"code"}}
+    };
+    static const vector<string> empty;
+    auto it=families.find(group);
+    return it==families.end() ? empty : it->second;
+}
 bool browser(const string& group) {
-    return group=="chrome" || group=="chromium" || group=="brave" || group=="edge" ||
-           group=="safari" || group=="firefox" || group=="arc";
+    const auto& scopes=appFamilies(group);
+    return std::find(scopes.begin(),scopes.end(),"browser")!=scopes.end();
 }
 const App* namedApp(const string& name) {
     static const auto byName=[] {

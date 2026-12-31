@@ -109,13 +109,6 @@ vector<size_t> buildBindings(const string& app) {
         "control","applications","windows","desktops","system","files","screenshots","websites",
         "clipboard","keyboard","navigation","mouse","media","editing","search","scrolling"
     };
-    static const std::map<string,vector<string>> families{
-        {"safari",{"browser"}},{"firefox",{"browser"}},{"arc",{"browser"}},
-        {"chrome",{"browser","chromium-family"}},{"chromium",{"browser","chromium-family"}},
-        {"edge",{"browser","chromium-family"}},{"brave",{"browser","chromium-family"}},
-        {"terminal",{"terminals"}},{"iterm",{"terminals"}},{"warp",{"terminals"}},{"ghostty",{"terminals"}},
-        {"vscode",{"code"}},{"cursor",{"code"}}
-    };
     const auto& catalog=definitions();
     vector<size_t> result;
     auto include=[&](const string& scope) {
@@ -131,8 +124,7 @@ vector<size_t> buildBindings(const string& app) {
         }
     };
     include({});
-    if (auto family=families.find(app); family!=families.end())
-        for (auto& scope:family->second) include(scope);
+    for (const auto& scope:appFamilies(app)) include(scope);
     if (!app.empty()) include(app);
     std::reverse(result.begin(),result.end());
     return result;

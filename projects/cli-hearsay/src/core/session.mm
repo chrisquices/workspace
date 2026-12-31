@@ -154,8 +154,9 @@ class Session {
     dispatch_source_t input = nullptr, interruptSignal = nullptr, terminateSignal = nullptr;
     AudioIO audio;
     Playback playback{audio,[this](Json data){ emit(std::move(data)); },errorEvent};
-    bool hearing=false;
-    bool listening=false, requesting=false, quitting=false, skippingLine=false;
+    enum class Mic { Idle, Starting, Listening };
+    Mic mic=Mic::Idle;
+    bool hearing=false, quitting=false, skippingLine=false;
     uint64_t microphoneGeneration=0, commandGeneration=0;
     std::unique_ptr<Dictation> dictation;
     bool pendingDictation=false;
@@ -233,7 +234,7 @@ class Session {
     void emit(Json event) const {
         // Preserve turn completion while keeping standalone acknowledgments out of Lumi.
         if ((event["event"]=="transcript_partial" || event["event"]=="transcript_final") &&
-            Dictation::phrase(event.at("text").get_ref<const string&>(),"thank you"))
+            Dictation::normalizedPhrase(event.at("text").get_ref<const string&>())=="thank you")
             event["text"]="";
         if (options.diagnostics) {
             task_vm_info_data_t info{};
@@ -250,7 +251,7 @@ class Session {
         data["event"]=name;
         data["speaking"]=playback.active();
         data["configuring"]=playback.configuring();
-        data["listening"]=listening;
+        data["listening"]=mic==Mic::Listening;
         data["dictating"]=bool(dictation);
         data["speaker-verification-enrolling"]=bool(enrollment);
         data["commands-active"]=options.commands && !dictation && !enrollment;
@@ -279,9 +280,9 @@ class Session {
         if (dictation) return state("status");
         requireAccessibility();
         playback.interrupt();
-        if (!listening) {
+        if (mic!=Mic::Listening) {
             start();
-            pendingDictation=requesting;
+            pendingDictation=mic==Mic::Starting;
             return;
         }
         cancelActions();
@@ -363,22 +364,20 @@ class Session {
         return event;
     }
 
-    void routeTranscript(const string& text,bool final,Turn current,uint64_t ticket,Json event,Recording recording) {
+    void routeTranscript(const string& text,bool final,Dictation::Control control,Turn current,
+                         uint64_t ticket,Json event,Recording recording) {
         try {
             if (final && dictation) dictation->silence(*options.dictationTimeout);
-            if (final && Dictation::phrase(text,"submit dictation")) {
+            if (final && control==Dictation::Control::Submit) {
                 emit(std::move(event));
                 if (dictation) submitDictation();
                 return;
             }
-            if (final && options.dictation) {
-                bool enter=Dictation::phrase(text,"enter dictation");
-                if (enter || Dictation::phrase(text,"exit dictation")) {
-                    emit(std::move(event));
-                    if (enter) enterDictation();
-                    else endDictation("voice");
-                    return;
-                }
+            if (final && options.dictation && control!=Dictation::Control::None) {
+                emit(std::move(event));
+                if (control==Dictation::Control::Enter) enterDictation();
+                else endDictation("voice");
+                return;
             }
             if (!dictation && final && options.commands && ticket==commandGeneration && !text.empty())
                 return recognize(text,true,current,std::move(event),recording);
@@ -506,9 +505,9 @@ class Session {
         if (enrollment || dictation || pendingDictation) throw runtime_error("Enrollment or dictation is active");
         playback.interrupt();
         enrollment.emplace();
-        enrollment->openedMic=!listening && !requesting;
+        enrollment->openedMic=mic==Mic::Idle;
         resetUtterance();
-        if (listening) return emit(enrollment->started());
+        if (mic==Mic::Listening) return emit(enrollment->started());
         try { start(); }
         catch (...) { enrollment.reset(); throw; }
     }
@@ -593,8 +592,8 @@ class Session {
                 if (op=="configure") return configure(obj);
                 if (op=="speech-speak" || op=="speech-finish") {
                     if (dictation || pendingDictation || enrollment) throw runtime_error("Speech is suspended");
-                    if (op=="speech-speak" && (requesting || hearing)) throw runtime_error("Wait for listening or speech_ended");
-                    return playback.request(op,std::move(obj),options,listening);
+                    if (op=="speech-speak" && (mic==Mic::Starting || hearing)) throw runtime_error("Wait for listening or speech_ended");
+                    return playback.request(op,std::move(obj),options,mic==Mic::Listening);
                 }
                 if (op=="speaker-verification-enroll-stop") {
                     if (obj.size()!=1 || !obj.contains("speaker-verification-reference"))
@@ -656,8 +655,7 @@ class Session {
                 // can run. A failed or cancelled open invalidates the generation.
                 dispatch_async(dispatch_get_main_queue(),^{
                     if (generation!=microphoneGeneration) return;
-                    requesting=false;
-                    listening=true;
+                    mic=Mic::Listening;
                     Json event{{"event","listening"},{"echo_cancellation",audio.echoCancellation()}};
                     if (began && options.diagnostics) {
                         event["mic_input_start_ms"]=(now()-began)*1000;
@@ -687,13 +685,13 @@ class Session {
     }
 
     void start() {
-        if (listening) return state("listening");
-        if (requesting) return;
+        if (mic==Mic::Listening) return state("listening");
+        if (mic==Mic::Starting) return;
         auto status=[AVCaptureDevice authorizationStatusForMediaType:AVMediaTypeAudio];
         if (status!=AVAuthorizationStatusAuthorized && status!=AVAuthorizationStatusNotDetermined)
             throw runtime_error("Microphone access denied. Check Privacy & Security in System Settings.");
         playback.interrupt();
-        requesting=true;
+        mic=Mic::Starting;
         if (status==AVAuthorizationStatusAuthorized) return listen();
         auto generation=microphoneGeneration;
         emit({{"event","requesting_microphone"}});
@@ -708,7 +706,8 @@ class Session {
 
     void stop(bool notify) {
         playback.interrupt();
-        requesting=listening=hearing=false;
+        mic=Mic::Idle;
+        hearing=false;
         ++microphoneGeneration;
         endDictation(quitting?"shutdown":"mic-input-stop");
         if (enrollment) {
@@ -727,7 +726,7 @@ class Session {
     }
 
     void microphone(Detector::Frame frame) {
-        if (!listening) return;
+        if (mic!=Mic::Listening) return;
         auto generation=microphoneGeneration;
         auto ticket=commandGeneration;
         bool diagnostics=options.diagnostics;
@@ -800,9 +799,9 @@ class Session {
                 // Keep recognition and spoken controls raw. Only the insertion path sees formatting.
                 double formattingStart=diagnostics ? now() : 0;
                 string insertion=text;
+                auto control=(final || typing) ? Dictation::control(text) : Dictation::Control::None;
                 bool format=typing && formatter && !text.empty() && (!verifier || score>=*thresholdScore)
-                    && !Dictation::phrase(text,"enter dictation") && !Dictation::phrase(text,"exit dictation")
-                    && !Dictation::phrase(text,"submit dictation");
+                    && control==Dictation::Control::None;
                 if (format) {
                     auto input=final ? numbers->normalize(text) : text;
                     if (input!=partial) formattedPartial=formatter->format(input);
@@ -839,7 +838,7 @@ class Session {
                         event["audio_ms"]=duration;
                         if (format) event["formatting_ms"]=formattingMs;
                     }
-                    routeTranscript(insertion,final,current,original,std::move(event),recording);
+                    routeTranscript(insertion,final,control,current,original,std::move(event),recording);
                 });
             } catch (const std::exception& e) {
                 string reason=e.what();

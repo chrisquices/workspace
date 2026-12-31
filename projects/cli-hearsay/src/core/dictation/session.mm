@@ -38,7 +38,7 @@ void Dictation::begin() {
 }
 
 // Activation phrases must stand alone. Do not strip filler words from dictated text.
-bool Dictation::phrase(const string& text,const string& expected) {
+string Dictation::normalizedPhrase(const string& text) {
     string words;
     bool space=false;
     for (unsigned char c:text) {
@@ -47,7 +47,15 @@ bool Dictation::phrase(const string& text,const string& expected) {
         words+=char(std::tolower(c));
         space=false;
     }
-    return words==expected;
+    return words;
+}
+
+Dictation::Control Dictation::control(const string& text) {
+    const auto words=normalizedPhrase(text);
+    if (words=="enter dictation") return Control::Enter;
+    if (words=="exit dictation") return Control::Exit;
+    if (words=="submit dictation") return Control::Submit;
+    return Control::None;
 }
 
 string Dictation::update(const string& text,bool final,Verification& check) {
@@ -65,9 +73,10 @@ string Dictation::update(const string& text,bool final,Verification& check) {
             ++stable;
         }
         previous=current;
-        if (stable && current.size()<=2 &&
-            (phrase(current.front(),"exit") || phrase(current.front(),"enter") ||
-             phrase(current.front(),"submit"))) return {};
+        if (stable && current.size()<=2) {
+            const auto first=normalizedPhrase(current.front());
+            if (first=="exit" || first=="enter" || first=="submit") return {};
+        }
     }
     string delta;
     for (size_t i=written;i<stable;++i) {
