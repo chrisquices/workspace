@@ -4,7 +4,7 @@ metadata:
   description: Local English dictation, Mac commands and optional speech synthesis.
   long-description: |-
     Silero detects speech. Zipformer streams previews and handles commands and dictation. With speech enabled, Whisper Turbo INT8 produces final conversational transcripts. These transcripts cannot trigger actions. Whole phrases match the active app’s bindings first. For other wording, a classifier checks the BGE embedding for command intent before matching against the examples in [definitions.mm](./src/core/commands/definitions.mm). Only final speech results can start actions.
-  is-public-repo: false
+  is-public-repo: true
   tech-stack:
     - label: C++
       image: https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white
